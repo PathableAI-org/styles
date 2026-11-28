@@ -8,13 +8,13 @@
 // padding-2, margin-bottom-1, add-list-reset, shadow-2, font-body-sm) that the
 // utility component pages say are re-exported unchanged. USWDS generates them
 // with its own utility builder and rule definitions. The values come from the
-// theme tokens set in _uswds-theme.scss, which also holds the per-utility
-// settings (responsive and state variants are off unless a fixture needs one).
+// theme tokens set in _uswds-theme.scss. Every module uses USWDS's default
+// settings, so each class and each default responsive and state prefix is
+// output.
 //
 // The modules are listed here one by one instead of loading the whole
-// `uswds-utilities` package, in USWDS's own order. `cursor` is the only module
-// left out, because no fixture or component page uses it. Add it to $-modules
-// if one needs it. Keep USWDS's own order (border before border-color,
+// `uswds-utilities` package, in USWDS's own order. Every USWDS utility module
+// is output, `cursor` included. Keep USWDS's own order (border before border-color,
 // outline before outline-color), because the later rule wins when two classes
 // set the same property. Loading this file emits the
 // CSS; nothing is forwarded.
@@ -38,6 +38,7 @@
 @use 'uswds-utilities/src/styles/rules/circle';
 @use 'uswds-utilities/src/styles/rules/clearfix';
 @use 'uswds-utilities/src/styles/rules/color';
+@use 'uswds-utilities/src/styles/rules/cursor';
 @use 'uswds-utilities/src/styles/rules/display';
 @use 'uswds-utilities/src/styles/rules/float';
 @use 'uswds-utilities/src/styles/rules/flex';
@@ -96,6 +97,7 @@ $-modules: (
   circle.$u-circle,
   clearfix.$u-clearfix,
   color.$u-color,
+  cursor.$u-cursor,
   display.$u-display,
   float.$u-float,
   flex.$u-flex,
