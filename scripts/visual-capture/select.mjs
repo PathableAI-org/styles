@@ -61,7 +61,7 @@ export function isSharedPath(path) {
 export function componentSlug(path) {
   if (classifyPath(path).kind !== 'render') return null
   let match = /^components\/([^/]+)\.md$/.exec(path)
-  if (match && match[1] !== 'README') return match[1]
+  if (match && !['README', 'entry-point'].includes(match[1])) return match[1]
   match = /^fixtures\/([^/]+)\//.exec(path)
   if (match && !['harness', 'scripts', 'node_modules'].includes(match[1])) {
     return match[1]

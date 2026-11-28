@@ -23,6 +23,13 @@ building with that package version. Say styles or React consumer agent
 guidance when the package is not clear from context.
 _Avoid_: Agent-facing docs, agent docs, consumer guidance
 
+**Consumer guidance entry point**: The generated `components/SKILL.md` in an
+installed package, an Agent Skill that routes a consumer agent to the
+component, token and utility pages and states the package-wide rules. Built
+from `components/entry-point.md`.
+_Avoid_: Entry point (alone; a package entry point is an `exports` path),
+agent instructions
+
 **Contributor agent guidance**:
 Repository-local instructions, engineering documents, skills and role files
 that agents use to change this repository.

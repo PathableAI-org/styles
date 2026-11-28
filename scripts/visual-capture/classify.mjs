@@ -54,7 +54,7 @@ export const EXCLUSIONS = [
   },
   {
     reason: 'Prose, not a component page.',
-    match: /^(?!components\/(?!README\.md$)[^/]+\.md$).*\.md$/,
+    match: /^(?!components\/(?!(?:README|entry-point)\.md$)[^/]+\.md$).*\.md$/,
   },
   {
     reason: 'Fixture checking tooling, not fixture markup.',

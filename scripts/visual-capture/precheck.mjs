@@ -9,7 +9,7 @@ export const COVERED = [
   /^packages\/styles\/src\//,
   /^packages\/styles\/scripts\/copy-(?:icons|fonts)\.mjs$/,
   /^packages\/styles\/package\.json$/,
-  /^components\/(?!README\.md$)[^/]+\.md$/,
+  /^components\/(?!(?:README|entry-point)\.md$)[^/]+\.md$/,
   /^fixtures\/[^/]+\/./,
   /^scripts\/component-docs\//,
   /^packages\/react\/src\/test\/fixture-manifest\.ts$/,

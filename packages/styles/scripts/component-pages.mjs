@@ -25,8 +25,11 @@ export const pagesDir = resolve(import.meta.dirname, '../../../components')
 /** Where the styles build writes the pages and index it ships. */
 export const outputDir = resolve(import.meta.dirname, '../components')
 export const indexFile = 'index.md'
+/** The consumer entry point's source in the source directory, and its built name. */
+export const entryPointSource = 'entry-point.md'
+export const entryPointOutput = 'SKILL.md'
 /** Markdown in the source directory that is not a component page. */
-const NOT_PAGES = new Set([indexFile, 'README.md'])
+export const NOT_PAGES = new Set([indexFile, 'README.md', entryPointSource])
 
 /** Finds the front matter block of a page: the match, and the text between the fences. */
 function frontMatterMatch(markdown) {
@@ -52,7 +55,7 @@ export function parsePage(markdown) {
   return { data, body: normalized.slice(match[0].length) }
 }
 
-/** Reads every component page (every Markdown file but the index and README). */
+/** Reads every component page (every Markdown file but the index, README and entry point). */
 export async function readPages(dir = pagesDir) {
   const files = (await readdir(dir))
     .filter((file) => file.endsWith('.md') && !NOT_PAGES.has(file))
@@ -112,10 +115,9 @@ export function renderIndex(pages) {
     'Each page describes one part of the design system: a component, a family',
     'of utility classes or a group of design tokens. It says what it is for, a',
     'minimal example, its variants, the tokens or settings it uses, how to',
-    'compose it, what it guarantees and what you own. A guarantee marked',
-    '`status: unmet` is expected behaviour the component does not have yet: do',
-    'not rely on it. One marked `status: unverified` was read from the package',
-    'source and no test checks it yet.',
+    "compose it, what it guarantees and what you own. What a guarantee's",
+    '`status: unmet` or `status: unverified` means, and how to rely on it, is in',
+    '[SKILL.md](SKILL.md).',
     '',
     'Utility and token pages describe USWDS names that carry no prefix, so',
     'they are the same in @pathableai/styles as in USWDS.',
