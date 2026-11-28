@@ -10,16 +10,13 @@ snippet. Every published copy is built from them:
 
 | Audience or retained target | Built output                                                                                                                         | Examples                                 | Committed |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------- |
-| Styles consumer agents      | `packages/styles/components/<slug>.md` and `index.md`, shipped in `@pathableai/styles`                                               | HTML (fixtures)                          | No        |
+| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                   | HTML (fixtures)                          | No        |
 | People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`) | Live, with tabs; none on a settings page | No        |
 | Retained React guidance     | `packages/react/agent-guidance/pathable-react/references/components/<Name>.md`                                                       | JSX (examples)                           | Yes       |
 
 The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
-`storybook` and `build-storybook` scripts write the human product pages. A
-future styles consumer-guidance entry point will route agents to the installed
-pages and add package-wide selection and bug-reporting guidance; do not create
-a second component-prose source for it.
+`storybook` and `build-storybook` scripts write the human product pages.
 
 `node scripts/component-docs/cli.mjs react` still writes the retained React
 pages, which are committed because existing checks read them.
@@ -27,6 +24,22 @@ pages, which are committed because existing checks read them.
 or fixture change requires a mechanical regeneration, make that update without
 expanding or redesigning the React API. Stop and ask if generation requires a
 semantic React decision.
+
+## The consumer entry point
+
+`components/entry-point.md` is the source of the consumer guidance entry
+point. It is not a component page: the page list, the index, the Storybook and
+the React pages leave it out. The styles build writes it to
+`packages/styles/components/SKILL.md` with generated Agent Skill front matter.
+
+- It may use `<!-- package: … -->` blocks but no example or css-files
+  placeholders.
+- It routes to `index.md` and states package-wide rules only: choosing a page,
+  loading the CSS, the accessibility boundary, what `unmet` and `unverified`
+  mean, a link to the brand rules and how to report a bug. Never put component
+  prose in it; that belongs on the component's page.
+- The styles check verifies that its links resolve inside the package and that
+  its imports resolve through `exports`.
 
 Edit only the source pages here. Never edit built output.
 

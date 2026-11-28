@@ -78,6 +78,7 @@ import {
   viewportsForMode,
 } from './visual-capture/select.mjs'
 import { startServer } from './visual-capture/serve.mjs'
+import { NOT_PAGES } from '../packages/styles/scripts/component-pages.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SCHEMA_VERSION = 2
@@ -427,7 +428,7 @@ function headClassPages() {
   const names = (dir) =>
     existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : []
   const pages = names('components')
-    .filter((name) => name.endsWith('.md') && name !== 'README.md')
+    .filter((name) => name.endsWith('.md') && !NOT_PAGES.has(name))
     .map((name) => ({
       slug: name.slice(0, -'.md'.length),
       text: readFileSync(join(root, 'components', name), 'utf8'),

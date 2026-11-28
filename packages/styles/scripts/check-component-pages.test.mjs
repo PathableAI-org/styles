@@ -7,14 +7,17 @@ import {
   SETTINGS_VALUES_SECTION,
   TOKEN_SECTIONS,
   UTILITY_SECTIONS,
+  checkEntryPoint,
   checkExecuted,
   checkPage,
   currentRecords,
   modifiersOf,
+  packageSpecifiers,
   readCss,
   readUtilityClasses,
   renderForCheck,
   renderTrace,
+  resolveExport,
   undeclaredUtilityClasses,
   utilityPatterns,
   wrapperComponents,
@@ -1095,5 +1098,104 @@ test('a component class used only inside :not(:where()) is not a utility', () =>
       utilityPatterns([]),
     ),
     [],
+  )
+})
+
+// The consumer entry point, components/SKILL.md.
+
+const ROOT = '/pkg'
+const entryPackage = {
+  files: ['README.md', 'components', 'dist'],
+  exports: {
+    '.': './dist/styles.css',
+    './theme': './dist/theme-default.css',
+    './components/*': './components/*',
+    './css/*': './dist/css/*',
+  },
+}
+const built = new Set([
+  '/pkg/README.md',
+  '/pkg/BRAND_RULES.md',
+  '/pkg/components/index.md',
+  '/pkg/dist/styles.css',
+  '/pkg/dist/theme-default.css',
+  '/pkg/dist/css/base.css',
+])
+const entryHead = '---\nname: skill\ndescription: Does a thing.\n---\n\n'
+const checkEntry = (body, head = entryHead) =>
+  checkEntryPoint(`${head}${body}`, {
+    packageJson: entryPackage,
+    exists: (path) => built.has(path),
+    root: ROOT,
+  })
+
+test('an entry point with links and imports that resolve passes', () => {
+  assert.deepEqual(
+    checkEntry(
+      "[index](index.md#top) [site](https://x.test) [here](#a)\n\n```css\n@import '@pathableai/styles';\n@import '@pathableai/styles/css/base.css';\n```\n\nUse `@pathableai/styles/theme`.\n",
+    ),
+    [],
+  )
+})
+
+test('a link that leaves the package fails', () => {
+  assert.match(checkEntry('[x](../../README.md)\n').join('\n'), /leaves/u)
+})
+
+test('a link to a file the package does not ship fails', () => {
+  built.add('/pkg/BRAND_RULES.md')
+  assert.match(
+    checkEntry('[x](../BRAND_RULES.md)\n').join('\n'),
+    /"files" does not ship/u,
+  )
+})
+
+test('a link to a missing file fails', () => {
+  assert.match(checkEntry('[x](gone.md)\n').join('\n'), /does not exist/u)
+})
+
+test('an import the exports map does not name fails', () => {
+  assert.match(
+    checkEntry('`@pathableai/styles/nope`\n').join('\n'),
+    /not exported/u,
+  )
+})
+
+test('an exported import whose file is not built fails', () => {
+  assert.match(
+    checkEntry(
+      "```css\n@import '@pathableai/styles/css/gone.css';\n```\n",
+    ).join('\n'),
+    /does not exist in the built package/u,
+  )
+})
+
+test('resolves wildcard exports to the longest matching pattern', () => {
+  const map = { './css/*': './dist/css/*', './*': './x/*' }
+  assert.equal(resolveExport(map, './css/base.css'), './dist/css/base.css')
+  assert.equal(resolveExport(map, './other'), './x/other')
+  assert.equal(resolveExport({ '.': './a.css' }, '.'), './a.css')
+  assert.equal(resolveExport({ './a': './a.css' }, './b'), undefined)
+})
+
+test('a specifier with a placeholder is skipped', () => {
+  assert.deepEqual(
+    packageSpecifiers(
+      '`@pathableai/styles/css/<file>` and `@pathableai/styles`',
+    ),
+    ['@pathableai/styles'],
+  )
+  assert.deepEqual(checkEntry('`@pathableai/styles/css/<file>`\n'), [])
+})
+
+test('missing front matter or an empty field fails', () => {
+  assert.match(checkEntry('Body\n', '').join('\n'), /front matter/u)
+  assert.match(
+    checkEntry('Body\n', '---\nname: skill\n---\n\n').join('\n'),
+    /"description"/u,
+  )
+  assert.match(
+    checkEntry('Body\n', '---\nname: ""\ndescription: x\n---\n\n').join('\n'),
+    /"name"/u,
   )
 })

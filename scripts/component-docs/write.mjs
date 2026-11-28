@@ -15,13 +15,17 @@ import {
 import { join, relative } from 'node:path'
 
 import {
+  entryPointOutput,
+  entryPointSource,
   outputDir as stylesOutputDir,
+  pagesDir,
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 
 import prettier from 'prettier'
 
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
+import { renderEntryPoint } from './entry-point.mjs'
 import { render, storybookTitle } from './render.mjs'
 import { ComponentDocsError } from './segments.mjs'
 import {
@@ -86,8 +90,14 @@ export async function pageSources(page, coverage, getManifest) {
  */
 export async function renderTarget(
   target,
-  { pages, coverage, loadManifest = readManifest } = {},
+  { pages, coverage, loadManifest = readManifest, entryPoint } = {},
 ) {
+  // The entry point source is read from the source pages directory with the
+  // pages; a caller that passes its own pages passes `entryPoint` too, or has
+  // none.
+  entryPoint ??= pages
+    ? undefined
+    : readFileSync(join(pagesDir, entryPointSource), 'utf8')
   pages ??= await readPages()
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.
@@ -141,6 +151,19 @@ export async function renderTarget(
       problems.push(
         ...error.problems.map(
           (problem) => `components/${page.file}: ${problem}`,
+        ),
+      )
+    }
+  }
+
+  if (target === 'styles' && entryPoint !== undefined) {
+    try {
+      files.set(entryPointOutput, renderEntryPoint(entryPoint, 'styles'))
+    } catch (error) {
+      if (!(error instanceof ComponentDocsError)) throw error
+      problems.push(
+        ...error.problems.map(
+          (problem) => `components/${entryPointSource}: ${problem}`,
         ),
       )
     }

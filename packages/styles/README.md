@@ -67,8 +67,8 @@ The CSS imports resolve to files under `dist/`; the component pages, images and
 | `@pathableai/styles/img/<file>`           | `img/<file>`             |
 | `@pathableai/styles/package.json`         | `package.json`           |
 
-The `components/<slug>.md` entries are the component pages and
-`components/index.md`. The `img/<file>` entries are the images the CSS
+The `components/<slug>.md` entries are the component pages,
+`components/index.md` and `components/SKILL.md`, the agent entry point. The `img/<file>` entries are the images the CSS
 references and the icon sprite, `img/sprite.svg`.
 
 The `components` and `utilities` entry points read their colours, fonts and
@@ -134,7 +134,7 @@ names.
 ## Guidance
 
 See BRAND_RULES.md for full color and typography guidance.
-See AGENTS.md for short operational rules intended for coding agents.
+Coding agents start at `components/SKILL.md` in the installed package (`node_modules/@pathableai/styles/components/SKILL.md`, also importable as `@pathableai/styles/components/SKILL.md`): the entry point that routes to the component, token and utility pages and states the package-wide rules.
 See `components/index.md` in the installed package for the component pages: one page per component with its markup, variants, composition and guarantees, plus the token and utility pages. In this repository the package build writes the pages and the index from the source pages in the top-level [components/](https://github.com/PathableAI-org/styles/tree/main/components) directory, taking each converted page's examples from the HTML fixtures.
 Applications SHOULD use the documented token classes and `pathable-*` component classes instead of directly using brand hex values like #00365c.
 Brand colors SHOULD be used through this package so changes can be made centrally.
