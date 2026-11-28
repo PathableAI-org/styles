@@ -16,7 +16,7 @@ guarantees:
   - id: unset-grades
     claim: No bg-primary-lightest or bg-primary-darkest class exists, because PathAble defines no lightest or darkest grade for primary.
   - id: hover-only-state
-    claim: The classes hover:bg-primary, hover:text-primary, hover:border-primary and hover:underline-primary exist, hover:outline-primary does not, and no responsive, focus, active or visited prefix exists for any colour class.
+    claim: 'The classes hover:bg-primary, hover:text-primary, hover:border-primary and hover:underline-primary exist, hover:outline-primary does not, bg-primary, text-primary and underline-primary have no mobile-lg:, tablet: or desktop: variant, border-primary has tablet:border-primary and tablet:hover:border-primary, and no focus, active or visited prefix exists for any colour class.'
 ---
 
 # Color
@@ -111,8 +111,12 @@ ratio. A ratio of 4.5:1 or more is required for text under 18pt (or 14pt bold);
 | `text-decoration-color` | `underline-<token>` | [Text styles](utilities-text-styles.md) |
 
 The `bg-`, `text-`, `border-` and `underline-` classes accept the `hover:`
-prefix and no other state or responsive prefix; for example
-`hover:bg-primary-dark`. `outline-<token>` has no `hover:` variant.
+prefix; for example `hover:bg-primary-dark`. `border-<token>` also has the
+`mobile-lg:`, `tablet:` and `desktop:` prefixes and the combined
+`<breakpoint>:hover:` prefixes, as [Border](utilities-border.md) describes.
+`bg-<token>`, `text-<token>` and `underline-<token>` have no responsive prefix.
+No colour class has a `focus:`, `active:` or `visited:` prefix, and
+`outline-<token>` has no `hover:` variant.
 
 ## States
 

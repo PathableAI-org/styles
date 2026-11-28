@@ -31,9 +31,9 @@ guarantees:
   - id: radius-tokens
     claim: radius-0 sets border-radius to 0, radius-sm to 2px, radius-md to 0.25rem, radius-lg to 0.5rem and radius-pill to 99rem, and radius-top-lg sets only the two top corners to 0.5rem.
   - id: responsive-variants
-    claim: tablet:border-2px sets border to 2px solid inside a min-width 40em media query, and tablet:border-primary and tablet:radius-md exist, while tablet:border-dashed does not.
+    claim: tablet:border-2px sets border to 2px solid inside a min-width 40em media query, and tablet:border-primary, tablet:border-top-1px and tablet:radius-md exist, while tablet:border-dashed and tablet:border-width-2px do not.
   - id: hover-variant
-    claim: 'hover:border-primary sets border-color to #00365c only while the element is hovered, and hover:radius-md does not exist.'
+    claim: 'hover:border-primary sets border-color to #00365c only while the element is hovered, hover:border-2px and hover:border-top-1px exist, and hover:radius-md and hover:border-width-2px do not. tablet:hover:border-primary sets the same colour only while the element is hovered and the viewport is at least 40em (640px) wide, and tablet:hover:border-2px exists.'
 ---
 
 # Border
@@ -135,15 +135,23 @@ The values these classes take are defined by the design tokens: [Color tokens](t
 
 ## Variants
 
-| Prefix                              | Output for                                                                                        | Not output for                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `mobile-lg:`, `tablet:`, `desktop:` | Border shorthand and side classes, `border-<width>`, `border-<token>`, and every `radius-*` class | `border-width-*`, `border-solid`, `border-dashed`, `border-dotted` |
-| `hover:`                            | Border shorthand and side classes, `border-<width>`, `border-<token>`                             | `border-width-*`, `border-<style>` and every `radius-*` class      |
-| `focus:`, `active:`, `visited:`     | None                                                                                              | Every class                                                        |
+| Prefix                                                | Output for                                                                                        | Not output for                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `mobile-lg:`, `tablet:`, `desktop:`                   | Border shorthand and side classes, `border-<width>`, `border-<token>`, and every `radius-*` class | `border-width-*`, `border-solid`, `border-dashed`, `border-dotted` |
+| `hover:`                                              | Border shorthand and side classes, `border-<width>`, `border-<token>`                             | `border-width-*`, `border-<style>` and every `radius-*` class      |
+| `mobile-lg:hover:`, `tablet:hover:`, `desktop:hover:` | The same classes as `hover:`: the breakpoint prefix comes first, then `hover:`                    | `border-width-*`, `border-<style>` and every `radius-*` class      |
+| `focus:`, `active:`, `visited:`                       | None                                                                                              | Every class                                                        |
 
 The breakpoints are `min-width` media queries in `em`: `mobile-lg` 30em
 (480px), `tablet` 40em (640px) and `desktop` 64em (1024px). For example,
 `border-1px tablet:border-2px` is 1px wide on a phone and 2px from 640px up.
+The combined prefix applies a hover change only from a breakpoint up:
+`border-1px border-primary tablet:hover:border-accent-cool-dark` changes colour on hover
+from 640px up and not on a phone. A hover change gives no cue to keyboard or
+touch users, so it never carries meaning alone. A width class
+(`border-<width>` or a side class) sets the shorthand and resets the colour to
+the text colour, so add the colour class at the same breakpoint and prefix as
+the width class.
 
 ## States
 
