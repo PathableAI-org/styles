@@ -92,4 +92,6 @@ states the CSS a class compiles to at PathAble defaults.
   `disabled` on the control so it cannot be used, and say in visible text why
   it is unavailable.
 - Busy state. `cursor-wait` only draws a cursor; set `aria-busy="true"` on the
-  region and show the status in text.
+  region and show the status in text outside the busy region, for example a
+  following `<p role="status">`, because assistive technology may hold back
+  content inside an `aria-busy="true"` element.

@@ -148,7 +148,10 @@ The breakpoints are `min-width` media queries in `em`: `mobile-lg` 30em
 The combined prefix applies a hover change only from a breakpoint up:
 `border-1px border-primary tablet:hover:border-accent-cool-dark` changes colour on hover
 from 640px up and not on a phone. A hover change gives no cue to keyboard or
-touch users, so it never carries meaning alone.
+touch users, so it never carries meaning alone. A width class
+(`border-<width>` or a side class) sets the shorthand and resets the colour to
+the text colour, so add the colour class at the same breakpoint and prefix as
+the width class.
 
 ## States
 
