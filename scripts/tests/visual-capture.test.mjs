@@ -92,6 +92,7 @@ describe('componentSlug', () => {
   it('ignores paths that name no component', () => {
     assert.equal(componentSlug('packages/react/src/theme/createTheme.ts'), null)
     assert.equal(componentSlug('components/README.md'), null)
+    assert.equal(componentSlug('components/entry-point.md'), null)
     assert.equal(componentSlug('fixtures/harness/index.mjs'), null)
     assert.equal(
       componentSlug(

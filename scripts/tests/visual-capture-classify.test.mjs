@@ -71,6 +71,7 @@ describe('classifyPath', () => {
       'apps/storybook/.storybook/test-runner.js',
       'packages/styles/scripts/lint-tokens.mjs',
       'components/README.md',
+      'components/entry-point.md',
       'fixtures/README.md',
       'fixtures/harness/axe.mjs',
       'packages/react/src/theme/__tests__/x.test.ts',
@@ -1130,6 +1131,8 @@ describe('pre-check', () => {
       'packages/react/src/components/Button/Button.tsx',
       'package.json',
       'packages/styles/scripts/new-thing.mjs',
+      'components/README.md',
+      'components/entry-point.md',
     ]) {
       assert.equal(
         precheckCovers(['packages/styles/src/_tokens.scss', path]),

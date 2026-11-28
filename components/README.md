@@ -25,7 +25,7 @@ or fixture change requires a mechanical regeneration, make that update without
 expanding or redesigning the React API. Stop and ask if generation requires a
 semantic React decision.
 
-## The consumer entry point
+## The consumer guidance entry point
 
 `components/entry-point.md` is the source of the consumer guidance entry
 point. It is not a component page: the page list, the index, the Storybook and
