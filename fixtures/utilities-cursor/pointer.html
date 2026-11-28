@@ -1,4 +1,12 @@
-<!-- description: A button that shows the pointer cursor with cursor-pointer. The label states the action; the cursor only reinforces that the control can be pressed. -->
-<button type="button" class="pathable-button cursor-pointer">
-  Confirm appointment
-</button>
+<!-- description: A native checkbox whose label is its click target, with cursor-pointer on the label so the pointer cursor shows over the text as well as the box. The label text states the choice. -->
+<p class="margin-0">
+  <input
+    class="margin-right-1"
+    id="cursor-pointer-reminders"
+    type="checkbox"
+    name="reminders"
+  />
+  <label class="cursor-pointer" for="cursor-pointer-reminders"
+    >Text me a reminder the day before my appointment</label
+  >
+</p>

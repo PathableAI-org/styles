@@ -146,7 +146,7 @@ The breakpoints are `min-width` media queries in `em`: `mobile-lg` 30em
 (480px), `tablet` 40em (640px) and `desktop` 64em (1024px). For example,
 `border-1px tablet:border-2px` is 1px wide on a phone and 2px from 640px up.
 The combined prefix applies a hover change only from a breakpoint up:
-`border-primary tablet:hover:border-accent-cool-dark` changes colour on hover
+`border-1px border-primary tablet:hover:border-accent-cool-dark` changes colour on hover
 from 640px up and not on a phone. A hover change gives no cue to keyboard or
 touch users, so it never carries meaning alone.
 

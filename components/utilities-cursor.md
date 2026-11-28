@@ -23,15 +23,23 @@ others on this page.
 
 ## When to use
 
-- Show the pointer cursor on a custom control that people can press and that
-  the browser does not already treat as clickable.
-- Show the not-allowed cursor on a control that is disabled.
-- Show the wait cursor over content that is still loading.
+- Show the pointer cursor on the label of a native checkbox or radio, which
+  the browser shows with the default arrow, so the whole label reads as the
+  click target.
+- Show the not-allowed cursor on the label of a control that is natively
+  `disabled`.
+- Show the wait cursor over a region that is busy, such as one marked
+  `aria-busy="true"` while a request runs.
+- Show the move cursor on a drag handle, only where the application also makes
+  the drag operable from the keyboard.
 
 Use something else when:
 
 - the element is a link, a button or a form control: the browser already shows
-  the right cursor, so no class is needed;
+  the right cursor, so no class is needed. A `pathable-button` already shows
+  the pointer, and the not-allowed cursor when it is `disabled`;
+- you want to make an element operable: a label is not a control, and a cursor
+  class does not give it a role, keyboard handling or focus;
 - the cursor is the only sign of a state or an action: the cursor appears only
   for people who use a mouse, so say the state in text or in an attribute such
   as `disabled`.
@@ -77,6 +85,11 @@ states the CSS a class compiles to at PathAble defaults.
   attributes.
 - Behaviour. `cursor-pointer` or `cursor-move` does not make an element
   operable: a control still needs a native element or the roles, keyboard
-  handling and focus that make it one.
+  handling and focus that make it one. A drag handle that uses `cursor-move`
+  needs a keyboard alternative, such as buttons that move the item up and down;
+  this page has no example because the drag behaviour is the application's.
 - Disabling the control. `cursor-not-allowed` only draws a cursor; set
-  `disabled` on the control so it cannot be used.
+  `disabled` on the control so it cannot be used, and say in visible text why
+  it is unavailable.
+- Busy state. `cursor-wait` only draws a cursor; set `aria-busy="true"` on the
+  region and show the status in text.
