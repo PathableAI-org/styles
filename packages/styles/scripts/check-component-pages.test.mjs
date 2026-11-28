@@ -491,6 +491,16 @@ test('the index explains the unmet and unverified guarantee statuses', () => {
   )
 })
 
+test('the index says the CSS styles only pathable- component classes', () => {
+  const index = renderIndex([page()]).replace(/\n/g, ' ')
+
+  assert.ok(
+    index.includes(
+      'Every component class starts with `pathable-`. The CSS styles no USWDS component class, so markup that uses one gets no styles from @pathableai/styles',
+    ),
+  )
+})
+
 // --- Pages with placeholders ----------------------------------------------
 
 const loud = '<span class="pathable-widget pathable-widget--loud"></span>\n'

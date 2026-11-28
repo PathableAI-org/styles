@@ -4,7 +4,8 @@
  * `pathable-*` classes and the modules it requires.
  *
  * The modules are slices of dist/styles.css. The components layer is compiled
- * once with marker modules between the statements of pathable-all.scss; the
+ * once with marker modules between the statements of pathable-all.scss, its
+ * usa- selectors are removed as the build removes the bundle's, and the
  * output is split at the markers, and the segments must equal the bundle's
  * `pathable.components` rules exactly. Base and utilities are the bundle's
  * `pathable.base` and `pathable.utilities` blocks. A page that loads modules
@@ -36,6 +37,7 @@ import selectorParser from 'postcss-selector-parser'
 import * as sass from 'sass'
 
 import { readCss, readUtilityClasses } from './check-component-pages.mjs'
+import { stripUsaSelectors } from './strip-usa-selectors.mjs'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const WRAPPERS = 'src/pathable-component-wrappers'
@@ -456,6 +458,8 @@ export function build() {
   const bundleCss = readFileSync(join(dist, 'styles.css'), 'utf8')
   const bundle = postcss.parse(bundleCss)
   const compiled = postcss.parse(compileComponents(allScss))
+  // The bundle had its usa- selectors removed after sass; remove them here too.
+  stripUsaSelectors(compiled)
   const split = splitSegments(layerChildren(compiled, 'pathable.components'))
   if (split.map(({ id }) => id).join() !== ids.join()) {
     throw new Error('compiled segments do not match pathable-all.scss')
