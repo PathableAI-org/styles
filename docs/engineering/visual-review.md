@@ -47,11 +47,8 @@ node scripts/visual-capture.mjs --base <base SHA> --head <head SHA> --classify
 
 This builds nothing and takes about a second. Exit 0 means a visual review is
 required; exit 3 means it is not. The lead quotes the verdict line in the round
-summary. On `not-required` the lead records the verdict and stops: it runs no
-capture and starts no reviewer, except for
-[visual-only styles work](git-workflow.md#visual-only-styles-work), where it
-still runs the capture (which writes a `not-required` manifest) and starts the
-reviewer, as below.
+summary. On `not-required` the lead records the verdict and stops: for any
+work, it runs no capture and starts no reviewer.
 
 Otherwise the lead runs the capture in the background with explicit `--base`
 and `--head`, and owns it: the visual reviewer never runs the script. The
@@ -64,11 +61,11 @@ capture can end early, and writes a manifest `verdict`:
 | `no-difference`    | No capture error, and no pair differs or is new, including when no fixture file was chosen.                                                           | Records the verdict and summary; starts no reviewer. |
 | `review`           | A pair differs or is new, or a build or a capture failed.                                                                                             | Passes the manifest to the visual reviewer.          |
 
-The lead starts the visual reviewer on `review`. For visual-only styles work it
-always starts the reviewer, whatever the verdict (see below). For any other
-work and verdict it may still start one by its own choice. Otherwise it
-records the verdict and the capture summary as the round's visual evidence
-(the table's "starts no reviewer" applies to other work). The script always
+The lead starts the visual reviewer on `review`, or by its own choice for any
+other verdict. For
+[visual-only styles work](git-workflow.md#visual-only-styles-work) it always
+makes that choice, whatever the capture's verdict (see below). Otherwise it
+records the verdict and the capture summary as the round's visual evidence. The script always
 removes its worktrees before it exits, whatever the verdict; the images,
 manifest and report stay. The lead may narrow or override the automatic
 selection with `--fixture` and `--viewport`, stating why in the round summary.
@@ -76,8 +73,7 @@ selection with `--fixture` and `--viewport`, stating why in the round summary.
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) always gets
 a visual review at every tier, because the visual review is its evidence. For
 visual-only work the lead always starts the visual reviewer, whatever the
-capture's verdict, and on a `not-required` gate it still runs the capture so
-the reviewer has a manifest. A verdict other than `review` there means the
+capture's verdict. A verdict other than `review` there means the
 expected change did not render, and the reviewer reports it as `missing`. High work
 gets a visual review whenever its diff changes rendering, because such a diff
 always touches styles source or fixtures. The verifier's
@@ -118,7 +114,7 @@ Capturing is mechanical and judging is not, so they are split. The lead
 session runs
 [`scripts/visual-capture.mjs`](../../scripts/visual-capture.mjs) itself, for
 the local base and head SHAs, in the background, and passes the manifest to the
-reviewer on `review`, and always for visual-only styles work. The
+reviewer on `review`, or by its own choice for any other verdict. The
 reviewer never runs the script, builds or captures. The script does everything in the
 list below except naming themes, and writes a manifest (schema 3) of image
 paths and numbers: the `gate` (the classification), the `precheck` result,
@@ -382,8 +378,8 @@ is the review.
 
 The lead session sends the visual reviewer a request in the same review
 round as the code review request, on the same local head. It runs the gate
-and the capture script itself first, and sends the request on `review`, and
-always for visual-only styles work, passing the manifest. A reviewer
+and the capture script itself first, and sends the request on `review`, or by
+its own choice for any other verdict, passing the manifest. A reviewer
 finding about a missing capture is answered by the lead re-capturing, not by
 the reviewer. A repeat request after a fix
 names the new head, the reviewer's own previous findings with, for each open

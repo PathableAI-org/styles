@@ -101,13 +101,13 @@ stack inside the repository.
    [request fields](#requests):
    - `code-reviewer`, always;
    - `scope-reviewer`, always;
-   - `visual-reviewer`, when the capture's verdict is `review`; for
-     visual-only styles work always, whatever the verdict; for other work and
-     verdicts, by your own choice. First run
+   - `visual-reviewer`, when the capture's verdict is `review`, or by your
+     own choice for any other verdict; for visual-only styles work you always
+     make that choice, whatever the verdict. First run
      `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
      yourself and quote its verdict line in the round summary; exit 0 means a
-     visual review is required, exit 3 means it is not. On exit 0, or on exit
-     3 for visual-only styles work, run the capture (see Requests);
+     visual review is required, exit 3 means it is not. On exit 0, run the
+     capture (see Requests); on exit 3, record the verdict and stop;
    - `verifier`, for High work.
 
    End the turn while they run. Each replies to you only.
@@ -167,10 +167,8 @@ Verifier: `base`, `head`, `round`, plus
 Never judge by hand whether a diff needs a visual review; the classifier
 (`scripts/visual-capture/classify.mjs`) owns the rule. Run
 `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
-first (no build, about a second). On exit 3, no review is required: start no
-capture and no visual reviewer, unless the work is visual-only styles work, in
-which case still run the capture (it writes a `not-required` manifest) and
-start the reviewer. On exit 0, run the capture script yourself; no
+first (no build, about a second). On exit 3, no review is required: record the
+verdict and stop, with no capture and no visual reviewer, for any work. On exit 0, run the capture script yourself; no
 subagent takes the screenshots. Run it in the background, with its output
 sent to a log file:
 
@@ -199,13 +197,13 @@ You may narrow or override the automatic selection with `--fixture` and
 finding by re-capturing for the next round with `--fixture` naming the
 automatic selection plus the named file, or with a justification.
 
-Start the visual reviewer when the verdict line says `review`. For
-visual-only styles work always start it, whatever the verdict: the visual
-review is its evidence, so a verdict other than `review` there means the
-expected change did not render, and the reviewer reports it as `missing`. For
-other work and verdicts you may still start one by your own choice; otherwise,
-on `not-required`, `no-render-change` and `no-difference`, record the verdict
-and the capture summary as the round's visual evidence and start no reviewer.
+Start the visual reviewer when the verdict line says `review`, or by your own
+choice for any other verdict. For visual-only styles work you always make that
+choice, whatever the capture's verdict: the visual review is its evidence, so a
+verdict other than `review` there means the expected change did not render, and
+the reviewer reports it as `missing`. Otherwise, on `no-render-change` and
+`no-difference`, record the verdict and the capture summary as the round's
+visual evidence and start no reviewer.
 
 The visual reviewer gets the manifest path plus the common request fields.
 From round 2 it also gets `previous capture: <path to the previous round's

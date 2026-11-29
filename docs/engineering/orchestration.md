@@ -104,13 +104,12 @@ describes.
    High work. The reviewers read the local commits (`git diff <base>...<head>`).
    The lead first runs `--classify` on the local base and head SHAs. On
    `not-required` it records the verdict and stops: no capture, no visual
-   reviewer, except for visual-only styles work, where it still runs the
-   capture (which writes a `not-required` manifest). Otherwise it runs the
+   reviewer, for any work. Otherwise it runs the
    capture script itself in the background with explicit `--base` and
-   `--head`, and starts the visual reviewer on `review`, and always for
-   visual-only styles work whatever the verdict, so the reviewer can report
-   the expected change as `missing`; for other work and verdicts it may still
-   start one by its own choice. It passes the reviewer the manifest;
+   `--head`, and starts the visual reviewer on `review`, or by its own choice
+   for any other verdict; for visual-only styles work it always makes that
+   choice, whatever the verdict, so the reviewer can report the expected
+   change as `missing`. It passes the reviewer the manifest;
    otherwise it records the verdict and capture summary as the round's visual
    evidence. It may narrow or override the selection with
    `--fixture` and `--viewport`, giving the reason in the round summary.
