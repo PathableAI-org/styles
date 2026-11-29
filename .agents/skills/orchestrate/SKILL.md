@@ -8,32 +8,19 @@ description: Lead one PathAble design-system delivery issue through local implem
 Read [Orchestration](../../../docs/engineering/orchestration.md) and
 [Git workflow](../../../docs/engineering/git-workflow.md) first. The delivery
 issue owns the accepted outcome, scope, contract impact, claims and
-implementation approach. This skill owns the execution loop.
+implementation approach. Orchestration owns the reasons for the loop, its
+roles and boundaries, its stop points and each role's model and effort. This
+skill owns the procedure: the round's steps, the request, brief and check
+request templates, and when to resume an implementer or start a fresh one.
 
 ## Boundaries
 
-- You are the only writer who commits or pushes. You diagnose and decide; the
-  `implementer` edits and builds your working tree for one bounded task while
-  you wait, and a fresh `checker` runs the checks on it. No reviewing subagent
-  edits it.
-- Start every role from its `.claude/agents/` definition. Give reviewers and
-  verification only the request fields below. Do not brief them with the
-  author's explanation or another reviewer's findings.
-- Leave each role at the model and effort in its definition unless
-  [Stepping up](../../../docs/engineering/orchestration.md#stepping-up)
-  explicitly allows a change. Reviewers never step up; rerun one at the same
-  setting if its run errors.
-- Every subagent replies to you only. No role posts records, notes or findings
-  on GitHub; the pull request body is yours, written for the human reviewer.
-- Merge only when the person has asked you to, and only after a person has
-  approved the current head, as
-  [Merge timing](../../../docs/engineering/git-workflow.md#merge-timing)
-  allows. Never enable auto-merge, and never merge a release pull request or
-  mark one ready.
-- Never poll. End the turn while long checks, subagents or CI run.
-- A Stop-hook reminder about uncommitted or unpushed work while an implementer,
-  a checker or a reviewer runs is not a reason to commit or push early. Say
-  so and end the turn.
+Work inside the boundaries Orchestration sets:
+[clean-context subagents with fixed briefs that reply to you only](../../../docs/engineering/orchestration.md#why-subagents-not-sessions),
+[what you keep and what you delegate](../../../docs/engineering/orchestration.md#delegating-implementation),
+[one writer, no polling and Stop-hook reminders](../../../docs/engineering/orchestration.md#concurrency),
+[the stop points and merging](../../../docs/engineering/orchestration.md#stop-points),
+and [each role's model and effort and when it steps up](../../../docs/engineering/orchestration.md#models-and-effort).
 
 ## Start
 
@@ -50,8 +37,9 @@ From the person, take the delivery issue number.
    Raise an understated tier; never lower one. For a component that embeds
    another component or is embedded in one, read both component pages in
    `components/`; settle any conflict between their guarantees before
-   briefing. When settling it needs a design trade-off, stop and send the
-   person the conflict and the options.
+   briefing, or stop at the
+   [stop point](../../../docs/engineering/orchestration.md#stop-points) when
+   settling it needs a design trade-off.
 2. Find an existing pull request linked to the issue and resume it, or branch
    from current `origin/main` as `<type>/<short-slug>`.
 3. Tell the person which tier row applies and which subagents run.
@@ -63,42 +51,24 @@ stack inside the repository.
 ## Round
 
 1. **Build.** Implement only the accepted issue, through the loop in
-   [Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation):
-   - Diagnose and decide yourself. Settle every open design question before
-     briefing; a short lookup is yours to run, a subagent is for reading a lot
-     of material.
-   - Start the `implementer` with the [brief](#implementer-brief) and end the
-     turn. It edits and builds, and does not run the checks. Write code
-     yourself only where
-     [Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation)
-     keeps it with the lead: the code behind a High trigger, a task you take
-     back on the step-up ladder, or an edit whose brief would be at least as
-     long as its diff, which you name in the round summary as a lead edit.
-     Your own code goes through a checker too.
-   - Then start a **new** `checker` with only the
-     [check request](#check-request) and end the turn. Its checks are the ones
-     `AGENTS.md` "Before committing" routes for the changed paths plus every
-     check the work's tier requires in the
-     [Process by tier](../../../docs/engineering/git-workflow.md#process-by-tier)
-     evidence list (for example `pnpm --filter @pathableai/react check:package`
-     and `check:types` for Standard React changes); you pick them from both
-     lists. Never resume a checker, and
-     never send it the brief's reasoning or the implementer's reply.
-   - If anything fails, resume the implementer with the checker's report as
-     written. When the failure shows the design or the brief was wrong,
-     settle it yourself, rewrite the brief and start a fresh implementer with
-     the new brief. Then start another new checker.
-   - When the same failure survives two implementer fixes, start a fresh
-     implementer one rung up
-     [the ladder](../../../docs/engineering/orchestration.md#the-ladder), with
-     a fresh brief that carries the checker's report. Past the ceiling, take
-     the task back; if the check still fails after your own attempt, stop for
-     the person.
-   - Commit only when a checker reports every check and acceptance item
-     passed on the tree you commit, and commit all of it: send a change you do
-     not accept back to the implementer as a failure. When a change needs a
-     changeset, whoever writes the code writes the changeset: put it in
-     the brief's `files` for an implementer, or write it with your own code.
+   [Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation),
+   which says what you keep and when you may write code yourself:
+   - Start the `implementer` with the [brief](#implementer-brief). When it
+     replies, start a `checker` with the [check request](#check-request).
+   - If anything fails, pass the checker's report as written to the
+     implementer that [Resume or start fresh](#resume-or-start-fresh) calls
+     for. When the failure shows the design or the brief was wrong, settle it
+     yourself and rewrite the brief. When the implementer
+     [steps up](../../../docs/engineering/orchestration.md#which-roles-step-up)
+     a rung of [the ladder](../../../docs/engineering/orchestration.md#the-ladder),
+     its next run is at the new rung's model and effort. Then start the next
+     checker.
+   - Read and own the diff. Commit only when a checker reports every check and
+     acceptance item passed on the tree you commit, and commit all of it: send
+     a change you do not accept back to the implementer as a failure. Every
+     review then treats that code as yours. When a change needs a changeset,
+     whoever writes the code writes the changeset: put it in the brief's
+     `files` for an implementer, or write it with your own code.
 2. **Review round.** Nothing is pushed yet. On the committed local `HEAD`,
    start in parallel, each in a fresh context with only its
    [request fields](#requests):
@@ -112,24 +82,22 @@ stack inside the repository.
      visual review is required, exit 3 means it is not. On exit 0, run the
      capture (see Requests); on exit 3, record the verdict and stop;
    - `verifier`, for High work.
-
-   End the turn while they run. Each replies to you only.
 3. **Answer.** Read every reply. Answer every finding with a fix, which goes
-   through step 1 (implementer, then a new checker, then your commit), or a
-   written justification. Start the next review round with each reviewer's own
-   previous findings and your answers, plus `since: <sha>` so it reviews only
-   what changed. Repeat steps 2 and 3 until no code, visual or verification
-   finding is open as blocking, every scope finding is answered, every advisory
-   finding is fixed or justified, and for High work the
-   verifier reports every claim `established` and no failing or missing named
-   story. Prefer a justification or a follow-up issue for an advisory finding
-   outside the accepted scope, put accepted fixes in one batch, and never
-   start a round for a single advisory fix. Stop for the person on an
-   escalation, an accepted scope or claim change, a code, visual or verification finding open as blocking in
-   round three or later (new or carried; scope findings never count), or a blocking finding whose fix
-   needs a design trade-off or sets two documented guarantees against each
-   other; for the last, stop when it first appears. Send the open findings and
-   your options.
+   through step 1, or a written justification. Start the next review round
+   with each reviewer's own previous findings and your answers, plus
+   `since: <sha>`, the commit it reviewed last, so it reviews only what
+   changed. Repeat steps 2 and 3 until no code, visual or verification finding
+   is open as blocking, every scope finding is answered, every advisory
+   finding is fixed or justified, and for High work the latest verification
+   reply reports every claim `established` and no failing or missing named
+   story, as the
+   [verification harness](../../../docs/engineering/verification-harness.md)
+   requires. Answer an advisory finding with a justification, a follow-up
+   issue or a fix, and prefer a justification or a follow-up issue for one
+   outside the accepted scope. Put accepted fixes in one batch, and never
+   start a round for a single advisory fix. At a
+   [stop point](../../../docs/engineering/orchestration.md#stop-points), send
+   the person the open findings and your options.
 4. **Push.** Only when the loop is clean: bring the pull request body current
    (Change, Evidence, Decisions for the reviewer and Validation), with the
    Evidence section summarising each reviewer's final result and the round
@@ -139,7 +107,9 @@ stack inside the repository.
 5. **CI.** Fix a CI failure through steps 1 to 3 (fix, checks, a review round
    on the fix commits) before pushing again.
 6. **Hand off.** Notify the person. They review and merge, or ask you to
-   merge once they have approved the current head.
+   merge once they have approved the current head. Keep the branch
+   [up to date](../../../docs/engineering/git-workflow.md#keeping-up-to-date)
+   with `main` while they review.
 
 ## Requests
 
@@ -215,7 +185,7 @@ capture manifest, or none>`.
 
 ## Implementer brief
 
-The implementer is not an independent check and gets the full decided task:
+The implementer gets the full decided task:
 
 ```text
 branch: <checked-out branch>
@@ -230,7 +200,9 @@ report: <the checker failures this task must still fix, quoted as written; or no
 
 Whenever a fresh implementer starts on a tree that still holds uncommitted
 work, whether an earlier implementer's or your own, leave that work in place and say under
-`earlier work` what to do with each file. Under `report`, pass only the
+`earlier work` what to do with each file. Code you write yourself is either
+committed after its own checker pass or left uncommitted and listed under
+`earlier work`. Under `report`, pass only the
 failures that still apply to the new task: all of them on a step-up or after
 about three resumes, and none that a rewritten design makes moot. A fresh
 implementer that starts from a committed tree gets `earlier work: none`.
@@ -239,22 +211,21 @@ For `acceptance:`, name the rules that bear on the change from
 [Priorities](../../../docs/engineering/visual-review.md#priorities) and
 [Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation).
 
-Run one implementer at a time. Read and own the diff before committing it. Resume the same
-implementer for follow-up on the same task, including fixes for a checker's
-report and answers to its questions; start a fresh one with a fresh brief
-when the task changes, when a checker failure makes you rewrite the brief,
-when you step it up, when the tree has changed since it last saw it (an edit
-of yours, or a commit other than of its own changes), or after about three
-resumes.
+## Resume or start fresh
 
-From the brief until you commit, only implementers edit the tree, unless you
-take the task back, which ends the implementers' part in it. Resume an
-implementer only when the tree is as it last saw it, apart from your commit
-of its own changes: no edit of yours and no other commit since its last
-reply. Earlier work it was briefed with counts as seen. Code you write
-yourself is either committed after its own checker pass or left uncommitted
-and listed under `earlier work`, and the next implementer after it is a fresh
-one.
+Run one implementer or one checker at a time, never both: a checker starts
+only after the implementer has replied. From the brief until you commit, only
+implementers edit the tree, unless you take the task back, which ends the
+implementers' part in it.
+
+Resume an implementer only if the tree is as it last saw it, apart from your
+commit of its own changes; otherwise start a fresh one with the earlier work
+listed. Within that rule, resume the same implementer for follow-up on the
+same task, including fixes for a checker's report and answers to its
+questions. Start a fresh one with a fresh brief when the task changes, when a
+checker failure makes you rewrite the brief, when you step it up (never a
+resume of the one that gave up), or after about three resumes, because each
+resume carries the whole earlier context.
 
 ## Check request
 
@@ -266,12 +237,22 @@ checks: <every check AGENTS.md routes for the changed paths and every check the 
 acceptance: <the brief's acceptance items, each with the fixture folders or story IDs to probe it on; or none>
 ```
 
-Leave out the task, the reasoning, the implementer's reply and any expected
-result. One checker runs every command in the request. Run one checker at a
-time and start a new one for every pass through the checks.
+Pick `checks` from both lists: the checks
+[`AGENTS.md`](../../../AGENTS.md#before-committing) "Before committing" routes
+for the changed paths, plus every check the work's tier requires in the
+[Process by tier](../../../docs/engineering/git-workflow.md#process-by-tier)
+evidence list (for example `pnpm --filter @pathableai/react check:package`
+and `check:types` for Standard React changes).
+
+Leave out the task, the brief's reasoning, the implementer's reply and any
+expected result. One checker runs every command in the request. Start a new
+one for every pass through the checks, and never resume one.
 
 ## Release and wrap-up
 
 After a changeset pull request merges, report any open `ci: version packages`
-pull request and never merge or mark it ready. Remove worktrees, summarize the
-review results and checks, and name the drift-review areas touched by the merged diff.
+pull request. When the pull request has merged, remove any worktree you or
+your subagents left behind, summarize the review results and checks, and name
+the [drift review](../../../docs/engineering/drift-review.md) areas the merged
+diff touched, by matching its changed paths against each area's pathspecs, so
+a person can choose whether to review one early. File nothing.

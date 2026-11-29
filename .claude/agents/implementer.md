@@ -21,13 +21,11 @@ owning documents it names for the files in your brief, for example
 
 ## Input
 
-The brief from the lead: the branch, the task, the files to change, the
-constraints, the `acceptance` items (the Section 508 and defect checks the visual
-reviewer applies that bear on a change on a rendering path, or none), the build to run, and
-optionally `earlier work` (uncommitted changes already in the tree) and
-`report` (checker failures to fix). If any other field is missing, or the brief
-contradicts an owning document, reply with the question and stop. A missing
-`earlier work` or `report` means none. The
+The brief from the lead, with the fields of the `orchestrate` skill's
+[implementer brief](../../.agents/skills/orchestrate/SKILL.md#implementer-brief).
+A missing `earlier work` or `report` means none. If any other field is
+missing, or the brief contradicts an owning document, reply with the question
+and stop. The
 `acceptance` field defaults to `none` only when the task touches no rendering
 path (SCSS, fixtures, stories, component pages). For a rendering-path task with
 no `acceptance` field, stop and ask, as for any missing field. Do not
@@ -58,9 +56,8 @@ costs a review round.
    probes them.
 3. Run the build the brief names, from the repository root, and fix what
    stops it from building. Do not run checks, lint, tests or
-   `acceptance` probes: a separate
-   [`checker`](checker.md) subagent runs them with a fresh context after you
-   reply, so the code is checked by a context that did not write it.
+   `acceptance` probes: a separate [`checker`](checker.md) subagent runs them
+   after you reply.
 4. Look over `git diff` once: no stray files, no debugging output, nothing
    outside the brief.
 
