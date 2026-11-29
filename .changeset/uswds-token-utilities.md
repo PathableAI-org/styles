@@ -19,5 +19,4 @@ and without a prefix:
   `text-bold` weights.
 
 Brand typefaces are normalised to the USWDS base optical size (362px), so the
-type scale renders as the font-size page states (`font-body-sm` is 1rem). The
-compiled stylesheet grows by about 40KB.
+type scale renders as the font-size page states (`font-body-sm` is 1rem).

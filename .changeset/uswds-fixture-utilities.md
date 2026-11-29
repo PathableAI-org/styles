@@ -18,5 +18,4 @@ their own names and without a prefix:
 The `mobile-lg:`, `tablet:` and `desktop:` prefixes now also work on `display`,
 `margin`, `padding`, `border`, `radius`, `font`, `line-height` and `measure`
 (for example `tablet:display-none` and `tablet:padding-4`), and `hover:bg-*` and
-`hover:text-*` exist. The compiled stylesheet grows by about 160KB (from 900KB
-to 1,061KB).
+`hover:text-*` exist.

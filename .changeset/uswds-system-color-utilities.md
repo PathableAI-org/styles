@@ -12,4 +12,3 @@ matching `text-*` classes.
   `bg-disabled`) are included.
 - The numbered system colours (`bg-red-50v`, `bg-gray-cool-60`) still have no
   class.
-- The compiled stylesheet grows by about 4KB.
