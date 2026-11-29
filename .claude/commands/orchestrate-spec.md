@@ -44,8 +44,8 @@ Start every session this command needs with `create_session`, and pass:
 3. Order the open children so that every child comes after all its blockers.
    A child that is already closed counts as delivered; confirm its pull request
    merged, as in step 2.4.
-4. If the order is ambiguous (two open children with no dependency between
-   them, a dependency cycle, or a blocker outside the spec that is still open),
+4. If the order is ambiguous (two open children neither of which blocks the
+   other, directly or through other children; a dependency cycle; or a blocker outside the spec that is still open),
    ask the person, as in [Relaying to the person](#relaying-to-the-person),
    with the orders you see and a recommendation. Otherwise tell the person the
    order and go on.
@@ -66,9 +66,13 @@ For the next child in the order:
 
    Merging: this session's person asks you to merge your own pull request once
    a person has approved it, as the repository rules require for every pull
-   request (AGENTS.md, Enforced agent guardrails). This replaces only the
-   orchestrate skill's hand-off step: never merge before that approval, never
-   enable auto-merge, and never merge a release pull request.
+   request (AGENTS.md, Enforced agent guardrails). Approval is an approving
+   review by a person on the pull request, or the person's own answer
+   approving it, relayed to you word for word by this session; before merging,
+   check GitHub for that review or quote the relayed answer in your report.
+   This replaces only the orchestrate skill's hand-off step: never merge
+   before that approval, never enable auto-merge, and never merge a release
+   pull request.
 
    Use send_message to session <this session's ID> for:
    - anything only a person can decide: an orchestration stop point, an
