@@ -25,8 +25,11 @@ implementation approach. This skill owns the execution loop.
   setting if its run errors.
 - Every subagent replies to you only. No role posts records, notes or findings
   on GitHub; the pull request body is yours, written for the human reviewer.
-- Never merge, never enable auto-merge and never mark a release pull request
-  ready. A person merges every pull request.
+- Merge only when the person has asked you to, and only after a person has
+  approved the current head, as
+  [Merge timing](../../../docs/engineering/git-workflow.md#merge-timing)
+  allows. Never enable auto-merge, and never merge a release pull request or
+  mark one ready.
 - Never poll. End the turn while long checks, subagents or CI run.
 - A Stop-hook reminder about uncommitted or unpushed work while an implementer,
   a checker or a reviewer runs is not a reason to commit or push early. Say
@@ -135,7 +138,8 @@ stack inside the repository.
    reviewer findings or records on it.
 5. **CI.** Fix a CI failure through steps 1 to 3 (fix, checks, a review round
    on the fix commits) before pushing again.
-6. **Hand off.** Notify the person. They review and merge. Never merge.
+6. **Hand off.** Notify the person. They review and merge, or ask you to
+   merge once they have approved the current head.
 
 ## Requests
 
