@@ -68,8 +68,11 @@ For the next child in the order:
    a person has approved it, as the repository rules require for every pull
    request (AGENTS.md, Enforced agent guardrails). Approval is an approving
    review by a person on the pull request, or the person's own answer
-   approving it, relayed to you word for word by this session; before merging,
-   check GitHub for that review or quote the relayed answer in your report.
+   approving it, relayed to you word for word by this session, and it holds
+   only for the head commit it was given on. When you ask for approval, name
+   the head SHA. Before merging, confirm the head SHA is unchanged since the
+   approval and check GitHub for that review on it, or quote the relayed
+   answer in your report. After any push since the approval, ask again.
    This replaces only the orchestrate skill's hand-off step: never merge
    before that approval, never enable auto-merge, and never merge a release
    pull request.
