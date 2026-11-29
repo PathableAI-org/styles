@@ -32,9 +32,10 @@ person to follow. Subagents give the same independence with one session:
 - **Clean context.** A subagent started from a `.claude/agents/` definition
   begins with only its definition and the prompt it is given. It never sees
   the lead session's conversation. It is never a fork.
-- **Fixed brief.** Each role's brief lives in its definition, with its model,
-  effort and tools. The lead session passes only the request fields the
-  definition asks for, and never a description of the change, its intent,
+- **Fixed brief.** Each role's instructions live in its definition, with its
+  model, effort and tools, and the fields the lead passes it are in the
+  `orchestrate` skill's templates. The lead session passes only those request
+  fields, and never a description of the change, its intent,
   what to check or another reviewer's findings, because a reviewer handed the author's hypothesis tends to
   confirm it. Each definition tells its subagent to ignore anything else in
   the prompt.

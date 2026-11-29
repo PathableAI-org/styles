@@ -53,19 +53,16 @@ stack inside the repository.
 1. **Build.** Implement only the accepted issue, through the loop in
    [Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation),
    which says what you keep and when you may write code yourself:
-   - Start the `implementer` with the [brief](#implementer-brief).
-   - Then start a **new** `checker` with only the
-     [check request](#check-request).
-   - If anything fails, resume the implementer with the checker's report as
-     written, as [Resume or start fresh](#resume-or-start-fresh) allows. When
-     the failure shows the design or the brief was wrong, settle it yourself,
-     rewrite the brief and start a fresh implementer with the new brief. Then
-     start another new checker.
-   - When the implementer
+   - Start the `implementer` with the [brief](#implementer-brief). When it
+     replies, start a `checker` with the [check request](#check-request).
+   - If anything fails, pass the checker's report as written to the
+     implementer that [Resume or start fresh](#resume-or-start-fresh) calls
+     for. When the failure shows the design or the brief was wrong, settle it
+     yourself and rewrite the brief. When the implementer
      [steps up](../../../docs/engineering/orchestration.md#which-roles-step-up)
      a rung of [the ladder](../../../docs/engineering/orchestration.md#the-ladder),
-     its next run is a fresh implementer at the new rung's model and effort,
-     never a resume of the one that gave up.
+     its next run is at the new rung's model and effort. Then start the next
+     checker.
    - Read and own the diff. Commit only when a checker reports every check and
      acceptance item passed on the tree you commit, and commit all of it: send
      a change you do not accept back to the implementer as a failure. Every
@@ -216,7 +213,8 @@ For `acceptance:`, name the rules that bear on the change from
 
 ## Resume or start fresh
 
-Run one implementer at a time. From the brief until you commit, only
+Run one implementer or one checker at a time, never both: a checker starts
+only after the implementer has replied. From the brief until you commit, only
 implementers edit the tree, unless you take the task back, which ends the
 implementers' part in it.
 
@@ -225,8 +223,9 @@ commit of its own changes; otherwise start a fresh one with the earlier work
 listed. Within that rule, resume the same implementer for follow-up on the
 same task, including fixes for a checker's report and answers to its
 questions. Start a fresh one with a fresh brief when the task changes, when a
-checker failure makes you rewrite the brief, when you step it up, or after
-about three resumes, because each resume carries the whole earlier context.
+checker failure makes you rewrite the brief, when you step it up (never a
+resume of the one that gave up), or after about three resumes, because each
+resume carries the whole earlier context.
 
 ## Check request
 
@@ -246,9 +245,8 @@ evidence list (for example `pnpm --filter @pathableai/react check:package`
 and `check:types` for Standard React changes).
 
 Leave out the task, the brief's reasoning, the implementer's reply and any
-expected result. One checker runs every command in the request. Run one
-checker at a time, start a new one for every pass through the checks, and
-never resume one.
+expected result. One checker runs every command in the request. Start a new
+one for every pass through the checks, and never resume one.
 
 ## Release and wrap-up
 
