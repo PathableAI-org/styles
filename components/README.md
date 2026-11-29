@@ -232,7 +232,7 @@ components are static: their defining behaviour needs no JavaScript.
 | Process list        | Included (`process-list`)                                                 |
 | Prose               | Included (`prose`)                                                        |
 | Radio buttons       | Included (`radio`)                                                        |
-| Range slider        | Excluded: defining behaviour needs JavaScript                             |
+| Range slider        | Included (`range`)                                                        |
 | Search              | Included (`search`)                                                       |
 | Select              | Included (`select`)                                                       |
 | Side navigation     | Included (`side-navigation`)                                              |

@@ -1,0 +1,100 @@
+---
+name: Range slider
+slug: range
+kind: static
+summary: A native slider for choosing a number within a range, drawn as a rounded track with a round thumb.
+styles-class: pathable-range
+variants: []
+guarantees:
+  - id: track
+    claim: The slider is as wide as its container, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
+  - id: thumb
+    claim: The thumb is a 20 px circle with a light grey background and a 2 px PathAble Blue ring, centred on the track.
+  - id: focus-ring
+    claim: When the slider is focused with the keyboard, it has a 2 px solid outline, offset 2 px, in the theme's focus ring colour, and the thumb turns white with a 2 px blue ring.
+  - id: disabled
+    claim: A disabled slider, or one with aria-disabled set to true, shows the theme's disabled grey on the track and the thumb and a not-allowed cursor.
+  - id: forced-colors
+    claim: In forced-colours mode the thumb keeps a transparent 2 px outline so the system draws it, the focus ring uses the system highlight colour and a disabled track has a grey-text border.
+---
+
+# Range slider
+
+A native slider for choosing a number within a range, drawn as a rounded track
+with a round thumb. Put `pathable-range` on an `<input type="range">`. The
+class adds no role: the element's native slider role is kept. The package ships
+no JavaScript, so there is no value readout.
+
+## When to use
+
+- A rough numeric choice where the exact value matters less than where it sits
+  in the range, such as hours per week or a confidence level.
+- A small range with a sensible step, so a person can reach any value with the
+  arrow keys.
+
+Use something else when:
+
+- the person needs to type or read an exact number: use `pathable-input` with
+  a numeric `inputmode`;
+- there are a few named choices: use radio buttons (`pathable-radio`) or a
+  select (`pathable-select`).
+
+## Example
+
+<!-- package: styles -->
+
+Load the stylesheet once in the application; no JavaScript is needed:
+
+```css
+@import '@pathableai/styles';
+```
+
+<!-- /package -->
+
+<!-- css-files -->
+
+<!-- example: default -->
+
+## States
+
+Each state is complete markup for one use of the slider. Copy the one closest
+to what you need.
+
+<!-- examples -->
+
+## Variants
+
+The slider has no modifier classes: there is one look. A disabled slider uses
+the `disabled` attribute.
+
+The track and thumb are styled through the browser's own slider parts, so the
+exact drawing differs a little between browsers.
+
+## Composition
+
+- `pathable-label`: names the slider; connect it with `for` and the input's
+  `id`.
+- `pathable-form-group`: wraps the label, hint and slider of one field.
+- `pathable-hint`: helper text between the label and the slider.
+- A `disabled` slider cannot be focused; use `aria-disabled="true"` instead to
+  keep it in the tab order.
+- The element has no element classes.
+
+## Guarantees
+
+The guarantees are the list in the front matter at the top of this page. Each
+is expected behaviour.
+
+The colours are fixed when the package is built. The pixel figures on this page
+assume a 16 px root font size.
+
+## The consumer owns
+
+- The label, with `for` matching the input's `id`, on every slider.
+- The `min`, `max`, `step` and `value` attributes.
+- The hint association: the id of the hint in `aria-describedby` on the input.
+- A visible value readout where the person needs to see the number. The package
+  ships no JavaScript readout, so the page must update one itself.
+- `aria-valuetext` when the number alone is not meaningful, such as "20 hours
+  per week" or "Medium", and keeping it in step with the value.
+- Explaining why a control is disabled in nearby visible text.
