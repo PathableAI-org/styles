@@ -1,11 +1,12 @@
 ---
-'@pathableai/styles': patch
+'@pathableai/styles': minor
 ---
 
-USWDS components now use `box-sizing: border-box`, as USWDS intends, which fixes
-content-box layouts such as a one-line alert body growing taller than its icon
-needs. The package still does not emit USWDS's global sizing reset. These
-layouts also change to match USWDS:
+**Breaking change**: The layout grid and the components now use
+`box-sizing: border-box`, as USWDS intends, so some existing layouts change
+size. This fixes content-box layouts such as a one-line alert body growing
+taller than its icon needs. The package still does not emit USWDS's global
+sizing reset.
 
 - `grid-container` and every `grid-container-<width>` are border-box, so their
   `max-width` now includes the side padding. A `grid-container` is unchanged up
@@ -23,6 +24,16 @@ layouts also change to match USWDS:
   summary box, search, side navigation, footer, tag, button, hint, input group,
   checkbox label or radio label now inherits `box-sizing: border-box` from the
   component. An element there that sets a width or height together with padding
-  or a border is smaller than before; set `box-sizing: content-box` on it to
-  keep its old size.
+  or a border is smaller than before.
 - Content placed inside a card keeps the sizes it has outside one.
+
+**Migration**:
+
+- To keep the old size of an element you placed inside one of those
+  components, set `box-sizing: content-box` on it.
+- To keep a 1024px content area in a `grid-container` on wide screens, set
+  `max-width: 68rem` on it (1024px plus its 32px padding on each side, at a 16px
+  root).
+- Check a `grid-row` that sets its own width together with padding or a border,
+  and grid children of a `grid-gap` row that have no `grid-col` class: add
+  the padding and border to their width, or set `box-sizing: content-box`.

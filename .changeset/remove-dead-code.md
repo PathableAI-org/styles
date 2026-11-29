@@ -4,8 +4,7 @@
 
 **Breaking change**: Removes everything that has no component page. The package
 now ships only the static components that have a component page, the tokens and
-the utilities, and `dist/styles.css` is about 29% smaller. Every class a
-component page names renders as before.
+the utilities. Every class a component page names renders as before.
 
 Removed:
 
