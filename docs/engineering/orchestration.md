@@ -8,7 +8,7 @@ the implementer built. The lead runs every independent check as a
 verification and the visual review, whose screenshots the lead takes first by
 running the capture script itself. All of this happens on local commits. The
 lead pushes and opens the pull request only when every review is clean, and a
-person merges every pull request. This document owns the lead session's loop
+person approves every pull request before it merges. This document owns the lead session's loop
 by risk tier, its stop points, how it starts subagents and keeps them
 independent, its notifications, and the model and effort each role runs on,
 including when the lead steps a role up. The `orchestrate` skill
@@ -72,10 +72,10 @@ work, but writes only build output and its own scratchpad.
 The [risk tier](git-workflow.md#risk-tiers) on the delivery issue decides the
 phases, as [Process by tier](git-workflow.md#process-by-tier) sets them:
 
-| Work            | Pull requests    | Subagents per review round                                                              | Merge    |
-| --------------- | ---------------- | --------------------------------------------------------------------------------------- | -------- |
-| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | A person |
-| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | A person |
+| Work            | Pull requests    | Subagents per review round                                                              | Merge                   |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------- | ----------------------- |
+| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | After a person approves |
+| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | After a person approves |
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier: the lead starts the visual reviewer whatever the
@@ -139,8 +139,9 @@ describes.
    steps 1 to 3: a fix, the checks, and a review round on the fix commits,
    before it pushes again.
 6. **Hand off.** It notifies the person, who reviews and merges. The lead
-   never merges, never enables auto-merge and never marks a release pull
-   request ready. It keeps the branch
+   merges only when the person has asked it to, as
+   [Merge timing](git-workflow.md#merge-timing) allows, and never enables
+   auto-merge, merges a release pull request or marks one ready. It keeps the branch
    [up to date](git-workflow.md#keeping-up-to-date) with `main` while the
    person reviews.
 
@@ -266,8 +267,8 @@ Three more rules keep the brief complete and the cost down:
 
 The lead session stops, notifies the person and waits at these points:
 
-- A pull request is ready for review. A person reviews and merges every pull
-  request.
+- A pull request is ready for review. A person reviews and approves every
+  pull request, and merges it or asks the lead to.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Merging it publishes to npm, so only a person does; the lead
   reports which packages and bumps it carries and never merges it.
@@ -296,7 +297,8 @@ The lead session stops, notifies the person and waits at these points:
   is not a stop point: the lead passes it to the visual reviewer.
 
 Approval reaches the lead session as the person's message or an approving
-review on the pull request. The lead never merges.
+review on the pull request. The lead merges only as
+[Merge timing](git-workflow.md#merge-timing) allows.
 
 ## Defects found along the way
 
@@ -534,7 +536,7 @@ request.
 | Labels                     | `risk:high`, `risk:standard` and `risk:light` exist. `package:styles` and `package:react` mark which package a bug affects; nothing reads them. A person may use `hold` to mark a pull request not to merge; nothing an agent does reads it                                                                                                                                                                                                                                                                                             |
 | Ready without a prompt     | Changed 2026-11-25: the lead opens the pull request ready for review, after every review is clean; no hook gates it. The lead never marks a release pull request ready                                                                                                                                                                                                                                                                                                                                                                  |
 | Shared tooling package     | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Agent merge                | Dropped 2026-11-25 (decided 2026-11-19). A person merges every pull request; `gh pr merge`, the MCP merge tool and auto-merge are denied in `.claude/settings.json`                                                                                                                                                                                                                                                                                                                                                                     |
+| Agent merge                | Dropped 2026-11-25 (decided 2026-11-19). Changed 2026-11-27 and confirmed 2026-11-29: an agent may merge a pull request when a person has asked it to, after a person has approved its current head ([Merge timing](git-workflow.md#merge-timing)); auto-merge stays denied in `.claude/settings.json`, and only a person merges a release pull request                                                                                                                                                                                 |
 | Review rounds              | Decided 2026-11-25. Repeat rounds review only what changed since the last review; advisory findings are batched; a blocking finding open in round three or later, or one that needs a design trade-off, stops for the person ([One round](#one-round), [Stop points](#stop-points))                                                                                                                                                                                                                                                     |
 | Local review, replies only | Decided 2026-11-25. Every review runs on local commits before the first push and replies to the lead only; nothing posts records, notes or findings on GitHub, and the pull request opens only when the reviews are clean. The scope reviewer was added                                                                                                                                                                                                                                                                                 |
 | Subagents over sessions    | Decided 2026-11-19, changed 2026-11-25. One lead session per delivery issue; every independent role runs as a clean-context subagent from a `.claude/agents/` definition and replies to the lead only, replacing the orchestrator and per-role sessions                                                                                                                                                                                                                                                                                 |

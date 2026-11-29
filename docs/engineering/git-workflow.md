@@ -170,12 +170,12 @@ with a breaking-change label and migration notes, as the
 
 ### Process by tier
 
-| Work                | Required path                                                                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| High, new behaviour | The maintainer accepts the delivery issue's outcome, scope, contract impact, numbered claims and implementation approach before work starts; one pull request follows and a person merges it |
-| High, fix           | One pull request that names its triggers and numbers its claims in the Evidence table; a person merges it                                                                                    |
-| Standard            | Local code and scope review and, when the classifier requires one, visual review until clean; then one pull request with normal CI, which a person merges                                    |
-| Light               | Local code and scope review and, when the classifier requires one, visual review until clean; then one pull request with normal CI, which a person merges                                    |
+| Work                | Required path                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| High, new behaviour | The maintainer accepts the delivery issue's outcome, scope, contract impact, numbered claims and implementation approach before work starts; one pull request follows and merges after a person approves it |
+| High, fix           | One pull request that names its triggers and numbers its claims in the Evidence table; it merges after a person approves it                                                                                 |
+| Standard            | Local code and scope review and, when the classifier requires one, visual review until clean; then one pull request with normal CI, which merges after a person approves it                                 |
+| Light               | Local code and scope review and, when the classifier requires one, visual review until clean; then one pull request with normal CI, which merges after a person approves it                                 |
 
 The delivery issue is the accepted definition of one change. If the work is
 too large for one reviewable pull request, split it into separately releasable
@@ -191,11 +191,11 @@ JavaScript helper, no keyboard, focus or ARIA behaviour, no interaction story's
 play function asserting new behaviour, and no React source or API.
 
 - **Standard or Light.** One pull request, with the code review, scope review
-  and [visual review](visual-review.md) as its evidence, and a person's
-  merge.
+  and [visual review](visual-review.md) as its evidence, merged after a
+  person approves it.
 - **High** (for example renaming or removing a token or class). One pull
   request with numbered claims in its Evidence table,
-  code review, scope review, verification and visual review, and a person's merge. Migration notes go in
+  code review, scope review, verification and visual review, merged after a person approves it. Migration notes go in
   the changeset as usual.
 
 A change that adds React API for the new appearance, or any behaviour, is not
@@ -294,13 +294,18 @@ scope review subagent and, when the classifier requires one, a
 
 - The repository squash-merges, with the pull request title as the commit
   subject.
-- A person merges every pull request, at every tier, after approving it.
-  Agents never merge: `gh pr merge`, the GitHub MCP merge tool, auto-merge,
-  and the `gh api` and `curl` routes to a pull request's `merge` or
-  `auto_merge` endpoints, the `mergePullRequest` mutation and the
-  `enablePullRequestAutoMerge` mutation are denied in `.claude/settings.json`.
-  The patterns match command text, so a person reviews any other merge route. Passing checks and bot review
-  comments are not approval.
+- A person approves every pull request, at every tier, before it merges.
+  Passing checks and bot review comments are not approval. An approval holds
+  only for the head commit it was given on; a push after it, other than a
+  merge of `main` that leaves the pull request's own diff unchanged, needs a
+  new one.
+- A person merges the pull request, or asks an agent to. An agent merges only
+  when a person has asked it to, and only after a person has approved the
+  current head; never on its own initiative. `gh pr merge`, the GitHub MCP
+  `merge_pull_request` tool and the `gh api` and `curl` routes to a pull
+  request's `merge` endpoint are allowed for that. Auto-merge stays denied in
+  `.claude/settings.json`: the `auto_merge` endpoints, the GitHub MCP
+  `enable_pr_auto_merge` tool and the `enablePullRequestAutoMerge` mutation.
 - A person may add the `hold` label to mark a pull request not to merge yet.
   Nothing an agent does reads it.
 - Renovate's automerge (configured in [`renovate.json5`](../../renovate.json5))
@@ -358,12 +363,13 @@ the reviews as subagents, all on local commits. For single-pull-request work:
    `risk:` label. It keeps it [up to date](#keeping-up-to-date) with `main`
    and waits for CI on the head. A CI failure goes back through steps 1 to 3
    before the next push.
-5. It notifies the person, who reviews and merges. The lead never merges.
+5. It notifies the person, who reviews and merges, or asks the lead to merge
+   once they have approved it.
 
 ## Keeping up to date
 
 The lead session keeps its pull request current with `main` until
-a person merges it. When `main` moves, it merges `origin/main` into the
+the pull request merges. When `main` moves, it merges `origin/main` into the
 branch locally and runs the checks through a checker. When the merge changes
 the pull request's own diff (its patch ID, below), it runs a review round on
 the merge before pushing, and it pushes only when that round is clean. It
@@ -458,5 +464,5 @@ of the session; every rule in this document applies to them unchanged.
 | `gh pr edit`                     | The MCP tool `update_pull_request` (`title`, `body`, `base`)               |
 | `gh issue view`, `gh issue list` | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`       |
 
-A person merges every pull request, so there is no replacement for
-`gh pr merge`.
+When a person has asked an agent to merge, the replacement for `gh pr merge`
+is the MCP tool `merge_pull_request`.
