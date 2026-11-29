@@ -7,8 +7,7 @@
 only the `pathable-*` component selectors; the `usa-*` selectors that shipped
 beside them are gone, and so are rules that matched only when an element
 carried a `usa-*` class, such as `pathable-button` with `usa-button--hover`.
-Markup that uses only `pathable-*` classes renders as before. The component
-CSS is about a third smaller.
+Markup that uses only `pathable-*` classes renders as before.
 
 **Migration**: replace every `usa-*` class in your markup with the
 `pathable-*` class the component's page names, for example `usa-button` with

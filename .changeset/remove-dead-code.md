@@ -4,8 +4,7 @@
 
 **Breaking change**: Removes everything that has no component page. The package
 now ships only the static components that have a component page, the tokens and
-the utilities, and `dist/styles.css` is about 29% smaller. Every class a
-component page names renders as before.
+the utilities. Every class a component page names renders as before.
 
 Removed:
 
@@ -20,9 +19,9 @@ Removed:
   list, grid, header, heading, hero, icon button, icon tile, identifier, in-page
   navigation, inline, input mask, interaction states, KPI grid, language
   selector, layout docs, layout grid, loading, media block, modal, nav, optional
-  form section, page error, range, record header, resource card, save status,
-  schedule item, screenshot frame, section, segmented control, sidebar layout,
-  site title, skeleton, skipnav, split, sticky panel, surface, text, text
+  form section, page error, record header, resource card, save status, schedule
+  item, screenshot frame, section, segmented control, sidebar layout, site
+  title, skeleton, skipnav, split, stack, sticky panel, surface, text, text
   highlight, time picker, toast, tooltip, validation, wayfinder, wizard, wizard
   actions and workflow panel. Their Sass partials in
   `src/pathable-component-wrappers/`, and the bundle partials
@@ -69,8 +68,8 @@ Removed:
   Cluster, ComboBox, Container, DashboardHeader, DatePicker, DateRangePicker,
   EmptyState, FilterableOptionList, FormStack, Header, Heading, IconButton,
   IconTile, Inline, Loading, MediaBlock, Modal, OptionalFormSection, Page,
-  PageError, Range, SegmentedControl, SidebarLayout, Skeleton, Skipnav,
-  SplitLayout, Stack, Surface, Text and Toast.
+  PageError, SegmentedControl, SidebarLayout, Skeleton, Skipnav, SplitLayout,
+  Stack, Surface, Text and Toast.
 - `Button` with the `destructive`, `save`, `continue`, `review` or
   `low-emphasis` variant now looks like the default button, `Card` loses its
   `workflow` variant, and `StepIndicator` no longer styles completed steps.

@@ -12,6 +12,3 @@ and without a prefix:
 - `padding-*` and `margin-*`, including the side variants such as
   `margin-bottom-1`.
 - `add-list-reset`.
-
-Responsive and hover variants are not included. The compiled stylesheet grows by
-about 26KB.

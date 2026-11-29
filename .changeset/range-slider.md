@@ -1,12 +1,10 @@
 ---
-'@pathableai/styles': minor
+'@pathableai/styles': patch
 ---
 
-Add the `pathable-range` component: a native `<input type="range">` styled with
-a rounded track, a round thumb, the shared PathAble focus ring, disabled and
-`aria-disabled` states and forced-colors support. Put the class on the input
-and name it with a `pathable-label`. Inside a `pathable-form` the slider fills
-the form like the other controls.
+`pathable-range` now draws the shared PathAble focus ring, and inside a
+`pathable-form` it fills the form like the other controls instead of stopping
+at 480px. A component page now documents it.
 
-The package ships no JavaScript, so the value readout is yours to build, and
-add `aria-valuetext` where the number alone is not meaningful.
+- The package ships no JavaScript, so build the value readout yourself, and add
+  `aria-valuetext` where the number alone is not meaningful.

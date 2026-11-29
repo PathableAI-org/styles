@@ -7,8 +7,8 @@ Adds the `pathable-card-group`, `pathable-card__img`,
 `pathable-card__header--exdent`, `pathable-card__body--exdent` and
 `pathable-card__footer--exdent` classes.
 
-- Unlike `usa-card-group`, a `pathable-card-group` has no side margins, and a
-  card in it fills the group at every width unless it has its own width or
+- Unlike the USWDS card group, a `pathable-card-group` has no side margins, and
+  a card in it fills the group at every width unless it has its own width or
   column class.
 - A card group that is a direct child of `pathable-prose` keeps its own list
   reset and card spacing.
