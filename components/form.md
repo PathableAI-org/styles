@@ -19,7 +19,7 @@ guarantees:
   - id: field-error
     claim: A pathable-form-group--error group, a pathable-label--error label and a pathable-input--error control mark the one field that has an error, and the form itself carries no error class. See the error and error-group guarantees of the Text input page.
   - id: button-margin
-    claim: A pathable-button inside the form, other than one in a pathable-button-group, has a top margin of 8 px, and 24 px from a viewport 480 px wide upward, so the submit button is set apart from the last field.
+    claim: A pathable-button inside the form, other than one in a pathable-button-group, and a pathable-button-group inside the form each have a top margin of 8 px, and 24 px from a viewport 480 px wide upward, so the submit button or group is set apart from the last field, and the buttons in the group have no top margin.
 ---
 
 # Form
@@ -83,7 +83,9 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 - `pathable-input`, `pathable-range`, `pathable-checkbox` and `pathable-radio`:
   the controls. See the [Text input](text-input.md) page for the text input.
 - `pathable-button`: the submit button, as the form's last child. It has a top
-  margin of 8 px, and 24 px from a viewport 480 px wide upward.
+  margin of 8 px, and 24 px from a viewport 480 px wide upward. A submit button
+  with other actions, such as a cancel link, goes in a `pathable-button-group`
+  as the form's last child, which carries the same top margin.
 - The form has no element classes and adds no padding, margin, border or
   background.
 

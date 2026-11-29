@@ -47,9 +47,19 @@
 
 // The same extend also gives `.pathable-button` USWDS's `.usa-form .usa-button`
 // top margin, which spaces a submit button from the last field (8px, and 24px
-// from 480px wide). A button in a pathable-button-group is spaced by the
-// group's row gap, and a margin inside the stretched group item would make the
-// button taller, so reset it. The extra class beats the margin at every width.
+// from 480px wide). A button in a pathable-button-group is spaced from the
+// other buttons by the group's row gap, and a margin inside the stretched group
+// item would make the button taller, so reset it. The extra class beats the
+// margin at every width. The group takes the same top margin instead, which
+// spaces the group from the field above.
+.pathable-form .pathable-button-group {
+  margin-top: units(1);
+
+  @include at-media('mobile-lg') {
+    margin-top: units(3);
+  }
+}
+
 .pathable-form .pathable-button-group__item > .pathable-button {
   margin-top: 0;
 }
