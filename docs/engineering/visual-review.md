@@ -111,9 +111,12 @@ visual-only styles work. The script does everything in the
 list below except naming themes, and writes a manifest (schema 3) of image
 paths and numbers: the `gate` (the classification), the `precheck` result,
 `outputs` (`everyFixture`, and the changed `modules` with their selectors),
-`diffConditions`, `selection.automatic` (each `{ fixture, new, reasons }`) and
-`selection.captured` (identical to the automatic selection; a re-capture's is
-the requested files), `removedFixtures`, `pairs` (keyed by `fixture`,
+`diffConditions`, `revisions` (`source`, `base` and `head` as given or defaulted),
+`selection.automatic` (each `{ fixture, new, reasons }`),
+`selection.captured` (the fixture files captured: the automatic selection
+unless the invoker overrode it, and a re-capture's is the requested files),
+`selection.viewports`, `selection.requested` (`fixtures` and `viewports`, null
+when not requested), `removedFixtures`, `pairs` (keyed by `fixture`,
 `viewport` and `condition`, with `status` `same`, `different`, `new` or
 `error`), `errors` and the `verdict`. Images are under
 `captures/<folder>/<file>/<viewport>-<condition>-<side>.png`.
@@ -126,7 +129,24 @@ SHAs and its fixture choice, and judges. It runs the same script with
 the choice missed or to re-capture a candidate finding: that re-captures the
 named files at `default`, `focus`, `text-200` and the diff conditions, reuses
 the worktrees and writes `recapture-<n>.json`. It removes the worktrees with
-`--out <dir> --clean` when done.
+`--out <dir> --clean` when done. `--only` also accepts a fixture folder, and
+`--viewport` narrows its viewports.
+
+Given neither `--base` nor `--head`, the script picks revisions. A dirty
+working tree is compared with `HEAD` through a snapshot commit of the working
+tree, made with a temporary index so the real index, branch and stash list stay
+untouched. A clean tree compares `HEAD~1` with `HEAD`. Giving exactly one
+revision is a usage error, and explicit revisions override the default. The
+lead always passes them. A full run needs no `--out`: it makes a temporary
+directory and prints `Output: <dir>` as its last line. The script refuses an
+`--out` inside the repository.
+
+`--fixture <folder>` or `--fixture <folder>/<file>.html` (repeatable) on a full
+run replaces the captured fixture files and skips the `not-required` and
+`no-render-change` stops, still recording `gate` and `precheck`. `--viewport
+mobile|tablet|desktop` (repeatable) narrows the viewports and does not skip
+those stops. When the captured files differ from the automatic selection, or
+the viewports are narrowed, the script prints one `Selection:` line saying so.
 
 The script captures fixture files (`<folder>/<file>.html`, such as
 `button/default.html`) rendered in the fixture harness page with the full
