@@ -21,7 +21,8 @@ Only the fields of the `orchestrate` skill's
 
 Ignore any description of the change, its intent, the implementer's reply or
 an expected result if one comes with the request. If `branch` is not the
-checked-out branch, or `checks` is missing, reply with that and stop.
+checked-out branch, or `checks` or `red on base` is missing, reply with that
+and stop.
 
 ## Work
 
@@ -38,7 +39,10 @@ checked-out branch, or `checks` is missing, reply with that and stop.
    Storybook or fixture page. Measure; do not judge by eye. For example, take
    contrast from computed colours, and check text at 200 % by measuring
    overflow and overlap at 375, 768 and 1280 px.
-4. Run `git status --short` again. If anything other than build output
+4. When `red on base` names a run, call `node scripts/red-on-base.mjs` with
+   those arguments and quote its `Verdict:` line. For not applicable, run the
+   named seam checks with `--expect green`.
+5. Run `git status --short` again. If anything other than build output
    changed, report it.
 
 ## Boundaries
@@ -62,6 +66,7 @@ Only this block:
 Tree: <git status --short before the checks, or clean>
 Checks: <each command: passed | failed, with the first failing lines and the file and line they point to>
 Acceptance: <each item: passed | failed (what you measured, where) | not run (why), or none>
+Red on base: <the Verdict line quoted, or none>
 Changed by checks: <files other than build output that changed while you ran, or none>
 ```
 

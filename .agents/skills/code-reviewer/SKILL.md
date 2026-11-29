@@ -99,10 +99,8 @@ or with `git show <head>:<path>`:
      the behaviour) for an existing helper, token or mixin.
    - `readability` and `complexity`: names that mislead, abstractions that do
      not fit, generality nothing uses.
-   - `test-meaningfulness`: for each changed play function or test, name the
-     change to production code that should make it fail, and check that it
-     would. Flag queries by CSS selector or test ID where an accessible query
-     works.
+   - `test-meaningfulness`: apply
+     [Test quality](../../../docs/engineering/code-review.md#test-quality).
    - `contract-drift`: compare classes, props, exports and behaviour with the
      delivery issue and current owning documentation.
 

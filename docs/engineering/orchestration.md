@@ -423,6 +423,7 @@ Revisit a row when these measures move:
 - usage-limit pressure: subagents or lead sessions stopped by limits
 - review rounds per pull request
 - reviewer cost per round, in tokens from each subagent's completion
+- checker passes per commit, from the round summaries
 - step-ups per role and their causes, from the round summaries. A role that
   steps up in most issues starts too low; raise its row. A brief that keeps
   being the cause means the implementer brief needs work, not a bigger model
