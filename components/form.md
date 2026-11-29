@@ -9,7 +9,7 @@ guarantees:
   - id: max-width
     claim: From a viewport 480 px wide upward the form is at most 320 px wide; below that it fills its container.
   - id: control-fill
-    claim: A pathable-input, pathable-select or pathable-textarea inside the form has no maximum width of its own and fills the form, unless it carries one of the maxw-mobile, maxw-mobile-lg, maxw-tablet or maxw-desktop width utilities, which still apply.
+    claim: A pathable-input, pathable-select, pathable-textarea or pathable-range inside the form has no maximum width of its own and fills the form, unless it carries one of the maxw-mobile, maxw-mobile-lg, maxw-tablet or maxw-desktop width utilities, which still apply.
   - id: fieldset-spacing
     claim: A pathable-fieldset inside the form has a 24 px top margin, the same as a pathable-label, so its legend is set apart from the field above; a fieldset that is the first child of a pathable-form-group has no top margin of its own, because the group spaces it.
   - id: required-mark
@@ -80,8 +80,8 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 - `pathable-fieldset` and `pathable-legend`: group radios and checkboxes under
   one question. The fieldset has a 24 px top margin inside the form, like a
   label, so it follows the field before it directly with no wrapper.
-- `pathable-input`, `pathable-checkbox` and `pathable-radio`: the controls.
-  See the [Text input](text-input.md) page for the text input.
+- `pathable-input`, `pathable-range`, `pathable-checkbox` and `pathable-radio`:
+  the controls. See the [Text input](text-input.md) page for the text input.
 - `pathable-button`: the submit button, as the form's last child. It has a top
   margin of 8 px, and 24 px from a viewport 480 px wide upward.
 - The form has no element classes and adds no padding, margin, border or

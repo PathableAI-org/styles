@@ -1,0 +1,17 @@
+// packages/styles/src/pathable-component-wrappers/pathable-range.scss
+//
+// Wraps usa-range component as pathable-range.
+// USWDS dependencies: none
+// JS-driven: No
+// Requires .usa-* on DOM: No
+
+@use 'pathable-interaction-state-mixins' as states;
+
+@use 'usa-range/src/styles';
+
+.pathable-range {
+  @extend .usa-range;
+  // USWDS removes the outline on focus and moves the indicator to the thumb.
+  // Keep that thumb treatment and add the shared brand focus ring on the input.
+  @include states.state-focus;
+}

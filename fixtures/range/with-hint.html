@@ -1,0 +1,20 @@
+<!-- description: A range slider in a form group with a hint between the label and the control, linked to the input by aria-describedby. -->
+<div class="pathable-form-group">
+  <label class="pathable-label" for="range-with-hint-hours"
+    >Hours per week you can study</label
+  >
+  <span class="pathable-hint" id="range-with-hint-hint"
+    >Choose between 0 and 40 hours. You can change this later.</span
+  >
+  <input
+    class="pathable-range"
+    id="range-with-hint-hours"
+    name="hours"
+    type="range"
+    min="0"
+    max="40"
+    step="1"
+    value="10"
+    aria-describedby="range-with-hint-hint"
+  />
+</div>
