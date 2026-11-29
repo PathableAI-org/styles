@@ -15,6 +15,13 @@ In short:
 - The summary is written for someone upgrading the package, not for a
   reviewer.
 
+`@pathableai/react` is currently in `ignore` in `config.json`, so the next
+release versions `@pathableai/styles` only. Until
+[#954](https://github.com/PathableAI-org/styles/issues/954) restores it, do
+not add a changeset for `@pathableai/react`: Changesets refuses it, and a
+pending one would stop the release workflow from publishing. Record the
+change on #954 instead.
+
 The full rules (the public contract, the bump table and how to write the
 summary) are in the [`changeset` skill](../.agents/skills/changeset/SKILL.md),
 which agents follow and people can read too.
