@@ -58,18 +58,22 @@ which session to watch.
    One with none is a standalone delivery issue.
 
 3. For each open top-level issue and each of its open sub-issues
-   (`gh api repos/<owner>/<repo>/issues/<n>/sub_issues`), read its blocked-by
-   dependencies
-   (`gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by`). Map
-   every open blocker in the milestone to its top-level issue (itself, or the
-   spec it is a sub-issue of), and ignore a blocker that maps to the same
-   top-level issue as the issue it blocks: `orchestrate-spec` orders those.
+   (`gh api --paginate repos/<owner>/<repo>/issues/<n>/sub_issues`), read its
+   blocked-by dependencies
+   (`gh api --paginate repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by`).
+   Map every open blocker to its top-level issue first: itself, or the issue
+   reached by following `parent_issue_url` until there is none. A sub-issue
+   often has no milestone of its own, so judge membership by that top-level
+   issue: the blocker is in the milestone when its top-level issue is in the
+   step 2 list. Ignore a blocker that maps to the same top-level issue as the
+   issue it blocks: `orchestrate-spec` orders those.
 4. Order the open top-level issues so that every one comes after all the
    top-level issues its blockers map to. Break every remaining tie by the
    lowest issue number, without asking. A closed top-level issue counts as
    delivered.
 5. Stop and ask the person, as in [Asking the person](#asking-the-person),
-   only for a dependency cycle or an open blocker outside the milestone. Give
+   only for a dependency cycle or an open blocker whose top-level issue is
+   outside the milestone. Give
    what you see and a recommendation. Otherwise tell the person the order and
    go on.
 
