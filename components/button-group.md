@@ -100,6 +100,11 @@ filled and the alternatives use `pathable-button--outline`.
   items shrink and the labels wrap, as they do without a width class. From
   480 px the strip is as wide as its content. `width-full` keeps a segmented
   button at its share of the strip, as when it has no width class.
+- A segmented button shrinks no narrower than its longest word plus its
+  padding, and the strip never wraps. At enlarged text, such as 200 % text on
+  a 375 px phone, a strip of three buttons can be wider than the screen, so
+  the page scrolls sideways; nothing is clipped. Keep segmented labels to one
+  or two short words.
 - On a `<ul>` in right-to-left text, remove the list's right padding
   yourself: the group only clears the left padding.
 
