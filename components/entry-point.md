@@ -25,7 +25,8 @@ Stay inside what the pages document:
 - Use only the classes, elements, modifiers, utility classes, breakpoint
   prefixes and state prefixes that a page documents. A class that is not on a
   page is not part of the contract, even if the CSS happens to contain it.
-- Use `pathable-*` component classes, never `usa-*` classes.
+- Use `pathable-*` component classes, never `usa-*` classes. The CSS has no
+  `usa-*` selector, so markup that uses a `usa-*` class gets no styles.
 - Use the token and utility classes, such as `bg-primary` or `text-ink`,
   instead of hard-coded colours, font names or sizes.
 - Do not use CSS custom properties from the package. They are internal and
@@ -147,5 +148,5 @@ the existing issues first. Give:
 - the smallest markup that shows it, starting from the page's example.
 
 Include no credentials, private data or sensitive content. Do not work around
-a defect with `usa-*` classes or package custom properties; they are not part
-of the contract.
+a defect with package custom properties; they are not part of the contract,
+and `usa-*` classes are not styled at all.
