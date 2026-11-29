@@ -7,13 +7,15 @@ styles-class: pathable-range
 variants: []
 guarantees:
   - id: track
-    claim: The slider is as wide as its container, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
+    claim: The slider fills its container up to 480 px, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
   - id: thumb
     claim: The thumb is a 20 px circle with a light grey background and a 2 px PathAble Blue ring, centred on the track.
   - id: focus-ring
     claim: When the slider is focused with the keyboard, it has a 2 px solid outline, offset 2 px, in the theme's focus ring colour, and the thumb turns white with a 2 px blue ring.
   - id: disabled
     claim: A disabled slider, or one with aria-disabled set to true, shows the theme's disabled grey on the track and the thumb and a not-allowed cursor.
+  - id: form-width
+    claim: Inside a pathable-form the slider has no 480 px cap and fills its container, unless it carries one of the maxw-mobile, maxw-mobile-lg, maxw-tablet or maxw-desktop width utilities.
   - id: forced-colors
     claim: In forced-colours mode the thumb keeps a transparent 2 px outline so the system draws it, the focus ring uses the system highlight colour and a disabled track has a grey-text border.
 ---
@@ -97,4 +99,8 @@ assume a 16 px root font size.
   ships no JavaScript readout, so the page must update one itself.
 - `aria-valuetext` when the number alone is not meaningful, such as "20 hours
   per week" or "Medium", and keeping it in step with the value.
+- The disabled and `aria-disabled` state. `disabled` removes the slider from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: arrow keys, Home and End, dragging, and the submitted value.
 - Explaining why a control is disabled in nearby visible text.

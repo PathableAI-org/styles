@@ -192,7 +192,7 @@ as a class in the table, such as `bg-secondary-vivid`, `bg-accent-cool-dark` or
 `bg-ink`.
 
 The controls whose ring follows the background are `pathable-button`,
-`pathable-button--unstyled`, `pathable-input`, `pathable-select`,
+`pathable-button--unstyled`, `pathable-input`, `pathable-range`, `pathable-select`,
 `pathable-textarea`, `pathable-link` and `pathable-breadcrumb__link`. A class
 on the control itself does not change that control's own ring: the ring follows
 the background behind the control, not the control. A `bg-white` (and a light
