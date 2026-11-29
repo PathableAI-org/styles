@@ -50,8 +50,10 @@ and say so.
   reviewer's findings.
 - Edit, create, commit or push nothing in the repository, and post nothing on
   GitHub: no pull request comments, no notes, no records. Your writes are one
-  private page per round (the script's `report.html`) and your reply to the
-  lead session.
+  private page per round (the script's `report.html`, published with every
+  image it references as supporting files at the same relative paths, in
+  further publishes to the same URL when they exceed one publish's file
+  limit) and your reply to the lead session.
 - If you find a defect unrelated to the change you were asked about, which
   the base already has, file a bug issue for it as
   [Defects found along the way](../../docs/engineering/orchestration.md#defects-found-along-the-way)

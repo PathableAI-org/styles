@@ -105,11 +105,11 @@ git diff --name-status <base>..<head>
    manifest is missing, unreadable or has a different `baseSha`, or the
    previous round had ten findings (the cap), judge every pair as in round one
    and say so in the reply.
-   Look at every `different` and `new` pair only (on a repeat round, only
+   Look at the `different` and `new` pairs only (on a repeat round, only
    those whose head image changed, new ones, and ones tied to open findings);
    `same` pairs are counts only. Write down each visible difference and each visible defect, as
    [How it judges](../../../docs/engineering/visual-review.md#how-it-judges)
-   lists them. Then check the changed fixture files against
+   lists them. Then check the head images of those pairs against
    [Priorities](../../../docs/engineering/visual-review.md#priorities):
    Section 508 first (contrast measurements, 200 % text, a visible focus
    indicator, colour not the only signal, no images of text), then the
@@ -141,10 +141,16 @@ git diff --name-status <base>..<head>
    `justified`: if the answer is a justification, keep it open and escalate a
    `section 508 conflict`. Raise a `third round` escalation if a blocking
    finding is still open in round three.
-8. **Publish the page.** Publish the script's `report.html` from the
-   manifest's directory as the round's private Artifact page; do not build
-   your own. Its URL goes in the reply's `Page` line, and the reply names which
-   finding refers to which fixture file, viewport and condition. Then reply.
+8. **Publish the page.** Publish the script's `report.html` as the round's
+   private Artifact page, together with every image it references as
+   supporting files at the same relative paths (the Artifact tool's `files`
+   map: the published path is the path the report uses, the source is that
+   file under the manifest's directory); do not build your own page. When the
+   images exceed one publish's file limit, publish the rest in further
+   publishes to the same URL, which add to the files already there. Open the
+   page once to confirm the images load. Its URL goes in the reply's `Page`
+   line, and the reply names which finding refers to which fixture file,
+   viewport and condition. Then reply.
 
 ## Finding fields
 

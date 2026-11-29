@@ -38,7 +38,9 @@
  *                             a review is required, 3 when it is not
  *
  * Whatever the verdict, the script removes its build worktrees before it exits
- * and prints `Worktrees removed.`; the images, manifest and report stay. The
+ * and prints `Worktrees removed.`; the images, manifest and report stay. An
+ * uncaught exception or unhandled rejection prints the error, removes them
+ * the same way and exits 1. The
  * visual reviewer never runs it: the lead does.
  *
  * The manifest is <dir>/manifest.json. Beside it the script writes a static,
@@ -204,6 +206,27 @@ async function removeWorktrees() {
   }
   await run('git', ['worktree', 'prune'])
 }
+
+/**
+ * On an uncaught exception or an unhandled rejection (including a rejected
+ * top-level await), print the error, remove the build worktrees synchronously
+ * and exit 1. `finish` stays the normal path.
+ */
+function exitOnUnexpectedError(error) {
+  console.error(error)
+  if (WORKTREES) {
+    for (const dir of Object.values(WORKTREES)) {
+      if (existsSync(dir)) {
+        spawnSync('git', ['worktree', 'remove', '--force', dir], { cwd: ROOT })
+      }
+    }
+    spawnSync('git', ['worktree', 'prune'], { cwd: ROOT })
+    console.log('Worktrees removed.')
+  }
+  process.exit(1)
+}
+process.on('uncaughtException', exitOnUnexpectedError)
+process.on('unhandledRejection', exitOnUnexpectedError)
 
 const SNAPSHOT_LABEL = 'working tree'
 

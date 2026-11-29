@@ -48,7 +48,10 @@ node scripts/visual-capture.mjs --base <base SHA> --head <head SHA> --classify
 This builds nothing and takes about a second. Exit 0 means a visual review is
 required; exit 3 means it is not. The lead quotes the verdict line in the round
 summary. On `not-required` the lead records the verdict and stops: it runs no
-capture and starts no reviewer.
+capture and starts no reviewer, except for
+[visual-only styles work](git-workflow.md#visual-only-styles-work), where it
+still runs the capture (which writes a `not-required` manifest) and starts the
+reviewer, as below.
 
 Otherwise the lead runs the capture in the background with explicit `--base`
 and `--head`, and owns it: the visual reviewer never runs the script. The
@@ -61,18 +64,21 @@ capture can end early, and writes a manifest `verdict`:
 | `no-difference`    | No capture error, and no pair differs or is new, including when no fixture file was chosen.                                                           | Records the verdict and summary; starts no reviewer. |
 | `review`           | A pair differs or is new, or a build or a capture failed.                                                                                             | Passes the manifest to the visual reviewer.          |
 
-The lead starts the visual reviewer on `review`, or by its own choice (see
-visual-only work below). For the other verdicts, the lead records the verdict
-and the capture summary as the round's visual evidence. The script always
+The lead starts the visual reviewer on `review`. For visual-only styles work it
+always starts the reviewer, whatever the verdict (see below). For any other
+work and verdict it may still start one by its own choice. Otherwise it
+records the verdict and the capture summary as the round's visual evidence
+(the table's "starts no reviewer" applies to other work). The script always
 removes its worktrees before it exits, whatever the verdict; the images,
 manifest and report stay. The lead may narrow or override the automatic
 selection with `--fixture` and `--viewport`, stating why in the round summary.
 
-[Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
-visual review at every tier, because the visual review is its evidence. For
-visual-only work the lead starts the visual reviewer whatever the capture's
-verdict. A verdict other than `review` there means the expected change did
-not render, and the reviewer reports it as `missing`. High work
+[Visual-only styles work](git-workflow.md#visual-only-styles-work) always gets
+a visual review at every tier, because the visual review is its evidence. For
+visual-only work the lead always starts the visual reviewer, whatever the
+capture's verdict, and on a `not-required` gate it still runs the capture so
+the reviewer has a manifest. A verdict other than `review` there means the
+expected change did not render, and the reviewer reports it as `missing`. High work
 gets a visual review whenever its diff changes rendering, because such a diff
 always touches styles source or fixtures. The verifier's
 [screenshots for visual claims](verification-harness.md#screenshots-for-visual-claims)
@@ -112,7 +118,7 @@ Capturing is mechanical and judging is not, so they are split. The lead
 session runs
 [`scripts/visual-capture.mjs`](../../scripts/visual-capture.mjs) itself, for
 the local base and head SHAs, in the background, and passes the manifest to the
-reviewer on `review`, or by its own choice for visual-only styles work. The
+reviewer on `review`, and always for visual-only styles work. The
 reviewer never runs the script, builds or captures. The script does everything in the
 list below except naming themes, and writes a manifest (schema 3) of image
 paths and numbers: the `gate` (the classification), the `precheck` result,
@@ -284,15 +290,15 @@ The review has two passes, in this order, so the author's account cannot
 anchor what the reviewer sees.
 
 1. **Blind pass.** Before reading anything the task says about
-   itself, look at every pair and the head captures alone. Write down each
-   visible difference between base and head, and each visible defect at the
-   head: clipped or overlapping content, horizontal overflow, misaligned
-   icons or baselines, inconsistent spacing within a component, text that is
-   unreadable against its background, a missing or doubled focus indicator,
-   a state that looks like a different state, or a layout that breaks at one
-   viewport. Judge the `different` and `new` pairs only; `same` pairs are
-   counts, and the reviewer does not open their images. Then check every head
-   capture of a changed story against the
+   itself, look at the `different` and `new` pairs alone (on a repeat round,
+   those whose head image changed, new ones, and ones tied to open findings).
+   Write down each visible difference between base and head, and each visible
+   defect at the head: clipped or overlapping content, horizontal overflow,
+   misaligned icons or baselines, inconsistent spacing within a component,
+   text that is unreadable against its background, a missing or doubled focus
+   indicator, a state that looks like a different state, or a layout that
+   breaks at one viewport. `same` pairs are counts only, and the reviewer does
+   not open their images. Then check the head images of those pairs against the
    [priorities](#priorities), Section 508 first.
 2. **Intent pass.** Now read the task, the commit messages and the changeset.
    Match each difference from the blind pass to the stated change. A
@@ -358,10 +364,16 @@ session reads the reply and answers every finding.
 
 ## Screenshots page
 
-The reviewer publishes the script's `report.html`, from the manifest's
-directory, as its private page per round (an Artifact in Claude Code
-sessions), rather than building its own, and names that page's URL in its
-reply. A private page is allowed; the reviewer does not post the images on the
+The reviewer publishes the script's `report.html` as its private page per
+round (an Artifact in Claude Code sessions), rather than building its own, and
+names that page's URL in its reply. The report references every image by a
+path relative to the output directory, so the reviewer publishes the HTML
+together with every image it references as supporting files at the same
+relative paths (the Artifact tool's `files` map: the published path is the
+path the report uses, the source is that file under the manifest's
+directory). When the images exceed one publish's file limit, it publishes the
+rest in further publishes to the same URL, which add to the files already
+there. It then opens the page once to confirm the images load. A private page is allowed; the reviewer does not post the images on the
 pull request or anywhere else. The lead may link the page in the pull request
 body so a person can look at the same images. The page is evidence; the reply
 is the review.
@@ -370,8 +382,8 @@ is the review.
 
 The lead session sends the visual reviewer a request in the same review
 round as the code review request, on the same local head. It runs the gate
-and the capture script itself first, and sends the request on `review`, or by
-its own choice for visual-only styles work, passing the manifest. A reviewer
+and the capture script itself first, and sends the request on `review`, and
+always for visual-only styles work, passing the manifest. A reviewer
 finding about a missing capture is answered by the lead re-capturing, not by
 the reviewer. A repeat request after a fix
 names the new head, the reviewer's own previous findings with, for each open
