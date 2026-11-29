@@ -49,10 +49,12 @@
  * `review` and for errors it leaves them for the reviewer and --only.
  *
  * The manifest is <dir>/manifest.json (or <dir>/recapture-<n>.json with
- * --only). Its `verdict` is `not-required` (no path can change what is
- * captured), `no-render-change` (the built outputs are identical and no
- * fixture file changed), `no-difference` (every capture matched) or `review`
- * (the reviewer judges). Exit status: 0 when every capture ran or none was
+ * --only). Beside it the script writes a static, self-contained HTML report
+ * (report.html, or recapture-<n>.html) and prints `Report: <path>` before the
+ * final `Output: <dir>` line. The manifest's `verdict` is `not-required` (no
+ * path can change what is captured), `no-render-change` (the built outputs
+ * are identical and no fixture file changed), `no-difference` (every capture
+ * matched) or `review` (the reviewer judges). Exit status: 0 when every capture ran or none was
  * needed, 1 when a build or a capture failed (the manifest says which), 2 on
  * bad arguments, 3 with --classify when no review is required.
  */
@@ -80,6 +82,7 @@ import { ORIGIN, serve } from '../fixtures/harness/axe.mjs'
 import { allFolders, fixtureFiles } from '../fixtures/harness/folders.mjs'
 import { renderPage } from '../fixtures/harness/modules.mjs'
 import { classifyChanges, isFixtureHtml } from './visual-capture/classify.mjs'
+import { renderReport } from './visual-capture/report.mjs'
 import {
   changedRules,
   conditionsForRules,
@@ -415,7 +418,10 @@ const EMPTY = {
   pairs: [],
 }
 
-/** Write a manifest and print the summary; the caller exits. */
+/** The path of the last report written, printed by `finish`. */
+let reportFile = null
+
+/** Write a manifest and its report, and print the summary; the caller exits. */
 function writeManifest(manifest, lines = []) {
   const file = join(OUT, args.only ? `${runName}.json` : 'manifest.json')
   const full = {
@@ -433,40 +439,37 @@ function writeManifest(manifest, lines = []) {
     ...manifest,
     errors,
   }
-  writeFileSync(
-    file,
-    `${JSON.stringify(
-      {
-        schemaVersion: full.schemaVersion,
-        baseSha: full.baseSha,
-        headSha: full.headSha,
-        revisions: revisionsRecord,
-        run: full.run,
-        createdAt: full.createdAt,
-        rules: full.rules,
-        threshold: full.threshold,
-        changedPaths: full.changedPaths,
-        gate: full.gate,
-        precheck: full.precheck,
-        outputs: full.outputs,
-        diffConditions: full.diffConditions,
-        selection: full.selection,
-        removedFixtures: full.removedFixtures,
-        pairs: full.pairs,
-        errors: full.errors,
-        verdict: full.verdict,
-      },
-      null,
-      2,
-    )}\n`,
-  )
+  const written = {
+    schemaVersion: full.schemaVersion,
+    baseSha: full.baseSha,
+    headSha: full.headSha,
+    revisions: revisionsRecord,
+    run: full.run,
+    createdAt: full.createdAt,
+    rules: full.rules,
+    threshold: full.threshold,
+    changedPaths: full.changedPaths,
+    gate: full.gate,
+    precheck: full.precheck,
+    outputs: full.outputs,
+    diffConditions: full.diffConditions,
+    selection: full.selection,
+    removedFixtures: full.removedFixtures,
+    pairs: full.pairs,
+    errors: full.errors,
+    verdict: full.verdict,
+  }
+  writeFileSync(file, `${JSON.stringify(written, null, 2)}\n`)
+  reportFile = join(OUT, args.only ? `${runName}.html` : 'report.html')
+  writeFileSync(reportFile, renderReport(written))
   console.log(
     [`Manifest: ${file}`, `Verdict: ${manifest.verdict}`, ...lines].join('\n'),
   )
 }
 
-/** Print the output directory as the last line and exit. */
+/** Print the report path and the output directory as the last line, and exit. */
 function finish(code) {
+  if (reportFile) console.log(`Report: ${reportFile}`)
   console.log(`Output: ${OUT}`)
   process.exit(code)
 }
