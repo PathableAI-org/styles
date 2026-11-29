@@ -93,7 +93,10 @@ Native HTML controls count as static.
 _Avoid_: JS-free component
 
 **Catalog**:
-The exact set of static components the styles package supports.
+The exact set of static components the styles package supports. Every
+catalog component is static, but not every static component is in the
+catalog: one may be excluded for product fit, with the reason recorded in the
+[catalog scope table](components/README.md#catalog-scope).
 _Avoid_: Supported contract, component list
 
 **Component class**:

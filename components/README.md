@@ -195,7 +195,9 @@ Pages follow USWDS 3.14.0.
 ## Catalog scope
 
 Every component in the USWDS component overview is classified here. Included
-components are static: their defining behaviour needs no JavaScript.
+components are static: their defining behaviour needs no JavaScript. A static
+component may still be excluded for product fit when PathAble has no use for
+it; its row says so.
 
 | USWDS component     | Scope                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |
@@ -219,7 +221,7 @@ components are static: their defining behaviour needs no JavaScript.
 | Header              | Excluded: defining behaviour needs JavaScript                             |
 | Icon                | Included (`icon`)                                                         |
 | Icon list           | Included (`icon-list`)                                                    |
-| Identifier          | Omitted: a federal identity component that does not apply to PathAble     |
+| Identifier          | Excluded for product fit: static, but a federal agency identity pattern   |
 | In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
 | Input mask          | Excluded: defining behaviour needs JavaScript                             |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
