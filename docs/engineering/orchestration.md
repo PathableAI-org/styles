@@ -8,11 +8,14 @@ the implementer built. The lead runs every independent check as a
 verification and the visual review, whose screenshots the lead takes first by
 running the capture script itself. All of this happens on local commits. The
 lead pushes and opens the pull request only when every review is clean, and a
-person approves every pull request before it merges. This document owns the lead session's loop
-by risk tier, its stop points, how it starts subagents and keeps them
+person approves every pull request before it merges. This document owns the
+reasons for the loop, its roles and their boundaries, the subagents each tier
+runs, its stop points, how the lead starts subagents and keeps them
 independent, its notifications, and the model and effort each role runs on,
-including when the lead steps a role up. The `orchestrate` skill
-supplies the procedure.
+including when the lead steps a role up. The `orchestrate` skill owns the
+procedure: the round's steps, the request, brief and check request templates,
+and when the lead resumes an implementer or starts a fresh one. Each agent
+definition owns only what its role does.
 
 [Git workflow](git-workflow.md) owns tiers, branches, merges and corrections.
 [The verification harness](verification-harness.md) owns claims and the
@@ -31,8 +34,8 @@ person to follow. Subagents give the same independence with one session:
   the lead session's conversation. It is never a fork.
 - **Fixed brief.** Each role's brief lives in its definition, with its model,
   effort and tools. The lead session passes only the request fields the
-  definition asks for, and never a description of the change, its intent or
-  what to check, because a reviewer handed the author's hypothesis tends to
+  definition asks for, and never a description of the change, its intent,
+  what to check or another reviewer's findings, because a reviewer handed the author's hypothesis tends to
   confirm it. Each definition tells its subagent to ignore anything else in
   the prompt.
 - **Same model rules.** A definition's `model` and `effort` apply for the
@@ -87,14 +90,10 @@ describes.
 
 ### One round
 
-1. **Build.** The lead session settles the design and hands the code to the
-   implementer, which edits and builds. A fresh checker then runs the
-   [Before committing](../../AGENTS.md#before-committing) checks for the
-   changed paths and every check the work's tier requires in the
-   [Process by tier](git-workflow.md#process-by-tier) evidence list (the lead
-   picks them from both lists), as
-   [Delegating implementation](#delegating-implementation) describes. When
-   every check passes, the lead reads the diff and commits.
+The `orchestrate` skill's [Round](../../.agents/skills/orchestrate/SKILL.md#round) owns the procedure of each step.
+
+1. **Build.** The loop in
+   [Delegating implementation](#delegating-implementation).
 2. **Review.** Nothing is pushed yet. On the committed local `HEAD`, it starts
    the round's subagents in the background, each in a fresh context with only
    its request fields, as the `orchestrate` skill's
@@ -115,35 +114,11 @@ describes.
    `--fixture` and `--viewport`, giving the reason in the round summary.
    [Visual review](visual-review.md) owns the detail. Then it ends its turn;
    each subagent's completion wakes it.
-3. **Answer.** It reads each reply and answers every finding with a fix,
-   which goes back through step 1, or a written justification. The next
-   review round passes each reviewer its own previous findings and the lead's
-   answers, plus `since: <SHA>`, the commit it reviewed last, so it reviews
-   only what changed. Rounds repeat until no code, visual or verification
-   finding is open as blocking, every scope finding is answered, every advisory finding is fixed or justified, and for High work
-   the latest verification reply reports every claim `established` and no
-   failing or missing named story, as
-   [the verification harness](verification-harness.md) requires. The lead
-   answers each advisory finding with a written justification, a follow-up
-   issue or a fix, and prefers a justification or a follow-up issue for one
-   outside the accepted scope. The fixes it accepts go into one batch and one
-   final round; it never starts a round just to fix advisory findings one at
-   a time.
-4. **Push.** Only when the loop is clean. It brings the pull request body's
-   Change, Evidence, Decisions for the reviewer and Validation up to date,
-   with Evidence summarising each reviewer's final result and the round
-   count, then pushes and opens or updates the pull request, ready for review
-   and not draft, since all review is done. It posts no reviewer findings or
-   records on it.
-5. **CI.** It waits for CI without polling. A CI failure goes back through
-   steps 1 to 3: a fix, the checks, and a review round on the fix commits,
-   before it pushes again.
-6. **Hand off.** It notifies the person, who reviews and merges. The lead
-   merges only when the person has asked it to, as
-   [Merge timing](git-workflow.md#merge-timing) allows, and never enables
-   auto-merge, merges a release pull request or marks one ready. It keeps the branch
-   [up to date](git-workflow.md#keeping-up-to-date) with `main` while the
-   person reviews.
+3. **Answer.** Step 3 of the skill's Round. The [stop points](#stop-points)
+   end the loop for the person.
+4. **Push.** Step 4 of the skill's Round.
+5. **CI.** Step 5 of the skill's Round.
+6. **Hand off.** Step 6 of the skill's Round.
 
 If the session's disk allowance runs low, run the verifier and the capture
 script one after the other.
@@ -185,83 +160,26 @@ decided. It names that edit in its round summary, for example `Lead edit: one-li
 it back or makes a small edit, still goes through a fresh checker; nothing
 skips the check step.
 
-The implementer is not an independent check, so it gets a full brief: the
-task, the files, the constraints, the acceptance items, the build to run and,
-when it starts on uncommitted work already in the tree, what to do with
-that work and the checker failures that still apply, as the `orchestrate` skill's
-[implementer brief](../../.agents/skills/orchestrate/SKILL.md#implementer-brief)
-sets out. It edits the lead's working tree, builds, and replies with the files
-it changed, the build result and any question. It does not run the checks.
-It never commits, pushes or edits a pull request. When the
-brief leaves a question open, it stops and asks instead of guessing.
+The implementer is not an independent check, so it gets the full decided
+task in the `orchestrate` skill's
+[implementer brief](../../.agents/skills/orchestrate/SKILL.md#implementer-brief). The checker is the
+independent check, so it gets only the
+[check request](../../.agents/skills/orchestrate/SKILL.md#check-request). The skill's
+[Round](../../.agents/skills/orchestrate/SKILL.md#round) runs the loop between them, and its
+[Resume or start fresh](../../.agents/skills/orchestrate/SKILL.md#resume-or-start-fresh) says when the lead
+resumes an implementer.
 
-The checker then gets only the
-[check request](../../.agents/skills/orchestrate/SKILL.md#check-request):
-the branch, the check commands and the acceptance items with what to probe
-them on. It never gets the brief's reasoning, the implementer's reply or what
-the lead expects to pass. It reruns any build a check needs instead of
-trusting the implementer's, runs every check, probes every acceptance item,
-and replies with what passed and what failed, quoting the failing output.
-
-The loop between them:
-
-1. The lead starts the implementer with the brief and waits.
-2. When it replies, the lead starts a **new** checker with the check request
-   and waits. One checker runs every check in the request. A checker is
-   never resumed, so each pass through the checks runs in a fresh context.
-3. If every check and acceptance item passes, the lead reads the diff. When
-   it accepts all of it, it commits that tree. A change it does not accept
-   goes back to the implementer as a failure to fix, as in step 4, so what it
-   commits is always the tree a checker passed. Every review then treats that
-   code as the lead's.
-4. If any fails, the lead reads the report. A failure the brief already
-   covers goes back to the implementer: the lead resumes it with the
-   checker's report as written and returns to step 2. A failure that shows
-   the design or the brief was wrong comes back to the lead, which settles it,
-   rewrites the brief and starts a fresh implementer with it.
-
-The lead runs one implementer or one checker at a time. From the brief until
-the lead commits, only implementers edit the tree, unless the lead takes the
-task back, which ends the implementers' part in it. Whoever writes a change
-writes its changeset: an implementer when it is one of the brief's files, the
-lead with code it writes itself. The lead resumes an implementer only when
-the tree is as that implementer last saw it, apart from the lead committing
-the implementer's own changes: no lead edit and no other commit since its
-last reply. Earlier work it was briefed with counts as seen. Code the lead
-writes itself is either committed after its own checker pass or left
-uncommitted and listed under earlier work, and the next implementer after it
-is a fresh one. When the same failure survives two implementer
-fixes, the lead steps the implementer up one rung of [the ladder](#the-ladder)
-for its next run in the same round, as
-[Which roles step up](#which-roles-step-up) describes. That run is a fresh
-implementer, started at the new rung's model and effort with a fresh brief
-that carries the checker's report, not a resume of the one that gave up.
-
-Three more rules keep the brief complete and the cost down:
-
-- Before deciding a design for a component that embeds another component or
-  is embedded in one, the lead reads both component pages in `components/`. A
-  conflict between their guarantees is a decision to settle before briefing,
-  or a [stop point](#stop-points) when it needs a design trade-off.
-- The brief carries an `acceptance:` field for a change the classifier marks as rendering:
-  the Section 508 checks the visual reviewer applies, as they bear on the
-  change, and its defect checks. They are text at 200 % at the captured
-  viewports (375, 768 and 1280 px) without loss or overlap, text contrast, a
-  visible focus indicator in every state, including checked and tinted states,
-  with at least 3:1 contrast against what it sits on (the visual reviewer
-  treats a ring under 3:1 as a defect, not a Section 508 failure), and the
-  rules in [`fixtures/README.md`](../../fixtures/README.md) for any fixture
-  changed. The implementer writes to them and the checker probes them, so
-  they are caught before a reviewer does. [Priorities](visual-review.md#priorities) lists the full set;
-  the brief names only those that bear on the change.
-- The lead follows up on the same task, including answers to the
-  implementer's questions, by resuming the same implementer. It starts a
-  fresh implementer with a fresh brief when the task changes, when a checker
-  failure makes it rewrite the brief, when it steps the implementer up, when
-  the tree has changed since the implementer last saw it (a lead edit, or a
-  commit other than of the implementer's own changes), or after about three
-  resumes, because each
-  resume carries the whole earlier context. It never resumes a checker.
+The brief carries an `acceptance:` field for a change the classifier marks as rendering:
+the Section 508 checks the visual reviewer applies, as they bear on the
+change, and its defect checks. They are text at 200 % at the captured
+viewports (375, 768 and 1280 px) without loss or overlap, text contrast, a
+visible focus indicator in every state, including checked and tinted states,
+with at least 3:1 contrast against what it sits on (the visual reviewer
+treats a ring under 3:1 as a defect, not a Section 508 failure), and the
+rules in [`fixtures/README.md`](../../fixtures/README.md) for any fixture
+changed. The implementer writes to them and the checker probes them, so
+they are caught before a reviewer does. [Priorities](visual-review.md#priorities) lists the full set;
+the brief names only those that bear on the change.
 
 ## Stop points
 
@@ -271,7 +189,7 @@ The lead session stops, notifies the person and waits at these points:
   pull request, and merges it or asks the lead to.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Merging it publishes to npm, so only a person does; the lead
-  reports which packages and bumps it carries and never merges it.
+  reports which packages and bumps it carries.
 - An escalation in any reviewer's reply: a delivery-issue correction under the
   [corrections table](git-workflow.md#corrections), a claim still failing
   after three verification rounds, a blocking finding open in round three, or
@@ -297,8 +215,9 @@ The lead session stops, notifies the person and waits at these points:
   is not a stop point: the lead passes it to the visual reviewer.
 
 Approval reaches the lead session as the person's message or an approving
-review on the pull request. The lead merges only as
-[Merge timing](git-workflow.md#merge-timing) allows.
+review on the pull request. The lead merges only when the person has asked it
+to, as [Merge timing](git-workflow.md#merge-timing) allows, and never enables
+auto-merge, merges a release pull request or marks one ready.
 
 ## Defects found along the way
 
@@ -356,9 +275,8 @@ in the issue, as in the stories.
   session. A person may run several lead sessions on unrelated issues; they
   share the person's usage limits.
 - **One writer.** Only the lead session commits to and pushes the issue's
-  branches. The implementer edits the lead's working tree only while the lead
-  waits on it, one task at a time, and never commits. The checker runs in that
-  tree only while the lead waits on it, and writes only build output. Other
+  branches. The implementer and the checker work in the lead's working tree,
+  as [Roles](#roles) describes, only while the lead waits on them. Other
   subagents write only private screenshots pages and files in their own
   scratchpad.
 - **Shared hot spots** such as the [AGENTS.md](../../AGENTS.md) routing table,
@@ -452,8 +370,9 @@ raise:
 
 - **The implementer** steps up on a failed round: a verification claim
   fails, or a blocking finding lands, in code it wrote, or the same checker
-  failure survives two of its fixes. A different finding in each round, or a
-  checker failure it fixes, is ordinary work and does not count.
+  failure survives two of its fixes, which moves it on its next run in the
+  same round. A different finding in each round, or a checker failure it
+  fixes, is ordinary work and does not count.
 - **The checker** steps up after a failed run: the subagent errors, returns
   no usable report, or reports a check it did not run. A failing check is a
   result about the code, not a failed run. It steps up once, to `sonnet` at
@@ -469,20 +388,19 @@ raise:
 #### The ladder
 
 For the implementer, within the three rounds before the
-[stop point](#stop-points). Each failed round moves it one rung. A checker
-failure that survives two of its fixes also moves it one rung, on its next
-run in the same round, so it can reach the ceiling before review round 3:
+[stop point](#stop-points). Each step-up that
+[Which roles step up](#which-roles-step-up) names moves it one rung, so it can
+reach the ceiling before review round 3:
 
 1. **First rung:** its row, `sonnet` at `low`.
 2. **Second rung:** one step on the axis the lead diagnosed: `sonnet` at
    `medium` for too little, `opus` at `low` for too little knowledge.
 3. **Third rung:** one more step, up to `opus` at `high`, the ceiling.
-4. **Past the ceiling:** the lead takes the task back. If a review round is
-   failing, the existing stop points apply; if a check still fails after the
-   lead's own attempt, that is a stop point too.
+4. **Past the ceiling:** the lead takes the task back, and the
+   [stop points](#stop-points) apply.
 
-The verification takes its one step on the next run of the same round. The lead never steps a role down within a delivery issue,
-and it may take a task back and write it itself at any step.
+The verification takes its one step on the next run of the same round. The
+lead never steps a role down within a delivery issue.
 
 The lead sets a step with the Agent tool's `model` and `effort` parameters,
 which override the definition for that run. This section is the instruction
@@ -510,12 +428,9 @@ Revisit a row when these measures move:
 
 ## Wrap-up
 
-When the pull request has merged, the lead session reports whether a
-`ci: version packages` pull request is open, removes any worktree it or its
-subagents left behind, and reports which [drift review](drift-review.md)
-areas the merged pull requests touched, by matching their changed paths
-against each area's pathspecs, so a person can choose whether to review one
-early. It files nothing.
+When the pull request has merged, the lead session wraps up as the
+`orchestrate` skill's [Release and wrap-up](../../.agents/skills/orchestrate/SKILL.md#release-and-wrap-up)
+sets out.
 
 ## Decisions
 
