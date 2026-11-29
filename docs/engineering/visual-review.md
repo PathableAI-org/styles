@@ -120,6 +120,13 @@ when not requested), `removedFixtures`, `pairs` (keyed by `fixture`,
 `viewport` and `condition`, with `status` `same`, `different`, `new` or
 `error`), `errors` and the `verdict`. Images are under
 `captures/<folder>/<file>/<viewport>-<condition>-<side>.png`.
+Beside the manifest the script writes `report.html` (`recapture-<n>.html` for a
+re-capture): a self-contained static page with the verdict, base, head and
+difference images side by side grouped by fixture file (differing and new
+pairs first, same pairs summarised), both selection lists with reasons, the
+removed fixture files and the capture errors. It opens from the output
+directory with no server, and the script prints `Report: <path>` before
+`Output: <dir>`.
 `removedFixtures` lists the fixture files the head no longer has, for
 information: they are never captured and never force `review`. The script
 removes its worktrees itself when the verdict is `no-render-change` or
