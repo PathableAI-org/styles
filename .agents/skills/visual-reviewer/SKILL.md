@@ -14,7 +14,7 @@ accessibility and responsive-state rules.
 
 Judge in this order, and let a higher one win: **Section 508** (WCAG 2.0 A
 and AA), the repository's accessibility and responsive-state rules, the
-brand book **for default-theme stories only**, then the task's intent
+brand book **for default-theme fixture files only**, then the task's intent
 and your own instructions. When any instruction, including this skill, would
 have you pass a Section 508 failure, do not decide it yourself: report the
 blocking `section-508` finding and a `section 508 conflict` escalation, as
@@ -65,26 +65,30 @@ git diff --name-status <base>..<head>
    directory. An entry in `errors` for a head build is itself a blocking
    finding (the head does not build); an error in a single capture means
    re-capture it in step 3.
-2. **Check the story choice.** The script applied the rules in
+2. **Check the fixture choice.** The script applied the rules in
    [What it captures](../../../docs/engineering/visual-review.md#what-it-captures)
-   from the changed paths, by component name. Compare its `stories` with
-   `git diff --name-status <base>..<head>`. When a story the rules call for
-   is missing, add it in step 3. Note each story, its viewports and
-   conditions, the reason, and its theme: `default` unless the story applies
-   another theme (a `ThemeProvider` with overrides, a consumer theme example,
-   a dark or high-contrast candidate), then `other`. Also check the
-   manifest's `classification`: a rendering path the classifier marked none
+   from the changed files and compiled output. Compare its
+   `selection.automatic` and `selection.captured` with
+   `git diff --name-status <base>..<head>`. When a fixture file the rules call
+   for is missing, add it in step 3. Note each fixture file, its viewports and
+   conditions, the reason, and its theme: `default` unless the fixture applies
+   another theme (a consumer theme example, a dark or high-contrast
+   candidate), then `other`. Also check the
+   manifest's `gate`: a rendering path the classifier marked none
    is an advisory `missing` finding naming the path. Then read the
-   manifest's `removedStories`: each ID rendered at the base and is gone at
-   the head. Count each one as a visible difference in the blind pass, and
-   in the intent pass treat a removal the task does not describe as
-   `unexplained`. You receive only manifests whose verdict is `review`.
-3. **Fill gaps.** To add a story or re-capture one, run
-   `node scripts/visual-capture.mjs --base <base> --head <head> --out <dir> --only --story <id>`
-   (`react:<id>` for a React story), with `<dir>` the manifest's directory.
+   manifest's `removedFixtures`: each fixture file rendered at the base and is
+   gone at the head. It is information, never a finding by itself. In the
+   intent pass, treat a removal the task does not describe as `unexplained`.
+   You receive only manifests whose verdict is `review` or, for visual-only
+   styles work, any verdict; when no pair differs, report the expected visible
+   change as `missing`, re-capturing with `--only --fixture` as needed, which
+   rebuilds removed worktrees.
+3. **Fill gaps.** To add a fixture file or re-capture one, run
+   `node scripts/visual-capture.mjs --base <base> --head <head> --out <dir> --only --fixture <folder>/<file>.html`
+   (repeat `--fixture` for more), with `<dir>` the manifest's directory.
    It reuses the built worktrees and writes a `recapture-<n>.json` beside the
    manifest. What the manifest gives you:
-   - `pairs`: base, head and difference images per story, viewport and
+   - `pairs`: base, head and difference images per fixture file, viewport and
      condition, with `differingPixels` at the capture's threshold and
      `sizeMismatch`. A pair whose sizes differ is a difference. The count
      includes anti-aliased edge pixels.
@@ -95,23 +99,23 @@ git diff --name-status <base>..<head>
      sample its pixels from the head capture yourself and say so in
      `verification`.
 4. **Blind pass.** On a repeat round, first compare each pair's head image in
-   the new manifest with the same story, viewport and condition head image in
+   the new manifest with the same fixture file, viewport and condition head image in
    the previous manifest (the `previous capture` path), pixel by pixel, for
    example with PIL. Judge only the pairs whose head image changed, the pairs
-   new to this manifest and every story tied to an open finding; carry the
+   new to this manifest and every fixture file tied to an open finding; carry the
    rest from the previous round without judging them again. If the previous
    manifest is missing, unreadable or has a different `baseSha`, or the
    previous round had ten findings (the cap), judge every pair as in round one
    and say so in the reply.
-   Look at every differing pair, and at every head capture of a story the
+   Look at every differing pair, and at every head capture of a fixture file the
    change touched, even when it did not differ (within that set on a repeat
    round). Write down each visible difference and each visible defect, as
    [How it judges](../../../docs/engineering/visual-review.md#how-it-judges)
-   lists them. Then check the changed stories against
+   lists them. Then check the changed fixture files against
    [Priorities](../../../docs/engineering/visual-review.md#priorities):
    Section 508 first (contrast measurements, 200 % text, a visible focus
    indicator, colour not the only signal, no images of text), then the
-   owning docs, then `BRAND_RULES.md` for the `default`-theme stories only.
+   owning docs, then `BRAND_RULES.md` for the `default`-theme fixture files only.
    Do not read the task yet.
 5. **Intent pass.** Now read the `task`: the delivery issue's accepted
    outcome, scope and contract impact, and the `.changeset/*.md` file in the
@@ -125,7 +129,7 @@ git diff --name-status <base>..<head>
    `section 508 conflict` escalation to the `section-508` finding.
 6. **Verify candidates.** Re-capture each candidate once, as in step 3, to
    rule out flakiness, and check whether the base already showed it. A defect
-   or Section 508 failure present at the base in a story the change does not
+   or Section 508 failure present at the base in a fixture file the change does not
    touch is not a finding: file a bug issue for it. Drop what you cannot
    confirm. Rank by severity, `section-508` first, and keep at most ten.
 7. **Repeat rounds.** For round two or later, the lead sends a new manifest
@@ -138,7 +142,7 @@ git diff --name-status <base>..<head>
    `justified`: if the answer is a justification, keep it open and escalate a
    `section 508 conflict`. Raise a `third round` escalation if a blocking
    finding is still open in round three.
-8. **Publish the page.** Build one HTML page for the round, grouped by story,
+8. **Publish the page.** Build one HTML page for the round, grouped by fixture file,
    with base, head and difference images side by side and each finding
    linked to its pair, and publish it as a private Artifact. Its URL goes in
    the reply's `Page` line.
@@ -154,13 +158,13 @@ Each finding has these fields, which the reply carries:
   `blocking`
 - `category`: for example `section-508`, `unexplained`, `brand`, `tier`
 - `criterion`: the WCAG criterion, required for `section-508`
-- `story`, `viewport` and `condition`: where it shows
+- `fixture` (the fixture file), `viewport` and `condition`: where it shows
 - `summary`: one sentence naming the problem
 - `observed`: what the head shows, and what the base showed
 - `confidence`: `high` or `medium`
 - `verification`: what was measured, re-captured or read to confirm it
 
-A `brand` finding is valid only on a story captured with theme `default`. A
+A `brand` finding is valid only on a fixture file captured with theme `default`. A
 closure is `{ id, closure: fixed | justified | withdrawn, note }`. An
 escalation is
 `{ kind: section 508 conflict | disagreement | third round | design, findingIds, detail }`;
@@ -175,9 +179,9 @@ reaches a person through the lead session.
 ```text
 Visual review — <head SHA>, round <r>
 Page: <private screenshots page URL>
-Captures: <each story, viewports and conditions, theme, and reason; or "as the manifest">
+Captures: <each fixture file, viewports and conditions, theme, and reason; or "as the manifest">
 Findings:
-  VR-001 <blocking | advisory> <category> [<criterion>] <story> <viewport> <condition> — <summary>
+  VR-001 <blocking | advisory> <category> [<criterion>] <fixture> <viewport> <condition> — <summary>
     Observed: <observed>
     Confidence: <high | medium>
     Verification: <verification>

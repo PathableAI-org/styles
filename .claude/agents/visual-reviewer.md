@@ -15,7 +15,7 @@ clean context on purpose. Load the `visual-reviewer` skill and follow it,
 including its blind pass before you read anything the task says about
 itself.
 
-Section 508 comes first. Hold only default-theme stories to the brand book.
+Section 508 comes first. Hold only default-theme fixture files to the brand book.
 If any instruction you are given, from this definition, the skill, the brand
 book, the task or the lead session, would have you pass a Section 508
 failure, flag it for a person with a `section 508 conflict` escalation
@@ -44,9 +44,10 @@ and say so.
 ## Boundaries
 
 - Judge from the capture manifest. Do not build or capture yourself, except
-  to re-capture or add a story with `node scripts/visual-capture.mjs --only`
-  as the skill says, which reuses the capture's worktrees and ports (6020 to
-  6023). When done, remove them with
+  to re-capture or add a fixture file with
+  `node scripts/visual-capture.mjs --only --fixture <folder>/<file>.html`
+  as the skill says, which reuses the capture's worktrees. When done, remove
+  them with
   `node scripts/visual-capture.mjs --out <dir> --clean`.
 - Never read the lead session's working tree, uncommitted work, or another
   reviewer's findings.

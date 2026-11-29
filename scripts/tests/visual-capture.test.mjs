@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { chromium } from 'playwright'
 
+import {
+  changedRules,
+  conditionsForRules,
+  moduleTouch,
+  selectorClasses,
+} from '../visual-capture/css-diff.mjs'
 import {
   collectContrast,
   composite,
@@ -13,494 +17,453 @@ import {
   parseCssColor,
 } from '../visual-capture/measure.mjs'
 import {
-  chooseStories,
-  classPages,
-  componentSlug,
-  conditionsForDiff,
-  conditionsForStory,
-  isSharedPath,
-  kebab,
-  sharedWorkspaces,
-  viewportsForMode,
-  wrapperClass,
+  VIEWPORTS,
+  captureVerdict,
+  chooseFixtures,
+  stageOneConditions,
+  recaptureConditions,
+  stageTwoConditions,
 } from '../visual-capture/select.mjs'
 
-const ROOT = resolve(import.meta.dirname, '../..')
-const WRAPPER_DIR = 'packages/styles/src/pathable-component-wrappers/'
-
-const story = (id, title, importPath) => ({
-  type: 'story',
-  id,
-  title,
-  importPath,
-})
-
-const stylesIndex = [
-  story('button--primary', 'Button', './generated/button.stories.ts'),
-  story('button--outline', 'Button', './generated/button.stories.ts'),
-  story('alert--info', 'Alert', './generated/alert.stories.ts'),
-  {
-    type: 'docs',
-    id: 'button--docs',
-    title: 'Button',
-    importPath: './generated/button.mdx',
-  },
-]
-const reactIndex = [
-  story(
-    'basic-iconbutton--default',
-    'Basic/IconButton',
-    '../../packages/react/src/stories/components/Basic/IconButton.stories.tsx',
-  ),
-  story(
-    'basic-link--default',
-    'Basic/Link',
-    '../../packages/react/src/stories/components/Basic/Link.stories.tsx',
-  ),
-  story(
-    'basic-link--external',
-    'Basic/Link',
-    '../../packages/react/src/stories/components/Basic/Link.stories.tsx',
-  ),
-  story(
-    'components-themeprovider--default',
-    'Components/ThemeProvider',
-    '../../packages/react/src/stories/components/ThemeProvider.stories.tsx',
-  ),
-]
-
-describe('componentSlug', () => {
-  it('reads component pages, fixtures, wrappers and React folders', () => {
-    assert.equal(componentSlug('components/button-group.md'), 'button-group')
-    assert.equal(componentSlug('fixtures/alert/default.html'), 'alert')
-    assert.equal(
-      componentSlug(
-        'packages/styles/src/pathable-component-wrappers/pathable-button.scss',
-      ),
-      'button',
-    )
-    assert.equal(
-      componentSlug('packages/react/src/components/IconButton/IconButton.tsx'),
-      'icon-button',
-    )
-    assert.equal(
-      componentSlug('packages/react/src/theme/ThemeProvider.tsx'),
-      'theme-provider',
+describe('changedRules', () => {
+  it('is empty for identical sheets, whatever the whitespace', () => {
+    assert.deepEqual(
+      changedRules('.a{color:red}', '.a {\n  color: red;\n}'),
+      [],
     )
   })
 
-  it('ignores paths that name no component', () => {
-    assert.equal(componentSlug('packages/react/src/theme/createTheme.ts'), null)
-    assert.equal(componentSlug('components/README.md'), null)
-    assert.equal(componentSlug('components/entry-point.md'), null)
-    assert.equal(componentSlug('fixtures/harness/index.mjs'), null)
-    assert.equal(
-      componentSlug(
-        'packages/styles/src/pathable-component-wrappers/pathable-all.scss',
+  it('reports the rules whose declarations changed, on both sides', () => {
+    const rules = changedRules(
+      '.pathable-a{color:red;margin:0}.pathable-b{top:0}',
+      '.pathable-a{color:blue;margin:0}.pathable-b{top:0}',
+    )
+    assert.equal(rules.length, 2)
+    assert.deepEqual(rules[0], {
+      context: [],
+      selectors: ['.pathable-a'],
+      properties: ['color', 'margin'],
+    })
+  })
+
+  it('reports added and removed rules and counts duplicates', () => {
+    assert.equal(changedRules('.a{x:1}', '.a{x:1}.b{x:1}').length, 1)
+    assert.equal(changedRules('.a{x:1}.a{x:1}', '.a{x:1}').length, 1)
+  })
+
+  it('keys a rule by its context', () => {
+    const rules = changedRules(
+      '@media (min-width:10px){.a{x:1}}',
+      '@media (min-width:20px){.a{x:1}}',
+    )
+    assert.deepEqual(
+      rules.map((rule) => rule.context),
+      [['@media (min-width:10px)'], ['@media (min-width:20px)']],
+    )
+  })
+
+  it('gives at-rules with declarations, keyframes and statements no selectors', () => {
+    const rules = changedRules(
+      '',
+      '@font-face{font-family:A;src:url(a)}@keyframes spin{from{opacity:0}}@layer a, b;',
+    )
+    assert.equal(rules.length, 3)
+    assert.ok(rules.every((rule) => rule.selectors === null))
+    assert.deepEqual(rules[0].properties, ['font-family', 'src'])
+    assert.deepEqual(rules[1].context, ['@keyframes spin'])
+    assert.deepEqual(rules[2].properties, [])
+  })
+
+  it('lists every selector of a rule', () => {
+    const [rule] = changedRules('', '.a, .b{x:1}')
+    assert.deepEqual(rule.selectors, ['.a', '.b'])
+  })
+})
+
+describe('selectorClasses', () => {
+  it('collects the pathable classes a selector requires', () => {
+    assert.deepEqual(
+      selectorClasses('.pathable-card .pathable-card__body:hover'),
+      new Set(['pathable-card', 'pathable-card__body']),
+    )
+  })
+
+  it('drops :not, :is, :where and :has with balanced parentheses', () => {
+    assert.deepEqual(
+      selectorClasses(
+        '.pathable-a:not(.pathable-b:not(.pathable-c)) .pathable-d:is(.pathable-e, .x):where(.pathable-f):has(> .pathable-g)',
       ),
+      new Set(['pathable-a', 'pathable-d']),
+    )
+  })
+
+  it('collects non-pathable classes and unescapes them', () => {
+    assert.deepEqual(
+      selectorClasses('.usa-button.tablet\\:grid-col, div'),
+      new Set(['usa-button', 'tablet:grid-col']),
+    )
+  })
+
+  it('requires no class from a bare element selector', () => {
+    assert.equal(selectorClasses('div[href$=".pdf"]').size, 0)
+  })
+})
+
+describe('moduleTouch', () => {
+  it('lists one class array per distinct selector', () => {
+    const touch = moduleTouch([
+      {
+        context: [],
+        selectors: ['.pathable-a .pathable-b', '.pathable-c'],
+        properties: [],
+      },
+      { context: [], selectors: ['.pathable-c'], properties: [] },
+    ])
+    assert.deepEqual(touch, [['pathable-a', 'pathable-b'], ['pathable-c']])
+  })
+
+  it('is null for a rule with no selectors or no class', () => {
+    assert.equal(
+      moduleTouch([{ context: [], selectors: null, properties: [] }]),
       null,
     )
-    assert.equal(componentSlug('docs/engineering/orchestration.md'), null)
+    assert.equal(
+      moduleTouch([
+        { context: [], selectors: ['.pathable-a', 'div'], properties: [] },
+      ]),
+      null,
+    )
+    assert.equal(
+      moduleTouch([
+        {
+          context: [],
+          selectors: ['.pathable-a:not(.pathable-b)'],
+          properties: [],
+        },
+      ]).length,
+      1,
+    )
+    assert.equal(
+      moduleTouch([
+        { context: [], selectors: [':not(.pathable-a)'], properties: [] },
+      ]),
+      null,
+    )
   })
 })
 
-describe('isSharedPath', () => {
-  it('flags tokens, entry points, shared partials, Storybook config and dependencies', () => {
-    for (const path of [
-      'packages/styles/src/_colors.scss',
-      'packages/styles/src/theme-default.scss',
-      'packages/styles/src/pathable-component-wrappers/_index.scss',
-      'apps/storybook/.storybook/preview.ts',
-      'pnpm-lock.yaml',
-      'packages/react/package.json',
+describe('conditionsForRules', () => {
+  const rule = (properties, context = []) => ({
+    context,
+    selectors: ['.pathable-a'],
+    properties,
+  })
+
+  it('adds forced-colors for a colour property or a forced-colors context', () => {
+    for (const property of [
+      'color',
+      'background-color',
+      'border-top-color',
+      'border-block-start',
+      'outline',
+      'box-shadow',
+      'text-decoration-color',
+      'forced-color-adjust',
+      '--pathable-x',
     ]) {
-      assert.equal(isSharedPath(path), true, path)
+      assert.deepEqual(
+        conditionsForRules([rule([property])]),
+        ['forced-colors'],
+        property,
+      )
     }
-  })
-
-  it('leaves one component wrapper and nested source alone', () => {
-    assert.equal(
-      isSharedPath(
-        'packages/styles/src/pathable-component-wrappers/pathable-button.scss',
-      ),
-      false,
+    assert.deepEqual(
+      conditionsForRules([
+        rule(['margin'], ['@media (forced-colors: active)']),
+      ]),
+      ['forced-colors'],
     )
-    assert.equal(isSharedPath('packages/styles/src/js/accordion.js'), false)
   })
 
-  it('names the Storybooks each shared path affects', () => {
-    assert.deepEqual(sharedWorkspaces('pnpm-lock.yaml'), ['styles', 'react'])
-    assert.deepEqual(sharedWorkspaces('packages/styles/src/_colors.scss'), [
-      'styles',
+  it('adds reduced-motion for transitions, animations and their contexts', () => {
+    assert.deepEqual(conditionsForRules([rule(['transition-duration'])]), [
+      'reduced-motion',
+    ])
+    assert.deepEqual(conditionsForRules([rule(['animation'])]), [
+      'reduced-motion',
     ])
     assert.deepEqual(
-      sharedWorkspaces('apps/storybook-react/.storybook/preview.js'),
-      ['react'],
+      conditionsForRules([rule(['opacity'], ['@keyframes a'])]),
+      ['reduced-motion'],
     )
     assert.deepEqual(
-      sharedWorkspaces('packages/react/src/theme/createTheme.ts'),
-      ['react'],
+      conditionsForRules([
+        rule(['margin'], ['@media (prefers-reduced-motion: reduce)']),
+      ]),
+      ['reduced-motion'],
     )
+  })
+
+  it('adds focus for a :focus selector, first in order, and not for a plain one', () => {
+    const focusRule = (selector) => ({
+      context: [],
+      selectors: [selector],
+      properties: ['margin'],
+    })
+    assert.deepEqual(
+      conditionsForRules([focusRule('.pathable-a:focus-visible')]),
+      ['focus'],
+    )
+    assert.deepEqual(conditionsForRules([focusRule('.pathable-a')]), [])
+    assert.deepEqual(
+      conditionsForRules([
+        rule(['transition']),
+        rule(['color']),
+        focusRule('.pathable-a:focus-within'),
+        { context: [], selectors: null, properties: [] },
+      ]),
+      ['focus', 'forced-colors', 'reduced-motion'],
+    )
+  })
+
+  it('returns both in order, and none for layout properties', () => {
+    assert.deepEqual(
+      conditionsForRules([rule(['transition']), rule(['color'])]),
+      ['forced-colors', 'reduced-motion'],
+    )
+    assert.deepEqual(
+      conditionsForRules([rule(['margin', 'border-radius', 'border-width'])]),
+      [],
+    )
+    assert.deepEqual(conditionsForRules([]), [])
   })
 })
 
-describe('wrapperClass and classPages', () => {
-  it('reads the class a wrapper partial defines', () => {
-    assert.equal(
-      wrapperClass(`${WRAPPER_DIR}pathable-input.scss`),
-      'pathable-input',
-    )
-    assert.equal(wrapperClass(`${WRAPPER_DIR}_index.scss`), null)
-    assert.equal(wrapperClass(`${WRAPPER_DIR}pathable-all.scss`), null)
-    assert.equal(wrapperClass('packages/styles/src/_colors.scss'), null)
+describe('chooseFixtures', () => {
+  const html = {
+    primary: '<button class="pathable-button">Go</button>',
+    group:
+      '<div class="pathable-button-group"><button class="pathable-button">A</button></div>',
+    card: '<div class="pathable-card"></div>',
+    plain: '<p>Text</p>',
+  }
+  const manifest = {
+    modules: [
+      { name: 'base', file: 'base.css', classes: [], requires: [] },
+      {
+        name: 'button',
+        file: 'button.css',
+        classes: ['pathable-button'],
+        requires: ['base'],
+      },
+      {
+        name: 'button-group',
+        file: 'button-group.css',
+        classes: ['pathable-button-group'],
+        requires: ['button'],
+      },
+      {
+        name: 'card',
+        file: 'card.css',
+        classes: ['pathable-card'],
+        requires: ['base'],
+      },
+      { name: 'utilities', file: 'utilities.css', classes: [], requires: [] },
+    ],
+  }
+  const fixtures = [
+    { fixture: 'button/default.html', html: html.primary },
+    { fixture: 'button-group/default.html', html: html.group },
+    { fixture: 'card/default.html', html: html.card },
+    { fixture: 'prose/default.html', html: html.plain },
+  ]
+  const choose = (options = {}) =>
+    chooseFixtures({
+      head: fixtures,
+      base: fixtures,
+      changedFixtures: new Set(),
+      modules: [],
+      manifests: { base: manifest, head: manifest },
+      everyFixture: null,
+      ...options,
+    })
+  const ids = (result) => result.automatic.map((entry) => entry.fixture)
+
+  it('chooses only fixtures that use a class a module touch names', () => {
+    const result = choose({
+      modules: [{ name: 'button', selectors: [['pathable-button']] }],
+    })
+    assert.deepEqual(ids(result), [
+      'button-group/default.html',
+      'button/default.html',
+    ])
+    assert.deepEqual(result.automatic[0], {
+      fixture: 'button-group/default.html',
+      new: false,
+      reasons: ['Module "button" changed.'],
+    })
   })
 
-  it('maps classes to pages by front matter and by fixture use', () => {
-    const map = classPages({
-      pages: [
-        {
-          slug: 'text-input',
-          text: '---\nname: Text input\nstyles-class: pathable-input\n---\n\nstyles-class: pathable-other\n',
-        },
-      ],
-      fixtures: [
-        {
-          slug: 'form',
-          html: '<input class="pathable-input pathable-input--error">',
-        },
-        {
-          slug: 'group',
-          html: '<div class="pathable-input-group"><i class="pathable-input__x"></i></div>',
-        },
-      ],
-    })
-    assert.deepEqual(
-      map.get('pathable-input'),
-      ['form', 'text-input', 'group'].sort(),
-    )
-    assert.deepEqual(map.get('pathable-input-group'), ['group'])
-    assert.equal(map.has('pathable-other'), false)
-  })
-
-  it('finds the real pages and fixtures that show a class', () => {
-    const fixtures = (slug) =>
-      readdirSync(resolve(ROOT, 'fixtures', slug))
-        .filter((name) => name.endsWith('.html'))
-        .map((name) => ({
-          slug,
-          html: readFileSync(resolve(ROOT, 'fixtures', slug, name), 'utf8'),
-        }))
-    const page = (slug) => ({
-      slug,
-      text: readFileSync(resolve(ROOT, 'components', `${slug}.md`), 'utf8'),
-    })
-    const map = classPages({
-      pages: [page('text-input'), page('side-navigation')],
-      fixtures: [...fixtures('text-input'), ...fixtures('side-navigation')],
-    })
-    assert.ok(map.get('pathable-input').includes('text-input'))
-    assert.ok(map.get('pathable-sidenav').includes('side-navigation'))
-  })
-})
-
-describe('chooseStories', () => {
-  it('chooses every story of a changed component and marks it changed', () => {
-    const chosen = chooseStories({
-      changedPaths: [
-        'packages/styles/src/pathable-component-wrappers/pathable-button.scss',
-      ],
-      indexes: { styles: stylesIndex },
-    })
-    assert.deepEqual(
-      chosen.map((item) => [item.workspace, item.id, item.changed]),
-      [
-        ['styles', 'button--outline', true],
-        ['styles', 'button--primary', true],
-      ],
-    )
-  })
-
-  it('matches React stories by file and by component folder', () => {
-    const chosen = chooseStories({
-      changedPaths: [
-        'packages/react/src/components/IconButton/IconButton.tsx',
-        'packages/react/src/stories/components/Basic/Link.stories.tsx',
-      ],
-      indexes: { styles: stylesIndex, react: reactIndex },
-    })
-    assert.deepEqual(
-      chosen.map((item) => `${item.workspace}:${item.id}`),
-      [
-        'react:basic-iconbutton--default',
-        'react:basic-link--default',
-        'react:basic-link--external',
-      ],
-    )
-  })
-
-  it('samples the first story of each file for a shared change', () => {
-    const chosen = chooseStories({
-      changedPaths: ['packages/styles/src/_colors.scss'],
-      indexes: { styles: stylesIndex },
-    })
-    assert.deepEqual(
-      chosen.map((item) => item.id),
-      ['alert--info', 'button--primary'],
-    )
-    assert.match(chosen[0].reasons[0], /First story of its file/)
-  })
-
-  it('samples the React Storybook for a shared React change', () => {
-    const chosen = chooseStories({
-      changedPaths: ['apps/storybook-react/.storybook/preview.js'],
-      indexes: { styles: stylesIndex, react: reactIndex },
-    })
-    assert.deepEqual(
-      chosen.map((item) => `${item.workspace}:${item.id}`),
-      [
-        'react:basic-iconbutton--default',
-        'react:basic-link--default',
-        'react:components-themeprovider--default',
-      ],
-    )
-  })
-
-  it('chooses the ThemeProvider stories when the provider changes', () => {
-    const chosen = chooseStories({
-      changedPaths: ['packages/react/src/theme/ThemeProvider.tsx'],
-      indexes: { styles: stylesIndex, react: reactIndex },
-    })
-    const provider = chosen.find(
-      (item) => item.id === 'components-themeprovider--default',
-    )
-    assert.equal(provider.changed, true)
-    assert.equal(chosen.length, 3)
-  })
-
-  const generated = [
-    ['text-input', 'default'],
-    ['text-input', 'error'],
-    ['form', 'default'],
-    ['side-navigation', 'default'],
-    ['alert', 'info'],
-  ].map(([slug, name]) =>
-    story(
-      `component-examples-${slug}--${name}`,
-      `Component examples/${slug}`,
-      `./generated/${slug}.stories.ts`,
-    ),
-  )
-
-  it('chooses the stories that show a changed wrapper class', () => {
-    const chosen = chooseStories({
-      changedPaths: [`${WRAPPER_DIR}pathable-input.scss`],
-      indexes: { styles: generated },
-      classPages: new Map([['pathable-input', ['form', 'text-input']]]),
-    })
-    assert.deepEqual(
-      chosen.map((item) => [item.id, item.changed]),
-      [
-        ['component-examples-form--default', true],
-        ['component-examples-text-input--default', true],
-        ['component-examples-text-input--error', true],
-      ],
-    )
-    assert.equal(
-      chosen[0].reasons[0],
-      'Wrapper "pathable-input" changed (shown on form).',
-    )
-    const sidenav = chooseStories({
-      changedPaths: [`${WRAPPER_DIR}pathable-sidenav.scss`],
-      indexes: { styles: generated },
-      classPages: new Map([['pathable-sidenav', ['side-navigation']]]),
-    })
-    assert.deepEqual(
-      sidenav.map((item) => item.id),
-      ['component-examples-side-navigation--default'],
-    )
-  })
-
-  it('samples when a changed wrapper matches no story', () => {
-    for (const [file, pagesByClass] of [
-      ['pathable-sidenav.scss', null],
-      ['pathable-input.scss', new Map()],
-    ]) {
-      const chosen = chooseStories({
-        changedPaths: [`${WRAPPER_DIR}${file}`],
-        indexes: { styles: generated },
-        classPages: pagesByClass,
-      })
-      assert.deepEqual(
-        chosen.map((item) => item.id),
-        [
-          'component-examples-alert--info',
-          'component-examples-form--default',
-          'component-examples-side-navigation--default',
-          'component-examples-text-input--default',
-        ],
-      )
-      assert.match(chosen[0].reasons[0], /First story of its file/)
-    }
-  })
-
-  it('keeps a styles wrapper from choosing React stories', () => {
-    const react = [
-      story(
-        'components-tag--default',
-        'Components/Tag',
-        '../../packages/react/src/stories/components/Tag.stories.tsx',
-      ),
-      story(
-        'components-card--default',
-        'Components/Card',
-        '../../packages/react/src/stories/components/Card.stories.tsx',
-      ),
+  it('chooses by a utility class the utilities module touches', () => {
+    const modules = [{ name: 'utilities', selectors: [['bg-warning-lighter']] }]
+    const withUtility = [
+      ...fixtures,
+      {
+        fixture: 'prose/utility.html',
+        html: '<p class="bg-warning-lighter">Text</p>',
+      },
     ]
-    const styles = ['button', 'card'].map((slug) =>
-      story(
-        `component-examples-${slug}--default`,
-        `Component examples/${slug}`,
-        `./generated/${slug}.stories.ts`,
-      ),
-    )
-    const chosen = chooseStories({
-      changedPaths: [
-        `${WRAPPER_DIR}pathable-button.scss`,
-        'packages/react/src/components/Tag/Tag.tsx',
-      ],
-      indexes: { styles, react },
-      classPages: new Map([['pathable-button', ['button', 'card']]]),
+    const result = choose({ head: withUtility, base: withUtility, modules })
+    assert.deepEqual(ids(result), ['prose/utility.html'])
+    assert.deepEqual(result.automatic[0].reasons, [
+      'Module "utilities" changed.',
+    ])
+  })
+
+  it('needs every class of one selector', () => {
+    const modules = [
+      {
+        name: 'button',
+        selectors: [['pathable-button', 'pathable-card']],
+      },
+    ]
+    assert.deepEqual(ids(choose({ modules })), [])
+  })
+
+  it('chooses by modulesFor for a module with no selectors', () => {
+    const result = choose({
+      modules: [{ name: 'button', selectors: null }],
     })
+    // The group requires the button module.
+    assert.deepEqual(ids(result), [
+      'button-group/default.html',
+      'button/default.html',
+    ])
     assert.deepEqual(
-      chosen.map((item) => `${item.workspace}:${item.id}`),
-      [
-        'react:components-tag--default',
-        'styles:component-examples-button--default',
-        'styles:component-examples-card--default',
-      ],
+      ids(choose({ modules: [{ name: 'card', selectors: null }] })),
+      ['card/default.html'],
     )
   })
 
-  it('keeps matching a component by its own slug in every Storybook', () => {
-    const react = [
-      story(
-        'components-button--default',
-        'Components/Button',
-        '../../packages/react/src/stories/components/Button.stories.tsx',
-      ),
-    ]
-    const styles = [
-      story(
-        'component-examples-button--default',
-        'Component examples/button',
-        './generated/button.stories.ts',
-      ),
-    ]
-    const chosen = chooseStories({
-      changedPaths: ['packages/react/src/components/Button/Button.tsx'],
-      indexes: { styles, react },
+  it('reads the base manifest for a module the head lacks', () => {
+    const result = choose({
+      modules: [{ name: 'card', selectors: null }],
+      manifests: {
+        base: manifest,
+        head: { modules: manifest.modules.filter((m) => m.name !== 'card') },
+      },
     })
-    assert.deepEqual(
-      chosen.map((item) => `${item.workspace}:${item.id}`),
-      [
-        'react:components-button--default',
-        'styles:component-examples-button--default',
+    assert.deepEqual(ids(result), ['card/default.html'])
+  })
+
+  it('chooses every head fixture for everyFixture', () => {
+    const result = choose({ everyFixture: 'Everything.' })
+    assert.equal(result.automatic.length, 4)
+    assert.deepEqual(result.automatic[0].reasons, ['Everything.'])
+  })
+
+  it('chooses changed and new HTML', () => {
+    const result = choose({
+      base: fixtures.slice(1),
+      changedFixtures: new Set(['card/default.html', 'button/default.html']),
+    })
+    assert.deepEqual(ids(result), ['button/default.html', 'card/default.html'])
+    assert.deepEqual(result.automatic[0], {
+      fixture: 'button/default.html',
+      new: true,
+      reasons: ['New fixture file.', 'Its HTML changed.'],
+    })
+    assert.deepEqual(result.automatic[1].reasons, ['Its HTML changed.'])
+  })
+
+  it('lists removed fixtures and never chooses them', () => {
+    const result = choose({
+      head: fixtures.slice(0, 2),
+      base: [...fixtures, { fixture: 'alert/default.html', html: '<p></p>' }],
+      everyFixture: 'Everything.',
+    })
+    assert.deepEqual(result.removed, [
+      'alert/default.html',
+      'card/default.html',
+      'prose/default.html',
+    ])
+    assert.deepEqual(ids(result), [
+      'button-group/default.html',
+      'button/default.html',
+    ])
+  })
+
+  it('chooses nothing for a diff that touches no module or fixture', () => {
+    assert.deepEqual(choose(), { automatic: [], removed: [] })
+  })
+
+  it('lists one reason per matching cause', () => {
+    const result = choose({
+      modules: [
+        { name: 'button', selectors: [['pathable-button']] },
+        { name: 'button-group', selectors: null },
       ],
-    )
-  })
-
-  it('samples styles when a wrapper matches only a React story by its own slug', () => {
-    const react = [
-      story(
-        'components-navigation-sidenav--default',
-        'Components/Navigation/Sidenav',
-        '../../packages/react/src/stories/components/Sidenav.stories.tsx',
-      ),
-    ]
-    const chosen = chooseStories({
-      changedPaths: [`${WRAPPER_DIR}pathable-sidenav.scss`],
-      indexes: { styles: generated, react },
     })
-    // The React story still matches by the wrapper's own slug.
-    assert.deepEqual(
-      chosen.map((item) => item.workspace),
-      ['react', 'styles', 'styles', 'styles', 'styles'],
-    )
-    assert.match(chosen[1].reasons[0], /First story of its file/)
-  })
-
-  it('does not sample React when a React component has only styles stories', () => {
-    const react = ['Alpha', 'Beta'].map((name) =>
-      story(
-        `components-${name}--default`,
-        `Components/${name}`,
-        `../../packages/react/src/stories/components/${name}.stories.tsx`,
-      ),
-    )
-    const styles = [
-      story(
-        'component-examples-foo--default',
-        'Component examples/foo',
-        './generated/foo.stories.ts',
-      ),
-    ]
-    const chosen = chooseStories({
-      changedPaths: ['packages/react/src/components/Foo/Foo.tsx'],
-      indexes: { styles, react },
-    })
-    assert.deepEqual(
-      chosen.map((item) => `${item.workspace}:${item.id}`),
-      ['styles:component-examples-foo--default'],
-    )
-  })
-
-  it('adds stories asked for explicitly and flags unknown ones', () => {
-    const chosen = chooseStories({
-      changedPaths: [],
-      indexes: { styles: stylesIndex, react: reactIndex },
-      extra: ['alert--info', 'react:basic-link--default', 'missing--story'],
-    })
-    assert.deepEqual(
-      chosen.map((item) => [`${item.workspace}:${item.id}`, item.inIndex]),
-      [
-        ['react:basic-link--default', undefined],
-        ['styles:alert--info', undefined],
-        ['styles:missing--story', false],
-      ],
-    )
+    assert.deepEqual(result.automatic[0].reasons, [
+      'Module "button" changed.',
+      'Module "button-group" changed.',
+    ])
   })
 })
 
 describe('conditions and viewports', () => {
-  it('derives forced-colors and reduced-motion from the diff text', () => {
-    assert.deepEqual(conditionsForDiff('+  color: $ink;'), ['forced-colors'])
-    assert.deepEqual(conditionsForDiff('+  transition: opacity 0.2s;'), [
-      'reduced-motion',
-    ])
-    assert.deepEqual(conditionsForDiff('+  margin: 0;'), [])
-  })
-
-  it('gives every story the diff conditions, and changed ones focus and 200% text', () => {
-    assert.deepEqual(conditionsForStory({ changed: true }, ['forced-colors']), [
+  it('captures default plus the diff conditions, then focus and 200% text', () => {
+    assert.deepEqual(stageOneConditions([]), ['default'])
+    assert.deepEqual(stageOneConditions(['forced-colors']), [
       'default',
-      'focus',
-      'text-200',
       'forced-colors',
     ])
-    assert.deepEqual(
-      conditionsForStory({ changed: false }, ['forced-colors']),
-      ['default', 'forced-colors'],
+    assert.deepEqual(stageTwoConditions(['default']), ['focus', 'text-200'])
+  })
+
+  it('leaves out of stage two what stage one already captured', () => {
+    assert.deepEqual(stageTwoConditions(['default', 'focus']), ['text-200'])
+    assert.deepEqual(recaptureConditions(['focus', 'forced-colors']), [
+      'default',
+      'focus',
+      'forced-colors',
+      'text-200',
+    ])
+  })
+
+  it('names three viewports', () => {
+    assert.deepEqual(VIEWPORTS, {
+      mobile: { width: 375, height: 812 },
+      tablet: { width: 768, height: 1024 },
+      desktop: { width: 1280, height: 900 },
+    })
+  })
+})
+
+describe('captureVerdict', () => {
+  const pair = (status) => ({ status })
+
+  it('is review for an error, a different pair or a new pair', () => {
+    assert.equal(
+      captureVerdict({ errors: [{ step: 'x' }], pairs: [pair('same')] }),
+      'review',
+    )
+    assert.equal(
+      captureVerdict({ errors: [], pairs: [pair('different')] }),
+      'review',
+    )
+    assert.equal(
+      captureVerdict({ errors: [], pairs: [pair('same'), pair('new')] }),
+      'review',
     )
   })
 
-  it('maps modes to viewports', () => {
-    assert.deepEqual(viewportsForMode('desktop'), ['desktop'])
-    assert.deepEqual(viewportsForMode('both'), ['mobile', 'tablet', 'desktop'])
-  })
-
-  it('kebab-cases component names', () => {
-    assert.equal(kebab('IconButton'), 'icon-button')
-    assert.equal(kebab('app_shell'), 'app-shell')
+  it('is no-difference when every pair matches, and with no pairs', () => {
+    assert.equal(
+      captureVerdict({ errors: [], pairs: [pair('same'), pair('same')] }),
+      'no-difference',
+    )
+    assert.equal(captureVerdict({ errors: [], pairs: [] }), 'no-difference')
   })
 })
 

@@ -1,194 +1,136 @@
 /**
- * Decide, from the paths a diff changes, whether it can change what a
- * Storybook renders and so needs a visual review. Pure functions only; the
- * caller passes in file text. This module is the single owner of the rule.
+ * Decide, from the paths a diff changes, whether it can change the compiled
+ * styles or the fixture markup the visual capture renders, and so needs a
+ * visual review. Pure functions only; the caller passes in file text. This
+ * module is the single owner of the rule.
  *
- * A path is `render` (it can change rendering), `none` (it cannot) or
- * `inspect` (a manifest or the lockfile, where the content decides). A path
- * nobody listed inside a render tree is `render`, so a gap only over-triggers.
+ * A path is `render` (it can change what is captured), `none` (it cannot) or
+ * `inspect` (the styles manifest or the lockfile, where the content decides).
+ * A path outside the render list is `none`.
  */
 
 import { isDeepStrictEqual } from 'node:util'
 import { posix } from 'node:path'
 import { parseAllDocuments } from 'yaml'
 
-const BOTH = ['styles', 'react']
-
-/** Render trees, most specific first: `[prefix or exact path, workspaces]`. */
-const TREES = [
-  ['packages/react/src/test/fixture-manifest.ts', ['styles']],
-  ['packages/styles/', ['styles']],
-  ['apps/storybook/', ['styles']],
-  ['components/', ['styles']],
-  ['fixtures/', ['styles']],
-  ['scripts/component-docs/', ['styles']],
-  ['packages/react/', ['react']],
-  ['packages/storybook-contracts/', ['react']],
-  ['apps/storybook-react/', ['react']],
-]
-
-/** Paths whose content decides: manifests and the lockfile. */
-const INSPECT = {
-  'pnpm-lock.yaml': BOTH,
-  'package.json': BOTH,
-  'packages/styles/package.json': ['styles'],
-  'packages/react/package.json': ['react'],
-  'apps/storybook/package.json': ['styles'],
-  'apps/storybook-react/package.json': ['react'],
-}
+const STYLES_MANIFEST = 'packages/styles/package.json'
+const LOCKFILE = 'pnpm-lock.yaml'
+const NOT_FIXTURE_FOLDERS = new Set(['harness', 'scripts', 'node_modules'])
+const OUTSIDE = 'Cannot change compiled styles or fixture markup.'
 
 /**
- * Paths inside a render tree that cannot change rendering, each with the
- * reason it gives. Checked in order.
+ * Paths that cannot change what is captured even where a render rule would
+ * otherwise cover them, each with the reason it gives. Checked in order.
  */
 export const EXCLUSIONS = [
   {
-    reason: 'A test file.',
-    match: /\.test\.(?:js|mjs|ts|tsx)$/,
+    reason: 'A component page; it never triggers a capture.',
+    match: /^components\/[^/]+\.md$/,
   },
-  { reason: 'A test file.', match: /(?:^|\/)__tests__\// },
-  { reason: 'A test file.', match: /^packages\/styles\/test\// },
+  { reason: 'Prose, not part of the build.', match: /\.md$/ },
   {
-    reason: 'A test file.',
-    match: /^packages\/react\/src\/test\/(?!fixture-manifest\.ts$)/,
+    reason: 'A test or lint script, not part of the build.',
+    match: /^packages\/styles\/scripts\/(?:[^/]*\.test\.mjs|lint-tokens\.mjs)$/,
   },
   {
-    reason: 'Prose, not a component page.',
-    match: /^(?!components\/(?!(?:README|entry-point)\.md$)[^/]+\.md$).*\.md$/,
+    reason: 'A generated component page, not an input of the compiled styles.',
+    match: /^packages\/styles\/components\//,
   },
+  { reason: 'A styles test.', match: /^packages\/styles\/test\// },
   {
     reason: 'Fixture checking tooling, not fixture markup.',
-    match: /^fixtures\/(?:harness\/|scripts\/)/,
+    match: /^fixtures\/(?:harness|scripts)\//,
   },
   {
-    reason: 'Fixture checking configuration.',
-    match: /^fixtures\/(?:package\.json|\.htmlvalidate\.json|\.gitignore)$/,
+    reason: 'Component page tooling; it never triggers a capture.',
+    match: /^scripts\/component-docs\//,
+  },
+  { reason: 'The Storybook, which is not captured.', match: /^apps\// },
+  {
+    reason: 'The React package, which is not captured.',
+    match: /^packages\/react\//,
   },
   {
-    reason: 'The Storybook test runner, which does not render stories.',
-    match: /^apps\/storybook(?:-react)?\/\.storybook\/test-runner\.js$/,
-  },
-  {
-    reason: 'A check or test script, not part of any build.',
-    match:
-      /^packages\/styles\/scripts\/(?:lint-tokens|check-component-pages|quality-gates|storybook-coverage|test-visual|test-pixels|pixel-stories)\.mjs$/,
-  },
-  {
-    reason: 'The retired pixel suite, which never fed a Storybook build.',
-    match: /^apps\/storybook\/\.storybook\/pixels\.js$/,
-  },
-  {
-    reason: 'Lint or validator configuration.',
-    match:
-      /(?:^|\/)(?:\.stylelintrc[^/]*|eslint\.config\.[^/]+|\.markdownlint[^/]*|\.prettierrc[^/]*|vitest\.config\.[^/]+)$/,
+    reason: 'Storybook contracts, which are not captured.',
+    match: /^packages\/storybook-contracts\//,
   },
 ]
 
+/** Render rules for a path that no exclusion covers: `[match, reason]`. */
+const RENDER_RULES = [
+  [/^packages\/styles\/src\//, 'Styles source.'],
+  [/^packages\/styles\/(?:fonts|img)\//, 'A font or image the styles ship.'],
+  [/^packages\/styles\/scripts\//, 'A script of the styles build.'],
+]
+
 /**
- * Dev dependencies that can change rendering; a trailing `*` matches a scope
- * or prefix.
+ * Dev dependencies that can change the compiled styles; a trailing `*`
+ * matches a scope or prefix.
  */
 export const RENDER_DEV_DEPS = [
   'sass',
-  '@fontsource/*',
   '@uswds/uswds',
-  'storybook',
-  '@storybook/html-vite',
-  '@storybook/react-vite',
-  '@storybook/addon-docs',
-  '@storybook/addon-a11y',
-  'react',
-  'react-dom',
-  'vite',
-  '@vitejs/*',
-  '@pathableai/styles',
-  '@pathableai/react',
-  '@pathableai/component-docs',
+  '@fontsource/*',
+  'postcss',
+  'postcss-selector-parser',
 ]
 
-/**
- * Extra render dev dependencies of one importer, for packages its build
- * scripts import. `packages/styles/scripts/component-pages.mjs` is imported by
- * scripts/component-docs/write.mjs, which feeds the generated Storybook pages.
- * Not global: the root `yaml` devDependency does not render.
- */
-export const IMPORTER_RENDER_DEV_DEPS = {
-  'packages/styles': ['yaml'],
-}
-
-/** Manifest scripts that run in a build; `pre` and `post` hooks count too. */
-const BUILD_SCRIPTS = [
-  'build',
-  'build-storybook',
-  'generate',
-  'build:docs',
-  'build:docs-react',
-]
+/** Manifest scripts that run in the build; `pre` and `post` hooks count too. */
+const BUILD_SCRIPTS = ['build', 'prebuild', 'postbuild']
 
 /** Whether a package name is a render dev dependency. */
-export function isRenderDevDep(name, extra = []) {
+export function isRenderDevDep(name) {
+  return RENDER_DEV_DEPS.some((pattern) =>
+    pattern.endsWith('*')
+      ? name.startsWith(pattern.slice(0, -1))
+      : name === pattern,
+  )
+}
+
+/** Whether a path is a fixture HTML file in a component folder. */
+export function isFixtureHtml(path) {
+  const match = /^fixtures\/([^/]+)\/[^/]+\.html$/.exec(path)
   return (
-    extra.includes(name) ||
-    RENDER_DEV_DEPS.some((pattern) =>
-      pattern.endsWith('*')
-        ? name.startsWith(pattern.slice(0, -1))
-        : name === pattern,
-    )
+    match !== null &&
+    !NOT_FIXTURE_FOLDERS.has(match[1]) &&
+    !match[1].startsWith('.')
   )
 }
 
 /**
  * Classify one repository path.
- * Returns `{ kind: 'render' | 'none' | 'inspect', workspaces, reason }`.
+ * Returns `{ kind: 'render' | 'none' | 'inspect', reason }`.
  */
 export function classifyPath(path) {
-  if (Object.hasOwn(INSPECT, path)) {
-    return {
-      kind: 'inspect',
-      workspaces: [...INSPECT[path]],
-      reason: 'Its content decides.',
-    }
-  }
-  const tree = TREES.find(([prefix]) =>
-    prefix.endsWith('/') ? path.startsWith(prefix) : path === prefix,
-  )
-  if (!tree) {
-    return { kind: 'none', workspaces: [], reason: 'Outside the render trees.' }
+  if (path === STYLES_MANIFEST || path === LOCKFILE) {
+    return { kind: 'inspect', reason: 'Its content decides.' }
   }
   const exclusion = EXCLUSIONS.find(({ match }) => match.test(path))
-  if (exclusion) {
-    return { kind: 'none', workspaces: [], reason: exclusion.reason }
+  if (exclusion) return { kind: 'none', reason: exclusion.reason }
+  const rule = RENDER_RULES.find(([match]) => match.test(path))
+  if (rule) return { kind: 'render', reason: rule[1] }
+  if (isFixtureHtml(path)) {
+    return { kind: 'render', reason: 'Fixture markup.' }
   }
-  return {
-    kind: 'render',
-    workspaces: [...tree[1]],
-    reason: `In the ${tree[0]} render tree.`,
-  }
+  return { kind: 'none', reason: OUTSIDE }
 }
 
-const renderBoth = (reason) => ({
+const render = (reason, fields) => ({
   kind: 'render',
-  workspaces: [...BOTH],
   reason,
+  ...(fields && { fields }),
 })
 
 /**
- * Resolve a manifest to render or none from its base and head text (`null`
- * when the file is missing at that side). A render result carries `fields`,
- * every changed render-relevant field (`dependencies`, `peerDependencies`,
- * `exports`, `devDependencies:<name>`, `scripts:<name>`); it is empty when the
- * manifest was added, deleted or does not parse.
+ * Resolve the styles manifest to render or none from its base and head text
+ * (`null` when the file is missing at that side). A render result carries
+ * `fields`, every changed render-relevant field (`dependencies`,
+ * `peerDependencies`, `devDependencies:<name>`, `scripts:<name>`); it is empty
+ * when the manifest was added, deleted or does not parse.
  */
-export function classifyManifest(path, baseText, headText) {
-  const workspaces = [...(INSPECT[path] ?? BOTH)]
-  const render = (reason, fields = []) => ({
-    kind: 'render',
-    workspaces,
-    reason,
-    fields,
-  })
+export function classifyManifest(baseText, headText) {
   if (baseText === null || headText === null) {
-    return render('The manifest was added or deleted.')
+    return render('The manifest was added or deleted.', [])
   }
   let base
   let head
@@ -196,22 +138,21 @@ export function classifyManifest(path, baseText, headText) {
     base = JSON.parse(baseText)
     head = JSON.parse(headText)
   } catch {
-    return render('The manifest does not parse.')
+    return render('The manifest does not parse.', [])
   }
   const changes = []
-  for (const field of ['dependencies', 'peerDependencies', 'exports']) {
+  for (const field of ['dependencies', 'peerDependencies']) {
     if (!isDeepStrictEqual(base[field], head[field])) {
       changes.push({ field, reason: `"${field}" changed.` })
     }
   }
-  const extra = IMPORTER_RENDER_DEV_DEPS[posix.dirname(path)] ?? []
   const baseDev = base.devDependencies ?? {}
   const headDev = head.devDependencies ?? {}
   for (const name of new Set([
     ...Object.keys(baseDev),
     ...Object.keys(headDev),
   ])) {
-    if (isRenderDevDep(name, extra) && baseDev[name] !== headDev[name]) {
+    if (isRenderDevDep(name) && baseDev[name] !== headDev[name]) {
       changes.push({
         field: `devDependencies:${name}`,
         reason: `devDependency ${name} changed.`,
@@ -220,11 +161,7 @@ export function classifyManifest(path, baseText, headText) {
   }
   const baseScripts = base.scripts ?? {}
   const headScripts = head.scripts ?? {}
-  for (const name of BUILD_SCRIPTS.flatMap((script) => [
-    script,
-    `pre${script}`,
-    `post${script}`,
-  ])) {
+  for (const name of BUILD_SCRIPTS) {
     if (baseScripts[name] !== headScripts[name]) {
       changes.push({
         field: `scripts:${name}`,
@@ -240,28 +177,8 @@ export function classifyManifest(path, baseText, headText) {
   }
   return {
     kind: 'none',
-    workspaces: [],
-    reason: 'No dependency, export or build script change.',
+    reason: 'No dependency or build script change.',
   }
-}
-
-/**
- * The parts of the resolved closure, each with its importer roots and whether
- * `link:` entries are followed. `styles-package` (the styles package and the
- * component-docs importer, whose output lands in `apps/storybook/generated`)
- * shows in the compared outputs; `styles-storybook` (Storybook, Vite, React
- * and the Vite-side sass) is bundled straight into the iframe, so the output
- * pre-check cannot see it, and its links are covered by their own parts or by
- * `apps/storybook/generated`. Known limit: a sass bump changes both styles
- * parts, so the pre-check does not apply to it.
- */
-const CLOSURE_PARTS = {
-  'styles-package': {
-    roots: ['packages/styles', 'scripts/component-docs'],
-    follow: true,
-  },
-  'styles-storybook': { roots: ['apps/storybook'], follow: false },
-  react: { roots: ['packages/react', 'apps/storybook-react'], follow: true },
 }
 
 /** Whether two sets hold the same members. */
@@ -270,12 +187,12 @@ function sameSet(a, b) {
 }
 
 /**
- * What one workspace resolves to in a lockfile: the `name@version` nodes and
- * the edges between them, one string per importer binding
+ * What the styles importer resolves to in a lockfile: the `name@version`
+ * nodes and the edges between them, one string per importer binding
  * (`<importerPath>><name>@<version>`) and per snapshot dependency
- * (`<parentKey>><childName>@<childVersion>`).
+ * (`<parentKey>><childName>@<childVersion>`). `link:` entries are followed.
  */
-function closure(importers, snapshots, roots, follow = true) {
+function closure(importers, snapshots, root) {
   const found = new Set()
   const edges = new Set()
   const importersSeen = new Set()
@@ -304,17 +221,15 @@ function closure(importers, snapshots, roots, follow = true) {
       ...Object.entries(importer.dependencies ?? {}),
       ...Object.entries(importer.optionalDependencies ?? {}),
       ...Object.entries(importer.devDependencies ?? {}).filter(([name]) =>
-        isRenderDevDep(name, IMPORTER_RENDER_DEV_DEPS[importerPath]),
+        isRenderDevDep(name),
       ),
     ]
     for (const [name, entry] of deps) {
       const version = String(entry?.version ?? entry)
       if (version.startsWith('link:')) {
-        if (follow) {
-          visitImporter(
-            posix.normalize(posix.join(importerPath, version.slice(5))),
-          )
-        }
+        visitImporter(
+          posix.normalize(posix.join(importerPath, version.slice(5))),
+        )
       } else {
         edges.add(`${importerPath}>${name}@${version}`)
         visitSnapshot(name, version)
@@ -322,7 +237,7 @@ function closure(importers, snapshots, roots, follow = true) {
     }
   }
 
-  for (const root of roots) visitImporter(root)
+  visitImporter(root)
   return { nodes: found, edges }
 }
 
@@ -338,43 +253,25 @@ function parseLockfile(text) {
 }
 
 /**
- * Resolve the lockfile to render or none: render for the workspaces whose
- * resolved dependency closure changed. Anything unparseable is render for both.
+ * Resolve the lockfile to render or none: render when the resolved closure of
+ * the styles importer changed. Anything unparseable or missing is render.
  */
 export function classifyLockfile(baseText, headText) {
   try {
     if (baseText === null || headText === null) throw new Error('missing')
     const base = parseLockfile(baseText)
     const head = parseLockfile(headText)
-    const parts = Object.entries(CLOSURE_PARTS)
-      .filter(([, { roots, follow }]) => {
-        const before = closure(base.importers, base.snapshots, roots, follow)
-        const after = closure(head.importers, head.snapshots, roots, follow)
-        return (
-          !sameSet(before.nodes, after.nodes) ||
-          !sameSet(before.edges, after.edges)
-        )
-      })
-      .map(([name]) => name)
-    const changed = [
-      ...(parts.some((part) => part.startsWith('styles')) ? ['styles'] : []),
-      ...(parts.includes('react') ? ['react'] : []),
-    ]
-    if (changed.length === 0) {
-      return {
-        kind: 'none',
-        workspaces: [],
-        reason: 'No render dependency closure changed.',
-      }
+    const before = closure(base.importers, base.snapshots, 'packages/styles')
+    const after = closure(head.importers, head.snapshots, 'packages/styles')
+    if (
+      sameSet(before.nodes, after.nodes) &&
+      sameSet(before.edges, after.edges)
+    ) {
+      return { kind: 'none', reason: 'No render dependency closure changed.' }
     }
-    return {
-      kind: 'render',
-      workspaces: changed,
-      parts,
-      reason: `The resolved dependencies of ${changed.join(' and ')} changed.`,
-    }
+    return render('The resolved dependencies of the styles package changed.')
   } catch {
-    return renderBoth('The lockfile could not be compared.')
+    return render('The lockfile could not be compared.')
   }
 }
 
@@ -384,7 +281,7 @@ export function classifyLockfile(baseText, headText) {
  * - `changes`: `[{ status, path }]` from `git diff --name-status`
  * - `readFile(side, path)`: the file's text at `'base'` or `'head'`, or `null`
  *
- * Returns `{ required, paths: [{ path, status, render, workspaces, reason }] }`.
+ * Returns `{ required, paths: [{ path, status, render, reason, fields? }] }`.
  */
 export function classifyChanges({ changes, readFile }) {
   const paths = changes.map(({ status, path }) => {
@@ -393,17 +290,14 @@ export function classifyChanges({ changes, readFile }) {
       const base = readFile('base', path)
       const head = readFile('head', path)
       result =
-        path === 'pnpm-lock.yaml'
+        path === LOCKFILE
           ? classifyLockfile(base, head)
-          : classifyManifest(path, base, head)
+          : classifyManifest(base, head)
     }
-    const render = result.kind === 'render'
     return {
       path,
       status,
-      render,
-      workspaces: render ? result.workspaces : [],
-      ...(result.parts && { parts: result.parts }),
+      render: result.kind === 'render',
       ...(result.fields && { fields: result.fields }),
       reason: result.reason,
     }

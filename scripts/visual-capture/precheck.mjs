@@ -1,78 +1,36 @@
 /**
- * The post-build output pre-check of the visual capture: when every render
- * path of a diff shows up in the built styles outputs, identical outputs mean
- * the Storybook renders identically, and no capture is needed. Pure helpers.
+ * The compared outputs of the visual capture: the built styles files whose
+ * identity between two revisions decides whether anything can render
+ * differently, and how a change in them narrows the fixtures to capture. Pure
+ * helpers.
  */
 
-/** Render paths whose whole effect shows in the compared output trees. */
-export const COVERED = [
-  /^packages\/styles\/src\//,
-  /^packages\/styles\/scripts\/copy-(?:icons|fonts)\.mjs$/,
-  /^packages\/styles\/package\.json$/,
-  /^components\/(?!(?:README|entry-point)\.md$)[^/]+\.md$/,
-  /^fixtures\/[^/]+\/./,
-  /^scripts\/component-docs\//,
-  /^packages\/react\/src\/test\/fixture-manifest\.ts$/,
-  /^pnpm-lock\.yaml$/,
-]
-
-/** Output directories, relative to a worktree, the pre-check hashes. */
+/** Output directories, relative to a worktree, the capture hashes. */
 export const COMPARED_DIRS = [
   'packages/styles/dist',
   'packages/styles/fonts',
   'packages/styles/img',
-  'apps/storybook/generated',
 ]
 
 const SAMPLE_LIMIT = 10
+const DIST_CSS = 'packages/styles/dist/css/'
+const MANIFEST = `${DIST_CSS}manifest.json`
+const BUNDLES = new Set([
+  'packages/styles/dist/styles.css',
+  'packages/styles/dist/components.css',
+  'packages/styles/dist/utilities.css',
+])
+const SHARED_MODULES = new Set(['base'])
 
-/**
- * The styles manifest. The styles Storybook resolves
- * `@pathableai/styles/src/index.scss` through its `exports`, so an `exports` or
- * `peerDependencies` change can redirect the iframe stylesheet without
- * changing the compared outputs.
- */
-const STYLES_MANIFEST = 'packages/styles/package.json'
-
-/** Whether the compared outputs show every render path's effect. */
-export function precheckCovers(renderPaths) {
-  return renderPaths.every((path) => COVERED.some((rule) => rule.test(path)))
-}
-
-/**
- * Whether the pre-check applies to a classification: the styles Storybook
- * only, covered paths only, and a lockfile that changed no dependency the
- * built outputs cannot show: only `styles-package` changes do. A lockfile
- * entry without `parts` (it did not parse) blocks the pre-check.
- */
-export function precheckApplies(classification) {
-  const render = classification.paths.filter((entry) => entry.render)
-  const lockfile = render.find((entry) => entry.path === 'pnpm-lock.yaml')
-  return (
-    render.every((entry) => !entry.workspaces.includes('react')) &&
-    precheckCovers(render.map((entry) => entry.path)) &&
-    render.every(
-      (entry) =>
-        entry.path !== STYLES_MANIFEST ||
-        (Array.isArray(entry.fields) &&
-          entry.fields.every(
-            (field) =>
-              field === 'dependencies' ||
-              field.startsWith('devDependencies:') ||
-              field.startsWith('scripts:'),
-          )),
-    ) &&
-    (!lockfile ||
-      (Array.isArray(lockfile.parts) &&
-        !lockfile.parts.some(
-          (part) => part === 'styles-storybook' || part === 'react',
-        )))
-  )
+/** Whether a compared file is hashed; source maps never affect rendering. */
+export function isHashed(path) {
+  return !path.endsWith('.map')
 }
 
 /**
  * Compare two `Map<relativePath, sha256>` trees. The path arrays are capped
- * to a short sample; `total` holds the full counts.
+ * to a short sample; `total` holds the full counts and `all` the full sorted
+ * lists.
  */
 export function compareTrees(baseMap, headMap) {
   const added = [...headMap.keys()].filter((path) => !baseMap.has(path)).sort()
@@ -94,5 +52,33 @@ export function compareTrees(baseMap, headMap) {
       removed: removed.length,
       changed: changed.length,
     },
+    all: { added, removed, changed },
   }
+}
+
+/**
+ * Sort every changed, added or removed compared path into what it narrows:
+ * `moduleFiles` (the `dist/css/<file>.css` of every module but `base`: the
+ * component modules and `utilities`), `manifestChanged`, and `everyFixture`,
+ * a reason when a path that names no class changed (or `null`).
+ */
+export function classifyOutputChanges(paths) {
+  const moduleFiles = []
+  let manifestChanged = false
+  let first = null
+  const bundles = []
+  for (const path of paths) {
+    const match = /^packages\/styles\/dist\/css\/([^/]+)\.css$/.exec(path)
+    if (path === MANIFEST) manifestChanged = true
+    else if (match && !SHARED_MODULES.has(match[1])) moduleFiles.push(path)
+    else if (BUNDLES.has(path)) bundles.push(path)
+    else first ??= path
+  }
+  let everyFixture = null
+  if (first !== null) {
+    everyFixture = `Compiled output that names no component class changed (${first}).`
+  } else if (moduleFiles.length === 0 && bundles.length > 0) {
+    everyFixture = 'The bundle changed with no module change.'
+  }
+  return { moduleFiles, manifestChanged, everyFixture }
 }
