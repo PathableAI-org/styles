@@ -31,12 +31,6 @@ export function stageTwoConditions(stageOne) {
   )
 }
 
-/** Every condition a re-capture takes, once each. */
-export function recaptureConditions(diffConditions) {
-  const stageOne = stageOneConditions(diffConditions)
-  return [...stageOne, ...stageTwoConditions(stageOne)]
-}
-
 /**
  * Choose the fixtures to capture.
  *

@@ -79,7 +79,8 @@ phases, as [Process by tier](git-workflow.md#process-by-tier) sets them:
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier: the lead starts the visual reviewer whatever the
-capture's verdict, so a missing visible change is reported as `missing`. Other work gets a visual review when
+capture's verdict, so a missing visible change is reported as `missing`. Other
+work gets a visual review when
 `visual-capture.mjs --classify` requires one, as
 [When a visual review runs](visual-review.md#when-a-visual-review-runs)
 describes.
@@ -101,13 +102,16 @@ describes.
    the code reviewer and the scope reviewer always, the visual reviewer when
    `visual-capture.mjs --classify` requires a review, and the verifier for
    High work. The reviewers read the local commits (`git diff <base>...<head>`).
-   The lead first runs `--classify` on the local base and head SHAs. When it
-   requires a review, the lead runs the capture script itself in the
-   background and starts the visual reviewer only when the manifest verdict is
-   `review`, or whatever the verdict for visual-only styles work, passing it
-   the manifest; for any other verdict it records the
-   verdict and capture summary as the round's visual evidence. Then it ends
-   its turn; each subagent's completion wakes it.
+   The lead first runs `--classify` on the local base and head SHAs. On
+   `not-required` it records the verdict and stops: no capture, no visual
+   reviewer. Otherwise it runs the capture script itself in the background
+   with explicit `--base` and `--head`, and starts the visual reviewer on
+   `review` or by its own choice (for example visual-only work), passing it
+   the manifest; otherwise it records the verdict and capture summary as the
+   round's visual evidence. It may narrow or override the selection with
+   `--fixture` and `--viewport`, giving the reason in the round summary.
+   [Visual review](visual-review.md) owns the detail. Then it ends its turn;
+   each subagent's completion wakes it.
 3. **Answer.** It reads each reply and answers every finding with a fix,
    which goes back through step 1, or a written justification. The next
    review round passes each reviewer its own previous findings and the lead's

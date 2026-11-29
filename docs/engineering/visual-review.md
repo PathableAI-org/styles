@@ -47,10 +47,12 @@ node scripts/visual-capture.mjs --base <base SHA> --head <head SHA> --classify
 
 This builds nothing and takes about a second. Exit 0 means a visual review is
 required; exit 3 means it is not. The lead quotes the verdict line in the round
-summary.
+summary. On `not-required` the lead records the verdict and stops: it runs no
+capture and starts no reviewer.
 
-When a review is required, the lead runs the capture as before. The capture
-can end early, and writes a manifest `verdict`:
+Otherwise the lead runs the capture in the background with explicit `--base`
+and `--head`, and owns it: the visual reviewer never runs the script. The
+capture can end early, and writes a manifest `verdict`:
 
 | Verdict            | Meaning                                                                                                                                               | What the lead does                                   |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -59,16 +61,18 @@ can end early, and writes a manifest `verdict`:
 | `no-difference`    | No capture error, and no pair differs or is new, including when no fixture file was chosen.                                                           | Records the verdict and summary; starts no reviewer. |
 | `review`           | A pair differs or is new, or a build or a capture failed.                                                                                             | Passes the manifest to the visual reviewer.          |
 
-Only `review` goes to the visual reviewer. For the other three, the lead
-records the verdict and the capture summary as the round's visual evidence.
-For `no-render-change` and `no-difference` the script removes its worktrees
-itself, because no reviewer runs to do it. On `review` it leaves them for the
-reviewer.
+The lead starts the visual reviewer on `review`, or by its own choice (see
+visual-only work below). For the other verdicts, the lead records the verdict
+and the capture summary as the round's visual evidence. The script always
+removes its worktrees before it exits, whatever the verdict; the images,
+manifest and report stay. The lead may narrow or override the automatic
+selection with `--fixture` and `--viewport`, stating why in the round summary.
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier, because the visual review is its evidence. For
 visual-only work the lead starts the visual reviewer whatever the capture's
-verdict, so a missing visible change is reported as `missing`. High work
+verdict. A verdict other than `review` there means the expected change did
+not render, and the reviewer reports it as `missing`. High work
 gets a visual review whenever its diff changes rendering, because such a diff
 always touches styles source or fixtures. The verifier's
 [screenshots for visual claims](verification-harness.md#screenshots-for-visual-claims)
@@ -87,7 +91,9 @@ The visual reviewer starts with a clean context and reads only:
 - the list of changed paths from the base SHA to the head SHA, which it uses
   to check the fixture choice and the manifest's `gate`, not to judge
   the code
-- the fixture files it captures, rendered at both SHAs
+- the capture manifest and its images, which the lead captured: it judges only
+  the `different` and `new` pairs, and opens no `same` pair's images (`same`
+  pairs are available as counts only)
 - after the blind pass only: the task's stated intent (the delivery issue or
   task text), the commit messages between the two SHAs and the changeset, at
   the head SHA
@@ -106,22 +112,21 @@ Capturing is mechanical and judging is not, so they are split. The lead
 session runs
 [`scripts/visual-capture.mjs`](../../scripts/visual-capture.mjs) itself, for
 the local base and head SHAs, in the background, and passes the manifest to the
-reviewer only when its verdict is `review`, or whatever the verdict for
-visual-only styles work. The script does everything in the
+reviewer on `review`, or by its own choice for visual-only styles work. The
+reviewer never runs the script, builds or captures. The script does everything in the
 list below except naming themes, and writes a manifest (schema 3) of image
 paths and numbers: the `gate` (the classification), the `precheck` result,
 `outputs` (`everyFixture`, and the changed `modules` with their selectors),
 `diffConditions`, `revisions` (`source`, `base` and `head` as given or defaulted),
 `selection.automatic` (each `{ fixture, new, reasons }`),
 `selection.captured` (the fixture files captured: the automatic selection
-unless the invoker overrode it, and a re-capture's is the requested files),
+unless the invoker overrode it),
 `selection.viewports`, `selection.requested` (`fixtures` and `viewports`, null
 when not requested), `removedFixtures`, `pairs` (keyed by `fixture`,
 `viewport` and `condition`, with `status` `same`, `different`, `new` or
 `error`), `errors` and the `verdict`. Images are under
 `captures/<folder>/<file>/<viewport>-<condition>-<side>.png`.
-Beside the manifest the script writes `report.html` (`recapture-<n>.html` for a
-re-capture): a self-contained static page with the verdict, base, head and
+Beside the manifest the script writes `report.html`: a self-contained static page with the verdict, base, head and
 difference images side by side grouped by fixture file (differing and new
 pairs first, same pairs summarised), both selection lists with reasons, the
 removed fixture files and the capture errors. It opens from the output
@@ -129,15 +134,11 @@ directory with no server, and the script prints `Report: <path>` before
 `Output: <dir>`.
 `removedFixtures` lists the fixture files the head no longer has, for
 information: they are never captured and never force `review`. The script
-removes its worktrees itself when the verdict is `no-render-change` or
-`no-difference`. The visual reviewer starts with that manifest, checks its
-SHAs and its fixture choice, and judges. It runs the same script with
-`--only --fixture <folder>/<file>.html` (repeatable) to add a fixture file
-the choice missed or to re-capture a candidate finding: that re-captures the
-named files at `default`, `focus`, `text-200` and the diff conditions, reuses
-the worktrees and writes `recapture-<n>.json`. It removes the worktrees with
-`--out <dir> --clean` when done. `--only` also accepts a fixture folder, and
-`--viewport` narrows its viewports.
+removes its worktrees before it exits on every path and prints
+`Worktrees removed.`. The visual reviewer starts with that manifest, checks its
+SHAs and its fixture choice, and judges only from the manifest and its images.
+A fixture file it believes should have been captured is a `missing-capture`
+finding, not something it captures itself.
 
 Given neither `--base` nor `--head`, the script picks revisions. A dirty
 working tree is compared with `HEAD` through a snapshot commit of the working
@@ -289,7 +290,9 @@ anchor what the reviewer sees.
    icons or baselines, inconsistent spacing within a component, text that is
    unreadable against its background, a missing or doubled focus indicator,
    a state that looks like a different state, or a layout that breaks at one
-   viewport. Then check every head capture of a changed story against the
+   viewport. Judge the `different` and `new` pairs only; `same` pairs are
+   counts, and the reviewer does not open their images. Then check every head
+   capture of a changed story against the
    [priorities](#priorities), Section 508 first.
 2. **Intent pass.** Now read the task, the commit messages and the changeset.
    Match each difference from the blind pass to the stated change. A
@@ -320,15 +323,22 @@ open, the findings this round closes, and any escalations. Each finding has:
   finding is always blocking.
 - `category`, one of:
 
-  | Category      | What it covers                                                                                      |
-  | ------------- | --------------------------------------------------------------------------------------------------- |
-  | `section-508` | A Section 508 failure at the head in a story the change touches, with its WCAG criterion            |
-  | `regression`  | A visible change the task did not intend: a component it did not mean to touch, or a state it broke |
-  | `unexplained` | A visible change the task, commit messages and changeset do not describe                            |
-  | `defect`      | A visible defect at the head, whether or not the base had it, in a story the change touches         |
-  | `brand`       | A default-theme rendering that breaks [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md)      |
-  | `missing`     | A stated visible change with no visible difference, or an affected state no story shows             |
-  | `tier`        | A visible change on work labelled Light                                                             |
+  | Category          | What it covers                                                                                      |
+  | ----------------- | --------------------------------------------------------------------------------------------------- |
+  | `section-508`     | A Section 508 failure at the head in a story the change touches, with its WCAG criterion            |
+  | `regression`      | A visible change the task did not intend: a component it did not mean to touch, or a state it broke |
+  | `unexplained`     | A visible change the task, commit messages and changeset do not describe                            |
+  | `defect`          | A visible defect at the head, whether or not the base had it, in a story the change touches         |
+  | `brand`           | A default-theme rendering that breaks [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md)      |
+  | `missing`         | A stated visible change with no visible difference, or an affected state no story shows             |
+  | `tier`            | A visible change on work labelled Light                                                             |
+  | `missing-capture` | A fixture file, or a pair that errored, that should have been captured                              |
+
+  A `missing-capture` finding is advisory. It names the fixture file the
+  reviewer believes should have been captured, and why. The lead answers it
+  by re-running the capture for the next round with `--fixture` naming the
+  automatic selection plus that file, or with a justification. The reviewer
+  never captures it itself.
 
 - `fixture`: the fixture file, and `viewport` (`mobile`, `tablet` or
   `desktop`) and `condition` (`default`, `focus`, `forced-colors`,
@@ -339,8 +349,8 @@ open, the findings this round closes, and any escalations. Each finding has:
 - `observed`: what the head capture shows, and, for a difference, what the
   base showed
 - `confidence`: `high` or `medium`; the reviewer drops anything less
-- `verification`: how the reviewer confirmed it, for example a re-capture or
-  the pixel count of the difference
+- `verification`: how the reviewer confirmed it, for example the pixel count
+  of the difference, a contrast sample, or a comparison against the base image
 
 A review reports at most ten findings, most severe first. It is clean when no
 blocking finding and no escalation is open. There is no gate: the lead
@@ -348,23 +358,26 @@ session reads the reply and answers every finding.
 
 ## Screenshots page
 
-The reviewer publishes every pair it judged, with base, head and difference
-side by side and grouped by fixture file, as one private page per round (an Artifact
-in Claude Code sessions), and names that page's URL in its reply. A private
-page is allowed; the reviewer does not post the images on the pull request or
-anywhere else. The lead may link the page in the pull request body so a person
-can look at the same images. The page is evidence; the reply is the review.
+The reviewer publishes the script's `report.html`, from the manifest's
+directory, as its private page per round (an Artifact in Claude Code
+sessions), rather than building its own, and names that page's URL in its
+reply. A private page is allowed; the reviewer does not post the images on the
+pull request or anywhere else. The lead may link the page in the pull request
+body so a person can look at the same images. The page is evidence; the reply
+is the review.
 
 ## The visual review loop
 
 The lead session sends the visual reviewer a request in the same review
-round as the code review request, on the same local head. It classifies the
-diff and runs the capture script itself first, and sends the request only when
-the manifest's verdict is `review`, or whatever the verdict for visual-only
-styles work, passing the manifest. A repeat request after a fix
+round as the code review request, on the same local head. It runs the gate
+and the capture script itself first, and sends the request on `review`, or by
+its own choice for visual-only styles work, passing the manifest. A reviewer
+finding about a missing capture is answered by the lead re-capturing, not by
+the reviewer. A repeat request after a fix
 names the new head, the reviewer's own previous findings with, for each open
 finding, the fixing commit or a written justification, and
-`previous capture: <path to the previous round's capture manifest, or none>`.
+`previous capture: <path to the previous round's capture manifest, or none>`. Repeat
+rounds carry pairs forward by fixture file, viewport and condition.
 With `none`, a missing value or an unreadable manifest the reviewer reviews
 every pair as in round one and says so.
 

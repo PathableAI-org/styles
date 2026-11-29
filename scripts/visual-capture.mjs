@@ -36,21 +36,13 @@
  *                             the gate only, no build: prints the verdict and
  *                             the render paths with their reasons; exit 0 when
  *                             a review is required, 3 when it is not
- *   node scripts/visual-capture.mjs --base <sha> --head <sha> --out <dir>
- *     --only --fixture <folder|folder/file.html> [--fixture ...]
- *     [--viewport <name> ...]
- *                             re-capture the named fixture files, reusing the
- *                             built worktrees; writes recapture-<n>.json
- *   node scripts/visual-capture.mjs --out <dir> --clean
- *                             remove the worktrees under <dir>
  *
- * With the verdict `no-render-change` or `no-difference` no reviewer runs, so
- * the script removes the worktrees itself and prints `Worktrees removed.`; for
- * `review` and for errors it leaves them for the reviewer and --only.
+ * Whatever the verdict, the script removes its build worktrees before it exits
+ * and prints `Worktrees removed.`; the images, manifest and report stay. The
+ * visual reviewer never runs it: the lead does.
  *
- * The manifest is <dir>/manifest.json (or <dir>/recapture-<n>.json with
- * --only). Beside it the script writes a static, self-contained HTML report
- * (report.html, or recapture-<n>.html) and prints `Report: <path>` before the
+ * The manifest is <dir>/manifest.json. Beside it the script writes a static,
+ * self-contained HTML report (report.html) and prints `Report: <path>` before the
  * final `Output: <dir>` line. The manifest's `verdict` is `not-required` (no
  * path can change what is captured), `no-render-change` (the built outputs
  * are identical and no fixture file changed), `no-difference` (every capture
@@ -75,7 +67,6 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 
 import { ORIGIN, serve } from '../fixtures/harness/axe.mjs'
@@ -105,6 +96,7 @@ import {
   expandFixtureRequests,
   isFixtureRequest,
   isOutputInsideRepo,
+  parseCaptureArgs,
   resolveRevisions,
   selectionDifference,
 } from './visual-capture/invocation.mjs'
@@ -114,7 +106,6 @@ import {
   captureVerdict,
   chooseFixtures,
   stageOneConditions,
-  recaptureConditions,
   stageTwoConditions,
 } from './visual-capture/select.mjs'
 
@@ -132,19 +123,6 @@ function usage(message) {
   process.exit(2)
 }
 
-const { values: args } = parseArgs({
-  options: {
-    base: { type: 'string' },
-    head: { type: 'string' },
-    out: { type: 'string' },
-    fixture: { type: 'string', multiple: true, default: [] },
-    only: { type: 'boolean', default: false },
-    classify: { type: 'boolean', default: false },
-    clean: { type: 'boolean', default: false },
-    viewport: { type: 'string', multiple: true, default: [] },
-  },
-})
-
 const usageOf = (task) => {
   try {
     return task()
@@ -153,14 +131,12 @@ const usageOf = (task) => {
   }
 }
 
-if (args.only && args.fixture.length === 0)
-  usage('--only needs at least one --fixture.')
+const args = usageOf(() => parseCaptureArgs(process.argv.slice(2)))
 for (const request of args.fixture) {
   if (!isFixtureRequest(request))
     usage(`--fixture ${request} is not <folder> or <folder>/<file>.html.`)
 }
 const VIEWPORT_CHOICE = usageOf(() => chooseViewports(args.viewport))
-if (!args.out && (args.only || args.clean)) usage('--out <dir> is required.')
 if (args.out && isOutputInsideRepo(resolve(args.out), ROOT, realpathSync)) {
   usage(
     `--out ${args.out} is inside the repository; use a directory outside it.`,
@@ -229,12 +205,6 @@ async function removeWorktrees() {
   await run('git', ['worktree', 'prune'])
 }
 
-if (args.clean) {
-  await removeWorktrees()
-  console.log(`Removed the capture worktrees under ${OUT}.`)
-  process.exit(0)
-}
-
 const SNAPSHOT_LABEL = 'working tree'
 
 /** A commit of the working tree, made without touching the index, refs or stash. */
@@ -282,22 +252,15 @@ async function snapshotWorkingTree() {
   }
 }
 
-let revisions
-if (args.only) {
-  if (!args.base || !args.head)
-    usage('--base <sha> and --head <sha> are required.')
-  revisions = { base: args.base, head: args.head, source: 'explicit' }
-} else {
-  const dirty =
-    !args.base && !args.head && (await git('status', '--porcelain')) !== ''
-  revisions = usageOf(() =>
-    resolveRevisions({ base: args.base, head: args.head, dirty }),
-  )
-  if (revisions.source === 'last-commit') {
-    const parents = await git('rev-list', '--parents', '-n', '1', 'HEAD')
-    if (parents.split(' ').length < 2)
-      usage('HEAD has no parent commit; give --base and --head.')
-  }
+const dirty =
+  !args.base && !args.head && (await git('status', '--porcelain')) !== ''
+const revisions = usageOf(() =>
+  resolveRevisions({ base: args.base, head: args.head, dirty }),
+)
+if (revisions.source === 'last-commit') {
+  const parents = await git('rev-list', '--parents', '-n', '1', 'HEAD')
+  if (parents.split(' ').length < 2)
+    usage('HEAD has no parent commit; give --base and --head.')
 }
 
 const sha = {}
@@ -357,7 +320,7 @@ const requestedFixtures =
         return expanded
       })()
     : null
-const overridden = !args.only && requestedFixtures !== null
+const overridden = requestedFixtures !== null
 
 const changed = (
   await git('diff', '--name-status', '--no-renames', `${sha.base}..${sha.head}`)
@@ -399,9 +362,7 @@ if (!OUT) setOutput(mkdtempSync(join(tmpdir(), 'visual-capture-')))
 mkdirSync(join(OUT, 'logs'), { recursive: true })
 
 const errors = []
-const runName = args.only
-  ? `recapture-${readdirSync(OUT).filter((name) => name.startsWith('recapture-') && name.endsWith('.json')).length + 1}`
-  : 'captures'
+const runName = 'captures'
 
 /** The manifest keys of a run that computed nothing. */
 const EMPTY = {
@@ -423,7 +384,7 @@ let reportFile = null
 
 /** Write a manifest and its report, and print the summary; the caller exits. */
 function writeManifest(manifest, lines = []) {
-  const file = join(OUT, args.only ? `${runName}.json` : 'manifest.json')
+  const file = join(OUT, 'manifest.json')
   const full = {
     schemaVersion: SCHEMA_VERSION,
     baseSha: sha.base,
@@ -460,21 +421,28 @@ function writeManifest(manifest, lines = []) {
     verdict: full.verdict,
   }
   writeFileSync(file, `${JSON.stringify(written, null, 2)}\n`)
-  reportFile = join(OUT, args.only ? `${runName}.html` : 'report.html')
+  reportFile = join(OUT, 'report.html')
   writeFileSync(reportFile, renderReport(written))
   console.log(
     [`Manifest: ${file}`, `Verdict: ${manifest.verdict}`, ...lines].join('\n'),
   )
 }
 
-/** Print the report path and the output directory as the last line, and exit. */
-function finish(code) {
+/**
+ * Remove the build worktrees, print the report path and the output directory
+ * as the last line, and exit.
+ */
+async function finish(code) {
+  if (WORKTREES && Object.values(WORKTREES).some((dir) => existsSync(dir))) {
+    await removeWorktrees()
+    console.log('Worktrees removed.')
+  }
   if (reportFile) console.log(`Report: ${reportFile}`)
   console.log(`Output: ${OUT}`)
   process.exit(code)
 }
 
-if (!classification.required && !args.only && !overridden) {
+if (!classification.required && !overridden) {
   writeManifest(
     {
       verdict: 'not-required',
@@ -482,7 +450,7 @@ if (!classification.required && !args.only && !overridden) {
     },
     ['No changed path can lead to a capture.'],
   )
-  finish(0)
+  await finish(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -546,7 +514,7 @@ if (failures.base || failures.head) {
     },
     errors.map((error) => `Error: ${error.step}: ${error.detail ?? error.log}`),
   )
-  finish(1)
+  await finish(1)
 }
 
 // ---------------------------------------------------------------------------
@@ -625,13 +593,11 @@ const precheck = {
   total: compared.total,
 }
 
-if (compared.same && changedFixtures.size === 0 && !args.only && !overridden) {
+if (compared.same && changedFixtures.size === 0 && !overridden) {
   writeManifest({ verdict: 'no-render-change', precheck, removedFixtures }, [
     `The compiled styles outputs are identical (${baseHashes.size} files).`,
   ])
-  await removeWorktrees()
-  console.log('Worktrees removed.')
-  finish(0)
+  await finish(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -977,29 +943,23 @@ const grid = (conditions, subset = present) =>
   )
 
 const stageOne = await mapLimit(
-  grid(
-    args.only
-      ? recaptureConditions(diffConditions)
-      : stageOneConditions(diffConditions),
-  ),
+  grid(stageOneConditions(diffConditions)),
   capturePair,
 )
 pairs.push(...stageOne)
-if (!args.only) {
-  const needsMore = new Set(
-    stageOne
-      .filter(
-        (pair) =>
-          pair.condition === 'default' &&
-          (pair.status === 'different' || pair.status === 'new'),
-      )
-      .map((pair) => `${pair.fixture}\n${pair.viewport}`),
-  )
-  const items = grid(
-    stageTwoConditions(stageOneConditions(diffConditions)),
-  ).filter((item) => needsMore.has(`${item.fixture}\n${item.viewport}`))
-  pairs.push(...(await mapLimit(items, capturePair)))
-}
+const needsMore = new Set(
+  stageOne
+    .filter(
+      (pair) =>
+        pair.condition === 'default' &&
+        (pair.status === 'different' || pair.status === 'new'),
+    )
+    .map((pair) => `${pair.fixture}\n${pair.viewport}`),
+)
+const stageTwoItems = grid(
+  stageTwoConditions(stageOneConditions(diffConditions)),
+).filter((item) => needsMore.has(`${item.fixture}\n${item.viewport}`))
+pairs.push(...(await mapLimit(stageTwoItems, capturePair)))
 
 await mapLimit(
   pairs.filter(
@@ -1071,10 +1031,4 @@ console.log(
     .filter(Boolean)
     .join('\n'),
 )
-// No reviewer runs after a skipped verdict, so nothing else removes the
-// worktrees.
-if (verdict === 'no-difference' && !args.only) {
-  await removeWorktrees()
-  console.log('Worktrees removed.')
-}
-finish(errors.length > 0 ? 1 : 0)
+await finish(errors.length > 0 ? 1 : 0)
