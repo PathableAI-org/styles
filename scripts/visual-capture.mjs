@@ -17,14 +17,28 @@
  * tokens: build logs go to files, and stdout is a short summary.
  *
  * Usage:
- *   node scripts/visual-capture.mjs --base <sha> --head <sha> --out <dir>
- *                             a full run
- *   node scripts/visual-capture.mjs --base <sha> --head <sha> --classify
+ *   node scripts/visual-capture.mjs [--base <sha> --head <sha>] [--out <dir>]
+ *     [--fixture <folder|folder/file.html> ...] [--viewport <name> ...]
+ *                             a full run. Give both revisions or neither.
+ *                             With neither, a dirty working tree is compared
+ *                             with HEAD through a snapshot commit (built
+ *                             without touching the index, branch or stash
+ *                             list) and a clean one is HEAD~1 against HEAD.
+ *                             Without --out a fresh temporary directory is
+ *                             used; the last line printed is `Output: <dir>`.
+ *                             An --out inside the repository is refused.
+ *                             --fixture (repeatable; a folder or a file)
+ *                             replaces the captured fixture files and skips
+ *                             the not-required and no-render-change stops;
+ *                             --viewport (mobile, tablet, desktop;
+ *                             repeatable) narrows the viewports.
+ *   node scripts/visual-capture.mjs [--base <sha> --head <sha>] --classify
  *                             the gate only, no build: prints the verdict and
  *                             the render paths with their reasons; exit 0 when
  *                             a review is required, 3 when it is not
  *   node scripts/visual-capture.mjs --base <sha> --head <sha> --out <dir>
- *     --only --fixture <folder>/<file>.html [--fixture ...]
+ *     --only --fixture <folder|folder/file.html> [--fixture ...]
+ *     [--viewport <name> ...]
  *                             re-capture the named fixture files, reusing the
  *                             built worktrees; writes recapture-<n>.json
  *   node scripts/visual-capture.mjs --out <dir> --clean
@@ -47,6 +61,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   createWriteStream,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -54,6 +71,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
@@ -78,6 +96,15 @@ import {
   compareTrees,
   isHashed,
 } from './visual-capture/precheck.mjs'
+import {
+  WORKING_TREE,
+  chooseViewports,
+  expandFixtureRequests,
+  isFixtureRequest,
+  isOutputInsideRepo,
+  resolveRevisions,
+  selectionDifference,
+} from './visual-capture/invocation.mjs'
 import {
   VIEWPORTS,
   VIEWPORT_NAMES,
@@ -111,22 +138,42 @@ const { values: args } = parseArgs({
     only: { type: 'boolean', default: false },
     classify: { type: 'boolean', default: false },
     clean: { type: 'boolean', default: false },
+    viewport: { type: 'string', multiple: true, default: [] },
   },
 })
 
-if (args.fixture.length > 0 && !args.only) usage('--fixture needs --only.')
+const usageOf = (task) => {
+  try {
+    return task()
+  } catch (error) {
+    return usage(error.message)
+  }
+}
+
 if (args.only && args.fixture.length === 0)
   usage('--only needs at least one --fixture.')
-for (const id of args.fixture) {
-  if (!/^[^/]+\/[^/]+\.html$/.test(id))
-    usage(`--fixture ${id} is not <folder>/<file>.html.`)
+for (const request of args.fixture) {
+  if (!isFixtureRequest(request))
+    usage(`--fixture ${request} is not <folder> or <folder>/<file>.html.`)
 }
-if (!args.out && !args.classify) usage('--out <dir> is required.')
-const OUT = resolve(args.out ?? '.')
-const WORKTREES = {
-  base: join(OUT, 'worktrees/base'),
-  head: join(OUT, 'worktrees/head'),
+const VIEWPORT_CHOICE = usageOf(() => chooseViewports(args.viewport))
+if (!args.out && (args.only || args.clean)) usage('--out <dir> is required.')
+if (args.out && isOutputInsideRepo(resolve(args.out), ROOT, realpathSync)) {
+  usage(
+    `--out ${args.out} is inside the repository; use a directory outside it.`,
+  )
 }
+// Without --out, the temporary directory is made after validation (below).
+let OUT = args.out ? resolve(args.out) : args.classify ? resolve('.') : null
+let WORKTREES = null
+const setOutput = (dir) => {
+  OUT = dir
+  WORKTREES = {
+    base: join(OUT, 'worktrees/base'),
+    head: join(OUT, 'worktrees/head'),
+  }
+}
+if (OUT) setOutput(OUT)
 
 /** Run a command; resolve with its exit code, sending output to `log` when given. */
 function run(command, commandArgs, { cwd = ROOT, log } = {}) {
@@ -185,17 +232,129 @@ if (args.clean) {
   process.exit(0)
 }
 
-if (!args.base || !args.head)
-  usage('--base <sha> and --head <sha> are required.')
+const SNAPSHOT_LABEL = 'working tree'
+
+/** A commit of the working tree, made without touching the index, refs or stash. */
+async function snapshotWorkingTree() {
+  const index = join(
+    mkdtempSync(join(tmpdir(), 'visual-capture-index-')),
+    'index',
+  )
+  const env = {
+    ...process.env,
+    GIT_INDEX_FILE: index,
+    GIT_AUTHOR_NAME: 'visual-capture',
+    GIT_AUTHOR_EMAIL: 'visual-capture@localhost',
+    GIT_COMMITTER_NAME: 'visual-capture',
+    GIT_COMMITTER_EMAIL: 'visual-capture@localhost',
+  }
+  const exec = (gitArgs) => {
+    const result = spawnSync('git', gitArgs, {
+      cwd: ROOT,
+      env,
+      encoding: 'utf8',
+      maxBuffer: 1 << 30,
+    })
+    if (result.status !== 0)
+      throw new Error(`git ${gitArgs.join(' ')} failed: ${result.stderr}`)
+    return result.stdout.trim()
+  }
+  try {
+    const date = exec(['log', '-1', '--format=%cI', 'HEAD'])
+    env.GIT_AUTHOR_DATE = date
+    env.GIT_COMMITTER_DATE = date
+    exec(['read-tree', 'HEAD'])
+    exec(['add', '-A'])
+    const tree = exec(['write-tree'])
+    return exec([
+      'commit-tree',
+      tree,
+      '-p',
+      'HEAD',
+      '-m',
+      'visual-capture working-tree snapshot',
+    ])
+  } finally {
+    rmSync(dirname(index), { recursive: true, force: true })
+  }
+}
+
+let revisions
+if (args.only) {
+  if (!args.base || !args.head)
+    usage('--base <sha> and --head <sha> are required.')
+  revisions = { base: args.base, head: args.head, source: 'explicit' }
+} else {
+  const dirty =
+    !args.base && !args.head && (await git('status', '--porcelain')) !== ''
+  revisions = usageOf(() =>
+    resolveRevisions({ base: args.base, head: args.head, dirty }),
+  )
+  if (revisions.source === 'last-commit') {
+    const parents = await git('rev-list', '--parents', '-n', '1', 'HEAD')
+    if (parents.split(' ').length < 2)
+      usage('HEAD has no parent commit; give --base and --head.')
+  }
+}
 
 const sha = {}
 for (const side of ['base', 'head']) {
+  if (revisions[side] === WORKING_TREE) {
+    sha.head = await snapshotWorkingTree()
+    continue
+  }
   try {
-    sha[side] = await git('rev-parse', '--verify', `${args[side]}^{commit}`)
+    sha[side] = await git(
+      'rev-parse',
+      '--verify',
+      `${revisions[side]}^{commit}`,
+    )
   } catch {
-    usage(`${side} ${args[side]} is not a commit in this repository.`)
+    usage(`${side} ${revisions[side]} is not a commit in this repository.`)
   }
 }
+const revisionsRecord = {
+  source: revisions.source,
+  base: revisions.base,
+  head: revisions.head === WORKING_TREE ? SNAPSHOT_LABEL : revisions.head,
+}
+const revisionsNote = {
+  explicit: 'explicit revisions',
+  'working-tree': `working tree snapshot ${sha.head.slice(0, 7)}`,
+  'last-commit': 'clean working tree',
+}[revisions.source]
+console.log(
+  revisions.source === 'working-tree'
+    ? `Revisions: ${revisionsRecord.base}..${revisionsNote}`
+    : `Revisions: ${revisionsRecord.base}..${revisionsRecord.head} (${revisionsNote})`,
+)
+
+// Expand --fixture requests against the head's fixture files before building.
+const requestedFixtures =
+  args.fixture.length > 0
+    ? (() => {
+        const ids = (
+          spawnSync(
+            'git',
+            ['ls-tree', '-r', '--name-only', sha.head, '--', 'fixtures/'],
+            { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30 },
+          ).stdout ?? ''
+        )
+          .split('\n')
+          .filter((path) => path && isFixtureHtml(path))
+          .map((path) => path.slice('fixtures/'.length))
+        const { fixtures: expanded, unknown } = expandFixtureRequests(
+          args.fixture,
+          ids,
+        )
+        if (unknown.length > 0)
+          usage(
+            `--fixture ${unknown.join(', ')} matches no fixture file at the head.`,
+          )
+        return expanded
+      })()
+    : null
+const overridden = !args.only && requestedFixtures !== null
 
 const changed = (
   await git('diff', '--name-status', '--no-renames', `${sha.base}..${sha.head}`)
@@ -233,6 +392,7 @@ if (args.classify) {
   process.exit(classification.required ? 0 : 3)
 }
 
+if (!OUT) setOutput(mkdtempSync(join(tmpdir(), 'visual-capture-')))
 mkdirSync(join(OUT, 'logs'), { recursive: true })
 
 const errors = []
@@ -245,7 +405,12 @@ const EMPTY = {
   precheck: { status: 'skipped' },
   outputs: { everyFixture: null, modules: [] },
   diffConditions: [],
-  selection: { automatic: [], captured: [] },
+  selection: {
+    automatic: [],
+    captured: [],
+    viewports: [...VIEWPORT_NAMES],
+    requested: { fixtures: null, viewports: null },
+  },
   removedFixtures: [],
   pairs: [],
 }
@@ -257,6 +422,7 @@ function writeManifest(manifest, lines = []) {
     schemaVersion: SCHEMA_VERSION,
     baseSha: sha.base,
     headSha: sha.head,
+    revisions: revisionsRecord,
     run: runName,
     createdAt: new Date().toISOString(),
     rules: 'docs/engineering/visual-review.md#what-it-captures',
@@ -274,6 +440,7 @@ function writeManifest(manifest, lines = []) {
         schemaVersion: full.schemaVersion,
         baseSha: full.baseSha,
         headSha: full.headSha,
+        revisions: revisionsRecord,
         run: full.run,
         createdAt: full.createdAt,
         rules: full.rules,
@@ -298,7 +465,13 @@ function writeManifest(manifest, lines = []) {
   )
 }
 
-if (!classification.required && !args.only) {
+/** Print the output directory as the last line and exit. */
+function finish(code) {
+  console.log(`Output: ${OUT}`)
+  process.exit(code)
+}
+
+if (!classification.required && !args.only && !overridden) {
   writeManifest(
     {
       verdict: 'not-required',
@@ -306,7 +479,7 @@ if (!classification.required && !args.only) {
     },
     ['No changed path can lead to a capture.'],
   )
-  process.exit(0)
+  finish(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -370,7 +543,7 @@ if (failures.base || failures.head) {
     },
     errors.map((error) => `Error: ${error.step}: ${error.detail ?? error.log}`),
   )
-  process.exit(1)
+  finish(1)
 }
 
 // ---------------------------------------------------------------------------
@@ -449,13 +622,13 @@ const precheck = {
   total: compared.total,
 }
 
-if (compared.same && changedFixtures.size === 0 && !args.only) {
+if (compared.same && changedFixtures.size === 0 && !args.only && !overridden) {
   writeManifest({ verdict: 'no-render-change', precheck, removedFixtures }, [
     `The compiled styles outputs are identical (${baseHashes.size} files).`,
   ])
   await removeWorktrees()
   console.log('Worktrees removed.')
-  process.exit(0)
+  finish(0)
 }
 
 // ---------------------------------------------------------------------------
@@ -537,9 +710,8 @@ const { automatic, removed } = chooseFixtures({
   manifests,
   everyFixture: outputChanges.everyFixture,
 })
-const captured = args.only
-  ? args.fixture
-  : automatic.map((entry) => entry.fixture)
+const automaticIds = automatic.map((entry) => entry.fixture)
+const captured = requestedFixtures ?? automaticIds
 
 // ---------------------------------------------------------------------------
 // Rendering and capturing
@@ -796,7 +968,7 @@ const pairs = captured
   }))
 const grid = (conditions, subset = present) =>
   subset.flatMap((fixture) =>
-    VIEWPORT_NAMES.flatMap((viewport) =>
+    VIEWPORT_CHOICE.flatMap((viewport) =>
       conditions.map((condition) => ({ fixture, viewport, condition })),
     ),
   )
@@ -864,7 +1036,15 @@ writeManifest({
     modules: changedModules,
   },
   diffConditions,
-  selection: { automatic, captured },
+  selection: {
+    automatic,
+    captured,
+    viewports: VIEWPORT_CHOICE,
+    requested: {
+      fixtures: requestedFixtures,
+      viewports: args.viewport.length > 0 ? VIEWPORT_CHOICE : null,
+    },
+  },
   removedFixtures: removed,
   pairs,
 })
@@ -875,11 +1055,18 @@ const reasonCount = (test) =>
 console.log(
   [
     `Fixtures: ${automatic.length} chosen (${reasonCount((reason) => reason === 'Its HTML changed.')} HTML changed, ${automatic.filter((entry) => entry.new).length} new, ${reasonCount((reason) => reason.startsWith('Module "'))} by module, ${outputChanges.everyFixture ? automatic.length : 0} every fixture); ${removed.length} removed`,
+    selectionDifference({
+      automatic: automaticIds,
+      captured,
+      viewports: VIEWPORT_CHOICE,
+    }),
     `Pairs: ${pairs.length} (${count('different')} different, ${count('same')} same, ${count('new')} new, ${count('error')} errors)`,
     ...errors.map(
       (error) => `Error: ${error.step}: ${error.detail ?? error.log}`,
     ),
-  ].join('\n'),
+  ]
+    .filter(Boolean)
+    .join('\n'),
 )
 // No reviewer runs after a skipped verdict, so nothing else removes the
 // worktrees.
@@ -887,4 +1074,4 @@ if (verdict === 'no-difference' && !args.only) {
   await removeWorktrees()
   console.log('Worktrees removed.')
 }
-process.exit(errors.length > 0 ? 1 : 0)
+finish(errors.length > 0 ? 1 : 0)
