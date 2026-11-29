@@ -72,8 +72,23 @@ the current owning documents routed by `AGENTS.md`.
 | `duplication`         | A helper, token, constant or type that repeats one the package, or the package it wraps, already has                                                                     |
 | `readability`         | Names that mislead, abstractions that do not fit the problem, and code a maintainer would misread                                                                        |
 | `complexity`          | Indirection, configuration or generality the slice does not need                                                                                                         |
-| `test-meaningfulness` | Play functions or tests that would still pass if the behaviour they name broke, judged by [Component testing](../testing/README.md)                                      |
+| `test-meaningfulness` | Play functions or tests that would still pass if the behaviour they name broke, judged by [Test quality](#test-quality) and [Component testing](../testing/README.md)    |
 | `contract-drift`      | Classes, props, exports or behaviour that differ from the delivery issue or current owning documentation without an approved correction                                  |
+
+### Test quality
+
+For each changed fixture check, contract test, Storybook play function or unit
+test, name the change to production code that should make it fail, and check
+that it would. Flag queries by CSS selector or test ID where an accessible
+query works.
+
+- A tautological test is `blocking`. Its expected value comes from the same
+  computation as the code under test: a fixture check comparing compiled CSS
+  with itself, or a play function asserting the arg it just passed.
+- A test coupled to implementation is `advisory`: private class names,
+  internal call order or a snapshot of incidental markup.
+- Tests written in bulk ahead of the implementation are `advisory`, where the
+  commits show it.
 
 It does not repeat lint, stylelint, token-lint, typecheck or test-runner
 findings, and does not re-verify claims; those belong to the checks and the

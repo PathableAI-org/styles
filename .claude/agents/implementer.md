@@ -51,14 +51,17 @@ costs a review round.
 
 ## Work
 
-1. Read the files the brief names and their owning documents.
-2. Make the change. Write it to meet each `acceptance` item; the checker
+1. Read the `context` digest first, then the files the brief names and their
+   owning documents.
+2. Write the check for the `seam` before the implementation, one slice at a
+   time: the check, then the code that satisfies it, then the next slice.
+3. Make the change. Write it to meet each `acceptance` item; the checker
    probes them.
-3. Run the build the brief names, from the repository root, and fix what
-   stops it from building. Do not run checks, lint, tests or
-   `acceptance` probes: a separate [`checker`](checker.md) subagent runs them
-   after you reply.
-4. Look over `git diff` once: no stray files, no debugging output, nothing
+4. Run the build the brief names, from the repository root, and fix what
+   stops it from building. Run the `quick checks` the brief names and nothing
+   else: a separate [`checker`](checker.md) subagent runs every other check
+   and the `acceptance` probes after you reply.
+5. Look over `git diff` once: no stray files, no debugging output, nothing
    outside the brief.
 
 Uncommitted changes in a file your brief lists under `earlier work` were
@@ -77,5 +80,6 @@ Only this block:
 Task: <one line>
 Changed: <each file, one line each, with a few words on what changed>
 Build: <passed | failed (first failing line)>
+Quick checks: <each command: passed | failed (first failing line), or not run>
 Open: <each question or follow-up for the lead, or none>
 ```

@@ -55,6 +55,7 @@ stack inside the repository.
    which says what you keep and when you may write code yourself:
    - Start the `implementer` with the [brief](#implementer-brief). When it
      replies, start a `checker` with the [check request](#check-request).
+     Name each checker pass in the round summary, in one short clause.
    - If anything fails, pass the checker's report as written to the
      implementer that [Resume or start fresh](#resume-or-start-fresh) calls
      for. When the failure shows the design or the brief was wrong, settle it
@@ -101,7 +102,8 @@ stack inside the repository.
 4. **Push.** Only when the loop is clean: bring the pull request body current
    (Change, Evidence, Decisions for the reviewer and Validation), with the
    Evidence section summarising each reviewer's final result and the round
-   count. Push, and open or update one pull request with the matching risk
+   count, and listing each seam check with its red-on-base and green-on-head
+   result, or its not-applicable reason. Push, and open or update one pull request with the matching risk
    label, ready for review and not draft, since all review is done. Post no
    reviewer findings or records on it.
 5. **CI.** Fix a CI failure through steps 1 to 3 (fix, checks, a review round
@@ -183,6 +185,15 @@ The visual reviewer gets the manifest path plus the common request fields.
 From round 2 it also gets `previous capture: <path to the previous round's
 capture manifest, or none>`.
 
+## Digest
+
+Keep one digest per delivery issue at `<scratchpad>/digest-<issue>.md`: the
+owning documents and anchors, the files involved, the settled decisions and
+short quoted excerpts from the component pages. It points to a rule or quotes
+it and never paraphrases it. Update it when a decision changes. Only the
+implementer brief carries it, as `context`. Never pass it to the checker or a
+reviewer, because it carries your reasoning.
+
 ## Implementer brief
 
 The implementer gets the full decided task:
@@ -194,9 +205,16 @@ files: <files to change or add>
 constraints: <owning docs, public contracts and explicit exclusions>
 acceptance: <Section 508 and defect checks the visual reviewer applies that bear on the change, for a rendering path; or none>
 build: <build command to run before replying, or none>
+context: <path to the digest for this issue>
+seam: <the seam under test, from the delivery issue's agreed verification seams, or none (with why)>
+quick checks: <fast, targeted commands the implementer may run before replying, or none>
 earlier work: <files holding uncommitted changes from an earlier implementer or from you, each with keep, rework or remove for this task; or none>
 report: <the checker failures this task must still fix, quoted as written; or none>
 ```
+
+`quick checks` are lint, style or format checks on the changed files, one test
+file or one fixture folder. Never name a full Storybook suite or a full fixture
+or component-page run: those stay with the checker.
 
 Whenever a fresh implementer starts on a tree that still holds uncommitted
 work, whether an earlier implementer's or your own, leave that work in place and say under
@@ -235,7 +253,18 @@ Pass these fields and nothing else to a new `checker`:
 branch: <checked-out branch>
 checks: <every check AGENTS.md routes for the changed paths and every check the tier's evidence list requires, as commands in order>
 acceptance: <the brief's acceptance items, each with the fixture folders or story IDs to probe it on; or none>
+red on base: <the script's --base, --build, --check and paths, or not applicable: <reason>, with the seam checks to run with --expect green>
 ```
+
+`red on base` is required whenever the work adds or changes a check at an
+agreed seam (a fixture check, a CSS or Storybook contract test, a
+component-page check or a unit test). `--base` is the branch's base SHA. The
+paths are the new or changed test and fixture paths only, never the
+implementation. A result other than `red` is a failed check, and for
+not-applicable work so is a result other than `green`. Work with no behaviour
+change names "not applicable" with a reason and runs its seam checks with
+`--expect green`. Seams observed by screenshot stay with the visual reviewer.
+Never pass the implementer's quick-check results.
 
 Pick `checks` from both lists: the checks
 [`AGENTS.md`](../../../AGENTS.md#before-committing) "Before committing" routes
