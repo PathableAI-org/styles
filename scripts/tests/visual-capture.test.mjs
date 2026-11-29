@@ -96,8 +96,15 @@ describe('selectorClasses', () => {
     )
   })
 
-  it('ignores other classes', () => {
-    assert.equal(selectorClasses('.usa-button, div').size, 0)
+  it('collects non-pathable classes and unescapes them', () => {
+    assert.deepEqual(
+      selectorClasses('.usa-button.tablet\\:grid-col, div'),
+      new Set(['usa-button', 'tablet:grid-col']),
+    )
+  })
+
+  it('requires no class from a bare element selector', () => {
+    assert.equal(selectorClasses('div[href$=".pdf"]').size, 0)
   })
 })
 
@@ -114,7 +121,7 @@ describe('moduleTouch', () => {
     assert.deepEqual(touch, [['pathable-a', 'pathable-b'], ['pathable-c']])
   })
 
-  it('is null for a rule with no selectors or no pathable class', () => {
+  it('is null for a rule with no selectors or no class', () => {
     assert.equal(
       moduleTouch([{ context: [], selectors: null, properties: [] }]),
       null,
@@ -272,6 +279,22 @@ describe('chooseFixtures', () => {
       new: false,
       reasons: ['Module "button" changed.'],
     })
+  })
+
+  it('chooses by a utility class the utilities module touches', () => {
+    const modules = [{ name: 'utilities', selectors: [['bg-warning-lighter']] }]
+    const withUtility = [
+      ...fixtures,
+      {
+        fixture: 'prose/utility.html',
+        html: '<p class="bg-warning-lighter">Text</p>',
+      },
+    ]
+    const result = choose({ head: withUtility, base: withUtility, modules })
+    assert.deepEqual(ids(result), ['prose/utility.html'])
+    assert.deepEqual(result.automatic[0].reasons, [
+      'Module "utilities" changed.',
+    ])
   })
 
   it('needs every class of one selector', () => {

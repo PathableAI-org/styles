@@ -419,8 +419,6 @@ describe('classifyOutputChanges', () => {
   it('treats a path naming no component class as every fixture', () => {
     for (const path of [
       `${dist}css/base.css`,
-      `${dist}css/utilities.css`,
-      `${dist}utilities.css`,
       `${dist}theme-default.css`,
       'packages/styles/fonts/a.woff2',
       'packages/styles/img/a.svg',
@@ -436,12 +434,33 @@ describe('classifyOutputChanges', () => {
     }
   })
 
+  it('treats the utilities module as a module file', () => {
+    assert.deepEqual(
+      classifyOutputChanges([
+        `${dist}css/utilities.css`,
+        `${dist}utilities.css`,
+      ]),
+      {
+        moduleFiles: [`${dist}css/utilities.css`],
+        manifestChanged: false,
+        everyFixture: null,
+      },
+    )
+  })
+
+  it('treats the utilities bundle alone as every fixture', () => {
+    assert.equal(
+      classifyOutputChanges([`${dist}utilities.css`]).everyFixture,
+      'The bundle changed with no module change.',
+    )
+  })
+
   it('names the first such path', () => {
     const result = classifyOutputChanges([
-      `${dist}css/utilities.css`,
+      `${dist}theme-default.css`,
       `${dist}css/base.css`,
     ])
-    assert.match(result.everyFixture, /css\/utilities\.css/)
+    assert.match(result.everyFixture, /theme-default\.css/)
   })
 
   it('reports nothing for no paths', () => {

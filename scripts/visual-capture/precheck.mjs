@@ -18,8 +18,9 @@ const MANIFEST = `${DIST_CSS}manifest.json`
 const BUNDLES = new Set([
   'packages/styles/dist/styles.css',
   'packages/styles/dist/components.css',
+  'packages/styles/dist/utilities.css',
 ])
-const SHARED_MODULES = new Set(['base', 'utilities'])
+const SHARED_MODULES = new Set(['base'])
 
 /** Whether a compared file is hashed; source maps never affect rendering. */
 export function isHashed(path) {

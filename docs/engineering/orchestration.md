@@ -104,7 +104,8 @@ describes.
    The lead first runs `--classify` on the local base and head SHAs. When it
    requires a review, the lead runs the capture script itself in the
    background and starts the visual reviewer only when the manifest verdict is
-   `review`, passing it the manifest; for any other verdict it records the
+   `review`, or whatever the verdict for visual-only styles work, passing it
+   the manifest; for any other verdict it records the
    verdict and capture summary as the round's visual evidence. Then it ends
    its turn; each subagent's completion wakes it.
 3. **Answer.** It reads each reply and answers every finding with a fix,

@@ -101,7 +101,8 @@ stack inside the repository.
    [request fields](#requests):
    - `code-reviewer`, always;
    - `scope-reviewer`, always;
-   - `visual-reviewer`, only when the capture's verdict is `review`. First run
+   - `visual-reviewer`, only when the capture's verdict is `review`, or whatever
+     the verdict for visual-only styles work. First run
      `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
      yourself and quote its verdict line in the round summary; exit 0 means a
      visual review is required, exit 3 means it is not. On exit 0, run the
@@ -189,7 +190,8 @@ finding, a result about the code, and a single capture error is something the
 reviewer re-captures. Re-run once only when the script writes no manifest; a
 second run with no manifest is a stop point.
 
-Start the visual reviewer only when the verdict line says `review`. For
+Start the visual reviewer only when the verdict line says `review`, or
+whatever the verdict for visual-only styles work. For
 `not-required`, `no-render-change` and `no-difference`, record the verdict and
 the capture summary as the round's visual evidence and start no reviewer.
 For visual-only styles work, start the visual reviewer whatever the capture's

@@ -88,7 +88,7 @@ export function isRenderDevDep(name) {
 }
 
 /** Whether a path is a fixture HTML file in a component folder. */
-function isFixtureHtml(path) {
+export function isFixtureHtml(path) {
   const match = /^fixtures\/([^/]+)\/[^/]+\.html$/.exec(path)
   return (
     match !== null &&

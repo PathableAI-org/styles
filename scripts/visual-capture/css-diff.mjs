@@ -116,17 +116,25 @@ function withoutNegations(selector) {
   }
 }
 
-/** The `pathable-*` class names a selector requires, as a Set. */
+/**
+ * The class names a selector requires, as a Set, unescaped to equal the raw
+ * class attribute value (`.tablet\:grid-col` gives `tablet:grid-col`).
+ */
 export function selectorClasses(selector) {
-  return new Set(
-    withoutNegations(selector).match(/(?<=\.)pathable-[A-Za-z0-9_-]+/gu) ?? [],
-  )
+  const text = withoutNegations(selector).replace(/\[[^\]]*\]/gu, '')
+  const classes = new Set()
+  for (const found of text.matchAll(
+    /\.((?:\\.|[A-Za-z0-9_-]|[^\0-\x7f])+)/gu,
+  )) {
+    classes.add(found[1].replace(/\\(.)/gu, '$1'))
+  }
+  return classes
 }
 
 /**
  * The classes the changed rules touch: `null` when any rule has no selectors
- * or any selector requires no `pathable-*` class (it could affect any
- * fixture), otherwise one class array per distinct selector.
+ * or any selector requires no class (it could affect any fixture), otherwise
+ * one class array per distinct selector.
  */
 export function moduleTouch(rules) {
   const touched = new Map()

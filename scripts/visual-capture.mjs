@@ -61,7 +61,7 @@ import { chromium } from 'playwright'
 import { ORIGIN, serve } from '../fixtures/harness/axe.mjs'
 import { allFolders, fixtureFiles } from '../fixtures/harness/folders.mjs'
 import { renderPage } from '../fixtures/harness/modules.mjs'
-import { classifyChanges } from './visual-capture/classify.mjs'
+import { classifyChanges, isFixtureHtml } from './visual-capture/classify.mjs'
 import {
   changedRules,
   conditionsForRules,
@@ -92,7 +92,6 @@ const SCHEMA_VERSION = 3
 const CONCURRENCY = 4
 const STYLES_DIST = 'packages/styles/dist'
 const MANIFEST_FILE = `${STYLES_DIST}/css/manifest.json`
-const FIXTURE_PATH = /^fixtures\/([^/]+)\/([^/]+\.html)$/
 const NOT_FOLDERS = new Set(['harness', 'scripts', 'node_modules'])
 
 function usage(message) {
@@ -429,11 +428,8 @@ function readManifestOf(side) {
 const fixtures = { base: readFixtures('base'), head: readFixtures('head') }
 const changedFixtures = new Set(
   changed
-    .filter(
-      ({ status, path }) => 'AM'.includes(status) && FIXTURE_PATH.test(path),
-    )
-    .map(({ path }) => path.slice('fixtures/'.length))
-    .filter((id) => !NOT_FOLDERS.has(id.split('/')[0]) && !id.startsWith('.')),
+    .filter(({ status, path }) => 'AM'.includes(status) && isFixtureHtml(path))
+    .map(({ path }) => path.slice('fixtures/'.length)),
 )
 const headIds = new Set(fixtures.head.map((entry) => entry.fixture))
 const removedFixtures = fixtures.base
@@ -490,7 +486,7 @@ for (const name of new Set([
   ...modulesBy.base.keys(),
   ...modulesBy.head.keys(),
 ])) {
-  if (name === 'base' || name === 'utilities') continue
+  if (name === 'base') continue
   const before = modulesBy.base.get(name)
   const after = modulesBy.head.get(name)
   if (!before || !after) {
@@ -523,7 +519,6 @@ for (const name of new Set([
 for (const path of [
   `${STYLES_DIST}/theme-default.css`,
   `${STYLES_DIST}/css/base.css`,
-  `${STYLES_DIST}/css/utilities.css`,
 ]) {
   if (changedFiles.has(path)) {
     ruleSets.push(
@@ -594,7 +589,14 @@ async function openFixture({ side, fixture, viewport, condition }) {
   })
   try {
     const missing = new Set()
-    const state = { html: BUNDLE_PAGE }
+    // The markup is in the served page, so networkidle awaits its images and
+    // sprite requests and a late 404 reaches `missing`.
+    const state = {
+      html: BUNDLE_PAGE.replace(
+        '<main id="fixture"></main>',
+        () => `<main id="fixture">${htmlOf[side].get(fixture)}</main>`,
+      ),
+    }
     await serve(
       context,
       join(WORKTREES[side], 'packages/styles'),
@@ -603,9 +605,13 @@ async function openFixture({ side, fixture, viewport, condition }) {
     )
     const page = await context.newPage()
     await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle', timeout: 60_000 })
-    await page.locator('#fixture').evaluate((main, markup) => {
-      main.innerHTML = markup
-    }, htmlOf[side].get(fixture))
+    await page.evaluate(() =>
+      Promise.all(
+        [...globalThis.document.images].map((image) =>
+          image.complete ? null : image.decode().catch(() => null),
+        ),
+      ),
+    )
     await page.addStyleTag({ content: STILL })
     if (condition === 'text-200') {
       await page.evaluate(() => {

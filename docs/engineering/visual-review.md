@@ -85,7 +85,7 @@ The visual reviewer starts with a clean context and reads only:
   `previous capture`, the path of the previous round's capture manifest or
   `none`
 - the list of changed paths from the base SHA to the head SHA, which it uses
-  to check the fixture choice and the manifest's `classification`, not to judge
+  to check the fixture choice and the manifest's `gate`, not to judge
   the code
 - the fixture files it captures, rendered at both SHAs
 - after the blind pass only: the task's stated intent (the delivery issue or
@@ -106,7 +106,8 @@ Capturing is mechanical and judging is not, so they are split. The lead
 session runs
 [`scripts/visual-capture.mjs`](../../scripts/visual-capture.mjs) itself, for
 the local base and head SHAs, in the background, and passes the manifest to the
-reviewer only when its verdict is `review`. The script does everything in the
+reviewer only when its verdict is `review`, or whatever the verdict for
+visual-only styles work. The script does everything in the
 list below except naming themes, and writes a manifest (schema 3) of image
 paths and numbers: the `gate` (the classification), the `precheck` result,
 `outputs` (`everyFixture`, and the changed `modules` with their selectors),
@@ -142,14 +143,15 @@ outputs are identical and no fixture file was added or modified.
    when it is new, or when a compiled per-module stylesheet
    (`dist/css/<module>.css`, modules matched by name in `dist/css/manifest.json`)
    differs and one of that module's changed rules can apply to it. The script
-   diffs the module's compiled rules and chooses the fixture files that carry
-   every `pathable-*` class a changed selector requires; classes inside
+   diffs the module's compiled rules (the utilities module like the component
+   modules) and chooses the fixture files that carry every class a changed
+   selector requires, any class, not only `pathable-*`; classes inside
    `:not()`, `:is()`, `:where()` and `:has()` are ignored. When a changed rule
    has no selector (an at-rule such as `@font-face` or a keyframes rule) or
-   names no `pathable-*` class, or the module exists at one revision only, the
+   names no class, or the module exists at one revision only, the
    script chooses every fixture file whose required modules (the harness's
    `modulesFor`, from the manifest) include that module. A change to compiled
-   output that names no component class (the base or utilities module, the
+   output that names no component class (the base module, the
    default theme, the bundle without a module change, fonts, images) chooses
    every fixture file. A page-only or docs-generator-only change chooses
    nothing. The script records each chosen file's reasons: `New fixture file.`,
@@ -327,7 +329,8 @@ can look at the same images. The page is evidence; the reply is the review.
 The lead session sends the visual reviewer a request in the same review
 round as the code review request, on the same local head. It classifies the
 diff and runs the capture script itself first, and sends the request only when
-the manifest's verdict is `review`, passing the manifest. A repeat request after a fix
+the manifest's verdict is `review`, or whatever the verdict for visual-only
+styles work, passing the manifest. A repeat request after a fix
 names the new head, the reviewer's own previous findings with, for each open
 finding, the fixing commit or a written justification, and
 `previous capture: <path to the previous round's capture manifest, or none>`.

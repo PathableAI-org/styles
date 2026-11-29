@@ -79,7 +79,10 @@ git diff --name-status <base>..<head>
    manifest's `removedFixtures`: each fixture file rendered at the base and is
    gone at the head. It is information, never a finding by itself. In the
    intent pass, treat a removal the task does not describe as `unexplained`.
-   You receive only manifests whose verdict is `review`.
+   You receive only manifests whose verdict is `review` or, for visual-only
+   styles work, any verdict; when no pair differs, report the expected visible
+   change as `missing`, re-capturing with `--only --fixture` as needed, which
+   rebuilds removed worktrees.
 3. **Fill gaps.** To add a fixture file or re-capture one, run
    `node scripts/visual-capture.mjs --base <base> --head <head> --out <dir> --only --fixture <folder>/<file>.html`
    (repeat `--fixture` for more), with `<dir>` the manifest's directory.
