@@ -293,7 +293,7 @@ Breakpoints: `mobile-lg` (480px), `tablet` (640px), `desktop` (1024px).
 
 ## Component Classes
 
-This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/`. Most `.pathable-{component}` classes resolve to the same computed styles as the corresponding `.usa-{component}` class via SCSS `@extend`, so markup needs no `.usa-*` class. Some components (noted below) do not emit a base class because USWDS does not define one for the corresponding component — in those cases the component class only provides child element classes.
+This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/`. Most `.pathable-{component}` classes take the styles of the corresponding `.usa-{component}` class, named in the table below, through SCSS `@extend`. The compiled CSS contains no `.usa-*` selector, so markup that uses a `.usa-*` class gets no styles from this package. Some components (noted below) do not emit a base class because USWDS does not define one for the corresponding component — in those cases the component class only provides child element classes.
 
 ### Component Class Naming Convention
 

@@ -6,6 +6,10 @@
  * through `<use>`, and `img/hero.jpg`, the fixtures' sample image.
  *
  * `img/` is the only image location in the package.
+ *
+ * It runs before strip-usa-selectors.mjs, so it also copies the images that
+ * only the removed `usa-` rules referenced: the `img/*` export keeps every
+ * file it had.
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
