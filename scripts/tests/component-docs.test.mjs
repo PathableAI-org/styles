@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
   fence,
   render,
@@ -781,5 +782,54 @@ describe('component docs: manifest loading', () => {
       },
     })
     assert.deepEqual([...files.keys()], ['widget.md'])
+  })
+})
+
+describe('component docs: consumer entry point', () => {
+  const source = [
+    '# Title',
+    '',
+    '<!-- package: styles -->',
+    '',
+    'Styles only.',
+    '',
+    '<!-- /package -->',
+    '',
+    '<!-- package: react -->',
+    '',
+    'React only.',
+    '',
+    '<!-- /package -->',
+    '',
+    'Both.',
+    '',
+  ].join('\n')
+
+  it('keeps the styles blocks, drops the react blocks and adds front matter', () => {
+    const out = renderEntryPoint(source, 'styles')
+    assert.ok(out.startsWith('---\nname: pathable-styles\ndescription: "'))
+    assert.ok(out.includes('\n---\n\n# Title\n\nStyles only.\n\nBoth.\n'))
+    assert.ok(!out.includes('React only'))
+    assert.ok(out.endsWith('Both.\n'))
+    assert.ok(!out.endsWith('\n\n'))
+  })
+
+  it('rejects an example or css-files placeholder', () => {
+    for (const placeholder of [
+      '<!-- example: loud -->',
+      '<!-- examples -->',
+      '<!-- css-files -->',
+    ]) {
+      assert.throws(
+        () => renderEntryPoint(`Text.\n\n${placeholder}\n`, 'styles'),
+        ComponentDocsError,
+      )
+    }
+  })
+
+  it('has no entry point for another target', () => {
+    for (const target of ['react', 'storybook', 'nope']) {
+      assert.throws(() => renderEntryPoint(source, target), ComponentDocsError)
+    }
   })
 })

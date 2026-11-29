@@ -73,6 +73,10 @@
  *     matter, and no page names a custom property in prose or a claim;
  *   - no guarantee claim is cut short by a YAML comment: a claim containing
  *     " #" (a hex colour, say) must be quoted;
+ *   - the built consumer entry point, components/SKILL.md, exists, starts with
+ *     Agent Skill front matter with a `name` and a `description`, links only to
+ *     files inside the package that `files` ships, and names only
+ *     `@pathableai/styles` imports that resolve through `exports` to a built file;
  * It does not look at play functions.
  *
  * Stage 2, `… check:component-pages:executed`, needs the records the Storybook
@@ -98,10 +102,11 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { basename, join, relative, resolve } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import postcss from 'postcss'
+import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
 import { render, shownStates } from '../../../scripts/component-docs/render.mjs'
@@ -118,6 +123,7 @@ import { pageSources } from '../../../scripts/component-docs/write.mjs'
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
 import {
+  entryPointOutput,
   parseFrontMatterDocument,
   parsePage,
   readPages,
@@ -836,6 +842,185 @@ function resolveId(pages, id) {
 }
 
 // ---------------------------------------------------------------------------
+// Stage 1: the consumer entry point (components/SKILL.md)
+// ---------------------------------------------------------------------------
+
+const PACKAGE_NAME = '@pathableai/styles'
+
+/** The front matter of the entry point as `{ data }`, or `{ error }`. */
+export function entryPointFrontMatter(markdown) {
+  const match = markdown.match(/^---\n([\s\S]*?)\n---\n/u)
+  if (!match) return { error: 'it must start with YAML front matter' }
+  try {
+    const data = parse(match[1])
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+      return { error: 'the front matter must be a YAML mapping' }
+    }
+    return { data }
+  } catch (error) {
+    return { error: `the front matter is not valid YAML: ${error.message}` }
+  }
+}
+
+/** The text with every fenced code block removed, and those blocks apart. */
+function splitFences(markdown) {
+  const fenced = []
+  const prose = markdown.replace(
+    /^[ \t]*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^[ \t]*\1[ \t]*$/gmu,
+    (whole, fence, code) => {
+      fenced.push(code)
+      return ''
+    },
+  )
+  return { prose, fenced }
+}
+
+/** The relative Markdown link targets of the text, without anchors. */
+export function relativeLinkTargets(markdown) {
+  const { prose } = splitFences(markdown)
+  return [...prose.matchAll(/\]\(\s*<?([^)\s>]+)/gu)]
+    .map((match) => match[1])
+    .filter((target) => !/^(?:https?:|mailto:|#)/iu.test(target))
+    .map((target) => target.split('#')[0])
+    .filter(Boolean)
+}
+
+/**
+ * The `@pathableai/styles` specifiers the entry point names in code: `@import`
+ * lines in code blocks and inline code. One with a `<…>` placeholder is
+ * skipped.
+ */
+export function packageSpecifiers(markdown) {
+  const { prose, fenced } = splitFences(markdown)
+  const code = [
+    ...fenced,
+    ...[...prose.matchAll(/`([^`\n]+)`/gu)].map((match) => match[1]),
+  ]
+  const found = new Set()
+  for (const text of code) {
+    for (const [token] of text.matchAll(/@pathableai\/styles[^\s'"`;)]*/gu)) {
+      const specifier = token.replace(/[.,:]+$/u, '')
+      if (specifier.includes('<')) continue
+      if (
+        specifier !== PACKAGE_NAME &&
+        !specifier.startsWith(`${PACKAGE_NAME}/`)
+      )
+        continue
+      found.add(specifier)
+    }
+  }
+  return [...found]
+}
+
+/**
+ * The package file a subpath resolves to through an `exports` map, as Node
+ * resolves it: an exact key, else the longest `*` pattern that matches. Returns
+ * a path relative to the package, or undefined.
+ */
+export function resolveExport(exportsMap, subpath) {
+  const exact = exportsMap[subpath]
+  if (typeof exact === 'string') return exact
+  let best
+  for (const [key, target] of Object.entries(exportsMap)) {
+    const star = key.indexOf('*')
+    if (star === -1 || typeof target !== 'string') continue
+    const prefix = key.slice(0, star)
+    const suffix = key.slice(star + 1)
+    if (
+      subpath.length >= key.length - 1 &&
+      subpath.startsWith(prefix) &&
+      subpath.endsWith(suffix) &&
+      (!best || prefix.length > best.prefix.length)
+    ) {
+      best = {
+        prefix,
+        value: target.replaceAll(
+          '*',
+          subpath.slice(prefix.length, subpath.length - suffix.length),
+        ),
+      }
+    }
+  }
+  return best?.value
+}
+
+/**
+ * Every disagreement between the built entry point and the package, as
+ * messages. `packageJson` is the parsed manifest; `exists(path)` says whether
+ * an absolute path exists; `root` is the package directory.
+ */
+export function checkEntryPoint(markdown, { packageJson, exists, root }) {
+  const errors = []
+  const { data, error } = entryPointFrontMatter(markdown)
+  if (error) errors.push(error)
+  else {
+    for (const field of ['name', 'description']) {
+      if (typeof data[field] !== 'string' || data[field].trim() === '') {
+        errors.push(`the front matter needs a non-empty "${field}"`)
+      }
+    }
+  }
+
+  const shipped = packageJson.files ?? []
+  const dir = join(root, 'components')
+  for (const target of new Set(relativeLinkTargets(markdown))) {
+    const path = resolve(dir, decodeURI(target))
+    const inside = relative(root, path)
+    if (
+      inside === '' ||
+      inside.startsWith('..') ||
+      inside.split(sep)[0] === '..'
+    ) {
+      errors.push(`the link "${target}" leaves the package`)
+    } else if (!exists(path)) {
+      errors.push(
+        `the link "${target}" resolves to ${inside}, which does not exist`,
+      )
+    } else if (
+      !shipped.some((entry) => {
+        const name = entry.replace(/^\.\//u, '').replace(/\/+$/u, '')
+        const file = inside.split(sep).join('/')
+        return file === name || file.startsWith(`${name}/`)
+      })
+    ) {
+      errors.push(
+        `the link "${target}" resolves to ${inside}, which the package "files" does not ship`,
+      )
+    }
+  }
+
+  for (const specifier of packageSpecifiers(markdown)) {
+    const subpath = `.${specifier.slice(PACKAGE_NAME.length)}`
+    const file = resolveExport(packageJson.exports ?? {}, subpath)
+    if (file === undefined) {
+      errors.push(`"${specifier}" is not exported by the package "exports"`)
+    } else if (!exists(resolve(root, file))) {
+      errors.push(
+        `"${specifier}" resolves to ${file}, which does not exist in the built package`,
+      )
+    }
+  }
+  return errors
+}
+
+/** Reads the built entry point and checks it; a missing file is an error. */
+export function checkBuiltEntryPoint() {
+  const path = join(packageRoot, 'components', entryPointOutput)
+  if (!existsSync(path)) {
+    return [
+      `${relative(repoRoot, path)} is missing; run pnpm --filter @pathableai/styles build first`,
+    ]
+  }
+  return checkEntryPoint(readFileSync(path, 'utf8'), {
+    packageJson: JSON.parse(
+      readFileSync(join(packageRoot, 'package.json'), 'utf8'),
+    ),
+    exists: existsSync,
+    root: packageRoot,
+  }).map((error) => `components/${entryPointOutput}: ${error}`)
+}
+
+// ---------------------------------------------------------------------------
 // Stage 2: the pages against what the Storybook test run executed
 // ---------------------------------------------------------------------------
 
@@ -1066,6 +1251,7 @@ async function main() {
     const verified = pages.filter(
       (page) => !isSettingsPage(page) && isVerified(page),
     ).length
+    errors.push(...checkBuiltEntryPoint())
     summary = `stage 1 (page against compiled CSS): ${pages.length} page(s) checked, ${verified} with every guarantee under test; ${covered} of ${components.length} component wrapper stylesheets have a page`
   }
 
