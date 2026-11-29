@@ -127,6 +127,26 @@ describe('redOnBase', () => {
     assert.match(result.output, /did not complete/)
   })
 
+  it('reports error, not red, when the shell forks a check that is killed', () => {
+    const repo = setup()
+    const result = run(repo, {
+      check: 'true && node -e "process.kill(process.pid, 9)"',
+    })
+
+    assert.equal(result.verdict, 'error')
+    assert.equal(result.code, 2)
+    assert.match(result.output, /did not complete \(exit status 137\)/)
+  })
+
+  it('reports error, not red, for a check that cannot start', () => {
+    const repo = setup()
+    const result = run(repo, { check: 'no-such-command-red-on-base' })
+
+    assert.equal(result.verdict, 'error')
+    assert.equal(result.code, 2)
+    assert.match(result.output, /did not complete \(exit status 127\)/)
+  })
+
   it('does not overflow on more than 1 MiB of output', () => {
     const repo = setup()
     const result = run(repo, {

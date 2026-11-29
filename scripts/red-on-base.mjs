@@ -8,6 +8,9 @@
  *
  * Exit codes: 0 expected result (red, green); 1 unexpected result
  * (passes-on-base, fails-on-base); 2 error, usage error or worktree failure.
+ * A build or check that did not complete is an error, never red: one that
+ * could not start (shell status 126 or 127), was killed (a signal, or shell
+ * status above 128) or overflowed its output buffer.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -99,6 +102,12 @@ const shell = (command, cwd) => {
     incomplete = `signal ${result.signal}`
   } else if (typeof result.status !== 'number') {
     incomplete = 'no exit status'
+  } else if (result.status === 126 || result.status === 127) {
+    // The shell could not run the command: not executable or not found.
+    incomplete = `exit status ${result.status}`
+  } else if (result.status > 128) {
+    // The shell forked the command and it was killed by signal status - 128.
+    incomplete = `exit status ${result.status}`
   }
   return {
     incomplete,
