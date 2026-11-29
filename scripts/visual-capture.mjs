@@ -84,6 +84,7 @@ import {
   captureVerdict,
   chooseFixtures,
   stageOneConditions,
+  recaptureConditions,
   stageTwoConditions,
 } from './visual-capture/select.mjs'
 
@@ -803,7 +804,7 @@ const grid = (conditions, subset = present) =>
 const stageOne = await mapLimit(
   grid(
     args.only
-      ? [...stageOneConditions(diffConditions), ...stageTwoConditions]
+      ? recaptureConditions(diffConditions)
       : stageOneConditions(diffConditions),
   ),
   capturePair,
@@ -819,9 +820,9 @@ if (!args.only) {
       )
       .map((pair) => `${pair.fixture}\n${pair.viewport}`),
   )
-  const items = grid(stageTwoConditions).filter((item) =>
-    needsMore.has(`${item.fixture}\n${item.viewport}`),
-  )
+  const items = grid(
+    stageTwoConditions(stageOneConditions(diffConditions)),
+  ).filter((item) => needsMore.has(`${item.fixture}\n${item.viewport}`))
   pairs.push(...(await mapLimit(items, capturePair)))
 }
 

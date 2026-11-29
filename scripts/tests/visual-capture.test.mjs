@@ -21,6 +21,7 @@ import {
   captureVerdict,
   chooseFixtures,
   stageOneConditions,
+  recaptureConditions,
   stageTwoConditions,
 } from '../visual-capture/select.mjs'
 
@@ -200,6 +201,28 @@ describe('conditionsForRules', () => {
         rule(['margin'], ['@media (prefers-reduced-motion: reduce)']),
       ]),
       ['reduced-motion'],
+    )
+  })
+
+  it('adds focus for a :focus selector, first in order, and not for a plain one', () => {
+    const focusRule = (selector) => ({
+      context: [],
+      selectors: [selector],
+      properties: ['margin'],
+    })
+    assert.deepEqual(
+      conditionsForRules([focusRule('.pathable-a:focus-visible')]),
+      ['focus'],
+    )
+    assert.deepEqual(conditionsForRules([focusRule('.pathable-a')]), [])
+    assert.deepEqual(
+      conditionsForRules([
+        rule(['transition']),
+        rule(['color']),
+        focusRule('.pathable-a:focus-within'),
+        { context: [], selectors: null, properties: [] },
+      ]),
+      ['focus', 'forced-colors', 'reduced-motion'],
     )
   })
 
@@ -395,7 +418,17 @@ describe('conditions and viewports', () => {
       'default',
       'forced-colors',
     ])
-    assert.deepEqual(stageTwoConditions, ['focus', 'text-200'])
+    assert.deepEqual(stageTwoConditions(['default']), ['focus', 'text-200'])
+  })
+
+  it('leaves out of stage two what stage one already captured', () => {
+    assert.deepEqual(stageTwoConditions(['default', 'focus']), ['text-200'])
+    assert.deepEqual(recaptureConditions(['focus', 'forced-colors']), [
+      'default',
+      'focus',
+      'forced-colors',
+      'text-200',
+    ])
   })
 
   it('names three viewports', () => {

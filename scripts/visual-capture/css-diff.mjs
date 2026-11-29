@@ -154,10 +154,17 @@ const COLOUR_PROPERTY =
 
 /**
  * The extra capture conditions changed rules call for, in the order
- * `forced-colors`, `reduced-motion`.
+ * `focus`, `forced-colors`, `reduced-motion`.
  */
 export function conditionsForRules(rules) {
   const conditions = []
+  if (
+    rules.some((rule) =>
+      (rule.selectors ?? []).some((selector) => selector.includes(':focus')),
+    )
+  ) {
+    conditions.push('focus')
+  }
   const some = (test) =>
     rules.some(
       (rule) =>

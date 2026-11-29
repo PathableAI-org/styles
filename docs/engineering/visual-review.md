@@ -168,11 +168,15 @@ outputs are identical and no fixture file was added or modified.
    `forced-colors: active`) when the changed rules touch a colour property, a
    custom property or a forced-colors media query, and `reduced-motion`
    (emulated `prefers-reduced-motion: reduce`) when they touch a transition,
-   an animation, keyframes or a prefers-reduced-motion query. Stage two
+   an animation, keyframes or a prefers-reduced-motion query. Stage one also
    captures `focus` (keyboard focus on the first control, reached with Tab)
-   and `text-200` (200 % root font size) at both SHAs, because Section 508
-   needs both, only for the fixture file and viewport whose `default` pair
-   differs or is new.
+   when a changed rule's selector contains `:focus` (including
+   `:focus-visible` and `:focus-within`), so a focus-only change is captured
+   even when `default` is the same. Stage two captures `focus` and `text-200`
+   (200 % root font size) at both SHAs, because Section 508 needs both, only
+   for the fixture file and viewport whose `default` pair differs or is new,
+   and skips any condition stage one already captured. 200 % text stays driven
+   by a differing or new `default` pair.
 4. **Measurements.** For every text and focus indicator in a `different` or
    `new` pair at `default` and `focus`, the script reads the foreground and
    background colours from the head page's computed styles and computes the

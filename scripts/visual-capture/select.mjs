@@ -21,8 +21,21 @@ export function stageOneConditions(diffConditions) {
   return ['default', ...diffConditions]
 }
 
-/** The conditions captured only where `default` differs. */
-export const stageTwoConditions = ['focus', 'text-200']
+/**
+ * The conditions captured only where `default` differs: `focus` and
+ * `text-200`, less any stage one already captured.
+ */
+export function stageTwoConditions(stageOne) {
+  return ['focus', 'text-200'].filter(
+    (condition) => !stageOne.includes(condition),
+  )
+}
+
+/** Every condition a re-capture takes, once each. */
+export function recaptureConditions(diffConditions) {
+  const stageOne = stageOneConditions(diffConditions)
+  return [...stageOne, ...stageTwoConditions(stageOne)]
+}
 
 /**
  * Choose the fixtures to capture.
