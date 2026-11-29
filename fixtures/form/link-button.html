@@ -1,0 +1,27 @@
+<!-- description: A form with a link inside a field hint, and a button group as its last child that holds a cancel link styled as a secondary button and the submit button. The hint link keeps the form's link style; the cancel link keeps the button's own colour and has no underline. -->
+<form class="pathable-form" action="/participants" method="post">
+  <label class="pathable-label" for="form-link-button-name">
+    Participant name
+  </label>
+  <span class="pathable-hint" id="form-link-button-name-hint">
+    Use the name on the participant's identification. See the
+    <a href="/help/names">naming guidance</a>.
+  </span>
+  <input
+    class="pathable-input"
+    id="form-link-button-name"
+    name="name"
+    type="text"
+    aria-describedby="form-link-button-name-hint"
+  />
+  <ul class="pathable-button-group">
+    <li class="pathable-button-group__item">
+      <a class="pathable-button pathable-button--secondary" href="/participants"
+        >Cancel</a
+      >
+    </li>
+    <li class="pathable-button-group__item">
+      <button type="submit" class="pathable-button">Save intake</button>
+    </li>
+  </ul>
+</form>

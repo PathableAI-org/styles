@@ -37,17 +37,29 @@
   max-width: none;
 }
 
-// USWDS spaces a submit button from the last field with `.usa-form
-// .usa-button`. The button wrapper's @extend does not reach this module's
-// rules, so repeat the margin for `.pathable-button`. A button in a
-// pathable-button-group is left out: the group's row gap spaces it, and a
-// margin inside the stretched group item would make the button taller.
-// :where() keeps the selector at two classes, so `.pathable-sign-up
-// .pathable-button` in the footer still wins by source order.
-.pathable-form .pathable-button:where(:not(.pathable-button-group__item > *)) {
+// USWDS excludes `.usa-button` from the form's link typesetting, so a link
+// styled as a button keeps its own colour and has no underline. Extend
+// `.usa-button` here so that exclusion also names `.pathable-button`. The
+// extend is scoped to this module and only rewrites the upstream usa-form rules.
+.pathable-button {
+  @extend .usa-button;
+}
+
+// The same extend also gives `.pathable-button` USWDS's `.usa-form .usa-button`
+// top margin, which spaces a submit button from the last field (8px, and 24px
+// from 480px wide). A button in a pathable-button-group is spaced from the
+// other buttons by the group's row gap, and a margin inside the stretched group
+// item would make the button taller, so reset it. The extra class beats the
+// margin at every width. The group takes the same top margin instead, which
+// spaces the group from the field above.
+.pathable-form .pathable-button-group {
   margin-top: units(1);
 
   @include at-media('mobile-lg') {
     margin-top: units(3);
   }
+}
+
+.pathable-form .pathable-button-group__item > .pathable-button {
+  margin-top: 0;
 }
