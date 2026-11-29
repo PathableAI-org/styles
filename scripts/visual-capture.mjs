@@ -163,15 +163,17 @@ if (args.out && isOutputInsideRepo(resolve(args.out), ROOT, realpathSync)) {
     `--out ${args.out} is inside the repository; use a directory outside it.`,
   )
 }
-const OUT = args.out
-  ? resolve(args.out)
-  : args.classify
-    ? resolve('.')
-    : mkdtempSync(join(tmpdir(), 'visual-capture-'))
-const WORKTREES = {
-  base: join(OUT, 'worktrees/base'),
-  head: join(OUT, 'worktrees/head'),
+// Without --out, the temporary directory is made after validation (below).
+let OUT = args.out ? resolve(args.out) : args.classify ? resolve('.') : null
+let WORKTREES = null
+const setOutput = (dir) => {
+  OUT = dir
+  WORKTREES = {
+    base: join(OUT, 'worktrees/base'),
+    head: join(OUT, 'worktrees/head'),
+  }
 }
+if (OUT) setOutput(OUT)
 
 /** Run a command; resolve with its exit code, sending output to `log` when given. */
 function run(command, commandArgs, { cwd = ROOT, log } = {}) {
@@ -322,11 +324,9 @@ const revisionsNote = {
   'last-commit': 'clean working tree',
 }[revisions.source]
 console.log(
-  revisions.source === 'explicit'
-    ? `Revisions: ${revisionsRecord.base}..${revisionsRecord.head} (${revisionsNote})`
-    : revisions.source === 'working-tree'
-      ? `Revisions: ${revisionsRecord.base}..${revisionsNote}`
-      : `Revisions: ${revisionsRecord.base}..${revisionsRecord.head} (${revisionsNote})`,
+  revisions.source === 'working-tree'
+    ? `Revisions: ${revisionsRecord.base}..${revisionsNote}`
+    : `Revisions: ${revisionsRecord.base}..${revisionsRecord.head} (${revisionsNote})`,
 )
 
 // Expand --fixture requests against the head's fixture files before building.
@@ -392,6 +392,7 @@ if (args.classify) {
   process.exit(classification.required ? 0 : 3)
 }
 
+if (!OUT) setOutput(mkdtempSync(join(tmpdir(), 'visual-capture-')))
 mkdirSync(join(OUT, 'logs'), { recursive: true })
 
 const errors = []

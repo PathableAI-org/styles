@@ -29,7 +29,8 @@ export function resolveRevisions({ base, head, dirty }) {
 /** True when `path` equals `root` or is below it. No file system access. */
 export function isInside(path, root) {
   const rel = relative(resolve(root), resolve(path))
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+  const outside = rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)
+  return !outside
 }
 
 /**

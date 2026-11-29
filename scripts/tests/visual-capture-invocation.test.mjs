@@ -49,6 +49,11 @@ describe('isInside', () => {
     assert.equal(isInside('/repo-other', '/repo'), false)
     assert.equal(isInside('/', '/repo'), false)
   })
+  it('treats names that merely start with dots as inside', () => {
+    assert.equal(isInside('/repo/..captures', '/repo'), true)
+    assert.equal(isInside('/repo/...x', '/repo'), true)
+    assert.equal(isInside('/repo/../x', '/repo'), false)
+  })
   it('resolves relative segments', () => {
     assert.equal(isInside('/repo/a/../../tmp', '/repo'), false)
     assert.equal(isInside('/tmp/../repo/x', '/repo'), true)
