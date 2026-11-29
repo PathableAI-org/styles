@@ -23,6 +23,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const TAIL_LINES = 20
+const MAX_BUFFER = 256 * 1024 * 1024
 
 const git = (cwd, ...args) =>
   execFileSync('git', args, {
@@ -88,10 +89,20 @@ const shell = (command, cwd) => {
     cwd,
     env,
     encoding: 'utf8',
+    maxBuffer: MAX_BUFFER,
     shell: true,
   })
+  let incomplete = null
+  if (result.error) {
+    incomplete = `spawnSync ${result.error.code ?? result.error.message}`
+  } else if (result.signal) {
+    incomplete = `signal ${result.signal}`
+  } else if (typeof result.status !== 'number') {
+    incomplete = 'no exit status'
+  }
   return {
-    ok: result.status === 0,
+    incomplete,
+    ok: result.status === 0 && incomplete === null,
     output: `${result.stdout ?? ''}${result.stderr ?? ''}`,
   }
 }
@@ -159,14 +170,24 @@ export const redOnBase = ({
     for (const command of build) {
       const built = shell(command, worktree)
       if (!built.ok) {
+        const cause = built.incomplete
+          ? `base build did not complete (${built.incomplete}): ${command}`
+          : `base build failed: ${command}`
         return {
           code: 2,
-          output: `${tail(built.output)}\nVerdict: error: base build failed: ${command}`,
+          output: `${tail(built.output)}\nVerdict: error: ${cause}`,
           verdict: 'error',
         }
       }
     }
     const checked = shell(check, worktree)
+    if (checked.incomplete) {
+      return {
+        code: 2,
+        output: `${tail(checked.output)}\nVerdict: error: check did not complete (${checked.incomplete})`,
+        verdict: 'error',
+      }
+    }
     const verdicts = {
       green: ['green', 'check passes on base'],
       red: ['red', 'check fails on base'],

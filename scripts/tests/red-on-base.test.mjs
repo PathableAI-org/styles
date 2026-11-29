@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, it } from 'node:test'
 
 import { parseArgs, redOnBase } from '../red-on-base.mjs'
@@ -85,13 +85,12 @@ describe('redOnBase', () => {
 
   it('reports error when the base build fails and does not run the check', () => {
     const repo = setup()
-    writeFileSync(join(repo.dir, 'build.mjs'), 'process.exit(0)\n')
     mkdirTest(repo, testFile('assert.equal(value, 2)'))
     const marker = join(repo.dir, 'check-ran')
     const before = snapshot(repo, ['test/value.test.mjs'])
 
     const result = run(repo, {
-      build: ['node build.mjs'],
+      build: ['node -e "process.exit(1)"'],
       check: `touch ${marker}`,
       paths: ['test/value.test.mjs'],
     })
@@ -116,6 +115,26 @@ describe('redOnBase', () => {
     const seen = /(\S+\/base)\s*$/m.exec(result.output)
     assert.ok(seen)
     assert.equal(existsSync(seen[1]), false)
+    assert.equal(existsSync(dirname(seen[1])), false)
+  })
+
+  it('reports error, not red, for a check killed by a signal', () => {
+    const repo = setup()
+    const result = run(repo, { check: 'kill -9 $$' })
+
+    assert.equal(result.verdict, 'error')
+    assert.equal(result.code, 2)
+    assert.match(result.output, /did not complete/)
+  })
+
+  it('does not overflow on more than 1 MiB of output', () => {
+    const repo = setup()
+    const result = run(repo, {
+      check: `node -e "process.stdout.write('x'.repeat(2 * 1024 * 1024))"`,
+    })
+
+    assert.equal(result.verdict, 'passes-on-base')
+    assert.equal(result.code, 1)
   })
 
   it('reports green with --expect green on an unchanged check', () => {
