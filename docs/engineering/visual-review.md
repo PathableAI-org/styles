@@ -20,21 +20,22 @@ session with what it saw. There is no gate: the lead answers every finding.
 ## When a visual review runs
 
 A visual review runs in a review round whose diff can change what the
-Storybooks render, at every tier. A path can need a review when it can change
-what a Storybook renders:
+compiled `@pathableai/styles` CSS renders, at every tier. The capture knows
+nothing about Storybook. The no-build gate admits only these paths:
 
-- shipped SCSS, fonts and icons
-- Storybook configuration and decorators
-- stories and fixtures
-- component pages and the component-docs generator
-- runtime or Storybook-rendering dependencies
+- the styles package source, its fonts, images and build scripts (its tests
+  and the token lint excluded)
+- its package manifest, when a dependency, a peer dependency, a render dev
+  dependency (`sass`, `@uswds/uswds`, `@fontsource/*`, `postcss`,
+  `postcss-selector-parser`) or the build script changed
+- `pnpm-lock.yaml`, when the resolved closure of the `packages/styles`
+  importer changed
+- fixture HTML in `fixtures/`
 
-Tests, check and test scripts, test-runner hooks, lint configuration,
-contributor docs and dev-only dependencies do not. A file the classifier does
-not list but that sits in a render tree counts as rendering. A package manifest
-or `pnpm-lock.yaml` counts only when a dependency, export or build script that
-affects rendering changed; for the lockfile, when a render dependency's
-resolved closure changed.
+Component pages, the component-docs generator, generated docs pages, Storybook
+configuration and `@pathableai/react` never lead to a capture, and neither do
+tests, check scripts, lint configuration, contributor docs and other
+dev-only dependencies. Everything else ends `not-required` without building.
 
 [`scripts/visual-capture/classify.mjs`](../../scripts/visual-capture/classify.mjs)
 owns the exact rule and its list of paths. The lead session never judges by
@@ -51,29 +52,25 @@ summary.
 When a review is required, the lead runs the capture as before. The capture
 can end early, and writes a manifest `verdict`:
 
-| Verdict            | Meaning                                                                                                                                                             | What the lead does                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `not-required`     | No changed path can change rendering. Written when the capture runs without `--classify` on a diff that needs no review.                                            | Records the verdict and summary; starts no reviewer. |
-| `no-render-change` | A styles-only diff whose built `packages/styles/dist` and `apps/storybook/generated` are byte-identical at base and head, with no Storybook-side dependency change. | Records the verdict and summary; starts no reviewer. |
-| `no-difference`    | Every pair matches, no story is one the change touches directly and no story is gone at the head (`removedStories` is empty).                                       | Records the verdict and summary; starts no reviewer. |
-| `review`           | Something differs, a touched story needs judging, or a stories file's stories are gone at the head (removed stories).                                               | Passes the manifest to the visual reviewer.          |
+| Verdict            | Meaning                                                                                                                                               | What the lead does                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `not-required`     | No changed path can lead to a capture. Written when the capture runs without `--classify` on a diff that needs no review.                             | Records the verdict and summary; starts no reviewer. |
+| `no-render-change` | The built `packages/styles/dist` (source maps excluded), `fonts` and `img` are identical at base and head, and no fixture file was added or modified. | Records the verdict and summary; starts no reviewer. |
+| `no-difference`    | No capture error, and no pair differs or is new, including when no fixture file was chosen.                                                           | Records the verdict and summary; starts no reviewer. |
+| `review`           | A pair differs or is new, or a build or a capture failed.                                                                                             | Passes the manifest to the visual reviewer.          |
 
 Only `review` goes to the visual reviewer. For the other three, the lead
 records the verdict and the capture summary as the round's visual evidence.
 For `no-render-change` and `no-difference` the script removes its worktrees
-itself, because no reviewer runs to do it.
-`--force` captures anyway, when the lead or a person wants a review on a diff
-the rule skips. It skips the classifier gate and the output pre-check, always
-ends with the verdict `review`, and, when the diff has no rendering paths,
-samples the first story of each stories file.
+itself, because no reviewer runs to do it. On `review` it leaves them for the
+reviewer.
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier, because the visual review is its evidence. For
-visual-only work the lead runs the capture with `--force`, so the reviewer
-always runs and a missing visible change is reported as `missing`. High work
+visual-only work the lead starts the visual reviewer whatever the capture's
+verdict, so a missing visible change is reported as `missing`. High work
 gets a visual review whenever its diff changes rendering, because such a diff
-always touches SCSS, stories, fixtures or component pages, which have no
-exclusions. The verifier's
+always touches styles source or fixtures. The verifier's
 [screenshots for visual claims](verification-harness.md#screenshots-for-visual-claims)
 still apply to High work.
 
@@ -88,9 +85,9 @@ The visual reviewer starts with a clean context and reads only:
   `previous capture`, the path of the previous round's capture manifest or
   `none`
 - the list of changed paths from the base SHA to the head SHA, which it uses
-  to check the story choice and the manifest's `classification`, not to judge
+  to check the fixture choice and the manifest's `classification`, not to judge
   the code
-- the stories it captures, rendered at both SHAs
+- the fixture files it captures, rendered at both SHAs
 - after the blind pass only: the task's stated intent (the delivery issue or
   task text), the commit messages between the two SHAs and the changeset, at
   the head SHA
@@ -101,7 +98,7 @@ The visual reviewer starts with a clean context and reads only:
 
 It never reads the lead session's transcript, worktree or messages,
 or another reviewer's findings. It does not read the diff's
-content beyond what it needs to pick stories and confirm a finding's cause.
+content beyond what it needs to pick fixture files and confirm a finding's cause.
 
 ## What it captures
 
@@ -110,60 +107,75 @@ session runs
 [`scripts/visual-capture.mjs`](../../scripts/visual-capture.mjs) itself, for
 the local base and head SHAs, in the background, and passes the manifest to the
 reviewer only when its verdict is `review`. The script does everything in the
-list below except naming themes, and writes a manifest (schema 2) of image
-paths and numbers, with the `verdict`, the `classification` of each changed
-path, the `precheck` result and `removedStories` (the stories in the base
-index that the head index lacks, which always make the verdict `review`). The
-script removes its worktrees itself when the verdict is `no-render-change` or
-`no-difference`. The visual reviewer
-starts with that manifest, checks its SHAs and its story choice, and judges.
-It runs the same script with `--only` to add a story the choice missed or to
-re-capture a candidate finding, and removes the worktrees with `--clean`
-when done.
+list below except naming themes, and writes a manifest (schema 3) of image
+paths and numbers: the `gate` (the classification), the `precheck` result,
+`outputs` (`everyFixture`, and the changed `modules` with their selectors),
+`diffConditions`, `selection.automatic` (each `{ fixture, new, reasons }`) and
+`selection.captured` (identical to the automatic selection; a re-capture's is
+the requested files), `removedFixtures`, `pairs` (keyed by `fixture`,
+`viewport` and `condition`, with `status` `same`, `different`, `new` or
+`error`), `errors` and the `verdict`. Images are under
+`captures/<folder>/<file>/<viewport>-<condition>-<side>.png`.
+`removedFixtures` lists the fixture files the head no longer has, for
+information: they are never captured and never force `review`. The script
+removes its worktrees itself when the verdict is `no-render-change` or
+`no-difference`. The visual reviewer starts with that manifest, checks its
+SHAs and its fixture choice, and judges. It runs the same script with
+`--only --fixture <folder>/<file>.html` (repeatable) to add a fixture file
+the choice missed or to re-capture a candidate finding: that re-captures the
+named files at `default`, `focus`, `text-200` and the diff conditions, reuses
+the worktrees and writes `recapture-<n>.json`. It removes the worktrees with
+`--out <dir> --clean` when done.
 
-The script first classifies the diff and stops with `not-required` when no
-path can change rendering. For a styles-only diff it then builds both SHAs and
-compares `packages/styles/dist` and `apps/storybook/generated` (the output
-pre-check, before story choice), stopping with `no-render-change` when they are
-identical. Otherwise it builds both SHAs in detached worktrees under its output directory
-(`pnpm install --frozen-lockfile`, `pnpm build`, then `pnpm build:docs` and,
-when a React path changed, the React Storybook build), with build output in
-log files, and serves them on ports 6020 to 6023.
+The script captures fixture files (`<folder>/<file>.html`, such as
+`button/default.html`) rendered in the fixture harness page with the full
+compiled bundle, `dist/styles.css`. The harness routes requests inside the
+browser context, so the capture serves nothing on a port. The script first
+classifies the diff and stops with `not-required` when the gate admits no
+path. Otherwise it builds only `@pathableai/styles` at both SHAs in detached
+worktrees under its output directory, with build output in log files. The
+output pre-check then hashes `packages/styles/dist` (source maps excluded),
+`fonts` and `img` at both SHAs, and stops with `no-render-change` when the
+outputs are identical and no fixture file was added or modified.
 
-1. **Choose stories.** Paths the classifier marks none never sample stories:
-   a test-runner edit does not sample every stories file. A lockfile change
-   samples only the Storybook whose dependencies changed. Every story in a stories file the pull request changes,
-   every story of a component whose page, fixtures, styles or React source
-   changed. A change to a shared token, a base partial or a dependency
-   affects every component: capture the first story of each stories file
-   instead. A shared React change (the
-   theming source, the React Storybook configuration, the React package's
-   dependencies or the lockfile) samples the first story of each React stories
-   file. The script matches stories to changed files by component name. It
-   also matches a wrapper partial to the component pages whose `styles-class`
-   names its class and to the fixture folders that use the class, and it
-   samples like a shared change when a changed wrapper partial matches no
-   story in the styles Storybook. It records a story missing from the index, or one that does not render, as a
-   capture error rather than a screenshot; the reviewer adds any story it
-   missed. The
-   reviewer names each chosen story, why, and its
+1. **Choose fixture files.** A fixture file is chosen when its HTML changed,
+   when it is new, or when a compiled per-module stylesheet
+   (`dist/css/<module>.css`, modules matched by name in `dist/css/manifest.json`)
+   differs and one of that module's changed rules can apply to it. The script
+   diffs the module's compiled rules and chooses the fixture files that carry
+   every `pathable-*` class a changed selector requires; classes inside
+   `:not()`, `:is()`, `:where()` and `:has()` are ignored. When a changed rule
+   has no selector (an at-rule such as `@font-face` or a keyframes rule) or
+   names no `pathable-*` class, or the module exists at one revision only, the
+   script chooses every fixture file whose required modules (the harness's
+   `modulesFor`, from the manifest) include that module. A change to compiled
+   output that names no component class (the base or utilities module, the
+   default theme, the bundle without a module change, fonts, images) chooses
+   every fixture file. A page-only or docs-generator-only change chooses
+   nothing. The script records each chosen file's reasons: `New fixture file.`,
+   `Its HTML changed.`, `Module "<name>" changed.`, or the every-fixture
+   reason. The reviewer names each chosen fixture file, why, and its
    [theme](#the-default-theme-and-the-brand-book) in its reply.
-2. **Captures.** Capture each chosen story with the
-   pre-installed Playwright Chromium at the base and head SHAs, at the
-   story's viewports (375, 768 and 1280 px, as its `mode` sets), full page,
-   with animations disabled, after fonts load. Compare each pair by YIQ
-   colour distance, with a pixel counting as different past 1 % of the largest
+2. **Captures.** Stage one captures every chosen file at the `default`
+   condition with the pre-installed Playwright Chromium at the base and head
+   SHAs, at mobile 375, tablet 768 and desktop 1280 px, full page, with
+   animations disabled, after fonts load. Compare each pair by YIQ colour
+   distance, with a pixel counting as different past 1 % of the largest
    distance, and produce a difference image.
-3. **Conditions.** Capture every story the pull request changes with keyboard
-   focus on its first interactive control and at 200 % text size, because
-   Section 508 needs both. When the change touches colour, motion or
-   forced-colors styles, also capture the affected stories under emulated
-   `forced-colors: active` or `prefers-reduced-motion: reduce`.
-4. **Measurements.** For every text and focus indicator in a chosen story at
-   the head, read the foreground and background colours from the page's
-   computed styles and compute the contrast ratio. The script marks text over
-   an image or gradient `needsSample`, and the reviewer samples its pixels
-   from the capture.
+3. **Conditions.** Stage one also captures `forced-colors` (emulated
+   `forced-colors: active`) when the changed rules touch a colour property, a
+   custom property or a forced-colors media query, and `reduced-motion`
+   (emulated `prefers-reduced-motion: reduce`) when they touch a transition,
+   an animation, keyframes or a prefers-reduced-motion query. Stage two
+   captures `focus` (keyboard focus on the first control, reached with Tab)
+   and `text-200` (200 % root font size) at both SHAs, because Section 508
+   needs both, only for the fixture file and viewport whose `default` pair
+   differs or is new.
+4. **Measurements.** For every text and focus indicator in a `different` or
+   `new` pair at `default` and `focus`, the script reads the foreground and
+   background colours from the head page's computed styles and computes the
+   contrast ratio. It marks text over an image or gradient `needsSample`, and
+   the reviewer samples its pixels from the capture.
 
 Captures are evidence for the review. They are never committed.
 
@@ -285,7 +297,7 @@ open, the findings this round closes, and any escalations. Each finding has:
   | `missing`     | A stated visible change with no visible difference, or an affected state no story shows             |
   | `tier`        | A visible change on work labelled Light                                                             |
 
-- `story`: the Storybook story ID, and `viewport` (`mobile`, `tablet` or
+- `fixture`: the fixture file, and `viewport` (`mobile`, `tablet` or
   `desktop`) and `condition` (`default`, `focus`, `forced-colors`,
   `text-200`, `reduced-motion`) where they apply
 - `criterion`: for a `section-508` finding, the WCAG success criterion it
@@ -304,7 +316,7 @@ session reads the reply and answers every finding.
 ## Screenshots page
 
 The reviewer publishes every pair it judged, with base, head and difference
-side by side and grouped by story, as one private page per round (an Artifact
+side by side and grouped by fixture file, as one private page per round (an Artifact
 in Claude Code sessions), and names that page's URL in its reply. A private
 page is allowed; the reviewer does not post the images on the pull request or
 anywhere else. The lead may link the page in the pull request body so a person
@@ -330,11 +342,11 @@ On a repeat round it reads the new capture, and closes each finding as
 blocking finding goes in the pull request's **Decisions for the reviewer**.
 
 Before the blind pass, the reviewer compares each pair's head image in the
-new manifest with the head image of the same story, viewport and condition in
+new manifest with the head image of the same fixture file, viewport and condition in
 the previous manifest, pixel by pixel. The blind pass and the Section 508
 checks (contrast rows, 200 % text, focus indicator) then cover every pair
 whose head image changed since the previous round, every pair new to this
-manifest, and every story tied to an open finding. A pair whose head image is
+manifest, and every fixture file tied to an open finding. A pair whose head image is
 unchanged since the previous round and that is tied to no open finding is
 carried from the previous review and not judged again. If the previous
 manifest is missing, unreadable or has a different `baseSha`, or the previous
@@ -379,8 +391,8 @@ and bug issues for unrelated defects.
   emulated.
 - The capture's pixel counts include anti-aliased edge pixels. Base and head
   render in the same browser, so edges differ only where content moved.
-- The reviewer judges stories. A rendering change that no story shows is
-  invisible to it, which is why `missing` is a category: it reports an
-  affected state without a story rather than passing it.
+- The reviewer judges fixture files. A rendering change that no fixture file
+  shows is invisible to it, which is why `missing` is a category: it reports
+  an affected state without a fixture file rather than passing it.
 - When the head merges the base branch in, captures taken before that merge
   do not show how the base's own changes combine with the pull request's.

@@ -1,0 +1,178 @@
+/**
+ * A rule-level diff of two compiled stylesheets, and what a set of changed
+ * rules touches: the `pathable-*` classes of their selectors and the media
+ * conditions worth capturing. Pure functions; the caller passes in CSS text.
+ */
+
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+
+// postcss is a devDependency of @pathableai/styles, not of the repository root.
+const postcss = createRequire(
+  resolve(import.meta.dirname, '../../packages/styles/package.json'),
+)('postcss')
+
+const squash = (text) => text.replace(/\s+/gu, ' ').trim()
+
+const declarationsOf = (node) =>
+  (node.nodes ?? [])
+    .filter((child) => child.type === 'decl')
+    .map(
+      (decl) =>
+        `${decl.prop}:${squash(decl.value)}${decl.important ? '!important' : ''}`,
+    )
+
+/** Every rule-like entry of a stylesheet, as `{ context, selectors, selector, declarations }`. */
+function entriesOf(css) {
+  const entries = []
+  const visit = (node, context) => {
+    for (const child of node.nodes ?? []) {
+      if (child.type === 'rule') {
+        const inKeyframes = context.some((item) =>
+          /^@(?:-\w+-)?keyframes/u.test(item),
+        )
+        entries.push({
+          context,
+          selectors: inKeyframes ? null : child.selectors.map(squash),
+          selector: squash(child.selector),
+          declarations: declarationsOf(child),
+        })
+        visit(child, context)
+      } else if (child.type === 'atrule') {
+        const label = squash(`@${child.name} ${child.params}`)
+        const holdsDeclarations = (child.nodes ?? []).some(
+          (grand) => grand.type === 'decl',
+        )
+        if (child.nodes === undefined || holdsDeclarations) {
+          entries.push({
+            context: [...context, label],
+            selectors: null,
+            selector: '',
+            declarations: declarationsOf(child),
+          })
+        } else {
+          visit(child, [...context, label])
+        }
+      }
+    }
+  }
+  visit(postcss.parse(css), [])
+  return entries
+}
+
+const keyOf = (entry) =>
+  JSON.stringify([entry.context, entry.selector, entry.declarations])
+
+/**
+ * The rules that differ between two stylesheets (the multiset symmetric
+ * difference): `[{ context, selectors, properties }]`. `selectors` is `null`
+ * for an at-rule that holds declarations or no body, and for a rule inside
+ * `@keyframes`.
+ */
+export function changedRules(baseCss, headCss) {
+  const counts = new Map()
+  const sample = new Map()
+  const tally = (css, step) => {
+    for (const entry of entriesOf(css)) {
+      const key = keyOf(entry)
+      counts.set(key, (counts.get(key) ?? 0) + step)
+      sample.set(key, entry)
+    }
+  }
+  tally(baseCss, -1)
+  tally(headCss, 1)
+  const changed = []
+  for (const [key, count] of counts) {
+    const entry = sample.get(key)
+    for (let i = 0; i < Math.abs(count); i++) {
+      changed.push({
+        context: entry.context,
+        selectors: entry.selectors,
+        properties: entry.declarations.map((item) =>
+          item.slice(0, item.indexOf(':')),
+        ),
+      })
+    }
+  }
+  return changed
+}
+
+/** Remove `:not(…)`, `:is(…)`, `:where(…)` and `:has(…)`, parentheses balanced. */
+function withoutNegations(selector) {
+  const opener = /:(?:not|is|where|has)\(/giu
+  let text = selector
+  for (;;) {
+    opener.lastIndex = 0
+    const found = opener.exec(text)
+    if (!found) return text
+    let depth = 1
+    let end = found.index + found[0].length
+    while (end < text.length && depth > 0) {
+      if (text[end] === '(') depth++
+      else if (text[end] === ')') depth--
+      end++
+    }
+    text = text.slice(0, found.index) + text.slice(end)
+  }
+}
+
+/** The `pathable-*` class names a selector requires, as a Set. */
+export function selectorClasses(selector) {
+  return new Set(
+    withoutNegations(selector).match(/(?<=\.)pathable-[A-Za-z0-9_-]+/gu) ?? [],
+  )
+}
+
+/**
+ * The classes the changed rules touch: `null` when any rule has no selectors
+ * or any selector requires no `pathable-*` class (it could affect any
+ * fixture), otherwise one class array per distinct selector.
+ */
+export function moduleTouch(rules) {
+  const touched = new Map()
+  for (const rule of rules) {
+    if (rule.selectors === null) return null
+    for (const selector of rule.selectors) {
+      const classes = [...selectorClasses(selector)].sort()
+      if (classes.length === 0) return null
+      touched.set(classes.join(' '), classes)
+    }
+  }
+  return [...touched.values()]
+}
+
+const COLOUR_PROPERTY =
+  /^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(?:-color)?|accent-color|caret-color|column-rule(?:-color)?|forced-color-adjust|--.*)$/u
+
+/**
+ * The extra capture conditions changed rules call for, in the order
+ * `forced-colors`, `reduced-motion`.
+ */
+export function conditionsForRules(rules) {
+  const conditions = []
+  const some = (test) =>
+    rules.some(
+      (rule) =>
+        rule.properties.some((property) => test.property(property)) ||
+        rule.context.some((item) => test.context(item)),
+    )
+  if (
+    some({
+      property: (property) => COLOUR_PROPERTY.test(property),
+      context: (item) => item.includes('forced-colors'),
+    })
+  ) {
+    conditions.push('forced-colors')
+  }
+  if (
+    some({
+      property: (property) =>
+        property.startsWith('transition') || property.startsWith('animation'),
+      context: (item) =>
+        item.includes('@keyframes') || item.includes('prefers-reduced-motion'),
+    })
+  ) {
+    conditions.push('reduced-motion')
+  }
+  return conditions
+}

@@ -4,43 +4,43 @@
  * Visual capture: the mechanical half of a visual review.
  *
  * First classifies the diff (scripts/visual-capture/classify.mjs): when no
- * changed path can change what a Storybook renders, it stops with the verdict
- * `not-required`. Otherwise it builds the base and head revisions in detached
- * worktrees; for a styles-only diff it compares the built outputs and stops
- * with `no-render-change` when they are identical. Failing both, it chooses the
- * stories "What it captures" in docs/engineering/visual-review.md names,
- * captures them at both revisions, compares each pair, measures contrast at
- * the head, and writes a manifest of files and numbers with a verdict.
- * It judges nothing about what it renders; the visual reviewer does. Output stays quiet so whoever
- * runs it spends few tokens: build logs go to files, and stdout is a short
- * summary.
+ * changed path can change the compiled styles or the fixture markup, it stops
+ * with the verdict `not-required`. Otherwise it builds the styles package at
+ * the base and head revisions in detached worktrees and compares the built
+ * outputs; when they are identical and no fixture file changed, it stops with
+ * `no-render-change`. Failing both, it chooses the fixture files "What it
+ * captures" in docs/engineering/visual-review.md names, renders each in the
+ * fixture harness page with the compiled bundle at both revisions, compares
+ * each pair, measures contrast at the head, and writes a manifest of files
+ * and numbers with a verdict. It judges nothing about what it renders; the
+ * visual reviewer does. Output stays quiet so whoever runs it spends few
+ * tokens: build logs go to files, and stdout is a short summary.
  *
  * Usage:
  *   node scripts/visual-capture.mjs --base <sha> --head <sha> --out <dir>
- *     [--story <id>]...       add a story (react:<id> for the React Storybook)
- *     [--only]                capture only the --story stories (a re-capture);
- *                             reuses the built worktrees, writes a new manifest
- *     [--force]               skip the classifier gate and the output
- *                             pre-check; the run always ends in `review`, and
- *                             with no rendering paths it samples the first
- *                             story of each stories file
+ *                             a full run
  *   node scripts/visual-capture.mjs --base <sha> --head <sha> --classify
- *                             print the verdict and the render paths with
- *                             their reasons; build nothing (--out not needed)
+ *                             the gate only, no build: prints the verdict and
+ *                             the render paths with their reasons; exit 0 when
+ *                             a review is required, 3 when it is not
+ *   node scripts/visual-capture.mjs --base <sha> --head <sha> --out <dir>
+ *     --only --fixture <folder>/<file>.html [--fixture ...]
+ *                             re-capture the named fixture files, reusing the
+ *                             built worktrees; writes recapture-<n>.json
  *   node scripts/visual-capture.mjs --out <dir> --clean
- *                             stop nothing, remove the worktrees under <dir>
+ *                             remove the worktrees under <dir>
  *
  * With the verdict `no-render-change` or `no-difference` no reviewer runs, so
  * the script removes the worktrees itself and prints `Worktrees removed.`; for
  * `review` and for errors it leaves them for the reviewer and --only.
  *
  * The manifest is <dir>/manifest.json (or <dir>/recapture-<n>.json with
- * --only). Its `verdict` is `not-required` (no path can change rendering),
- * `no-render-change` (the built outputs are identical), `no-difference` (at least
- * one capture, every one matched, no story changed, not forced) or `review` (the reviewer judges).
- * Exit status: 0 when every capture ran or none was needed, 1 when a build or
- * a capture failed (the manifest says which), 2 on bad arguments, 3 with
- * --classify when no review is required.
+ * --only). Its `verdict` is `not-required` (no path can change what is
+ * captured), `no-render-change` (the built outputs are identical and no
+ * fixture file changed), `no-difference` (every capture matched) or `review`
+ * (the reviewer judges). Exit status: 0 when every capture ran or none was
+ * needed, 1 when a build or a capture failed (the manifest says which), 2 on
+ * bad arguments, 3 with --classify when no review is required.
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -58,45 +58,42 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 
+import { ORIGIN, serve } from '../fixtures/harness/axe.mjs'
+import { allFolders, fixtureFiles } from '../fixtures/harness/folders.mjs'
+import { renderPage } from '../fixtures/harness/modules.mjs'
+import { classifyChanges } from './visual-capture/classify.mjs'
+import {
+  changedRules,
+  conditionsForRules,
+  moduleTouch,
+} from './visual-capture/css-diff.mjs'
 import {
   DIFF_THRESHOLD,
   collectContrast,
   diffRgba,
 } from './visual-capture/measure.mjs'
-import { classifyChanges } from './visual-capture/classify.mjs'
 import {
   COMPARED_DIRS,
+  classifyOutputChanges,
   compareTrees,
-  precheckApplies,
+  isHashed,
 } from './visual-capture/precheck.mjs'
 import {
+  VIEWPORTS,
+  VIEWPORT_NAMES,
   captureVerdict,
-  chooseStories,
-  classPages,
-  conditionsForDiff,
-  conditionsForStory,
-  viewportsForMode,
+  chooseFixtures,
+  stageOneConditions,
+  stageTwoConditions,
 } from './visual-capture/select.mjs'
-import { startServer } from './visual-capture/serve.mjs'
-import { NOT_PAGES } from '../packages/styles/scripts/component-pages.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const SCHEMA_VERSION = 2
-const VIEWPORTS = {
-  mobile: { width: 375, height: 812 },
-  tablet: { width: 768, height: 1024 },
-  desktop: { width: 1280, height: 900 },
-}
-/** Ports the visual capture serves on; the verifier uses 6006-6007. */
-const PORTS = {
-  styles: { base: 6020, head: 6021 },
-  react: { base: 6022, head: 6023 },
-}
-const STATIC = {
-  styles: 'apps/storybook/storybook-static',
-  react: 'apps/storybook-react/storybook-static',
-}
+const SCHEMA_VERSION = 3
 const CONCURRENCY = 4
+const STYLES_DIST = 'packages/styles/dist'
+const MANIFEST_FILE = `${STYLES_DIST}/css/manifest.json`
+const FIXTURE_PATH = /^fixtures\/([^/]+)\/([^/]+\.html)$/
+const NOT_FOLDERS = new Set(['harness', 'scripts', 'node_modules'])
 
 function usage(message) {
   console.error(
@@ -110,14 +107,20 @@ const { values: args } = parseArgs({
     base: { type: 'string' },
     head: { type: 'string' },
     out: { type: 'string' },
-    story: { type: 'string', multiple: true, default: [] },
+    fixture: { type: 'string', multiple: true, default: [] },
     only: { type: 'boolean', default: false },
-    force: { type: 'boolean', default: false },
     classify: { type: 'boolean', default: false },
     clean: { type: 'boolean', default: false },
   },
 })
 
+if (args.fixture.length > 0 && !args.only) usage('--fixture needs --only.')
+if (args.only && args.fixture.length === 0)
+  usage('--only needs at least one --fixture.')
+for (const id of args.fixture) {
+  if (!/^[^/]+\/[^/]+\.html$/.test(id))
+    usage(`--fixture ${id} is not <folder>/<file>.html.`)
+}
 if (!args.out && !args.classify) usage('--out <dir> is required.')
 const OUT = resolve(args.out ?? '.')
 const WORKTREES = {
@@ -184,8 +187,6 @@ if (args.clean) {
 
 if (!args.base || !args.head)
   usage('--base <sha> and --head <sha> are required.')
-if (args.only && args.story.length === 0)
-  usage('--only needs at least one --story.')
 
 const sha = {}
 for (const side of ['base', 'head']) {
@@ -205,7 +206,6 @@ const changed = (
     const [status, ...paths] = line.split('\t')
     return { status, path: paths.at(-1) }
   })
-const changedPaths = changed.map((entry) => entry.path)
 
 /** A file's text at a revision, or `null` when the path is missing there. */
 function readAt(side, path) {
@@ -226,11 +226,8 @@ if (args.classify) {
   console.log(
     [
       `Verdict: ${classification.required ? 'review required' : 'not required'}`,
-      ...renderPaths.map(
-        (entry) =>
-          `render [${entry.workspaces.join(',')}] ${entry.path}: ${entry.reason}`,
-      ),
-      `${noneCount} path${noneCount === 1 ? '' : 's'} cannot change rendering.`,
+      ...renderPaths.map((entry) => `render ${entry.path}: ${entry.reason}`),
+      `${noneCount} path(s) cannot lead to a capture.`,
     ].join('\n'),
   )
   process.exit(classification.required ? 0 : 3)
@@ -238,29 +235,59 @@ if (args.classify) {
 
 mkdirSync(join(OUT, 'logs'), { recursive: true })
 
-const withReact =
-  renderPaths.some((entry) => entry.workspaces.includes('react')) ||
-  args.story.some((story) => story.startsWith('react:'))
-
 const errors = []
+const runName = args.only
+  ? `recapture-${readdirSync(OUT).filter((name) => name.startsWith('recapture-') && name.endsWith('.json')).length + 1}`
+  : 'captures'
+
+/** The manifest keys of a run that computed nothing. */
+const EMPTY = {
+  precheck: { status: 'skipped' },
+  outputs: { everyFixture: null, modules: [] },
+  diffConditions: [],
+  selection: { automatic: [], captured: [] },
+  removedFixtures: [],
+  pairs: [],
+}
 
 /** Write a manifest and print the summary; the caller exits. */
-function writeManifest(manifest, runName, lines = []) {
+function writeManifest(manifest, lines = []) {
   const file = join(OUT, args.only ? `${runName}.json` : 'manifest.json')
+  const full = {
+    schemaVersion: SCHEMA_VERSION,
+    baseSha: sha.base,
+    headSha: sha.head,
+    run: runName,
+    createdAt: new Date().toISOString(),
+    rules: 'docs/engineering/visual-review.md#what-it-captures',
+    threshold: DIFF_THRESHOLD,
+    changedPaths: changed,
+    gate: classification,
+    ...EMPTY,
+    ...manifest,
+    errors,
+  }
   writeFileSync(
     file,
     `${JSON.stringify(
       {
-        schemaVersion: SCHEMA_VERSION,
-        baseSha: sha.base,
-        headSha: sha.head,
-        run: runName,
-        createdAt: new Date().toISOString(),
-        rules: 'docs/engineering/visual-review.md#what-it-captures',
-        threshold: DIFF_THRESHOLD,
-        changedPaths: changed,
-        classification,
-        ...manifest,
+        schemaVersion: full.schemaVersion,
+        baseSha: full.baseSha,
+        headSha: full.headSha,
+        run: full.run,
+        createdAt: full.createdAt,
+        rules: full.rules,
+        threshold: full.threshold,
+        changedPaths: full.changedPaths,
+        gate: full.gate,
+        precheck: full.precheck,
+        outputs: full.outputs,
+        diffConditions: full.diffConditions,
+        selection: full.selection,
+        removedFixtures: full.removedFixtures,
+        pairs: full.pairs,
+        errors: full.errors,
+        verdict: full.verdict,
       },
       null,
       2,
@@ -269,21 +296,15 @@ function writeManifest(manifest, runName, lines = []) {
   console.log(
     [`Manifest: ${file}`, `Verdict: ${manifest.verdict}`, ...lines].join('\n'),
   )
-  return file
 }
 
-if (!classification.required && !args.only && !args.force) {
+if (!classification.required && !args.only) {
   writeManifest(
     {
       verdict: 'not-required',
-      diffConditions: [],
-      stories: [],
-      pairs: [],
       precheck: { status: 'skipped', reason: 'not required' },
-      errors,
     },
-    'captures',
-    ['No changed path can change what a Storybook renders.'],
+    ['No changed path can lead to a capture.'],
   )
   process.exit(0)
 }
@@ -312,9 +333,7 @@ async function prepare(side) {
   }
   const steps = [
     ['install', ['install', '--frozen-lockfile']],
-    ['build', ['build']],
-    ['build-docs', ['build:docs']],
-    ...(withReact ? [['build-docs-react', ['build:docs-react']]] : []),
+    ['build-styles', ['--filter', '@pathableai/styles', 'build']],
   ]
   const done = join(dir, '.visual-capture-built')
   const built = existsSync(done) ? readFileSync(done, 'utf8').split('\n') : []
@@ -339,19 +358,33 @@ async function prepare(side) {
 
 const failures = {}
 for (const side of ['base', 'head']) failures[side] = await prepare(side)
+for (const side of ['base', 'head']) {
+  if (failures[side])
+    errors.push({ step: `${side} build`, detail: failures[side] })
+}
+if (failures.base || failures.head) {
+  writeManifest(
+    {
+      verdict: 'review',
+      precheck: { status: 'skipped', reason: 'a build failed' },
+    },
+    errors.map((error) => `Error: ${error.step}: ${error.detail ?? error.log}`),
+  )
+  process.exit(1)
+}
 
 // ---------------------------------------------------------------------------
-// Output pre-check
+// Compared outputs and fixture files
 // ---------------------------------------------------------------------------
 
-/** SHA-256 of every file under the compared output directories of a worktree. */
+/** SHA-256 of every hashed file under the compared output directories. */
 function hashOutputs(side) {
   const hashes = new Map()
   const walk = (dir) => {
     for (const name of readdirSync(join(WORKTREES[side], dir))) {
       const path = `${dir}/${name}`
       if (statSync(join(WORKTREES[side], path)).isDirectory()) walk(path)
-      else {
+      else if (isHashed(path)) {
         hashes.set(
           path,
           createHash('sha256')
@@ -367,168 +400,155 @@ function hashOutputs(side) {
   return hashes
 }
 
-let precheck
-const precheckBlock = args.only
-  ? 'this is a re-capture'
-  : args.force
-    ? 'a review was forced'
-    : withReact
-      ? 'the React Storybook is in play'
-      : failures.base || failures.head
-        ? 'a build failed'
-        : !precheckApplies(classification)
-          ? 'a changed path shows in more than the built styles outputs'
-          : null
-if (precheckBlock) {
-  precheck = { status: 'skipped', reason: precheckBlock }
-} else {
-  const base = hashOutputs('base')
-  const head = hashOutputs('head')
-  const compared = compareTrees(base, head)
-  precheck = {
-    status: compared.same ? 'same' : 'different',
-    files: { base: base.size, head: head.size },
-    added: compared.added,
-    removed: compared.removed,
-    changed: compared.changed,
-    total: compared.total,
-  }
-  if (compared.same) {
-    writeManifest(
-      {
-        verdict: 'no-render-change',
-        diffConditions: [],
-        stories: [],
-        pairs: [],
-        precheck,
-        errors,
-      },
-      'captures',
-      [`The built outputs are identical (${base.size} files).`],
+/** The fixture files of a worktree, as `[{ fixture, html }]`. */
+function readFixtures(side) {
+  const root = join(WORKTREES[side], 'fixtures')
+  if (!existsSync(root)) return []
+  return allFolders(root)
+    .filter((folder) => !NOT_FOLDERS.has(folder))
+    .flatMap((folder) =>
+      fixtureFiles(folder, root).map((file) => ({
+        fixture: `${folder}/${file}`,
+        html: readFileSync(join(root, folder, file), 'utf8'),
+      })),
     )
-    await removeWorktrees()
-    console.log('Worktrees removed.')
-    process.exit(0)
-  }
 }
 
-// ---------------------------------------------------------------------------
-// Story choice
-// ---------------------------------------------------------------------------
-
-function readIndex(side, workspace) {
-  const file = join(WORKTREES[side], STATIC[workspace], 'index.json')
-  if (!existsSync(file)) return null
-  return Object.values(JSON.parse(readFileSync(file, 'utf8')).entries ?? {})
+/** A file under a worktree as text, or `''` when it is missing. */
+function readBuilt(side, path) {
+  const file = join(WORKTREES[side], path)
+  return existsSync(file) ? readFileSync(file, 'utf8') : ''
 }
 
-/** The pages and fixtures of the head worktree, as `classPages` reads them. */
-function headClassPages() {
-  const root = WORKTREES.head
-  const names = (dir) =>
-    existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : []
-  const pages = names('components')
-    .filter((name) => name.endsWith('.md') && !NOT_PAGES.has(name))
-    .map((name) => ({
-      slug: name.slice(0, -'.md'.length),
-      text: readFileSync(join(root, 'components', name), 'utf8'),
-    }))
-  const fixtures = names('fixtures')
+/** The parsed styles CSS manifest of a worktree, or `null`. */
+function readManifestOf(side) {
+  const file = join(WORKTREES[side], MANIFEST_FILE)
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
+const fixtures = { base: readFixtures('base'), head: readFixtures('head') }
+const changedFixtures = new Set(
+  changed
     .filter(
-      (slug) =>
-        !['harness', 'scripts', 'node_modules'].includes(slug) &&
-        statSync(join(root, 'fixtures', slug)).isDirectory(),
+      ({ status, path }) => 'AM'.includes(status) && FIXTURE_PATH.test(path),
     )
-    .flatMap((slug) =>
-      names(`fixtures/${slug}`)
-        .filter((name) => name.endsWith('.html'))
-        .map((name) => ({
-          slug,
-          html: readFileSync(join(root, 'fixtures', slug, name), 'utf8'),
-        })),
-    )
-  return classPages({ pages, fixtures })
+    .map(({ path }) => path.slice('fixtures/'.length))
+    .filter((id) => !NOT_FOLDERS.has(id.split('/')[0]) && !id.startsWith('.')),
+)
+const headIds = new Set(fixtures.head.map((entry) => entry.fixture))
+const removedFixtures = fixtures.base
+  .map((entry) => entry.fixture)
+  .filter((id) => !headIds.has(id))
+
+const baseHashes = hashOutputs('base')
+const headHashes = hashOutputs('head')
+const compared = compareTrees(baseHashes, headHashes)
+const precheck = {
+  status: compared.same ? 'same' : 'different',
+  files: { base: baseHashes.size, head: headHashes.size },
+  added: compared.added,
+  removed: compared.removed,
+  changed: compared.changed,
+  total: compared.total,
 }
 
-const indexes = {
-  head: {
-    styles: readIndex('head', 'styles'),
-    react: withReact ? readIndex('head', 'react') : null,
-  },
-  base: {
-    styles: readIndex('base', 'styles'),
-    react: withReact ? readIndex('base', 'react') : null,
-  },
+if (compared.same && changedFixtures.size === 0 && !args.only) {
+  writeManifest({ verdict: 'no-render-change', precheck, removedFixtures }, [
+    `The compiled styles outputs are identical (${baseHashes.size} files).`,
+  ])
+  await removeWorktrees()
+  console.log('Worktrees removed.')
+  process.exit(0)
 }
-
-// Stories in a base index that the head index lacks, for each workspace that
-// was built at both revisions; the workspace is a prefix for the React ones.
-const removedStories = ['styles', 'react'].flatMap((workspace) => {
-  const base = indexes.base[workspace]
-  const head = indexes.head[workspace]
-  if (!base || !head) return []
-  const present = new Set(head.map((entry) => entry.id))
-  return base
-    .filter((entry) => entry.type === 'story' && !present.has(entry.id))
-    .map((entry) => (workspace === 'react' ? `react:${entry.id}` : entry.id))
-})
-
-let stories = failures.head
-  ? []
-  : chooseStories({
-      changedPaths,
-      classification: classification.paths,
-      indexes: indexes.head,
-      extra: args.story,
-      force: args.force,
-      classPages: headClassPages(),
-    })
-if (args.only) {
-  const wanted = new Set(
-    args.story.map((story) =>
-      story.includes(':') ? story : `styles:${story}`,
-    ),
-  )
-  stories = stories.filter((story) =>
-    wanted.has(`${story.workspace}:${story.id}`),
-  )
-}
-
-const styleDiff = failures.head
-  ? ''
-  : (
-      await run('git', [
-        'diff',
-        `${sha.base}..${sha.head}`,
-        '--',
-        'packages/styles/src',
-        'packages/react/src',
-        'components',
-        'fixtures',
-      ])
-    ).stdout
-const diffConditions = conditionsForDiff(styleDiff)
 
 // ---------------------------------------------------------------------------
-// Serving and capturing
+// Changed modules, conditions and fixture choice
 // ---------------------------------------------------------------------------
 
-const servers = []
-const urls = { base: {}, head: {} }
-for (const side of ['base', 'head']) {
-  if (failures[side]) continue
-  for (const workspace of withReact ? ['styles', 'react'] : ['styles']) {
-    const staticDir = join(WORKTREES[side], STATIC[workspace])
-    if (!existsSync(staticDir)) continue
-    const port = PORTS[workspace][side]
-    servers.push(await startServer({ staticDir, port }))
-    urls[side][workspace] = `http://127.0.0.1:${port}`
+const outputChanges = classifyOutputChanges([
+  ...compared.all.added,
+  ...compared.all.removed,
+  ...compared.all.changed,
+])
+const manifests = { base: readManifestOf('base'), head: readManifestOf('head') }
+const moduleMap = (manifest) =>
+  new Map((manifest?.modules ?? []).map((module) => [module.name, module]))
+const modulesBy = {
+  base: moduleMap(manifests.base),
+  head: moduleMap(manifests.head),
+}
+const changedFiles = new Set([
+  ...compared.all.added,
+  ...compared.all.removed,
+  ...compared.all.changed,
+])
+const cssPath = (module) => `${STYLES_DIST}/css/${module.file}`
+
+const changedModules = []
+const ruleSets = []
+for (const name of new Set([
+  ...modulesBy.base.keys(),
+  ...modulesBy.head.keys(),
+])) {
+  if (name === 'base' || name === 'utilities') continue
+  const before = modulesBy.base.get(name)
+  const after = modulesBy.head.get(name)
+  if (!before || !after) {
+    ruleSets.push(
+      changedRules(
+        before ? readBuilt('base', cssPath(before)) : '',
+        after ? readBuilt('head', cssPath(after)) : '',
+      ),
+    )
+    changedModules.push({ name, selectors: null })
+  } else if (
+    changedFiles.has(cssPath(before)) ||
+    changedFiles.has(cssPath(after))
+  ) {
+    const rules = changedRules(
+      readBuilt('base', cssPath(before)),
+      readBuilt('head', cssPath(after)),
+    )
+    ruleSets.push(rules)
+    changedModules.push({ name, selectors: moduleTouch(rules) })
+  } else if (
+    outputChanges.manifestChanged &&
+    JSON.stringify(before) !== JSON.stringify(after)
+  ) {
+    // Only the manifest entry changed (classes or requires): which fixtures
+    // use the module is what changed, so the module choice reads the manifest.
+    changedModules.push({ name, selectors: null })
   }
 }
+for (const path of [
+  `${STYLES_DIST}/theme-default.css`,
+  `${STYLES_DIST}/css/base.css`,
+  `${STYLES_DIST}/css/utilities.css`,
+]) {
+  if (changedFiles.has(path)) {
+    ruleSets.push(
+      changedRules(readBuilt('base', path), readBuilt('head', path)),
+    )
+  }
+}
+const diffConditions = conditionsForRules(ruleSets.flat())
 
-const runName = args.only
-  ? `recapture-${readdirSync(OUT).filter((name) => name.startsWith('recapture-') && name.endsWith('.json')).length + 1}`
-  : 'captures'
+const { automatic, removed } = chooseFixtures({
+  head: fixtures.head,
+  base: fixtures.base,
+  changedFixtures,
+  modules: changedModules,
+  manifests,
+  everyFixture: outputChanges.everyFixture,
+})
+const captured = args.only
+  ? args.fixture
+  : automatic.map((entry) => entry.fixture)
+
+// ---------------------------------------------------------------------------
+// Rendering and capturing
+// ---------------------------------------------------------------------------
+
 const CAPTURES = join(OUT, runName)
 mkdirSync(CAPTURES, { recursive: true })
 
@@ -536,6 +556,12 @@ const STILL = `*, *::before, *::after {
   animation-duration: 0s !important; animation-delay: 0s !important;
   transition-duration: 0s !important; transition-delay: 0s !important;
   caret-color: transparent !important; }`
+
+const BUNDLE_PAGE = renderPage(['/dist/styles.css'])
+const htmlOf = {
+  base: new Map(fixtures.base.map((entry) => [entry.fixture, entry.html])),
+  head: new Map(fixtures.head.map((entry) => [entry.fixture, entry.html])),
+}
 
 async function mapLimit(items, worker) {
   const results = new Array(items.length)
@@ -554,29 +580,32 @@ async function mapLimit(items, worker) {
 
 const browser = await chromium.launch()
 
-async function capture({ side, story, viewport, condition, file }) {
+/**
+ * Open a fixture in the harness page of one revision, with the condition set
+ * up. Returns `{ context, page }`; the caller closes the context. Throws when
+ * an asset request found no file.
+ */
+async function openFixture({ side, fixture, viewport, condition }) {
   const context = await browser.newContext({
     viewport: VIEWPORTS[viewport],
     deviceScaleFactor: 1,
     reducedMotion: condition === 'reduced-motion' ? 'reduce' : 'no-preference',
     forcedColors: condition === 'forced-colors' ? 'active' : 'none',
   })
-  const page = await context.newPage()
   try {
-    const url = `${urls[side][story.workspace]}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 })
-    // A loaded iframe does not mean the story rendered: check the root for
-    // content and for Storybook's failure messages, as the quality gates do.
-    const rendered = await page.evaluate(() => {
-      const root = globalThis.document.getElementById('storybook-root')
-      const html = root?.innerHTML.trim() ?? ''
-      return (
-        html !== '' &&
-        !html.includes('The component failed to render properly') &&
-        !html.includes('Sorry, but you either have no stories')
-      )
-    })
-    if (!rendered) throw new Error('the story did not render')
+    const missing = new Set()
+    const state = { html: BUNDLE_PAGE }
+    await serve(
+      context,
+      join(WORKTREES[side], 'packages/styles'),
+      missing,
+      state,
+    )
+    const page = await context.newPage()
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle', timeout: 60_000 })
+    await page.locator('#fixture').evaluate((main, markup) => {
+      main.innerHTML = markup
+    }, htmlOf[side].get(fixture))
     await page.addStyleTag({ content: STILL })
     if (condition === 'text-200') {
       await page.evaluate(() => {
@@ -593,26 +622,51 @@ async function capture({ side, story, viewport, condition, file }) {
           ),
         ),
     )
-    await page.screenshot({
+    if (missing.size > 0) {
+      throw new Error(`missing assets: ${[...missing].sort().join(', ')}`)
+    }
+    return { context, page }
+  } catch (error) {
+    await context.close()
+    throw error
+  }
+}
+
+async function capture(item, file) {
+  let opened
+  try {
+    opened = await openFixture(item)
+    await opened.page.screenshot({
       path: file,
       fullPage: true,
       animations: 'disabled',
     })
-    let contrast = []
-    if (side === 'head' && (condition === 'default' || condition === 'focus')) {
-      await page.addScriptTag({
-        content: `globalThis.__collectContrast = ${collectContrast.toString()}`,
-      })
-      const rows = await page.evaluate(() => globalThis.__collectContrast())
-      contrast = rows.filter(
-        (row) => (condition === 'focus') === (row.kind === 'focus'),
-      )
-    }
-    return { ok: true, contrast }
+    return { ok: true }
   } catch (error) {
     return { ok: false, error: error.message.split('\n')[0] }
   } finally {
-    await context.close()
+    await opened?.context.close()
+  }
+}
+
+/** The contrast rows of a fixture at the head, for the condition. */
+async function measureContrast(item) {
+  let opened
+  try {
+    opened = await openFixture({ ...item, side: 'head' })
+    await opened.page.addScriptTag({
+      content: `globalThis.__collectContrast = ${collectContrast.toString()}`,
+    })
+    const rows = await opened.page.evaluate(() =>
+      globalThis.__collectContrast(),
+    )
+    return rows.filter(
+      (row) => (item.condition === 'focus') === (row.kind === 'focus'),
+    )
+  } catch {
+    return []
+  } finally {
+    await opened?.context.close()
   }
 }
 
@@ -688,54 +742,29 @@ async function compare(baseFile, headFile, diffFile) {
   }
 }
 
-const plan = stories.flatMap((story) =>
-  viewportsForMode(story.mode).flatMap((viewport) =>
-    conditionsForStory(story, diffConditions).map((condition) => ({
-      story,
-      viewport,
-      condition,
-    })),
-  ),
-)
-
-const fileFor = (side, { story, viewport, condition }) =>
+const fileFor = (side, { fixture, viewport, condition }) =>
   join(
     CAPTURES,
-    story.workspace,
-    story.id,
+    fixture.replace(/\.html$/, ''),
     `${viewport}-${condition}-${side}.png`,
   )
 
-const inBase = (story) =>
-  (indexes.base[story.workspace] ?? []).some((entry) => entry.id === story.id)
-
-const pairs = await mapLimit(plan, async (item) => {
-  const { story, viewport, condition } = item
-  mkdirSync(join(CAPTURES, story.workspace, story.id), { recursive: true })
-  const pair = {
-    workspace: story.workspace,
-    story: story.id,
-    viewport,
-    condition,
-  }
-  if (story.inIndex === false) {
-    return { ...pair, status: 'error', error: 'not in the head story index' }
+/** Capture one fixture, viewport and condition at both revisions. */
+async function capturePair(item) {
+  const { fixture, viewport, condition } = item
+  mkdirSync(dirname(fileFor('head', item)), { recursive: true })
+  const pair = { fixture, viewport, condition }
+  if (!htmlOf.head.has(fixture)) {
+    return { ...pair, status: 'error', error: 'not a fixture file at the head' }
   }
   const headFile = fileFor('head', item)
-  const head = await capture({ side: 'head', ...item, file: headFile })
+  const head = await capture({ ...item, side: 'head' }, headFile)
   if (!head.ok)
     return { ...pair, status: 'error', error: `head: ${head.error}` }
   pair.head = relative(OUT, headFile)
-  if (head.contrast.length > 0) pair.contrast = head.contrast
-  if (failures.base || !inBase(story)) {
-    return {
-      ...pair,
-      status: failures.base ? 'error' : 'new',
-      ...(failures.base && { error: 'base did not build' }),
-    }
-  }
+  if (!htmlOf.base.has(fixture)) return { ...pair, status: 'new' }
   const baseFile = fileFor('base', item)
-  const base = await capture({ side: 'base', ...item, file: baseFile })
+  const base = await capture({ ...item, side: 'base' }, baseFile)
   if (!base.ok)
     return { ...pair, status: 'error', error: `base: ${base.error}` }
   pair.base = relative(OUT, baseFile)
@@ -746,57 +775,100 @@ const pairs = await mapLimit(plan, async (item) => {
       result.differingPixels > 0 || result.sizeMismatch ? 'different' : 'same',
     ...result,
   }
-})
+}
+
+const present = captured.filter((id) => htmlOf.head.has(id))
+const pairs = captured
+  .filter((id) => !htmlOf.head.has(id))
+  .map((fixture) => ({
+    fixture,
+    viewport: null,
+    condition: null,
+    status: 'error',
+    error: 'not a fixture file at the head',
+  }))
+const grid = (conditions, subset = present) =>
+  subset.flatMap((fixture) =>
+    VIEWPORT_NAMES.flatMap((viewport) =>
+      conditions.map((condition) => ({ fixture, viewport, condition })),
+    ),
+  )
+
+const stageOne = await mapLimit(
+  grid(
+    args.only
+      ? [...stageOneConditions(diffConditions), ...stageTwoConditions]
+      : stageOneConditions(diffConditions),
+  ),
+  capturePair,
+)
+pairs.push(...stageOne)
+if (!args.only) {
+  const needsMore = new Set(
+    stageOne
+      .filter(
+        (pair) =>
+          pair.condition === 'default' &&
+          (pair.status === 'different' || pair.status === 'new'),
+      )
+      .map((pair) => `${pair.fixture}\n${pair.viewport}`),
+  )
+  const items = grid(stageTwoConditions).filter((item) =>
+    needsMore.has(`${item.fixture}\n${item.viewport}`),
+  )
+  pairs.push(...(await mapLimit(items, capturePair)))
+}
+
+await mapLimit(
+  pairs.filter(
+    (pair) =>
+      (pair.status === 'different' || pair.status === 'new') &&
+      (pair.condition === 'default' || pair.condition === 'focus'),
+  ),
+  async (pair) => {
+    const contrast = await measureContrast(pair)
+    if (contrast.length > 0) pair.contrast = contrast
+  },
+)
 
 await browser.close()
-for (const server of servers) server.close()
 
 // ---------------------------------------------------------------------------
 // Manifest
 // ---------------------------------------------------------------------------
 
-for (const side of ['base', 'head']) {
-  if (failures[side])
-    errors.push({ step: `${side} build`, detail: failures[side] })
-}
 for (const pair of pairs.filter((item) => item.status === 'error')) {
   errors.push({
-    step: `capture ${pair.workspace}:${pair.story} ${pair.viewport} ${pair.condition}`,
+    step: `capture ${pair.fixture} ${pair.viewport ?? ''} ${pair.condition ?? ''}`.replace(
+      /\s+/g,
+      ' ',
+    ),
     detail: pair.error,
   })
 }
 
-const verdict = captureVerdict({
-  errors,
+const verdict = captureVerdict({ errors, pairs })
+
+writeManifest({
+  verdict,
+  precheck,
+  outputs: {
+    everyFixture: outputChanges.everyFixture,
+    modules: changedModules,
+  },
+  diffConditions,
+  selection: { automatic, captured },
+  removedFixtures: removed,
   pairs,
-  stories,
-  removedStories,
-  force: args.force,
 })
 
-writeManifest(
-  {
-    verdict,
-    diffConditions,
-    removedStories,
-    stories: stories.map((story) => ({
-      ...story,
-      inBase: inBase(story),
-      viewports: viewportsForMode(story.mode),
-      conditions: conditionsForStory(story, diffConditions),
-    })),
-    pairs,
-    precheck,
-    errors,
-  },
-  runName,
-  [],
-)
-
 const count = (status) => pairs.filter((pair) => pair.status === status).length
+const reasonCount = (test) =>
+  automatic.filter((entry) => entry.reasons.some(test)).length
 console.log(
   [
-    `Stories: ${stories.length}; pairs: ${pairs.length} (${count('different')} different, ${count('same')} same, ${count('new')} new, ${count('error')} errors)`,
+    `Fixtures: ${automatic.length} chosen (${reasonCount((reason) => reason === 'Its HTML changed.')} HTML changed, ${automatic.filter((entry) => entry.new).length} new, ${reasonCount((reason) => reason.startsWith('Module "'))} by module, ${outputChanges.everyFixture ? automatic.length : 0} every fixture); ${removed.length} removed`,
+    `Pairs: ${pairs.length} (${count('different')} different, ${count('same')} same, ${count('new')} new, ${count('error')} errors)`,
     ...errors.map(
       (error) => `Error: ${error.step}: ${error.detail ?? error.log}`,
     ),
