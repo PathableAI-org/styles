@@ -191,11 +191,11 @@ JavaScript helper, no keyboard, focus or ARIA behaviour, no interaction story's
 play function asserting new behaviour, and no React source or API.
 
 - **Standard or Light.** One pull request, with the code review, scope review
-  and [visual review](visual-review.md) as its evidence, and a person's
-  merge.
+  and [visual review](visual-review.md) as its evidence, merged after a
+  person approves it.
 - **High** (for example renaming or removing a token or class). One pull
   request with numbered claims in its Evidence table,
-  code review, scope review, verification and visual review, and a person's merge. Migration notes go in
+  code review, scope review, verification and visual review, merged after a person approves it. Migration notes go in
   the changeset as usual.
 
 A change that adds React API for the new appearance, or any behaviour, is not

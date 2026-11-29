@@ -72,10 +72,10 @@ work, but writes only build output and its own scratchpad.
 The [risk tier](git-workflow.md#risk-tiers) on the delivery issue decides the
 phases, as [Process by tier](git-workflow.md#process-by-tier) sets them:
 
-| Work            | Pull requests    | Subagents per review round                                                              | Merge    |
-| --------------- | ---------------- | --------------------------------------------------------------------------------------- | -------- |
-| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | A person |
-| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | A person |
+| Work            | Pull requests    | Subagents per review round                                                              | Merge                   |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------- | ----------------------- |
+| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | After a person approves |
+| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | After a person approves |
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier: the lead starts the visual reviewer whatever the
@@ -267,8 +267,8 @@ Three more rules keep the brief complete and the cost down:
 
 The lead session stops, notifies the person and waits at these points:
 
-- A pull request is ready for review. A person reviews and merges every pull
-  request.
+- A pull request is ready for review. A person reviews and approves every
+  pull request, and merges it or asks the lead to.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Merging it publishes to npm, so only a person does; the lead
   reports which packages and bumps it carries and never merges it.
