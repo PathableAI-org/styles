@@ -70,6 +70,15 @@ documentation site, `docs/`, repository tooling and CI.
 One pull request may carry several changesets; one changeset may name several
 packages when the same summary is true for each.
 
+While `.changeset/config.json` lists a package in `ignore` (currently
+`@pathableai/react`, until
+[#954](https://github.com/PathableAI-org/styles/issues/954)), write no
+changeset that names it, alone or with another package. A changeset that
+names an ignored package and another one makes `changeset version` fail, and
+one that names only the ignored package stays pending, which stops the
+release workflow from publishing. Describe the change in a comment on #954
+instead, and write the changeset for the other package as usual.
+
 ## The public contract
 
 The bump is judged against what consumers can depend on. For
