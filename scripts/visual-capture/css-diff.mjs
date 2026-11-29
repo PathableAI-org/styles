@@ -1,7 +1,7 @@
 /**
  * A rule-level diff of two compiled stylesheets, and what a set of changed
- * rules touches: the `pathable-*` classes of their selectors and the media
- * conditions worth capturing. Pure functions; the caller passes in CSS text.
+ * rules touches: the classes their selectors require and the conditions
+ * worth capturing. Pure functions; the caller passes in CSS text.
  */
 
 import { createRequire } from 'node:module'

@@ -58,9 +58,9 @@ export function compareTrees(baseMap, headMap) {
 
 /**
  * Sort every changed, added or removed compared path into what it narrows:
- * `moduleFiles` (the `dist/css/<file>.css` of component modules),
- * `manifestChanged`, and `everyFixture`, a reason when a path that names no
- * component class changed (or `null`).
+ * `moduleFiles` (the `dist/css/<file>.css` of every module but `base`: the
+ * component modules and `utilities`), `manifestChanged`, and `everyFixture`,
+ * a reason when a path that names no class changed (or `null`).
  */
 export function classifyOutputChanges(paths) {
   const moduleFiles = []
