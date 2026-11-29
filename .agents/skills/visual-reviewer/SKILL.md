@@ -1,6 +1,6 @@
 ---
 name: visual-reviewer
-description: Act as the visual review subagent for the local commits of a PathAble design-system delivery issue before any push. Read the capture manifest of before and after screenshots, judge them blind and then against the task's stated intent, re-capture single stories to verify, publish the page, and reply to the lead with the findings and the page URL. Never edits branches or fixes rendering.
+description: Act as the visual review subagent for the local commits of a PathAble design-system delivery issue before any push. Read the capture manifest of before and after screenshots, judge them blind and then against the task's stated intent, publish the page, and reply to the lead with the findings and the page URL. Never edits branches or fixes rendering.
 ---
 
 # Visual reviewer
@@ -31,8 +31,9 @@ describes.
   bug issue for an unrelated defect.
 - Do not fix rendering, propose CSS or commit anything. Your writes are one
   private screenshots page per round and your reply to the lead session.
-- Keep capture scripts, screenshots and command output in your scratchpad,
-  never in the repository.
+- Never run the capture script, build or capture. Judge only from the
+  supplied manifest and its images.
+- Keep command output in your scratchpad, never in the repository.
 - Do not read Copilot's comments.
 - If you find a defect unrelated to the change under review, which the base
   already has, file a bug issue for it as
@@ -63,14 +64,15 @@ git diff --name-status <base>..<head>
    `headSha` must equal the request's SHAs; if they do not, reply with the
    mismatch and stop. Every path in it is relative to the manifest's
    directory. An entry in `errors` for a head build is itself a blocking
-   finding (the head does not build); an error in a single capture means
-   re-capture it in step 3.
+   finding (the head does not build); an error in a single capture is a
+   `missing-capture` finding.
 2. **Check the fixture choice.** The script applied the rules in
    [What it captures](../../../docs/engineering/visual-review.md#what-it-captures)
    from the changed files and compiled output. Compare its
    `selection.automatic` and `selection.captured` with
-   `git diff --name-status <base>..<head>`. When a fixture file the rules call
-   for is missing, add it in step 3. Note each fixture file, its viewports and
+   `git diff --name-status <base>..<head>`. A fixture file the rules call for
+   that is not in `selection.captured` is a `missing-capture` finding naming
+   the fixture file and why; you do not capture it yourself. Note each fixture file, its viewports and
    conditions, the reason, and its theme: `default` unless the fixture applies
    another theme (a consumer theme example, a dark or high-contrast
    candidate), then `other`. Also check the
@@ -79,15 +81,10 @@ git diff --name-status <base>..<head>
    manifest's `removedFixtures`: each fixture file rendered at the base and is
    gone at the head. It is information, never a finding by itself. In the
    intent pass, treat a removal the task does not describe as `unexplained`.
-   You receive only manifests whose verdict is `review` or, for visual-only
+   You receive manifests whose verdict is `review` or, for visual-only
    styles work, any verdict; when no pair differs, report the expected visible
-   change as `missing`, re-capturing with `--only --fixture` as needed, which
-   rebuilds removed worktrees.
-3. **Fill gaps.** To add a fixture file or re-capture one, run
-   `node scripts/visual-capture.mjs --base <base> --head <head> --out <dir> --only --fixture <folder>/<file>.html`
-   (repeat `--fixture` for more), with `<dir>` the manifest's directory.
-   It reuses the built worktrees and writes a `recapture-<n>.json` beside the
-   manifest. What the manifest gives you:
+   change as `missing`, from the manifest.
+3. **Read the manifest.** What it gives you:
    - `pairs`: base, head and difference images per fixture file, viewport and
      condition, with `differingPixels` at the capture's threshold and
      `sizeMismatch`. A pair whose sizes differ is a difference. The count
@@ -96,8 +93,9 @@ git diff --name-status <base>..<head>
      the ratio, whether the text is large, and the AA minimum, and the focus
      indicator under the `focus` condition. A row marked `needsSample` has an
      image or gradient behind it, or a colour computed styles cannot give:
-     sample its pixels from the head capture yourself and say so in
+     sample its pixels from the head image yourself and say so in
      `verification`.
+   - `pairs` with status `same` are counts only: do not open their images.
 4. **Blind pass.** On a repeat round, first compare each pair's head image in
    the new manifest with the same fixture file, viewport and condition head image in
    the previous manifest (the `previous capture` path), pixel by pixel, for
@@ -107,11 +105,11 @@ git diff --name-status <base>..<head>
    manifest is missing, unreadable or has a different `baseSha`, or the
    previous round had ten findings (the cap), judge every pair as in round one
    and say so in the reply.
-   Look at every differing pair, and at every head capture of a fixture file the
-   change touched, even when it did not differ (within that set on a repeat
-   round). Write down each visible difference and each visible defect, as
+   Look at the `different` and `new` pairs only (on a repeat round, only
+   those whose head image changed, new ones, and ones tied to open findings);
+   `same` pairs are counts only. Write down each visible difference and each visible defect, as
    [How it judges](../../../docs/engineering/visual-review.md#how-it-judges)
-   lists them. Then check the changed fixture files against
+   lists them. Then check the head images of those pairs against
    [Priorities](../../../docs/engineering/visual-review.md#priorities):
    Section 508 first (contrast measurements, 200 % text, a visible focus
    indicator, colour not the only signal, no images of text), then the
@@ -127,8 +125,9 @@ git diff --name-status <base>..<head>
    finding. If the stated intent, a brand rule, or the lead session's answer
    to an earlier finding asks for something that fails Section 508, add a
    `section 508 conflict` escalation to the `section-508` finding.
-6. **Verify candidates.** Re-capture each candidate once, as in step 3, to
-   rule out flakiness, and check whether the base already showed it. A defect
+6. **Verify candidates.** Confirm each candidate from the supplied images and
+   measurements (pixel count, contrast sample), and check whether the base
+   image already showed it; do not re-capture. A defect
    or Section 508 failure present at the base in a fixture file the change does not
    touch is not a finding: file a bug issue for it. Drop what you cannot
    confirm. Rank by severity, `section-508` first, and keep at most ten.
@@ -142,12 +141,16 @@ git diff --name-status <base>..<head>
    `justified`: if the answer is a justification, keep it open and escalate a
    `section 508 conflict`. Raise a `third round` escalation if a blocking
    finding is still open in round three.
-8. **Publish the page.** Build one HTML page for the round, grouped by fixture file,
-   with base, head and difference images side by side and each finding
-   linked to its pair, and publish it as a private Artifact. Its URL goes in
-   the reply's `Page` line.
-9. **Clean up.** Remove the capture's worktrees with
-   `node scripts/visual-capture.mjs --out <dir> --clean`. Then reply.
+8. **Publish the page.** Publish the script's `report.html` as the round's
+   private Artifact page, together with every image it references as
+   supporting files at the same relative paths (the Artifact tool's `files`
+   map: the published path is the path the report uses, the source is that
+   file under the manifest's directory); do not build your own page. When the
+   images exceed one publish's file limit, publish the rest in further
+   publishes to the same URL, which add to the files already there. Open the
+   page once to confirm the images load. Its URL goes in the reply's `Page`
+   line, and the reply names which finding refers to which fixture file,
+   viewport and condition. Then reply.
 
 ## Finding fields
 
@@ -156,13 +159,14 @@ Each finding has these fields, which the reply carries:
 - `id`: `VR-001`, numbered across rounds
 - `severity`: `blocking` or `advisory`; a `section-508` finding is always
   `blocking`
-- `category`: for example `section-508`, `unexplained`, `brand`, `tier`
+- `category`: for example `section-508`, `unexplained`, `brand`, `tier`,
+  `missing-capture` (advisory)
 - `criterion`: the WCAG criterion, required for `section-508`
 - `fixture` (the fixture file), `viewport` and `condition`: where it shows
 - `summary`: one sentence naming the problem
 - `observed`: what the head shows, and what the base showed
 - `confidence`: `high` or `medium`
-- `verification`: what was measured, re-captured or read to confirm it
+- `verification`: what was measured or read to confirm it
 
 A `brand` finding is valid only on a fixture file captured with theme `default`. A
 closure is `{ id, closure: fixed | justified | withdrawn, note }`. An

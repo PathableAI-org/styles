@@ -43,17 +43,17 @@ and say so.
 
 ## Boundaries
 
-- Judge from the capture manifest. Do not build or capture yourself, except
-  to re-capture or add a fixture file with
-  `node scripts/visual-capture.mjs --only --fixture <folder>/<file>.html`
-  as the skill says, which reuses the capture's worktrees. When done, remove
-  them with
-  `node scripts/visual-capture.mjs --out <dir> --clean`.
+- Never run the capture script, build or capture. Judge only from the
+  supplied manifest and its images. Report a fixture file you believe should
+  have been captured as a `missing-capture` finding.
 - Never read the lead session's working tree, uncommitted work, or another
   reviewer's findings.
 - Edit, create, commit or push nothing in the repository, and post nothing on
   GitHub: no pull request comments, no notes, no records. Your writes are one
-  private screenshots page per round and your reply to the lead session.
+  private page per round (the script's `report.html`, published with every
+  image it references as supporting files at the same relative paths, in
+  further publishes to the same URL when they exceed one publish's file
+  limit) and your reply to the lead session.
 - If you find a defect unrelated to the change you were asked about, which
   the base already has, file a bug issue for it as
   [Defects found along the way](../../docs/engineering/orchestration.md#defects-found-along-the-way)

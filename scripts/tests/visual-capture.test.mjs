@@ -21,7 +21,6 @@ import {
   captureVerdict,
   chooseFixtures,
   stageOneConditions,
-  recaptureConditions,
   stageTwoConditions,
 } from '../visual-capture/select.mjs'
 
@@ -423,12 +422,6 @@ describe('conditions and viewports', () => {
 
   it('leaves out of stage two what stage one already captured', () => {
     assert.deepEqual(stageTwoConditions(['default', 'focus']), ['text-200'])
-    assert.deepEqual(recaptureConditions(['focus', 'forced-colors']), [
-      'default',
-      'focus',
-      'forced-colors',
-      'text-200',
-    ])
   })
 
   it('names three viewports', () => {

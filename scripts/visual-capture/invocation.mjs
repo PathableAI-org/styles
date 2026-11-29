@@ -4,8 +4,24 @@
  */
 
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { parseArgs } from 'node:util'
 
 import { VIEWPORT_NAMES } from './select.mjs'
+
+const OPTIONS = {
+  base: { type: 'string' },
+  head: { type: 'string' },
+  out: { type: 'string' },
+  fixture: { type: 'string', multiple: true, default: [] },
+  viewport: { type: 'string', multiple: true, default: [] },
+  classify: { type: 'boolean', default: false },
+}
+
+/** Parse the command line; an unknown option throws. */
+export function parseCaptureArgs(argv) {
+  const { values } = parseArgs({ args: argv, options: OPTIONS, strict: true })
+  return values
+}
 
 /** The head value that means "a snapshot commit of the working tree". */
 export const WORKING_TREE = 'working-tree'

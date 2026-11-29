@@ -8,6 +8,7 @@ import {
   isFixtureRequest,
   isInside,
   isOutputInsideRepo,
+  parseCaptureArgs,
   resolveRevisions,
   selectionDifference,
 } from '../visual-capture/invocation.mjs'
@@ -156,5 +157,56 @@ describe('selectionDifference', () => {
     })
     assert.match(line, /captured 2 fixture file\(s\)/)
     assert.match(line, /has 3 \(2 not captured, 1 added\)/)
+  })
+})
+
+describe('parseCaptureArgs', () => {
+  it('defaults every option', () => {
+    assert.deepEqual(
+      { ...parseCaptureArgs([]) },
+      {
+        fixture: [],
+        viewport: [],
+        classify: false,
+      },
+    )
+  })
+  it('accepts every supported option', () => {
+    assert.deepEqual(
+      {
+        ...parseCaptureArgs([
+          '--base',
+          'a',
+          '--head',
+          'b',
+          '--out',
+          '/tmp/x',
+          '--fixture',
+          'button',
+          '--fixture',
+          'card/basic.html',
+          '--viewport',
+          'mobile',
+          '--viewport',
+          'desktop',
+          '--classify',
+        ]),
+      },
+      {
+        base: 'a',
+        head: 'b',
+        out: '/tmp/x',
+        fixture: ['button', 'card/basic.html'],
+        viewport: ['mobile', 'desktop'],
+        classify: true,
+      },
+    )
+  })
+  it('rejects the removed --only and --clean options', () => {
+    assert.throws(() => parseCaptureArgs(['--only']), /Unknown option '--only'/)
+    assert.throws(
+      () => parseCaptureArgs(['--clean']),
+      /Unknown option '--clean'/,
+    )
   })
 })

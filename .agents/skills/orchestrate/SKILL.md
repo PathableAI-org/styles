@@ -101,12 +101,13 @@ stack inside the repository.
    [request fields](#requests):
    - `code-reviewer`, always;
    - `scope-reviewer`, always;
-   - `visual-reviewer`, only when the capture's verdict is `review`, or whatever
-     the verdict for visual-only styles work. First run
+   - `visual-reviewer`, when the capture's verdict is `review`, or by your
+     own choice for any other verdict; for visual-only styles work you always
+     make that choice, whatever the verdict. First run
      `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
      yourself and quote its verdict line in the round summary; exit 0 means a
      visual review is required, exit 3 means it is not. On exit 0, run the
-     capture (see Requests);
+     capture (see Requests); on exit 3, record the verdict and stop;
    - `verifier`, for High work.
 
    End the turn while they run. Each replies to you only.
@@ -166,8 +167,8 @@ Verifier: `base`, `head`, `round`, plus
 Never judge by hand whether a diff needs a visual review; the classifier
 (`scripts/visual-capture/classify.mjs`) owns the rule. Run
 `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
-first (no build, about a second). On exit 3, no review is required: start no
-capture and no visual reviewer. On exit 0, run the capture script yourself; no
+first (no build, about a second). On exit 3, no review is required: record the
+verdict and stop, with no capture and no visual reviewer, for any work. On exit 0, run the capture script yourself; no
 subagent takes the screenshots. Run it in the background, with its output
 sent to a log file:
 
@@ -181,22 +182,28 @@ node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> \
 When it finishes, read only the script's summary lines (the manifest path, the
 `Verdict:` line, the counts and any error lines) from the end of the log. Never read the
 screenshots, the manifest's contents or the full log. When the verdict is
-`no-render-change` or `no-difference`, the script removes the worktrees itself.
-For `review`, leave them: the visual reviewer reuses them and removes them. The script exits non-zero
+`no-render-change` or `no-difference`, nothing else is needed; the script
+always removes its worktrees before it exits. The script exits non-zero
 whenever the manifest has any `errors` entry, so a non-zero exit is not a
 failed run. When it writes a manifest, pass it to the visual reviewer even if
 it reports errors: a head that does not build is the reviewer's blocking
-finding, a result about the code, and a single capture error is something the
-reviewer re-captures. Re-run once only when the script writes no manifest; a
+finding, a result about the code, and a single capture error is a
+`missing-capture` finding the reviewer reports and you answer by re-running
+the capture. Re-run once only when the script writes no manifest; a
 second run with no manifest is a stop point.
 
-Start the visual reviewer only when the verdict line says `review`, or
-whatever the verdict for visual-only styles work. For
-`not-required`, `no-render-change` and `no-difference`, record the verdict and
-the capture summary as the round's visual evidence and start no reviewer.
-For visual-only styles work, start the visual reviewer whatever the capture's
-verdict: the visual review is its evidence, so a missing visible change is
-reported as `missing`.
+You may narrow or override the automatic selection with `--fixture` and
+`--viewport`, stating why in the round summary. Answer a `missing-capture`
+finding by re-capturing for the next round with `--fixture` naming the
+automatic selection plus the named file, or with a justification.
+
+Start the visual reviewer when the verdict line says `review`, or by your own
+choice for any other verdict. For visual-only styles work you always make that
+choice, whatever the capture's verdict: the visual review is its evidence, so a
+verdict other than `review` there means the expected change did not render, and
+the reviewer reports it as `missing`. Otherwise, on `no-render-change` and
+`no-difference`, record the verdict and the capture summary as the round's
+visual evidence and start no reviewer.
 
 The visual reviewer gets the manifest path plus the common request fields.
 From round 2 it also gets `previous capture: <path to the previous round's
