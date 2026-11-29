@@ -1,5 +1,5 @@
 ---
-description: Deliver a milestone's top-level issues one at a time, each in its own Sonnet cloud session running orchestrate-spec (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Waits for the person to close each issue.
+description: Deliver a milestone's top-level issues one at a time, each in its own cloud session running orchestrate-spec on Sonnet (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Waits for each issue to close.
 argument-hint: <milestone-url>
 disable-model-invocation: true
 ---
@@ -24,7 +24,12 @@ Start every session this command needs with `create_session`, and pass:
 - `model` and `effort`, explicitly, on every session. **Do not drop either.**
   A session inherits its caller's model when `model` is omitted, and effort is
   not inherited at all.
-  - An issue session: `model: sonnet`, `effort: medium`.
+  - A spec session: `model: sonnet`, `effort: medium`. It only coordinates;
+    `orchestrate-spec` starts the lead sessions for the spec's children.
+  - A standalone issue session leads its issue, so it takes the Lead row of
+    [Models and effort](../../docs/engineering/orchestration.md#models-and-effort):
+    `model: opus`, `effort: high`, or `effort: xhigh` when the issue is
+    labelled `risk:high`.
   - The milestone review: `model: opus`, `effort: high`.
 - `source_url`: the repository URL, `https://github.com/<owner>/<repo>`. A
   session started without it has no checkout and blocks.
@@ -53,16 +58,21 @@ which session to watch.
    An issue with sub-issues (`sub_issues_summary.total` above 0) is a spec.
    One with none is a standalone delivery issue.
 
-3. For each open top-level issue, read its blocked-by dependencies
-   (`gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by`).
-4. Order the open top-level issues so that every one comes after all its
-   blockers. Break every remaining tie by the lowest issue number, without
-   asking. A closed top-level issue counts as delivered.
+3. For each open top-level issue and each of its open sub-issues
+   (`gh api repos/<owner>/<repo>/issues/<n>/sub_issues`), read its blocked-by
+   dependencies
+   (`gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by`). Map
+   every open blocker in the milestone to its top-level issue (itself, or the
+   spec it is a sub-issue of), and ignore a blocker that maps to the same
+   top-level issue as the issue it blocks: `orchestrate-spec` orders those.
+4. Order the open top-level issues so that every one comes after all the
+   top-level issues its blockers map to. Break every remaining tie by the
+   lowest issue number, without asking. A closed top-level issue counts as
+   delivered.
 5. Stop and ask the person, as in [Asking the person](#asking-the-person),
-   only for a dependency cycle, an open blocker outside the milestone, or a
-   top-level issue whose title marks it as a draft (for example `draft:`).
-   Give what you see and a recommendation. Otherwise tell the person the order
-   and go on.
+   only for a dependency cycle or an open blocker outside the milestone. Give
+   what you see and a recommendation. Otherwise tell the person the order and
+   go on.
 
 ## 2. Deliver each issue, one at a time
 
@@ -112,13 +122,18 @@ For the next issue in the order:
      waits for <issue URL> to be closed before starting the next.
      Put questions for a person to the person directly; do not send them to the
      milestone session. Use send_message to session <this session's ID> only to:
-     - report that your work is done and waiting for the person to close the
-       issue: for a spec, once you have relayed the spec audit to the person;
-       for a standalone issue, once its pull request has merged. Include the
-       pull request URLs and a one-line summary.
+     - report that your work is done: for a spec, once you have relayed the
+       spec audit to the person; for a standalone issue, once its pull request
+       has merged. Include the pull request URLs and a one-line summary.
      - report that the issue is closed, once the person says so or you see it
        closed on GitHub.
-     Never close the issue yourself.
+     ```
+
+     For a spec, add to it, filled in:
+
+     ```text
+     The person closes <issue URL> after reading the spec audit. Never close
+     it yourself.
      ```
 
 3. End the turn. Do not poll: the issue session's reports arrive as new turns.
@@ -132,8 +147,10 @@ For the next issue in the order:
 
    When the issue session reports, check the issue on GitHub the same way.
 
-4. Go on only when GitHub shows the issue closed. The person closes it; never
-   close it, or ask the issue session to close it, yourself. If the issue
+4. Go on only when GitHub shows the issue closed. The person closes a spec;
+   a standalone issue closes when its approved pull request merges with
+   `Closes #<n>`. Never close an issue, or ask an issue session to close one,
+   yourself. If the issue
    session reports the issue closed but it is still open, tell the person and
    wait. Cancel any pending check-in (`delete_trigger`) once the issue is
    closed.
