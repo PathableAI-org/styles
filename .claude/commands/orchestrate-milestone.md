@@ -28,8 +28,7 @@ Start every session this command needs with `create_session`, and pass:
     `orchestrate-spec` starts the lead sessions for the spec's children.
   - A standalone issue session leads its issue, so it takes the Lead row of
     [Models and effort](../../docs/engineering/orchestration.md#models-and-effort):
-    `model: opus`, `effort: high`, or `effort: xhigh` when the issue is
-    labelled `risk:high`.
+    `model: opus`, `effort: medium`.
   - The milestone review: `model: opus`, `effort: high`.
 - `source_url`: the repository URL, `https://github.com/<owner>/<repo>`. A
   session started without it has no checkout and blocks.
@@ -78,7 +77,8 @@ which session to watch.
 
 For the next issue in the order:
 
-1. Confirm every blocker is closed.
+1. Confirm every top-level issue it was ordered after in step 1.4 is closed.
+   Blockers inside the same spec are `orchestrate-spec`'s to order.
 2. Start an issue session, as in [Starting a session](#starting-a-session).
    - For a spec, the prompt is exactly:
 
