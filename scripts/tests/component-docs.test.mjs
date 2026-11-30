@@ -532,23 +532,37 @@ describe('component docs: variants placeholder', () => {
       axis: 'tone',
       default: 'plain',
       values: [
-        { value: 'plain', description: 'Most places.', styles: 'none' },
+        {
+          value: 'plain',
+          description: 'Most places.',
+          styles: 'none',
+          react: { prop: 'tone', value: 'plain' },
+        },
         {
           value: 'loud',
           description: 'Shouting | and more.',
           styles: 'w--loud',
+          react: { prop: 'tone', value: 'loud' },
         },
       ],
     },
   ]
-  const staticPage = (body, overrides = variants) => ({
+  const declaration = {
+    export: 'Widget',
+    props: [{ name: 'label', description: 'The label | text.' }],
+  }
+  const staticPage = (body, overrides = variants, react = declaration) => ({
     ...page(body),
-    data: { name: 'Widget', kind: 'static', variants: overrides },
+    data: { name: 'Widget', kind: 'static', variants: overrides, react },
   })
   const body =
     '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n\n## End\n'
   const table =
     '| Axis | Value | Class | What it is for |\n| --- | --- | --- | --- |\n| tone | `plain` | none | Most places. |\n| tone | `loud` | `w--loud` | Shouting \\| and more. |'
+  const reactTable =
+    '| Axis | Value | Class | React | What it is for |\n| --- | --- | --- | --- | --- |\n| tone | `plain` | none | `tone="plain"` | Most places. |\n| tone | `loud` | `w--loud` | `tone="loud"` | Shouting \\| and more. |'
+  const propsSection =
+    "## Props\n\n`Widget` from `@pathableai/react`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n| `label` | — | The label \\| text. |\n| `tone` | `'plain'`, `'loud'` (default `'plain'`) | The `tone` variant; see Variants. |"
   const withValues = (values) => [{ ...variants[0], values }]
 
   it('renders the table on the styles, react and storybook targets', () => {
@@ -567,7 +581,7 @@ describe('component docs: variants placeholder', () => {
     )
     assert.equal(
       render(staticPage(`${body}\n## Guarantees\n`), 'react', sources),
-      `${expected}## End\n\n## Guarantees\n\nG.\n`,
+      `${frontMatter}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
     )
     const { mdx } = render(staticPage(body), 'storybook', stylesOnly)
     assert.match(mdx, /\| tone \| `plain` \| none \| Most places\. \|/u)
@@ -675,10 +689,177 @@ describe('component docs: variants placeholder', () => {
   })
 })
 
+describe('component docs: react declarations', () => {
+  const variants = [
+    {
+      axis: 'tone',
+      default: 'plain',
+      values: [
+        {
+          value: 'plain',
+          description: 'Most places.',
+          styles: 'none',
+          react: { prop: 'tone', value: 'plain' },
+        },
+        {
+          value: 'loud',
+          description: 'Shouting.',
+          styles: 'w--loud',
+          react: { prop: 'tone', value: 'loud' },
+        },
+      ],
+    },
+  ]
+  const declaration = {
+    export: 'Widget',
+    props: [{ name: 'label', description: 'The label.' }],
+  }
+  const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n'
+  const renderReact = (data, text = body) =>
+    render(
+      {
+        ...page(text),
+        data: {
+          name: 'Widget',
+          kind: 'static',
+          variants,
+          react: declaration,
+          ...data,
+        },
+      },
+      'react',
+      covered,
+    )
+  const failure = (data, text) =>
+    problems(() => renderReact(data, text)).join('\n')
+  const withBinding = (react, which = 1) => [
+    {
+      ...variants[0],
+      values: variants[0].values.map((entry, index) =>
+        index === which ? { ...entry, react } : entry,
+      ),
+    },
+  ]
+
+  it('puts Props before Variants, outside code, and fails with no Variants', () => {
+    const fenced =
+      '# Widget\n\n```md\n## Variants\n```\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n'
+    const output = renderReact({}, fenced)
+    assert.ok(output.indexOf('## Props') > output.indexOf('```\n\n'))
+    assert.ok(output.indexOf('## Props') < output.lastIndexOf('## Variants'))
+    assert.match(
+      failure(
+        { variants: [] },
+        '# Widget\n\n<!-- examples -->\n\n## Guarantees\n',
+      ),
+      /no "## Variants" heading/u,
+    )
+  })
+
+  it('fails a covered page with no react field or a malformed one', () => {
+    assert.match(failure({ react: undefined }), /widget: .*needs a "react"/u)
+    for (const react of [null, 'Widget', ['Widget']]) {
+      assert.match(failure({ react }), /"react" must be an object/u)
+    }
+    assert.match(
+      failure({ react: { export: '', props: [] } }),
+      /react\.export must be/u,
+    )
+    assert.match(
+      failure({ react: { export: 'a b', props: [] } }),
+      /react\.export must be/u,
+    )
+    assert.match(
+      failure({ react: { export: 'Widget' } }),
+      /react\.props must be a list/u,
+    )
+    assert.deepEqual(
+      problems(() => renderReact({ react: { export: 'Widget', props: [] } })),
+      [],
+    )
+  })
+
+  it('fails a prop with no name or description, and a duplicate', () => {
+    const props = (list) => ({ react: { export: 'Widget', props: list } })
+    assert.match(
+      failure(props([{ description: 'x' }])),
+      /needs a non-empty "name"/u,
+    )
+    assert.match(
+      failure(props([{ name: 'a' }])),
+      /prop "a" has no description/u,
+    )
+    assert.match(
+      failure(
+        props([
+          { name: 'a', description: 'x' },
+          { name: 'a', description: 'y' },
+        ]),
+      ),
+      /prop "a" is declared twice/u,
+    )
+  })
+
+  it('fails a declared prop that is also a variant prop', () => {
+    assert.match(
+      failure({
+        react: {
+          export: 'Widget',
+          props: [{ name: 'tone', description: 'x' }],
+        },
+      }),
+      /variant "tone=plain" binds the React prop "tone", which react\.props also declares/u,
+    )
+  })
+
+  it('fails a variant value with a missing or malformed binding', () => {
+    for (const react of [
+      undefined,
+      { prop: 'tone' },
+      { prop: 'tone', value: 1 },
+    ]) {
+      assert.match(
+        failure({ variants: withBinding(react) }),
+        /variant "tone=loud" needs a react binding/u,
+      )
+    }
+  })
+
+  it('fails values of one axis bound to different props or the same value', () => {
+    assert.match(
+      failure({ variants: withBinding({ prop: 'size', value: 'loud' }) }),
+      /variant "tone=loud" binds the React prop "size", but the axis's other values bind "tone"/u,
+    )
+    assert.match(
+      failure({ variants: withBinding({ prop: 'tone', value: 'plain' }) }),
+      /variant "tone=loud" binds the React value "plain", which "tone=plain" binds too/u,
+    )
+  })
+
+  it('leaves the styles and storybook tables without the React column', () => {
+    const source = {
+      ...page(`${body}\n<!-- css-files -->\n`),
+      data: { name: 'Widget', kind: 'static', variants, react: declaration },
+    }
+    const styles = render(source, 'styles', {
+      ...stylesOnly,
+      cssFiles: ['base.css'],
+    })
+    assert.ok(!styles.includes('| React |'))
+    assert.ok(!styles.includes('## Props'))
+    const { mdx } = render(source, 'storybook', stylesOnly)
+    assert.ok(!mdx.includes('React |'))
+  })
+})
+
 describe('component docs: css-files placeholder', () => {
   const staticPage = (body) => ({
     ...page(body),
-    data: { name: 'Widget', kind: 'static' },
+    data: {
+      name: 'Widget',
+      kind: 'static',
+      react: { export: 'Widget', props: [] },
+    },
   })
   const body = '# Widget\n\nIntro.\n\n<!-- css-files -->\n\n## End\n'
   const cssFiles = ['base.css', 'tag.css', 'utilities.css']
@@ -692,13 +873,12 @@ describe('component docs: css-files placeholder', () => {
 
   it('renders nothing for it on the react page', () => {
     assert.equal(
-      render(staticPage(`${body}\n## Guarantees\n`), 'react', {
-        ...covered,
-        guarantees: 'G.',
-        stylesPage: '',
-        cssFiles,
-      }),
-      `${frontMatter}# Widget\n\nIntro.\n\n## End\n\n## Guarantees\n\nG.\n`,
+      render(
+        staticPage(`${body}\n## Variants\n\nHand.\n\n## Guarantees\n`),
+        'react',
+        { ...covered, guarantees: 'G.', stylesPage: '', cssFiles },
+      ),
+      `${frontMatter}# Widget\n\nIntro.\n\n## End\n\n## Props\n\n\`Widget\` from \`@pathableai/react\`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n\n## Variants\n\nHand.\n\n## Guarantees\n\nG.\n`,
     )
   })
 

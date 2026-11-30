@@ -6,14 +6,19 @@
  *   node scripts/component-docs/cli.mjs react            packages/react/agent-guidance/pathable-react/references/components/<slug>.md (build time, not committed)
  *   node scripts/component-docs/cli.mjs storybook        apps/storybook/generated/
  *
+ * The react target then runs the props check (react-props.mjs): the pages'
+ * React declarations against the built types of @pathableai/react.
+ *
  * How to write a source page and its placeholders: components/README.md.
  */
 
 import { pathToFileURL } from 'node:url'
 import { relative } from 'node:path'
 
+import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { checkReactProps } from './react-props.mjs'
+import { readCoverage, repoRoot } from './sources.mjs'
 import { OUTPUTS, renderTarget, writeFiles } from './write.mjs'
-import { repoRoot } from './sources.mjs'
 import { TARGETS } from './render.mjs'
 
 export async function main(argv) {
@@ -25,10 +30,13 @@ export async function main(argv) {
     )
   }
   const { dir, pattern } = OUTPUTS[target]
-  const files = await renderTarget(target)
+  const pages = target === 'react' ? await readPages() : undefined
+  const coverage = target === 'react' ? await readCoverage() : undefined
+  const files = await renderTarget(target, { pages, coverage })
   const where = relative(repoRoot, dir)
   writeFiles(dir, files, pattern)
   console.log(`[component-docs] Wrote ${files.size} file(s) to ${where}`)
+  if (target === 'react') checkReactProps({ pages, coverage })
 }
 
 if (

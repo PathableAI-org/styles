@@ -105,6 +105,48 @@ const includes = (errors, text) => errors.some((error) => error.includes(text))
 
 // --- Front matter ---------------------------------------------------------
 
+test('accepts an optional react declaration on a static page and checks its shape', () => {
+  const declared = (react, binding = '') =>
+    page(
+      frontMatter
+        .replace('variants:', `react:\n${react}variants:`)
+        .replace(
+          '        styles: pathable-widget--loud\n',
+          `        styles: pathable-widget--loud\n${binding}`,
+        ) + body,
+    )
+  const valid =
+    '  export: Widget\n  props:\n    - name: label\n      description: The label.\n'
+  assert.deepEqual(checkPage(declared(valid), facts()), [])
+  assert.ok(
+    includes(
+      checkPage(declared('  export: Widget\n'), facts()),
+      'react.props must be a list',
+    ),
+  )
+  assert.ok(
+    includes(
+      checkPage(
+        declared(valid, '        react:\n          prop: tone\n'),
+        facts(),
+      ),
+      'needs a react binding',
+    ),
+  )
+  const utility = page(
+    utilityFront.replace(
+      'guarantees:',
+      'react:\n  export: Widget\n  props: []\nguarantees:',
+    ) + uswdsBody(UTILITY_SECTIONS),
+  )
+  assert.ok(
+    includes(
+      checkPage({ ...utility, slug: 'utilities-margin' }, utilityFacts()),
+      'unknown front matter field "react"',
+    ),
+  )
+})
+
 test('parses front matter as YAML, CRLF and wrapped flow lists included', () => {
   // Prettier wraps a long flow list over several lines; YAML allows that.
   const wrapped = frontMatter.replace(
@@ -568,6 +610,20 @@ const converted = (frontMatter + body).replace(
   '```html\n' + loud + '```\n',
   '<!-- css-files -->\n\n<!-- example: loud -->\n\n## States\n\n<!-- examples -->\n',
 )
+// The same page, declaring its React side, as a page the React package covers must.
+const reactConverted = converted.replace(
+  frontMatter,
+  frontMatter
+    .replace('variants:', 'react:\n  export: Widget\n  props: []\nvariants:')
+    .replace(
+      '        styles: none\n',
+      '        styles: none\n        react:\n          prop: tone\n          value: plain\n',
+    )
+    .replace(
+      '        styles: pathable-widget--loud\n',
+      '        styles: pathable-widget--loud\n        react:\n          prop: tone\n          value: loud\n',
+    ),
+)
 const sources = (overrides = {}) => ({
   fixtures: new Map([
     ['loud', { description: 'Loud.', html: loud }],
@@ -624,6 +680,22 @@ test('fails when a converted page does not show every fixture', () => {
   ])
 })
 
+test('fails when the React package covers a page with no react declaration', () => {
+  const covered = sources({
+    examples: new Map([
+      ['loud', '<W loud />\n'],
+      ['plain', '<W />\n'],
+    ]),
+  })
+  assert.ok(
+    includes(
+      renderForCheck(page(converted), covered).errors,
+      'needs a "react" front matter field',
+    ),
+  )
+  assert.deepEqual(renderForCheck(page(reactConverted), covered).errors, [])
+})
+
 test('fails when the React package covers an unconverted page', () => {
   const covered = sources({
     examples: new Map([
@@ -652,7 +724,7 @@ test('fails when a covered page has a state with no React example', () => {
   })
   assert.ok(
     includes(
-      renderForCheck(page(converted), covered).errors,
+      renderForCheck(page(reactConverted), covered).errors,
       'fixtures/widget/plain.html: no plain.jsx React example',
     ),
   )
@@ -713,7 +785,7 @@ test('tracks coverage by state, not by markup two states share', () => {
 })
 
 test('fails on a placeholder in a React block that names no fixture', () => {
-  const reactOnly = converted.replace(
+  const reactOnly = reactConverted.replace(
     '## States',
     '<!-- package: react -->\n\n<!-- example: missing-state -->\n\n<!-- /package -->\n\n## States',
   )
