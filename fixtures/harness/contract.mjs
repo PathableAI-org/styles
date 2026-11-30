@@ -9,6 +9,10 @@
  *   - a fixture's file name is not a kebab-case state name such as
  *     `no-actions.html`, or a component folder holds anything other than such
  *     files (a subfolder, `.htm`, `.HTML`), which the checks would skip;
+ *   - a React example (`<state>.jsx`) has no matching `<state>.html`, breaks
+ *     the example format, imports anything but a public export of
+ *     @pathableai/react (react-examples.mjs), or sits in a folder where some
+ *     HTML fixture has no example (a folder with no example is not checked);
  *   - a `pathable-*` class in a fixture is not in the `classes` of any module
  *     in @pathableai/styles/dist/css/manifest.json (a class without the prefix, such as
  *     the USWDS utility `margin-x-2`, is not checked here: the component-page
@@ -45,8 +49,20 @@ import {
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
 
 import { utilitiesCssPath } from './css.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import {
+  fixtureFiles,
+  fixturesRoot,
+  foldersFromArgs,
+  reactExampleFiles,
+} from './folders.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
+import {
+  OFFICIAL_FOLDERS_NEED_EXAMPLES,
+  checkOfficialFolder,
+  checkReactCoverage,
+  checkReactExample,
+  readPublicExports,
+} from './react-examples.mjs'
 
 export { classesIn }
 
@@ -54,19 +70,22 @@ export { classesIn }
 export const STATE_FILE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.html$/u
 
 /**
- * Errors for entries of a component folder that are not `.html` files, so a
- * subfolder or a file such as `disabled.htm` cannot sit beside the fixtures
- * unchecked. `entries` is a list of `{ name, isDirectory }`; dotfiles are
+ * Errors for entries of a component folder that are not `.html` fixtures or
+ * `.jsx` React examples, so a subfolder or a file such as `disabled.htm`
+ * cannot sit beside the fixtures unchecked. `entries` is a list of `{ name, isDirectory }`; dotfiles are
  * ignored.
  */
 export function checkFolderEntries(folder, entries) {
   return entries
     .filter(({ name }) => !name.startsWith('.'))
-    .filter(({ name, isDirectory }) => isDirectory || !name.endsWith('.html'))
+    .filter(
+      ({ name, isDirectory }) =>
+        isDirectory || (!name.endsWith('.html') && !name.endsWith('.jsx')),
+    )
     .map(({ name, isDirectory }) =>
       isDirectory
-        ? `${folder}/${name}/: component folders hold only <state>.html fixtures, not subfolders`
-        : `${folder}/${name}: component folders hold only <state>.html fixtures; this file would not be checked`,
+        ? `${folder}/${name}/: component folders hold only <state>.html fixtures and <state>.jsx React examples, not subfolders`
+        : `${folder}/${name}: component folders hold only <state>.html fixtures and <state>.jsx React examples; this file would not be checked`,
     )
 }
 
@@ -130,7 +149,21 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
   return errors
 }
 
-export async function checkFolders(folders, root = fixturesRoot) {
+/**
+ * Checks the folders. `options.publicExports` injects the set of public
+ * exports of @pathableai/react (tests); by default it is read from the built
+ * package, and only when a folder has a React example.
+ * `options.officialFoldersNeedExamples` turns the all-official-folders rule
+ * on or off.
+ */
+export async function checkFolders(
+  folders,
+  root = fixturesRoot,
+  {
+    publicExports,
+    officialFoldersNeedExamples = OFFICIAL_FOLDERS_NEED_EXAMPLES,
+  } = {},
+) {
   const allPages = await readPages()
   const pages = new Map(allPages.map((page) => [page.slug, page]))
   const utility = {
@@ -138,21 +171,43 @@ export async function checkFolders(folders, root = fixturesRoot) {
     patterns: utilityPatterns(allPages),
   }
   const owners = classOwners(readManifest())
+  const exists = (folder) => existsSync(join(root, folder))
+  const needsExports = folders.some(
+    (folder) => exists(folder) && reactExampleFiles(folder, root).length > 0,
+  )
+  const exportsOf = needsExports ? (publicExports ?? readPublicExports()) : null
   return folders.flatMap((folder) => {
-    if (!existsSync(join(root, folder)))
-      return [`${folder}/: no such folder under fixtures/`]
+    if (!exists(folder)) return [`${folder}/: no such folder under fixtures/`]
+    const htmlFiles = fixtureFiles(folder, root)
     const fixtures = new Map(
-      fixtureFiles(folder, root).map((file) => [
+      htmlFiles.map((file) => [
         file,
         readFileSync(join(root, folder, file), 'utf8'),
       ]),
     )
+    const exampleFiles = reactExampleFiles(folder, root)
     const entries = readdirSync(join(root, folder), {
       withFileTypes: true,
     }).map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() }))
     return [
       ...checkFolderEntries(folder, entries),
       ...checkFolder(folder, fixtures, pages.get(folder), owners, utility),
+      ...exampleFiles.flatMap((file) =>
+        checkReactExample(
+          folder,
+          file,
+          readFileSync(join(root, folder, file), 'utf8'),
+          htmlFiles,
+          exportsOf,
+        ),
+      ),
+      ...checkReactCoverage(folder, htmlFiles, exampleFiles),
+      ...checkOfficialFolder(
+        folder,
+        pages.get(folder),
+        exampleFiles,
+        officialFoldersNeedExamples,
+      ),
     ]
   })
 }

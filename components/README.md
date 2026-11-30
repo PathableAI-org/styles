@@ -298,15 +298,15 @@ Rules:
   `<!-- description: … -->` comment. The example shows the rest of the fixture
   verbatim.
 - The React page takes the example module
-  `packages/react/src/components/<Name>/examples/<state>.tsx` verbatim. The
-  React fixture tests prove it renders the same markup as the fixture.
+  `packages/react/src/components/<Name>/examples/<state>.tsx` verbatim. A
+  parity check that renders React examples against the fixtures is still to
+  come.
 - Any other HTML comment is left in the page as it is.
 
 A converted page must show every fixture in its folder: use
 `<!-- examples -->` in a **States** section. The React package covers a
-component when its fixture manifest
-([`packages/react/src/test/fixture-manifest.ts`](../packages/react/src/test/fixture-manifest.ts))
-lists the folder. Only a covered component gets a React page, and its page
+component when a coverage manifest lists the folder; none exists yet, so
+no component has a React page until the generated guidance spec supplies one. Only a covered component gets a React page, and its page
 must be converted: every state the React page shows needs an example module.
 A state the manifest marks `notOffered` is left out of the React page's
 `<!-- examples -->`; to show it on its own, put its `<!-- example: … -->` in a

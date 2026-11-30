@@ -21,6 +21,7 @@ import { after, test } from 'node:test'
 
 import { problemsOf, renderSummary, runAxe } from './axe.mjs'
 import { checkFolders } from './contract.mjs'
+import { fixtureFiles, reactExampleFiles } from './folders.mjs'
 import { validateFolders } from './html.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'fixtures-test-'))
@@ -188,4 +189,87 @@ test('the axe command exits 1 on an incomplete result and writes it to the summa
     readFileSync(summaryPath, 'utf8'),
     /\| incomplete \| color-contrast/u,
   )
+})
+
+/** The errors that concern React examples, for a folder the test wrote. */
+const reactErrors = (errors) =>
+  errors.filter((error) => /\.jsx|React example/u.test(error))
+
+const PUBLIC = new Set(['Tag'])
+const EXAMPLE = `import { Tag } from '@pathableai/react'\n\n;<Tag>Text</Tag>\n`
+
+test('the contract check accepts React examples that follow the rules', async () => {
+  fixture('tag', 'default.html', '<span class="pathable-tag">Text</span>\n')
+  fixture('tag', 'default.jsx', EXAMPLE)
+  const errors = await checkFolders(['tag'], root, { publicExports: PUBLIC })
+  assert.deepEqual(reactErrors(errors), [])
+  assert.ok(
+    errors.every((error) => !/component folders hold only/u.test(error)),
+  )
+})
+
+test('the contract check fails a bad React example folder', async () => {
+  fixture('alert', 'default.html', '<div class="pathable-alert">Text</div>\n')
+  fixture('alert', 'default.jsx', EXAMPLE)
+  fixture(
+    'alert',
+    'orphan.jsx',
+    `import { Nope } from '@pathableai/react'\n;<Nope />\n`,
+  )
+  fixture('alert', 'other.html', '<div class="pathable-alert">Other</div>\n')
+  const errors = await checkFolders(['alert'], root, { publicExports: PUBLIC })
+  const react = reactErrors(errors).join('\n')
+  assert.match(react, /alert\/orphan\.jsx: no matching orphan\.html/u)
+  assert.match(react, /"Nope" is not a public export/u)
+  assert.match(react, /alert\/other\.html: no other\.jsx React example/u)
+})
+
+test('the contract check does not check coverage in a folder without examples', async () => {
+  fixture('badge', 'default.html', '<span>Text</span>\n')
+  const errors = await checkFolders(['badge'], root, { publicExports: PUBLIC })
+  assert.deepEqual(reactErrors(errors), [])
+})
+
+test('the contract check reads the public exports only when an example exists', async () => {
+  // No injected set and no examples: nothing is read, so no build is needed.
+  fixture('plain', 'default.html', '<span>Text</span>\n')
+  const errors = await checkFolders(['plain'], root)
+  assert.deepEqual(reactErrors(errors), [])
+})
+
+test('the all-official-folders rule is off by default and fails when turned on', async () => {
+  fixture(
+    'button',
+    'default.html',
+    '<button class="pathable-button">Go</button>\n',
+  )
+  const off = await checkFolders(['button'], root, { publicExports: PUBLIC })
+  assert.deepEqual(reactErrors(off), [])
+  const on = await checkFolders(['button'], root, {
+    publicExports: PUBLIC,
+    officialFoldersNeedExamples: true,
+  })
+  assert.ok(on.some((error) => /official component folder/u.test(error)))
+})
+
+test('the html, axe and modules checks ignore React examples', async () => {
+  fixture('mixed', 'default.html', '<span>Text</span>\n')
+  fixture('mixed', 'default.jsx', EXAMPLE)
+  assert.deepEqual(fixtureFiles('mixed', root), ['default.html'])
+  assert.deepEqual(reactExampleFiles('mixed', root), ['default.jsx'])
+  const { files, results } = await validateFolders(['mixed'], root)
+  assert.equal(files, 1)
+  assert.ok(results.every((result) => !result.filePath.endsWith('.jsx')))
+})
+
+test('the axe check ignores React examples beside a valid fixture', async () => {
+  fixture('axe-jsx', 'default.html', '<p>Text</p>\n')
+  fixture('axe-jsx', 'default.jsx', EXAMPLE)
+  fixture('axe-jsx', 'broken.jsx', 'this is not <valid\n')
+  const report = await runAxe(['axe-jsx'], root)
+  assert.equal(report.results.length, 2)
+  assert.deepEqual(problemsOf(report), [])
+  for (const result of report.results) {
+    assert.ok(result.passes > 0, 'axe ran no rules')
+  }
 })

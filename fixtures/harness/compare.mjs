@@ -1,7 +1,29 @@
-import type { ReactElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+/**
+ * Compares the markup an example renders with the HTML fixture it pairs with.
+ *
+ * Both sides are reduced to the same normal form, so differences that do not
+ * change what a reader or an assistive technology meets (attribute order,
+ * class order, whitespace layout, comments, generated ID values) do not fail,
+ * while any other difference does. The parity check feeds it rendered
+ * React markup; this module does no rendering.
+ */
+
 import { getDiffableHTML } from '@open-wc/semantic-dom-diff/get-diffable-html.js'
-import { expect } from 'vitest'
+import { JSDOM } from 'jsdom'
+
+const { window } = new JSDOM('')
+const { document } = window
+
+// getDiffableHTML reads `document`, `Node`, `NodeFilter`, `Element` and `Text` as globals.
+for (const name of ['document', 'Node', 'NodeFilter', 'Element', 'Text']) {
+  if (!(name in globalThis)) {
+    Object.defineProperty(globalThis, name, {
+      value: window[name],
+      configurable: true,
+      writable: true,
+    })
+  }
+}
 
 /** Attributes whose value is a space-separated list of element IDs. */
 const ID_REFERENCE_ATTRIBUTES = [
@@ -69,14 +91,7 @@ const INLINE_ELEMENTS = new Set([
   'var',
 ])
 
-export interface NormalisedFixture {
-  /** Markup with IDs renumbered, attributes and classes sorted, and whitespace normalised. */
-  markup: string
-  /** The words a reader meets, in order, with the spaces between them. */
-  text: string
-}
-
-function parse(html: string): DocumentFragment {
+function parse(html) {
   const template = document.createElement('template')
   template.innerHTML = html
   return template.content
@@ -92,8 +107,8 @@ function parse(html: string): DocumentFragment {
  * `#unresolved:<id>`, so it is compared literally and never matches a
  * resolved link.
  */
-function renumberIds(root: DocumentFragment): void {
-  const renumbered = new Map<string, string>()
+function renumberIds(root) {
+  const renumbered = new Map()
 
   for (const element of root.querySelectorAll('[id]:not([id=""])')) {
     const id = element.id
@@ -162,7 +177,7 @@ const EDGE_WHITESPACE = /^[ \t\n\f\r]+|[ \t\n\f\r]+$/gu
  * - write the text of `pre`, `textarea`, `script` and `style` as a quoted
  *   string, so the trim cannot touch it and it is compared exactly.
  */
-function normalise(root: DocumentFragment): void {
+function normalise(root) {
   for (const element of root.querySelectorAll(DROPPED_ELEMENTS.join(','))) {
     const renamed = document.createElement(`fixture-${element.localName}`)
     for (const { name, value } of element.attributes) {
@@ -171,7 +186,7 @@ function normalise(root: DocumentFragment): void {
     renamed.append(...element.childNodes)
     element.replaceWith(renamed)
   }
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(root, window.NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const value = node.nodeValue ?? ''
     node.nodeValue = node.parentElement?.closest(EXACT_TEXT)
@@ -180,14 +195,14 @@ function normalise(root: DocumentFragment): void {
   }
 }
 
-function readableText(root: DocumentFragment): string {
+function readableText(root) {
   let text = ''
-  const visit = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
+  const visit = (node) => {
+    if (node.nodeType === window.Node.TEXT_NODE) {
       text += node.nodeValue
       return
     }
-    if (!(node instanceof Element)) return
+    if (!(node instanceof window.Element)) return
     const separates = !INLINE_ELEMENTS.has(node.localName)
     if (separates) text += ' '
     node.childNodes.forEach(visit)
@@ -200,7 +215,7 @@ function readableText(root: DocumentFragment): string {
 /**
  * Parse an HTML fragment into the form fixture tests compare.
  */
-export function toFixtureComparison(html: string): NormalisedFixture {
+export function toFixtureComparison(html) {
   const root = parse(html)
   renumberIds(root)
   // Read the text before normalise quotes and marks it for the markup diff.
@@ -212,19 +227,28 @@ export function toFixtureComparison(html: string): NormalisedFixture {
 }
 
 /**
- * Assert that `element` renders the same elements, attributes, classes and
- * text as `fixtureHtml`, an HTML fixture from `@pathableai/fixtures` imported
- * with `?raw`. Attribute order, class order, how whitespace is laid out,
- * comments, empty `class` and `id` attributes and the values of IDs do not
- * matter; ID references must still resolve to the
- * same elements, and the words and the spaces between them must match.
+ * Assert that `actualHtml` has the same elements, attributes, classes and
+ * text as `fixtureHtml`. Attribute order, class order, how whitespace is laid
+ * out, comments, empty `class` and `id` attributes and the values of IDs do
+ * not matter; ID references must still resolve to the same elements, and the
+ * words and the spaces between them must match. Throws an Error whose message
+ * starts `rendered markup` or `rendered text` and shows both sides.
  */
-export function expectToRenderFixture(
-  element: ReactElement,
-  fixtureHtml: string,
-): void {
-  const actual = toFixtureComparison(renderToStaticMarkup(element))
+export function compareToFixture(actualHtml, fixtureHtml) {
+  const actual = toFixtureComparison(actualHtml)
   const expected = toFixtureComparison(fixtureHtml)
-  expect(actual.markup, 'rendered markup').toBe(expected.markup)
-  expect(actual.text, 'rendered text').toBe(expected.text)
+  for (const [label, key] of [
+    ['rendered markup', 'markup'],
+    ['rendered text', 'text'],
+  ]) {
+    if (actual[key] !== expected[key]) {
+      throw new Error(
+        `${label} differs from the fixture
+--- rendered
+${actual[key]}
+--- fixture
+${expected[key]}`,
+      )
+    }
+  }
 }

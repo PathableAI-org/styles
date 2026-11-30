@@ -10,11 +10,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { consumerSource } from './imports.mjs'
-import {
-  fixtureManifestPath,
-  fixturesDir,
-  reactComponentsDir,
-} from './paths.mjs'
+import { fixturesDir, reactComponentsDir } from './paths.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
 const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u
@@ -77,13 +73,13 @@ export function readExamples(component, root = reactComponentsDir) {
 }
 
 /**
- * The React package's fixture coverage, from its fixture manifest
- * (packages/react/src/test/fixture-manifest.ts, which the React fixture
- * coverage test also reads): fixture folder (page slug) to
- * { component, notOffered }, where `notOffered` maps the states React does not
- * offer to the reason.
+ * The React package's fixture coverage from a manifest module: fixture folder
+ * (page slug) to { component, notOffered }, where `notOffered` maps the states
+ * React does not offer to the reason. Without a path the map is empty: React
+ * coverage has no source until the generated guidance spec supplies one.
  */
-export async function readCoverage(manifest = fixtureManifestPath) {
+export async function readCoverage(manifest) {
+  if (manifest === undefined) return new Map()
   const { fixtureManifest } = await import(pathToFileURL(manifest).href)
   return coverageFrom(fixtureManifest)
 }
