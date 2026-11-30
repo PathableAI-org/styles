@@ -132,6 +132,42 @@ export function Inner() { return null }
   assert.match(errors[0], /Counter: 'use client' directive in dist\/inner\.js/u)
 })
 
+test('a minified local name is reported by its public name', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { createElement } from 'react'
+function o() {
+  return createElement('button', { onClick() {} }, 'x')
+}
+export { o as Counter }
+`,
+    },
+    useExample('Counter'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^thing\/state\.jsx: Counter: Event handlers/u)
+})
+
+test('a use client module imported by the defining module fails', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `export { Counter } from './counter.js'\n`,
+      'counter.js': `import './helper.js'
+import { createElement } from 'react'
+export function Counter() { return createElement('p', null, 'x') }
+`,
+      'helper.js': `'use client'\nexport const helper = 1\n`,
+    },
+    useExample('Counter'),
+  )
+  assert.ok(
+    errors.includes(
+      "thing/state.jsx: Counter: 'use client' directive in dist/helper.js",
+    ),
+    errors.join('\n'),
+  )
+})
+
 test('a component putting onClick on a host element fails naming it', async () => {
   const { errors } = await run(
     {
@@ -192,7 +228,7 @@ export function Counter() {
   assert.equal(errors.length, 1)
   assert.match(
     errors[0],
-    /^thing\/state\.jsx: cannot load under the react-server condition: dist\/index\.js: .*useState/u,
+    /^thing\/state\.jsx: Counter: cannot load under the react-server condition: dist\/index\.js: .*useState/u,
   )
 })
 

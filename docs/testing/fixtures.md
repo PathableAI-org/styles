@@ -202,7 +202,10 @@ with format errors reports them and is not rendered), then:
    cannot load under that condition (for example a named `useState` import)
    fails at load.
 
-Every error names the example, the component and the cause, for example
+Every error names the example, the component and the cause. The component is
+the public name the example imports from `@pathableai/react`, not the built
+package's local (possibly minified) name; an example importing several names
+reports `A or B (detected)`. For example
 `thing/state.jsx: Counter: 'use client' directive in dist/counter.js` or
 `thing/state.jsx: Counter: useState is not a function`. With no React examples
 the check passes and says `no React examples; nothing to check`; with examples

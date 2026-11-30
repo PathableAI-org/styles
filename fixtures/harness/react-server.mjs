@@ -45,7 +45,7 @@ import {
   packageRoot,
   reactExampleFiles,
 } from './folders.mjs'
-import { REACT_PACKAGE } from './react-examples.mjs'
+import { REACT_PACKAGE, parseReactExample } from './react-examples.mjs'
 import { compileReactExample, findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -240,30 +240,6 @@ function hasUseClient(file) {
   return false
 }
 
-/** The names an example imports from the React package. */
-function importedNames(source) {
-  const file = ts.createSourceFile(
-    'example.jsx',
-    source,
-    ts.ScriptTarget.ES2022,
-    true,
-    ts.ScriptKind.JSX,
-  )
-  const names = []
-  for (const statement of file.statements) {
-    const bindings =
-      ts.isImportDeclaration(statement) &&
-      statement.moduleSpecifier.text === REACT_PACKAGE &&
-      statement.importClause?.namedBindings
-    if (bindings && ts.isNamedImports(bindings)) {
-      for (const element of bindings.elements) {
-        names.push(element.propertyName?.text ?? element.name.text)
-      }
-    }
-  }
-  return names
-}
-
 /** The directory holding the package.json that owns `entry`. */
 function owningPackageRoot(entry) {
   for (let dir = dirname(entry); ; dir = dirname(dir)) {
@@ -273,9 +249,9 @@ function owningPackageRoot(entry) {
 }
 
 /** 'use client' errors for one example's imported names. */
-function scanExample(where, source, entry, root) {
+function scanExample(where, names, entry, root) {
   const errors = []
-  for (const name of importedNames(source)) {
+  for (const name of names) {
     const path = exportPath(entry, name) ?? [entry]
     const modules = [...new Set([entry, ...path, ...reachable(path.slice(-1))])]
     for (const file of modules) {
@@ -358,16 +334,17 @@ export async function checkReactServer(
       const where = `${folder}/${file}`
       const source = readFileSync(join(root, folder, file), 'utf8')
       const compiled = compileReactExample(source)
+      const { imports } = parseReactExample(source)
       if (!compiled.code) {
         for (const error of compiled.errors) errors.push(`${where}: ${error}`)
         continue
       }
       if (realEntry) {
-        errors.push(...scanExample(where, source, realEntry, packageDir))
+        errors.push(...scanExample(where, imports, realEntry, packageDir))
       }
       const path = join(dir, `${folder}--${file.replace(/\.jsx$/u, '')}.mjs`)
       writeFileSync(path, compiled.code)
-      modules.push({ where, path })
+      modules.push({ where, path, imports: [...new Set(imports)] })
     }
     if (modules.length > 0) {
       errors.push(
