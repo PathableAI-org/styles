@@ -1,0 +1,36 @@
+import type { ReactNode } from 'react'
+
+export interface FieldDescriptionInput {
+  id: string
+  hint: ReactNode | undefined
+  error: ReactNode | undefined
+}
+
+export interface FieldDescription {
+  hintId: string | undefined
+  errorId: string | undefined
+  'aria-describedby': string | undefined
+  'aria-invalid': true | undefined
+}
+
+function isPresent(value: ReactNode | undefined): boolean {
+  return (
+    value !== undefined && value !== null && value !== false && value !== ''
+  )
+}
+
+export function fieldDescription({
+  id,
+  hint,
+  error,
+}: FieldDescriptionInput): FieldDescription {
+  const hintId = isPresent(hint) ? `${id}-hint` : undefined
+  const errorId = isPresent(error) ? `${id}-error` : undefined
+  const ids = [hintId, errorId].filter((value) => value !== undefined)
+  return {
+    hintId,
+    errorId,
+    'aria-describedby': ids.length > 0 ? ids.join(' ') : undefined,
+    'aria-invalid': errorId === undefined ? undefined : true,
+  }
+}
