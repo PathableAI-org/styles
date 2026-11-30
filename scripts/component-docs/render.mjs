@@ -156,7 +156,8 @@ function resolveStates(item, slug, sources, problems) {
 /**
  * Every placeholder the target shows resolves, or ComponentDocsError lists
  * what does not. Each target skips the other package's blocks, which it does
- * not show; Storybook shows the styles blocks only.
+ * not show; Storybook shows the styles blocks, and the React blocks when the
+ * folder has React examples.
  */
 function resolveAll(segments, slug, target, sources) {
   const problems = []

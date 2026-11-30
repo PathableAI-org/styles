@@ -8,11 +8,11 @@ shared source for human product documentation and version-matched consumer
 agent guidance; neither output maintains its own component semantics or
 snippet. Every published copy is built from them:
 
-| Audience or retained target | Built output                                                                                                                                              | Examples                                 | Committed |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------- |
-| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                                        | HTML (fixtures)                          | No        |
-| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)                      | Live, with tabs; none on a settings page | No        |
-| React consumer agents       | `packages/react/agent-guidance/pathable-react/SKILL.md` and `references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)      | No        |
+| Audience or retained target | Built output                                                                                                                                              | Examples                                                                                                                   | Committed |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                                        | HTML (fixtures)                                                                                                            | No        |
+| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)                      | Live previews with the HTML (fixtures) and, where the folder has React examples, the JSX after it; none on a settings page | No        |
+| React consumer agents       | `packages/react/agent-guidance/pathable-react/SKILL.md` and `references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)                                                                                        | No        |
 
 The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
@@ -345,7 +345,7 @@ source page still renders cleanly on GitHub:
 | `<!-- css-files -->`        | The `@import` lines for `base.css`, the CSS modules the page's fixtures need and `utilities.css`, from `dist/css/manifest.json` (styles page only; the React page and Storybook omit it) |
 | `<!-- variants -->`         | The Variants table (axis, value, class, what it is for), generated from the `variants` front matter on every target; the React page adds a React column (`width="2xs"`)                  |
 | `<!-- package: styles -->`  | Content up to `<!-- /package -->` that only the styles page shows                                                                                                                        |
-| `<!-- package: react -->`   | Content up to `<!-- /package -->` that only the React page shows                                                                                                                         |
+| `<!-- package: react -->`   | Content up to `<!-- /package -->` that only the React page shows, and the Storybook page (labelled "React (@pathableai/react) only") when the fixture folder has React examples          |
 
 For example:
 

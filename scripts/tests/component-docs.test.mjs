@@ -380,6 +380,33 @@ describe('component docs: Storybook', () => {
     )
   })
 
+  it('resolves placeholders inside a React block only when the folder has React examples', () => {
+    const inReact = (inner) =>
+      `# Widget\n\n<!-- package: react -->\n\n${inner}\n\n<!-- /package -->\n`
+    const { mdx } = render(
+      page(inReact('<!-- example: loud -->')),
+      'storybook',
+      covered,
+    )
+    assert.match(
+      mdx,
+      /<PackageNote name="react">\n\n<Canvas of=\{Stories\.Loud\} sourceState="none" \/>\n\n<CodeTabs of=\{Stories\.Loud\} \/>\n\n<\/PackageNote>/u,
+    )
+    assert.ok(
+      render(
+        page(inReact('<!-- examples -->')),
+        'storybook',
+        covered,
+      ).mdx.includes('<CodeTabs of={Stories.Quiet} />'),
+    )
+    const missing = page(inReact('<!-- example: missing -->'))
+    assert.match(
+      problems(() => render(missing, 'storybook', covered)).join('\n'),
+      /names no fixture/u,
+    )
+    assert.doesNotThrow(() => render(missing, 'storybook', stylesOnly))
+  })
+
   it('turns an example into a preview and code tabs, and marks package blocks', () => {
     const { mdx } = render(page(body), 'storybook', stylesOnly)
     assert.ok(mdx.includes('<Meta title="Component pages/Widget" />'))
