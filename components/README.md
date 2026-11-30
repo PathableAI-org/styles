@@ -111,7 +111,10 @@ them. The sections, in order:
   axis default included. Values of one axis bind one prop, and a declared
   prop is never also a variant's prop. Quote a value YAML would not read as a
   string. An uncovered page may declare `react`; the checker reads only its
-  shape.
+  shape. The installed styles page does not show the declarations: its front
+  matter has no `react` key, top level or in a variant value, and is otherwise
+  unchanged. Write `react` in block form, and not first in a list item, so the
+  styles build can drop it.
 
   ```yaml
   react:

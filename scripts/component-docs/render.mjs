@@ -46,6 +46,12 @@
  * section (the export, the declared props and one row per bound variant axis)
  * immediately before the page's `## Variants` heading. The props check
  * (react-props.mjs) compares the declarations with the built types.
+ * The styles target does not show them: it removes the top-level `react` front
+ * matter key and every `react` key inside a variant value (stripReactDeclarations),
+ * line by line, so the rest of the front matter stays byte for byte, and the
+ * installed styles page keeps its text. It parses the result and compares it
+ * with the page data minus those keys, and throws ComponentDocsError for a
+ * declaration it cannot strip (flow style, or `react` first in a list item).
  *
  * A page with no placeholder renders to itself, byte for byte, for the
  * Markdown targets. A settings page (`kind: settings`) has no fixtures and
@@ -53,7 +59,10 @@
  * its `stories` is undefined.
  */
 
+import { isDeepStrictEqual } from 'node:util'
+
 import { fromMarkdown } from 'mdast-util-from-markdown'
+import { parse } from 'yaml'
 
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
@@ -431,8 +440,87 @@ function propsSection(page) {
 
 const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
 
+const hasReactDeclaration = (data) =>
+  data?.react !== undefined ||
+  variantAxes({ data }).some(
+    (axis) =>
+      Array.isArray(axis?.values) &&
+      axis.values.some((entry) => entry?.react !== undefined),
+  )
+
+/** The page's data without its React declarations. */
+function withoutReactDeclarations(data) {
+  const { react: _declared, ...rest } = data
+  if (!Array.isArray(rest.variants)) return rest
+  return {
+    ...rest,
+    variants: rest.variants.map((axis) =>
+      Array.isArray(axis?.values)
+        ? {
+            ...axis,
+            values: axis.values.map((entry) => {
+              if (entry === null || typeof entry !== 'object') return entry
+              const { react: _bound, ...others } = entry
+              return others
+            }),
+          }
+        : axis,
+    ),
+  }
+}
+
+/**
+ * The page's Markdown without its `react` front matter declarations (styles
+ * target). A page that declares none is returned as is. Block-form `react:`
+ * keys are dropped with their deeper-indented lines; the stripped front matter
+ * is parsed and compared with the data minus those keys, so a form this cannot
+ * strip throws ComponentDocsError.
+ */
+function stripReactDeclarations(page) {
+  if (!hasReactDeclaration(page.data)) return page.markdown
+  const match = page.markdown.match(FRONT_MATTER)
+  const fail = (why) =>
+    new ComponentDocsError([
+      `${page.slug}: the styles page cannot drop the "react" front matter declarations (${why}); write "react" in block form, not in flow style and not first in a list item`,
+    ])
+  if (!match) throw fail('no front matter')
+  const indentOf = (line) => line.length - line.trimStart().length
+  const lines = match[1].split('\n')
+  const kept = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
+    if (!/^\s*react:\s*(#.*)?$/u.test(line)) {
+      kept.push(line)
+      continue
+    }
+    const depth = indentOf(line)
+    let next = index + 1
+    for (let end = next; end < lines.length; end += 1) {
+      if (lines[end].trim() === '') continue
+      if (indentOf(lines[end]) <= depth) break
+      next = end + 1
+    }
+    index = next - 1
+  }
+  const stripped = kept.join('\n')
+  let parsed
+  try {
+    parsed = parse(stripped)
+  } catch {
+    throw fail('the stripped front matter does not parse')
+  }
+  if (!isDeepStrictEqual(parsed, withoutReactDeclarations(page.data))) {
+    throw fail('the stripped front matter differs from the page data')
+  }
+  return `---\n${stripped}\n---\n${page.markdown.slice(match[0].length)}`
+}
+
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
-function renderMarkdown(page, target, sources) {
+function renderMarkdown(source, target, sources) {
+  const page =
+    target === 'styles'
+      ? { ...source, markdown: stripReactDeclarations(source) }
+      : source
   const segments = segment(page.markdown)
   const problems = [
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),

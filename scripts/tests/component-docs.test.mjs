@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
+import { stringify } from 'yaml'
+
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
 import { main as runCli } from '../component-docs/cli.mjs'
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
@@ -46,6 +48,27 @@ const page = (body) => ({
   file: 'widget.md',
   markdown: `${frontMatter}${body}`,
   data: { name: 'Widget' },
+})
+
+/** The front matter block of `data`, as the page's Markdown starts. */
+const matterOf = (data) => `---\n${stringify(data)}---\n\n`
+
+/** A page whose Markdown front matter is `data`, as readPages() makes one. */
+const pageWith = (body, data) => ({
+  ...page(body),
+  markdown: `${matterOf(data)}${body}`,
+  data,
+})
+
+/** `data` without the React declarations: the front matter of the styles page. */
+const withoutReact = ({ react: _declared, ...data }) => ({
+  ...data,
+  ...(data.variants && {
+    variants: data.variants.map((axis) => ({
+      ...axis,
+      values: axis.values.map(({ react: _bound, ...entry }) => entry),
+    })),
+  }),
 })
 
 const fixtures = new Map([
@@ -551,10 +574,13 @@ describe('component docs: variants placeholder', () => {
     export: 'Widget',
     props: [{ name: 'label', description: 'The label | text.' }],
   }
-  const staticPage = (body, overrides = variants, react = declaration) => ({
-    ...page(body),
-    data: { name: 'Widget', kind: 'static', variants: overrides, react },
-  })
+  const staticPage = (body, overrides = variants, react = declaration) =>
+    pageWith(body, {
+      name: 'Widget',
+      kind: 'static',
+      variants: overrides,
+      react,
+    })
   const body =
     '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n\n## End\n'
   const table =
@@ -572,7 +598,7 @@ describe('component docs: variants placeholder', () => {
       stylesPage: '',
       cssFiles: [],
     }
-    const expected = `${frontMatter}# Widget\n\n## Variants\n\n${table}\n\n`
+    const expected = `${matterOf(withoutReact(staticPage(body).data))}# Widget\n\n## Variants\n\n${table}\n\n`
     assert.ok(
       render(staticPage(body), 'styles', {
         ...stylesOnly,
@@ -581,7 +607,7 @@ describe('component docs: variants placeholder', () => {
     )
     assert.equal(
       render(staticPage(`${body}\n## Guarantees\n`), 'react', sources),
-      `${frontMatter}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
+      `${matterOf(staticPage(body).data)}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
     )
     const { mdx } = render(staticPage(body), 'storybook', stylesOnly)
     assert.match(mdx, /\| tone \| `plain` \| none \| Most places\. \|/u)
@@ -837,10 +863,12 @@ describe('component docs: react declarations', () => {
   })
 
   it('leaves the styles and storybook tables without the React column', () => {
-    const source = {
-      ...page(`${body}\n<!-- css-files -->\n`),
-      data: { name: 'Widget', kind: 'static', variants, react: declaration },
-    }
+    const source = pageWith(`${body}\n<!-- css-files -->\n`, {
+      name: 'Widget',
+      kind: 'static',
+      variants,
+      react: declaration,
+    })
     const styles = render(source, 'styles', {
       ...stylesOnly,
       cssFiles: ['base.css'],
@@ -852,22 +880,159 @@ describe('component docs: react declarations', () => {
   })
 })
 
-describe('component docs: css-files placeholder', () => {
-  const staticPage = (body) => ({
-    ...page(body),
-    data: {
-      name: 'Widget',
-      kind: 'static',
-      react: { export: 'Widget', props: [] },
-    },
+describe('component docs: the styles page drops the react declarations', () => {
+  const data = {
+    name: 'Widget',
+    kind: 'static',
+    variants: [
+      {
+        axis: 'tone',
+        default: 'plain',
+        values: [
+          {
+            value: 'plain',
+            description: 'Most places.',
+            styles: 'none',
+            react: { prop: 'tone', value: 'plain' },
+          },
+          {
+            value: 'loud',
+            description: 'Shouting.',
+            styles: 'w--loud',
+            react: { prop: 'tone', value: 'loud' },
+          },
+        ],
+      },
+    ],
+    react: { export: 'Widget', props: [{ name: 'label', description: 'L.' }] },
+  }
+  const text = `---
+name: Widget
+kind: static
+# A comment stays.
+react:
+  export: Widget
+  props:
+    - name: label
+      description: L.
+variants:
+  - axis: tone
+    default: plain
+    values:
+      - value: plain
+        description: Most places.
+        styles: none
+        react:
+          prop: tone
+          value: plain
+      - value: loud
+        description: Shouting.
+        styles: w--loud
+        react:
+          prop: tone
+          value: loud
+---
+`
+  const plainText = `---
+name: Widget
+kind: static
+# A comment stays.
+variants:
+  - axis: tone
+    default: plain
+    values:
+      - value: plain
+        description: Most places.
+        styles: none
+      - value: loud
+        description: Shouting.
+        styles: w--loud
+---
+`
+  const source = (body, markdown = text, extra = {}) => ({
+    slug: 'widget',
+    file: 'widget.md',
+    markdown: `${markdown}${body}`,
+    data: { ...data, ...extra },
   })
+  const withFiles = { ...stylesOnly, cssFiles: ['base.css'] }
+
+  it('keeps the rest byte for byte, with a placeholder and without', () => {
+    const plain = 'No placeholder.\n\n\n'
+    const utility = (markdown) =>
+      markdown.replace('kind: static', 'kind: utility')
+    assert.equal(
+      render(
+        source(plain, utility(text), { kind: 'utility' }),
+        'styles',
+        stylesOnly,
+      ),
+      `${utility(plainText)}${plain}`,
+    )
+    const body =
+      '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n'
+    const stripped = render(source(body), 'styles', withFiles)
+    const expected = render(
+      {
+        ...source(body, plainText),
+        data: withoutReact(data),
+      },
+      'styles',
+      withFiles,
+    )
+    assert.equal(stripped, expected)
+    assert.ok(!stripped.includes('react'))
+  })
+
+  it('leaves a page without react unchanged and the react page whole', () => {
+    const none = {
+      ...source('Body.\n', plainText.replace('static', 'utility')),
+      data: { ...withoutReact(data), kind: 'utility' },
+    }
+    assert.equal(render(none, 'styles', stylesOnly), none.markdown)
+    const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n'
+    const react = render(source(`${body}\n## Guarantees\n`), 'react', {
+      ...covered,
+      guarantees: 'G.\n',
+    })
+    assert.ok(react.startsWith(text))
+  })
+
+  it('fails a flow-style or list-first react key', () => {
+    const flow = text.replace(
+      /react:\n {10}prop: tone\n {10}value: plain/u,
+      'react: { prop: tone, value: plain }',
+    )
+    const first = text.replace(
+      '      - value: loud\n        description: Shouting.\n        styles: w--loud\n        react:\n          prop: tone\n          value: loud',
+      '      - react:\n          prop: tone\n          value: loud\n        value: loud\n        description: Shouting.\n        styles: w--loud',
+    )
+    for (const markdown of [flow, first]) {
+      assert.notEqual(markdown, text)
+      assert.match(
+        problems(() =>
+          render(source('Body.\n', markdown), 'styles', stylesOnly),
+        ).join('\n'),
+        /write "react" in block form/u,
+      )
+    }
+  })
+})
+
+describe('component docs: css-files placeholder', () => {
+  const data = {
+    name: 'Widget',
+    kind: 'static',
+    react: { export: 'Widget', props: [] },
+  }
+  const staticPage = (body) => pageWith(body, data)
   const body = '# Widget\n\nIntro.\n\n<!-- css-files -->\n\n## End\n'
   const cssFiles = ['base.css', 'tag.css', 'utilities.css']
 
   it('lists one @import per file on the styles page', () => {
     assert.equal(
       render(staticPage(body), 'styles', { ...stylesOnly, cssFiles }),
-      `${frontMatter}# Widget\n\nIntro.\n\nTo load only the CSS this component needs instead of the whole bundle, import these files in this order:\n\n\`\`\`css\n@import '@pathableai/styles/css/base.css';\n@import '@pathableai/styles/css/tag.css';\n@import '@pathableai/styles/css/utilities.css';\n\`\`\`\n\n## End\n`,
+      `${matterOf(withoutReact(data))}# Widget\n\nIntro.\n\nTo load only the CSS this component needs instead of the whole bundle, import these files in this order:\n\n\`\`\`css\n@import '@pathableai/styles/css/base.css';\n@import '@pathableai/styles/css/tag.css';\n@import '@pathableai/styles/css/utilities.css';\n\`\`\`\n\n## End\n`,
     )
   })
 
@@ -878,7 +1043,7 @@ describe('component docs: css-files placeholder', () => {
         'react',
         { ...covered, guarantees: 'G.', stylesPage: '', cssFiles },
       ),
-      `${frontMatter}# Widget\n\nIntro.\n\n## End\n\n## Props\n\n\`Widget\` from \`@pathableai/react\`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n\n## Variants\n\nHand.\n\n## Guarantees\n\nG.\n`,
+      `${matterOf(data)}# Widget\n\nIntro.\n\n## End\n\n## Props\n\n\`Widget\` from \`@pathableai/react\`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n\n## Variants\n\nHand.\n\n## Guarantees\n\nG.\n`,
     )
   })
 
