@@ -136,8 +136,7 @@ packages/styles/components/
 # Component docs stories and pages, written before the styles Storybook runs
 apps/storybook/generated/
 
-# React component pages, written by the @pathableai/react build from the
+# React guidance (entry point, component pages, className page), written by the @pathableai/react build from the
 # source pages in components/ and the React examples in fixtures/
 # (scripts/component-docs/)
-packages/react/agent-guidance/pathable-react/references/components/
-packages/react/agent-guidance/pathable-react/references/class-name.md
+packages/react/agent-guidance/

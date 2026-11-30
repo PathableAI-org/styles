@@ -1,4 +1,4 @@
-# PathAble Styles
+# {{title}}
 
 <!-- package: styles -->
 
@@ -9,6 +9,90 @@ agent that builds HTML with this installed version; the pages it links to
 describe exactly this version.
 
 <!-- /package -->
+
+<!-- package: react -->
+
+`@pathableai/react` is React components that render the `pathable-*` classes
+of `@pathableai/styles`. This file is the starting point for an agent that
+builds a server-rendered React application with this installed version; the
+pages it links to describe exactly this version.
+
+## Supported React versions
+
+This version supports the React versions in its peer dependency ranges:
+{{react-versions}}.
+
+## Import the root stylesheet
+
+Import the root stylesheet once, in the application root:
+
+```tsx
+import '@pathableai/react/styles.css'
+```
+
+It loads the base CSS (tokens and font faces) and the utility CSS. Component
+CSS arrives with each component: importing a component brings in the CSS it
+renders, so import no component stylesheet yourself. No component imports the
+base or utility CSS, so leaving out the root import is an error.
+
+Do not add `@pathableai/styles` to the application's dependencies or import
+its stylesheets. `@pathableai/react` depends on the styles version its
+components match, and the root stylesheet loads that copy.
+
+## Choose a component
+
+1. Pick a component from the list below. Its page says when to use it and
+   when to use something else, gives a React example for each state, and
+   lists its props, variants, composition, guarantees and what you own.
+2. Read the page before you write JSX.
+3. Start from the page's example and change only the content and the
+   documented props.
+
+{{react-component-pages}}
+
+Stay inside what the pages document:
+
+- Import components only from `@pathableai/react`, never from a `dist` or
+  `src` path.
+- Choose a variant through the props in the page's Variants table. Do not add
+  the `pathable-*` classes a component renders yourself, and do not invent
+  modifiers.
+- For a part that no component renders, and for utility classes, read
+  [the className page](references/class-name.md). It indexes every
+  `pathable-*` class, says which component renders it or that you apply it
+  through `className`, and names the styles page that documents it.
+- Do not use CSS custom properties from the package. They are internal and
+  can change in any release.
+
+## Server Components
+
+Every component renders as a React Server Component. None needs a client
+boundary or design-system JavaScript, so do not add `'use client'` because a
+module imports from `@pathableai/react`. Add a client boundary only where your
+own code needs state, effects or event handlers, put that code and the
+components it controls in the same client module, and pass no function from a
+Server Component to a Client Component.
+
+## Read the styles guidance
+
+What a `pathable-*` class means, and the design tokens and utility classes,
+are documented once, in the guidance of `@pathableai/styles`. Read the copy
+that `@pathableai/react` resolves, not one the application may also have
+installed. Its entry point is `components/SKILL.md` inside that package. Run
+this from the application directory to print its path:
+
+```sh
+node -p "require.resolve('@pathableai/styles/components/SKILL.md', { paths: [require.resolve('@pathableai/react/package.json')] })"
+```
+
+Its component, token and utility pages sit beside it in `components/`, and the
+brand rules in `BRAND_RULES.md` at the package root. Follow the brand rules
+whenever you choose colours, type or layout. Skip its instructions for loading
+the CSS: the root stylesheet and the components load it.
+
+<!-- /package -->
+
+<!-- package: styles -->
 
 ## Choose a component, token or utility
 
@@ -33,8 +117,6 @@ Stay inside what the pages document:
   can change in any release.
 - Do not write your own CSS for something a component or utility class
   already does.
-
-<!-- package: styles -->
 
 ## Load the CSS
 
@@ -89,6 +171,8 @@ and images the CSS needs ship in the package and load without any setup.
 
 ## What the package owns and what you own
 
+<!-- package: styles -->
+
 The package owns what each page lists under **Guarantees**: the look of the
 classes, such as their colours, spacing, focus indicator, touch target size
 and how they respond to the viewport width. It owns nothing else.
@@ -104,6 +188,30 @@ You own:
 - the content, and the contrast of any colour combination that no page
   documents;
 - everything a page lists under **The consumer owns**.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The package owns what each component page lists under **Guarantees**,
+including its **React guarantees**: the markup each component renders, the
+classes on it, the IDs it generates and the label and ARIA references between
+them, and the look those classes give. It owns nothing else.
+
+You own:
+
+- what you pass in props: labels and accessible names, hint and error text,
+  and the content;
+- the page around the components: the right element for anything you build
+  yourself, heading order and landmarks;
+- validation: when a control is invalid, what its message says and when the
+  message is announced;
+- every behaviour your own code adds, such as state, event handlers and
+  moving focus;
+- the contrast of any colour combination that no page documents;
+- everything a page lists under **The consumer owns**.
+
+<!-- /package -->
 
 A guarantee marked `status: unmet` is expected behaviour that the package does
 not have yet: do not rely on it, and work around it in your own code if you
@@ -136,6 +244,14 @@ the existing issues first. Give:
 
 - the package, `@pathableai/styles`, and the installed version from its
   `package.json`;
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- the package, `@pathableai/react`, and the installed version from its
+  `package.json`, with the version of the `@pathableai/styles` copy it
+  resolves;
 
 <!-- /package -->
 

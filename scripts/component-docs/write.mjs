@@ -41,6 +41,13 @@ export const reactOutputDir = join(
   repoRoot,
   'packages/react/agent-guidance/pathable-react/references/components',
 )
+/** The React entry point, beside references/. Generated, not committed. */
+export const reactEntryPointOutput = join(
+  repoRoot,
+  'packages/react/agent-guidance/pathable-react',
+  entryPointOutput,
+)
+export const reactManifest = join(repoRoot, 'packages/react/package.json')
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
 
 /** The shared, React-only sources, beside the component pages. */
@@ -190,6 +197,39 @@ export async function renderTarget(
 
   if (problems.length > 0) throw new ComponentDocsError(problems)
   return files
+}
+
+/**
+ * Renders the React entry point from the shared source, the peer ranges of
+ * the React package and the covered pages (name and summary from each page's
+ * front matter).
+ */
+export function renderReactEntryPoint({
+  pages,
+  coverage,
+  entryPoint,
+  manifest = JSON.parse(readFileSync(reactManifest, 'utf8')),
+}) {
+  const componentPages = pages
+    .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
+    .map((page) => ({
+      slug: page.slug,
+      name: page.data.name,
+      summary: page.data.summary,
+    }))
+  try {
+    return renderEntryPoint(entryPoint, 'react', {
+      peerDependencies: manifest.peerDependencies ?? {},
+      componentPages,
+    })
+  } catch (error) {
+    if (!(error instanceof ComponentDocsError)) throw error
+    throw new ComponentDocsError(
+      error.problems.map(
+        (problem) => `components/${entryPointSource}: ${problem}`,
+      ),
+    )
+  }
 }
 
 /** Files in `dir` that `files` does not produce, matching `pattern`. */

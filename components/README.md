@@ -8,11 +8,11 @@ shared source for human product documentation and version-matched consumer
 agent guidance; neither output maintains its own component semantics or
 snippet. Every published copy is built from them:
 
-| Audience or retained target | Built output                                                                                                                               | Examples                                 | Committed |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------- |
-| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                         | HTML (fixtures)                          | No        |
-| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)       | Live, with tabs; none on a settings page | No        |
-| React consumer agents       | `packages/react/agent-guidance/pathable-react/references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)      | No        |
+| Audience or retained target | Built output                                                                                                                                              | Examples                                 | Committed |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------- |
+| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                                        | HTML (fixtures)                          | No        |
+| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)                      | Live, with tabs; none on a settings page | No        |
+| React consumer agents       | `packages/react/agent-guidance/pathable-react/SKILL.md` and `references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)      | No        |
 
 The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
@@ -33,12 +33,34 @@ the React pages leave it out. The styles build writes it to
 
 - It may use `<!-- package: … -->` blocks but no example or css-files
   placeholders.
+- Its one top-level heading is `# {{title}}`, shared by both packages; each
+  build replaces the token with its package's title (`PathAble Styles`,
+  `PathAble React`). The token must appear exactly once.
 - It routes to `index.md` and states package-wide rules only: choosing a page,
   loading the CSS, the accessibility boundary, what `unmet` and `unverified`
   mean, a link to the brand rules and how to report a bug. Never put component
   prose in it; that belongs on the component's page.
 - The styles check verifies that its links resolve inside the package and that
   its imports resolve through `exports`.
+
+The React build (`node scripts/component-docs/cli.mjs react`) writes it to
+`packages/react/agent-guidance/pathable-react/SKILL.md`, beside `references/`.
+The file is not committed, and the whole `packages/react/agent-guidance/`
+folder is generated. It has generated front matter of only `name` and
+`description`, and stays under 8 KiB. Two more tokens may appear only inside a
+`<!-- package: react -->` block, each exactly once; any other `{{…}}` text is
+an error, and either of them left in the styles output is too:
+
+- `{{react-versions}}` (inline) becomes the `peerDependencies` of
+  `packages/react/package.json`, in key order, each as `` `name` `range` ``,
+  joined with commas and a last "and".
+- `{{react-component-pages}}` (a paragraph on its own) becomes one
+  `- [Name](references/components/<slug>.md): summary` line for each covered
+  page, sorted by name, or a sentence saying no component has a page.
+
+The React checks are `pnpm check:agent-guidance`, which fails until the React
+package is built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which
+runs the instruction that resolves the styles guidance.
 
 Edit only the source pages here. Never edit built output.
 

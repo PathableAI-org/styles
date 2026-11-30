@@ -10,23 +10,17 @@ const componentPagesRelativePath =
   'agent-guidance/pathable-react/references/components'
 const classNamePageRelativePath =
   'agent-guidance/pathable-react/references/class-name.md'
-const handWrittenGuidanceFiles = [
-  skillRelativePath,
-  'agent-guidance/pathable-react/references/server-and-client.md',
-  'agent-guidance/pathable-react/references/styling-and-theming.md',
-]
 
 /**
- * The guidance files: the hand-written ones, plus the component pages that
- * scripts/component-docs generates from components/ at build time (not
- * committed; absent until the React package is built).
+ * The guidance files: the entry point, the component pages and the className
+ * page that scripts/component-docs generates from components/ at build time
+ * (not committed; absent until the React package is built).
  */
 async function guidanceFilesIn(packageRoot) {
-  let generated = []
+  let pages = []
+  const extra = []
   try {
-    generated = (
-      await readdir(resolve(packageRoot, componentPagesRelativePath))
-    )
+    pages = (await readdir(resolve(packageRoot, componentPagesRelativePath)))
       .filter((file) => file.endsWith('.md'))
       .sort()
       .map((file) => `${componentPagesRelativePath}/${file}`)
@@ -35,11 +29,11 @@ async function guidanceFilesIn(packageRoot) {
   }
   try {
     await stat(resolve(packageRoot, classNamePageRelativePath))
-    generated.push(classNamePageRelativePath)
+    extra.push(classNamePageRelativePath)
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  return [...handWrittenGuidanceFiles, ...generated]
+  return [skillRelativePath, ...pages, ...extra]
 }
 
 export function parseFrontmatter(markdown) {
@@ -113,7 +107,15 @@ export async function validateAgentGuidance(packageRoot) {
   )
 
   const skillPath = resolve(packageRoot, skillRelativePath)
-  const skill = await readFile(skillPath, 'utf8')
+  let skill
+  try {
+    skill = await readFile(skillPath, 'utf8')
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    assert.fail(
+      `${skillRelativePath} is generated at build time and is missing: run \`pnpm --filter @pathableai/react build\` first`,
+    )
+  }
   parseFrontmatter(skill)
   const skillStats = await stat(skillPath)
   assert.ok(

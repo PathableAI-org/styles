@@ -6,9 +6,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readCoverage } from './component-docs/sources.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// The guidance sources. Everything under packages/react/agent-guidance/ is
+// generated from them at build time and never counts.
 const guidancePaths = [
   'packages/react/README.md',
-  'packages/react/agent-guidance/',
+  'components/entry-point.md',
+  'components/react/',
 ]
 
 const categories = [
@@ -67,17 +70,17 @@ function isIgnored(path) {
  * built from (components/<slug>.md) does, but only for a page the React
  * guidance covers: no other page produces React guidance.
  */
-const generatedGuidance =
-  'packages/react/agent-guidance/pathable-react/references/components/'
+const generatedGuidance = 'packages/react/agent-guidance/'
 const sourcePage = /^components\/([^/]+)\.md$/u
 
 function isGuidance(path, reactPages) {
   if (path.startsWith(generatedGuidance)) return false
-  const page = path.match(sourcePage)?.[1]
-  if (page !== undefined) return reactPages.has(page)
-  return guidancePaths.some((candidate) =>
+  const listed = guidancePaths.some((candidate) =>
     candidate.endsWith('/') ? path.startsWith(candidate) : path === candidate,
   )
+  if (listed) return true
+  const page = path.match(sourcePage)?.[1]
+  return page !== undefined && reactPages.has(page)
 }
 
 /**

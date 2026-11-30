@@ -25,7 +25,7 @@ test('suggests review for a public component change', () => {
 test('acknowledges a relevant change accompanied by guidance', () => {
   const result = analyzeChangedPaths([
     'packages/react/src/index.ts',
-    'packages/react/agent-guidance/pathable-react/SKILL.md',
+    'components/entry-point.md',
   ])
 
   assert.equal(result.guidanceChanged, true)
@@ -118,6 +118,22 @@ test('counts an edited source page as a guidance update only when it builds Reac
       .guidanceChanged,
     false,
   )
+})
+
+test('counts the shared guidance sources, never the generated folder', () => {
+  for (const path of [
+    'packages/react/README.md',
+    'components/entry-point.md',
+    'components/react/guarantees.md',
+  ]) {
+    assert.equal(analyzeChangedPaths([path]).guidanceChanged, true, path)
+  }
+  for (const path of [
+    'packages/react/agent-guidance/pathable-react/SKILL.md',
+    'packages/react/agent-guidance/pathable-react/references/class-name.md',
+  ]) {
+    assert.equal(analyzeChangedPaths([path]).guidanceChanged, false, path)
+  }
 })
 
 test('reads the React pages from the fixture folders with .jsx examples', async () => {

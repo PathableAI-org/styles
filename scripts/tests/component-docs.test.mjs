@@ -1187,7 +1187,7 @@ describe('component docs: manifest loading', () => {
 
 describe('component docs: consumer entry point', () => {
   const source = [
-    '# Title',
+    '# {{title}}',
     '',
     '<!-- package: styles -->',
     '',
@@ -1208,10 +1208,25 @@ describe('component docs: consumer entry point', () => {
   it('keeps the styles blocks, drops the react blocks and adds front matter', () => {
     const out = renderEntryPoint(source, 'styles')
     assert.ok(out.startsWith('---\nname: pathable-styles\ndescription: "'))
-    assert.ok(out.includes('\n---\n\n# Title\n\nStyles only.\n\nBoth.\n'))
+    assert.ok(
+      out.includes('\n---\n\n# PathAble Styles\n\nStyles only.\n\nBoth.\n'),
+    )
     assert.ok(!out.includes('React only'))
     assert.ok(out.endsWith('Both.\n'))
     assert.ok(!out.endsWith('\n\n'))
+  })
+
+  it('titles each package and requires the title token once', () => {
+    assert.ok(
+      renderEntryPoint(
+        `${source}\n{{react-versions}}\n\n{{react-component-pages}}\n`,
+        'react',
+        { peerDependencies: {}, componentPages: [] },
+      ).includes('---\n\n# PathAble React\n'),
+    )
+    for (const text of ['# Title\n', '# {{title}}\n\n# {{title}}\n']) {
+      assert.throws(() => renderEntryPoint(text, 'styles'), ComponentDocsError)
+    }
   })
 
   it('rejects an example or css-files placeholder', () => {
@@ -1227,10 +1242,145 @@ describe('component docs: consumer entry point', () => {
     }
   })
 
-  it('has no entry point for another target', () => {
-    for (const target of ['react', 'storybook', 'nope']) {
+  it('has no entry point for an unknown target or the Storybook', () => {
+    for (const target of ['storybook', 'nope']) {
       assert.throws(() => renderEntryPoint(source, target), ComponentDocsError)
     }
+  })
+
+  describe('the react target', () => {
+    const facts = (peerDependencies, componentPages = []) => ({
+      peerDependencies,
+      componentPages,
+    })
+    const tokens =
+      'Versions: {{react-versions}}.\n\n{{react-component-pages}}\n'
+    const reactSource = (text) =>
+      `# {{title}}\n\n<!-- package: react -->\n\n${text}\n<!-- /package -->\n`
+    const render = (text, given) =>
+      renderEntryPoint(reactSource(text), 'react', given)
+    const peers = { react: '^19.0.0', 'react-dom': '^19.0.0' }
+
+    it('keeps the react blocks, drops the styles blocks, front matter has name and description only', () => {
+      const out = renderEntryPoint(
+        `${source}\n${tokens}`,
+        'react',
+        facts(peers),
+      )
+      assert.ok(out.includes('React only.'))
+      assert.ok(out.includes('Both.'))
+      assert.ok(!out.includes('Styles only'))
+      const front = out.match(/^---\n([\s\S]*?)\n---\n/u)[1]
+      assert.deepEqual(
+        front.split('\n').map((line) => line.split(':')[0]),
+        ['name', 'description'],
+      )
+      assert.ok(front.startsWith('name: pathable-react\n'))
+    })
+
+    it('states the peer ranges, in key order, and follows a change', () => {
+      assert.ok(
+        render(tokens, facts(peers)).includes(
+          'Versions: `react` `^19.0.0` and `react-dom` `^19.0.0`.',
+        ),
+      )
+      assert.ok(
+        render(tokens, facts({ ...peers, react: '^20.0.0' })).includes(
+          '`react` `^20.0.0` and `react-dom` `^19.0.0`',
+        ),
+      )
+      assert.ok(
+        render(tokens, facts({ react: '^19.0.0' })).includes(
+          'Versions: `react` `^19.0.0`.',
+        ),
+      )
+    })
+
+    it('lists the covered pages sorted by name, or says there is none', () => {
+      const out = render(
+        tokens,
+        facts(peers, [
+          { slug: 'text-input', name: 'Text input', summary: 'A field.' },
+          { slug: 'button', name: 'Button', summary: 'An action.' },
+        ]),
+      )
+      assert.ok(
+        out.includes(
+          '- [Button](references/components/button.md): An action.\n- [Text input](references/components/text-input.md): A field.\n',
+        ),
+      )
+      assert.ok(
+        render(tokens, facts(peers)).includes(
+          'No component has a page in this version.',
+        ),
+      )
+    })
+
+    it('rejects a missing, repeated or unknown token, and missing facts', () => {
+      for (const text of [
+        'Versions: {{react-versions}}.\n',
+        '{{react-component-pages}}\n',
+        `${tokens}\n{{react-versions}}\n`,
+        `${tokens}\n{{react-component-pages}}\n`,
+        `${tokens}\n{{nope}}\n`,
+      ]) {
+        assert.throws(
+          () => render(text, facts(peers)),
+          ComponentDocsError,
+          text,
+        )
+      }
+      assert.throws(
+        () => renderEntryPoint(reactSource(tokens), 'react'),
+        ComponentDocsError,
+      )
+    })
+
+    it('rejects a token left in the styles output', () => {
+      assert.throws(
+        () => renderEntryPoint('Text {{react-versions}}\n', 'styles'),
+        ComponentDocsError,
+      )
+    })
+  })
+
+  describe('the real source', () => {
+    const real = readFileSync(
+      join(import.meta.dirname, '../../components/entry-point.md'),
+      'utf8',
+    )
+    const peerDependencies = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../packages/react/package.json'),
+        'utf8',
+      ),
+    ).peerDependencies
+
+    it('renders react under 8 KiB with the real peer ranges', () => {
+      const out = renderEntryPoint(real, 'react', {
+        peerDependencies,
+        componentPages: [
+          { slug: 'text-input', name: 'Text input', summary: 'A field.' },
+        ],
+      })
+      const statement = Object.entries(peerDependencies)
+        .map(([name, range]) => `\`${name}\` \`${range}\``)
+        .join(' and ')
+      assert.ok(out.includes(statement))
+      assert.ok(Buffer.byteLength(out) < 8 * 1024)
+      assert.deepEqual(
+        out
+          .match(/^---\n([\s\S]*?)\n---\n/u)[1]
+          .split('\n')
+          .map((line) => line.split(':')[0]),
+        ['name', 'description'],
+      )
+      assert.ok(!out.includes('{{'))
+    })
+
+    it('renders styles with no token', () => {
+      assert.ok(!renderEntryPoint(real, 'styles').includes('{{'))
+    })
   })
 })
 
