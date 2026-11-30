@@ -22,6 +22,8 @@ guarantees:
     claim: A table that is a direct child has the body typeface at 1rem (the sm size), collapsed borders and a 1.25rem top and bottom margin.
   - id: heading-typeface
     claim: A direct-child heading is set in the heading typeface at weight 400, Fredoka Regular.
+  - id: text-colour
+    claim: "The container sets the theme text colour (PathAble Blue, #00365c), which its direct children take; inside a dark background, an alert, a site alert, a footer section, a card container, a summary box, the bg-primary, bg-primary-vivid, bg-secondary, bg-success, bg-error and bg-accent-cool utilities or a text colour utility, it takes that container's text colour instead."
 ---
 
 # Prose
