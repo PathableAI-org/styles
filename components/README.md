@@ -471,10 +471,14 @@ settings page, under the section of its kind (**Design tokens**,
 **Utilities**, **Settings** or **Component pages**, in that order; `storySort`
 in `apps/storybook/.storybook/preview.js`). A settings page is prose and
 tables only, with no stories file. For the others, there is one live preview per example rendered with
-`styles.css`, and an **HTML** tab beneath it showing the fixture verbatim. The
-Storybook documents HTML and CSS only: it shows no React tab, and it shows only
-the styles package blocks, labelled with their package, leaving out React
-blocks. The front matter is not shown. Each preview renders with a 1.25 rem gutter so
+`styles.css`, and the fixture's HTML shown verbatim beneath it. When the
+fixture folder has React examples, each state's React example (its `.jsx`,
+verbatim) follows its HTML under a label, as plain code blocks: there are no
+tabs or switch, and React is never rendered live. A folder with React examples
+needs one for every fixture, or generation fails naming the missing `.jsx`.
+Package blocks are labelled with their package; React blocks are shown only on
+a page whose folder has React examples, and are left out otherwise, so a page
+without React examples shows HTML and CSS only. The front matter is not shown. Each preview renders with a 1.25 rem gutter so
 examples meet the gutter the pages ask consumers for. The previews are backed
 by one story per fixture under `Component examples/<slug>`, hidden from the
 sidebar, so the sidebar has no section for fixtures; the fixture checks ([HTML fixtures](../docs/testing/fixtures.md))
