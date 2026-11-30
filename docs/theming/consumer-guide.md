@@ -1,7 +1,7 @@
 # Theming consumer guide
 
 This guide covers two ways to customize colors in `@pathableai/react` and
-explains how its automatic styles interact with those overrides. It assumes the
+explains how its root stylesheet interacts with those overrides. It assumes the
 runtime API already exists; the full list of overridable tokens is in the
 [token vocabulary reference](./token-vocabulary.md).
 
@@ -11,22 +11,20 @@ Use `createTheme` to resolve a partial override into a complete theme, then
 scope it to a subtree with `ThemeProvider`:
 
 ```tsx
-import { AppShell, ThemeProvider, createTheme } from '@pathableai/react'
+import { ThemeProvider, createTheme } from '@pathableai/react'
 
 const brand = createTheme({
   colors: { accent: '#7c3aed', actionPrimaryBg: '#7c3aed' },
 })
 
-;<ThemeProvider theme={brand}>
-  <AppShell>…</AppShell>
-</ThemeProvider>
+;<ThemeProvider theme={brand}>…</ThemeProvider>
 ```
 
 `createTheme` deep-merges the partial with `defaultTheme` and returns a complete
 `ThemeConfig`. The two tokens you name are overridden; every other token falls
 through to the Pathable default. No CSS is written by hand — the provider emits
-the resolved `--pathable-color-*` values and the existing components consume
-them.
+the resolved `--pathable-color-*` values and the PathAble CSS inside the
+provider consumes them.
 
 ## 2. Extend `defaultTheme` directly
 
@@ -46,14 +44,14 @@ This is the spread-based alternative to `createTheme`: it starts from the full
 default object and replaces only the keys you name. Both paths produce the same
 kind of complete, resolved `ThemeConfig`.
 
-## 3. Use automatic defaults and provider overrides
+## 3. Import the root stylesheet and use provider overrides
 
-Importing `@pathableai/react` automatically loads the default token layer and
-the structural component and utility styles. No separate stylesheet import is
-needed:
+Import `@pathableai/react/styles.css` once in the application root. It loads
+the default token layer (base CSS) and the utility CSS; each component brings
+in its own component CSS. The `@pathableai/react` entry point loads no CSS:
 
 ```tsx
-import { Button } from '@pathableai/react'
+import '@pathableai/react/styles.css'
 ```
 
 Use `ThemeProvider` for scoped or runtime overrides. The provider emits inline
@@ -61,34 +59,23 @@ custom properties, so its values override the root defaults without requiring
 stylesheet ordering or hand-written CSS:
 
 ```tsx
-import { Button, ThemeProvider, createTheme } from '@pathableai/react'
+import type { ReactNode } from 'react'
+import { ThemeProvider, createTheme } from '@pathableai/react'
 
 const brand = createTheme({ colors: { accent: '#7c3aed' } })
 
-export function BrandedAction() {
-  return (
-    <ThemeProvider theme={brand}>
-      <Button>Continue</Button>
-    </ThemeProvider>
-  )
+export function BrandedArea({ children }: { children: ReactNode }) {
+  return <ThemeProvider theme={brand}>{children}</ThemeProvider>
 }
 ```
 
-The `@pathableai/styles` root, theme, component, and utility imports remain
-available to CSS-only consumers. Applications importing `@pathableai/react`
-do not need those imports because React already loads each layer. The root entry
-also repeats theme and structural CSS, while any extra stylesheet import makes
-cascade order harder to reason about.
+Applications importing `@pathableai/react` do not add their own
+`@pathableai/styles` dependency or import its stylesheets: the root stylesheet
+resolves the styles copy the components match. The `@pathableai/styles` root,
+theme, component and utility imports remain available to CSS-only consumers.
 
-When upgrading from `@pathableai/react@0.0.4`, remove stylesheet imports added
-to restore that version's omitted default tokens. Package defaults use zero
-selector specificity, so conventional application-owned `:root` declarations
-override them regardless of stylesheet order:
-
-```tsx
-import './globals.css' // Application-owned :root overrides.
-import '@pathableai/react'
-```
+Package CSS sits in cascade layers, so application-owned `:root` declarations
+outside a layer override it regardless of stylesheet order.
 
 `ThemeProvider` is the preferred path for scoped runtime overrides.
 

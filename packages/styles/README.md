@@ -50,8 +50,9 @@ Import the compiled CSS entry point to get all default styles, tokens, and utili
 @import '@pathableai/styles';
 ```
 
-React consumers should import only `@pathableai/react`, which loads the
-theme, component and utility files automatically.
+React consumers do not add this package or import these files. They import
+`@pathableai/react/styles.css` once for the base and utility CSS, and each
+React component brings in the component CSS it renders.
 
 The CSS imports resolve to files under `dist/`; the component pages, images and
 `package.json` resolve to files at the package root:

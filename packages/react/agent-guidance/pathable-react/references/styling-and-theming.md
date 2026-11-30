@@ -1,19 +1,27 @@
 # Styling and theming
 
-## Use the built-in fallback
+## Import the root stylesheet once
 
-The React entry point loads default theme tokens plus structural component and
-utility styles. Do not add a separate `@pathableai/styles` stylesheet import in
-an application that imports `@pathableai/react`.
+Import `@pathableai/react/styles.css` once, in the application root. It loads
+the base CSS (tokens and font faces) and the utility CSS of the
+`@pathableai/styles` copy that `@pathableai/react` resolves. Components never
+import base or utility CSS, so a missing root import is an error.
 
+```tsx
+import '@pathableai/react/styles.css'
+```
+
+- Component CSS arrives with each component. The `@pathableai/react` entry
+  point itself loads no CSS.
+- Do not add an `@pathableai/styles` dependency or import its stylesheets in
+  an application that uses `@pathableai/react`; the root stylesheet already
+  resolves the styles version the components match.
 - For a custom scoped theme, create it with `createTheme` and render the
   affected subtree inside `ThemeProvider`.
 - Provider values are inline custom properties, so they override the root
-  defaults while content outside the provider retains the fallback theme.
-- Package defaults use zero selector specificity, so application-owned `:root`
-  token declarations also override them regardless of stylesheet order.
-- Import `@pathableai/styles` subpaths directly only in CSS-only consumers that
-  do not import the React package.
+  defaults while content outside the provider retains the default theme.
+- Package CSS sits in cascade layers, so application-owned `:root` token
+  declarations outside a layer override it regardless of stylesheet order.
 
 Do not import private stylesheet paths.
 

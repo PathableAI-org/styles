@@ -1,5 +1,9 @@
 # Server and client boundaries
 
+> The `@pathableai/react` entry point no longer exports the components this
+> page names. The guidance is kept for reference until it is replaced; import
+> only what the installed declarations export.
+
 Keep application code server-first. Add a client boundary only where the
 component or the way it is used requires browser behavior, state, effects, or
 event-handler props.
