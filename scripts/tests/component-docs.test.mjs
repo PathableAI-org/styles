@@ -957,6 +957,18 @@ variants:
   })
   const withFiles = { ...stylesOnly, cssFiles: ['base.css'] }
 
+  it('reports a problem at its line in the page as written', () => {
+    const body =
+      '# Widget\n\n<!-- example: gone -->\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n'
+    const line = text.split('\n').length - 1 + 3
+    assert.deepEqual(
+      problems(() => render(source(body), 'styles', withFiles)),
+      [
+        `line ${line}: "<!-- example: gone -->" names no fixture: fixtures/widget/gone.html does not exist`,
+      ],
+    )
+  })
+
   it('keeps the rest byte for byte, with a placeholder and without', () => {
     const plain = 'No placeholder.\n\n\n'
     const utility = (markdown) =>
@@ -1011,7 +1023,14 @@ variants:
       assert.notEqual(markdown, text)
       assert.match(
         problems(() =>
-          render(source('Body.\n', markdown), 'styles', stylesOnly),
+          render(
+            source(
+              '## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n',
+              markdown,
+            ),
+            'styles',
+            withFiles,
+          ),
         ).join('\n'),
         /write "react" in block form/u,
       )

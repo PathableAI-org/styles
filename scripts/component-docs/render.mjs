@@ -470,15 +470,15 @@ function withoutReactDeclarations(data) {
 }
 
 /**
- * The page's Markdown without its `react` front matter declarations (styles
- * target). A page that declares none is returned as is. Block-form `react:`
+ * The Markdown text (default: the page's) without its `react` front matter
+ * declarations (styles target). A page that declares none is returned as is. Block-form `react:`
  * keys are dropped with their deeper-indented lines; the stripped front matter
  * is parsed and compared with the data minus those keys, so a form this cannot
  * strip throws ComponentDocsError.
  */
-function stripReactDeclarations(page) {
-  if (!hasReactDeclaration(page.data)) return page.markdown
-  const match = page.markdown.match(FRONT_MATTER)
+function stripReactDeclarations(page, markdown = page.markdown) {
+  if (!hasReactDeclaration(page.data)) return markdown
+  const match = markdown.match(FRONT_MATTER)
   const fail = (why) =>
     new ComponentDocsError([
       `${page.slug}: the styles page cannot drop the "react" front matter declarations (${why}); write "react" in block form, not in flow style and not first in a list item`,
@@ -512,15 +512,14 @@ function stripReactDeclarations(page) {
   if (!isDeepStrictEqual(parsed, withoutReactDeclarations(page.data))) {
     throw fail('the stripped front matter differs from the page data')
   }
-  return `---\n${stripped}\n---\n${page.markdown.slice(match[0].length)}`
+  return `---\n${stripped}\n---\n${markdown.slice(match[0].length)}`
 }
 
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
 function renderMarkdown(source, target, sources) {
-  const page =
-    target === 'styles'
-      ? { ...source, markdown: stripReactDeclarations(source) }
-      : source
+  const page = source
+  const finish = (text) =>
+    target === 'styles' ? stripReactDeclarations(page, text) : text
   const segments = segment(page.markdown)
   const problems = [
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
@@ -538,7 +537,7 @@ function renderMarkdown(source, target, sources) {
         `fixtures/${page.slug}/ has React examples, so the page must take its examples from the fixtures through placeholders`,
       ])
     }
-    return page.markdown
+    return finish(page.markdown)
   }
   const resolved = resolveAll(segments, page.slug, target, sources)
 
@@ -569,7 +568,7 @@ function renderMarkdown(source, target, sources) {
     })
 
   const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
-  return target === 'react' ? reactPage(page, output, sources) : output
+  return target === 'react' ? reactPage(page, output, sources) : finish(output)
 }
 
 /** Lines of Markdown with whether each is inside a fenced code block. */
