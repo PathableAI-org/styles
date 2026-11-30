@@ -92,6 +92,27 @@ describe('TextInput', () => {
     expect(ref.current).toBe(container.querySelector('input'))
   })
 
+  it('shows no error modifier without an error message', () => {
+    const host = markup(<TextInput label="L" state="error" error="" />)
+    expect(host.querySelector('.pathable-form-group')).toBeNull()
+    expect(host.querySelector('input')?.className).toBe('pathable-input')
+  })
+
+  it('shows no success modifier without a hint', () => {
+    const input = markup(
+      <TextInput label="L" state="success" hint="" />,
+    ).querySelector('input')
+    expect(input?.className).toBe('pathable-input')
+  })
+
+  it('generates an id when the given id is empty', () => {
+    const host = markup(<TextInput id="" label="L" hint="H" />)
+    const input = host.querySelector('input') as HTMLInputElement
+    expect(input.id).not.toBe('')
+    expect(host.querySelector('label')?.getAttribute('for')).toBe(input.id)
+    expect(input.getAttribute('aria-describedby')).toBe(`${input.id}-hint`)
+  })
+
   it('has no group and no aria-invalid without an error', () => {
     const host = markup(<TextInput label="L" hint="H" />)
     expect(host.querySelector('.pathable-form-group')).toBeNull()

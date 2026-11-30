@@ -123,10 +123,18 @@ function inputClassName(
  */
 export function TextInput(props: TextInputProps) {
   const generatedId = useId()
-  const id = props.id ?? generatedId
+  // An empty id would leave the label pointing at nothing.
+  const id = props.id || generatedId
   const error = props.state === 'error' ? props.error : undefined
   const description = fieldDescription({ id, hint: props.hint, error })
   const hasError = description.errorId !== undefined
+  // A state modifier shows only with its text, so colour is never the only cue:
+  // the error border with the error message, the success border with the hint.
+  const shownState: TextInputState | undefined = hasError
+    ? 'error'
+    : props.state === 'success' && description.hintId !== undefined
+      ? 'success'
+      : undefined
 
   let control: ReactNode
   if (props.multiline) {
@@ -154,7 +162,7 @@ export function TextInput(props: TextInputProps) {
       label: _label,
       id: _id,
       hint: _hint,
-      state,
+      state: _state,
       error: _error,
       width,
       multiline: _multiline,
@@ -165,7 +173,7 @@ export function TextInput(props: TextInputProps) {
     control = (
       <input
         {...attributes}
-        className={inputClassName(width, state, className)}
+        className={inputClassName(width, shownState, className)}
         id={id}
         type={type}
         aria-invalid={description['aria-invalid']}
