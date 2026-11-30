@@ -83,8 +83,8 @@ them. The sections, in order:
 
   Each axis in `variants` has a `default` and a `values` list. Every value is
   an object with a `value`, a `description` (what it is for, one non-empty
-  sentence) and a `styles` binding: `none` for the axis default, otherwise a
-  modifier class of the page's `styles-class` (`<styles-class>--<name>`) that
+  sentence) and a `styles` binding: `none` for the axis default, otherwise the
+  value's own modifier class, exactly `<styles-class>--<value>`, which
   is a class rule in the compiled CSS. Every modifier the CSS has for the
   class must be bound by some value. A value that lacks a `description` or a
   `styles` binding fails the build and the checker. An alias such as `small`
@@ -320,7 +320,9 @@ Rules:
 - `<!-- variants -->` takes no argument and goes at the top level, never
   inside a package block, in the `## Variants` section in place of a
   hand-written table. A `kind: static` page with variants has it exactly once;
-  a page of any other kind must not have it. Write the rest of the section
+  a page of any other kind must not have it. It must sit in the `## Variants`
+  section (the nearest `##` heading before it, outside code blocks, is
+  `## Variants`), or the build fails. Write the rest of the section
   (the notes on how modifiers combine) by hand.
 - Each state's description comes from the fixture's optional leading
   `<!-- description: … -->` comment. The example shows the rest of the fixture

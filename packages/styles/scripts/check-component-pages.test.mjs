@@ -288,19 +288,28 @@ test('a variant value needs a description and a styles binding', () => {
   )
 })
 
-test('a styles binding must be a modifier rule in the CSS', () => {
-  const unbound = page(
+test("a styles binding must be the value's own modifier class", () => {
+  const other = page(
     frontMatter.replace(
       'styles: pathable-widget--loud',
-      'styles: pathable-widget--shout',
+      'styles: pathable-widget--quiet',
     ) + body,
   )
-  const errors = checkPage(unbound, facts())
   assert.ok(
-    includes(errors, 'variant "tone=loud": no .pathable-widget--shout rule'),
+    includes(
+      checkPage(other, facts({ css: css('.pathable-widget--quiet { }') })),
+      'variant "tone=loud": the styles binding "pathable-widget--quiet" must be the value\'s own modifier class pathable-widget--loud',
+    ),
+  )
+})
+
+test('a styles binding must be a modifier rule in the CSS', () => {
+  const errors = checkPage(
+    page(),
+    facts({ css: readCss('.pathable-widget { color: red; }') }),
   )
   assert.ok(
-    includes(errors, '.pathable-widget--loud, which no variant value binds'),
+    includes(errors, 'variant "tone=loud": no .pathable-widget--loud rule'),
   )
 
   const foreign = page(
@@ -312,7 +321,7 @@ test('a styles binding must be a modifier rule in the CSS', () => {
   assert.ok(
     includes(
       checkPage(foreign, facts()),
-      'must be a modifier class of pathable-widget',
+      "must be the value's own modifier class pathable-widget--loud",
     ),
   )
 })

@@ -41,6 +41,8 @@
  * its `stories` is undefined.
  */
 
+import { fromMarkdown } from 'mdast-util-from-markdown'
+
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
@@ -208,6 +210,24 @@ const variantAxes = (page) =>
 
 const hasText = (value) => typeof value === 'string' && value.trim() !== ''
 
+/** The lines of `<!-- variants -->` placeholders not under `## Variants`. */
+function placeholdersOutsideVariants(markdown) {
+  const lines = []
+  let heading
+  for (const node of fromMarkdown(markdown).children) {
+    if (node.type === 'heading' && node.depth === 2) {
+      heading = (node.children ?? []).map((child) => child.value ?? '').join('')
+    } else if (
+      node.type === 'html' &&
+      /^<!--\s*variants\s*-->$/u.test(node.value.trim()) &&
+      heading !== 'Variants'
+    ) {
+      lines.push(node.position.start.line)
+    }
+  }
+  return lines
+}
+
 /** Problems with the page's variant values and `<!-- variants -->` placeholders. */
 function variantsProblems(page, segments) {
   const found = segments.filter((item) => item.type === 'variants')
@@ -224,9 +244,20 @@ function variantsProblems(page, segments) {
       `line ${found[0].line}: "<!-- variants -->" is only for kind: static pages`,
     )
   }
+  for (const line of placeholdersOutsideVariants(page.markdown)) {
+    problems.push(
+      `line ${line}: "<!-- variants -->" must be in the "## Variants" section`,
+    )
+  }
   if (isStatic || found.length > 0) {
     for (const axis of axes) {
-      for (const entry of Array.isArray(axis?.values) ? axis.values : []) {
+      if (!Array.isArray(axis?.values)) {
+        problems.push(
+          `${page.slug}: variant axis "${axis?.axis}" has no "values" list`,
+        )
+        continue
+      }
+      for (const entry of axis.values) {
         const where = `${page.slug}: variant "${axis.axis}=${entry?.value ?? entry}"`
         if (entry === null || typeof entry !== 'object') {
           problems.push(

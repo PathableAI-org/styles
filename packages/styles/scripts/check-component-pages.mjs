@@ -620,9 +620,9 @@ function checkVariants(page, css, errors) {
         }
         continue
       }
-      if (!styles.startsWith(`${cls}--`)) {
+      if (styles !== modifier) {
         errors.push(
-          `${label}: the styles binding "${styles}" must be a modifier class of ${cls} (${cls}--<name>)`,
+          `${label}: the styles binding "${styles}" must be the value's own modifier class ${modifier}`,
         )
       } else if (!css.classes.has(styles)) {
         errors.push(`${label}: no .${styles} rule in the compiled CSS`)

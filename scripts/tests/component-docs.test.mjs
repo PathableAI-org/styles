@@ -626,6 +626,26 @@ describe('component docs: variants placeholder', () => {
     }
   })
 
+  it('fails an axis with no values list', () => {
+    const axes = [{ axis: 'tone', default: 'plain' }]
+    assert.match(
+      problems(() =>
+        render(staticPage(body, axes), 'storybook', stylesOnly),
+      ).join('\n'),
+      /widget: variant axis "tone" has no "values" list/u,
+    )
+  })
+
+  it('must sit in the Variants section', () => {
+    const elsewhere = body.replace('## Variants', '## Other')
+    assert.match(
+      problems(() =>
+        render(staticPage(elsewhere), 'storybook', stylesOnly),
+      ).join('\n'),
+      /line \d+: "<!-- variants -->" must be in the "## Variants" section/u,
+    )
+  })
+
   it('is only for static pages', () => {
     assert.match(
       problems(() =>
