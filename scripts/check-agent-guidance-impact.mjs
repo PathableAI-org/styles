@@ -63,15 +63,11 @@ function isIgnored(path) {
  * fixtures and example modules. Regenerating one is mechanical, so it does
  * not count as a person reviewing the guidance. Editing the source page it is
  * built from (components/<slug>.md) does, but only for a page the React
- * fixture manifest lists: no other page produces React guidance.
+ * guidance covers: no other page produces React guidance.
  */
 const generatedGuidance =
   'packages/react/agent-guidance/pathable-react/references/components/'
 const sourcePage = /^components\/([^/]+)\.md$/u
-const fixtureManifest = resolve(
-  repoRoot,
-  'packages/react/src/test/fixture-manifest.ts',
-)
 
 function isGuidance(path, reactPages) {
   if (path.startsWith(generatedGuidance)) return false
@@ -84,7 +80,7 @@ function isGuidance(path, reactPages) {
 
 /**
  * `reactPages` holds the slugs of the component pages that build React
- * guidance: the folders the React fixture manifest lists.
+ * guidance: the folders React guidance covers.
  */
 export function analyzeChangedPaths(paths, { reactPages = new Set() } = {}) {
   const changedPaths = [...new Set(paths.filter(Boolean))].sort()
@@ -150,10 +146,11 @@ export function formatReport(result) {
 }
 
 /**
- * The page slugs the React fixture manifest lists. The manifest is plain
- * TypeScript with no imports, so Node reads it without installed packages.
+ * The page slugs a manifest module lists. Without a path the set is empty:
+ * React coverage has no source until the generated guidance spec supplies one.
  */
-export async function readReactPages(manifest = fixtureManifest) {
+export async function readReactPages(manifest) {
+  if (manifest === undefined) return new Set()
   try {
     const { fixtureManifest: entries } = await import(
       pathToFileURL(manifest).href

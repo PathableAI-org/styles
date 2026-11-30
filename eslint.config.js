@@ -59,6 +59,17 @@ export default defineConfig([
     },
   },
 
+  // Plain JSX files, such as the React examples beside the HTML fixtures, need
+  // the JSX syntax switched on; TS/TSX files get it from the TypeScript parser.
+  {
+    files: ['**/*.jsx'],
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+    },
+  },
+
   // React hooks + a11y for JSX/TSX files
   {
     files: ['**/*.{jsx,tsx}'],

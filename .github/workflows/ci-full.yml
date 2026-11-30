@@ -52,6 +52,7 @@ jobs:
               - 'packages/**/*.mjs'
               - 'packages/**/*.cjs'
               - 'fixtures/**/*.mjs'
+              - 'fixtures/**/*.jsx'
               - 'scripts/**'
               - '*.js'
               - '*.mjs'
@@ -62,6 +63,7 @@ jobs:
               - '.github/workflows/ci-full.yml'
             js_fixtures:
               - 'fixtures/**/*.mjs'
+              - 'fixtures/**/*.jsx'
             js_styles:
               - 'packages/styles/**/*.js'
               - 'packages/styles/**/*.jsx'

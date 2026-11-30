@@ -54,9 +54,9 @@ jobs:
         run: pnpm --filter @pathableai/styles build
       # CI Full's Prettier job does not start for a pull request that changes
       # only HTML (its formattable filter has no *.html pattern), so the
-      # fixtures are linted here. ESLint is not run: the folders hold only
-      # HTML, which ESLint ignores, and CI Full's js-lint job lints the
-      # harness (its js_fixtures filter).
+      # fixtures are linted here. ESLint is not run: it ignores the HTML, and
+      # CI Full's js-lint job lints the harness and the React examples
+      # (`<state>.jsx`) through its js_fixtures filter.
       - name: Lint fixtures
         run: |
           pnpm exec markdownlint fixtures --ignore-path .markdownlintignore

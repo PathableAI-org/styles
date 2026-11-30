@@ -9,22 +9,52 @@ version-matched styles consumer agent guidance, and the input to the HTML,
 accessibility and compiled-CSS contract checks. Do not maintain a second copy
 for either documentation audience.
 
-The retained `@pathableai/react` components are also held to fixtures by React
-fixture tests, and the existing generator may require a mechanical React
-example update even though React is not a current refactor target. A converted
-component page takes its examples from the fixtures; see
+The retained `@pathableai/react` components are paired with the fixtures by
+[React examples](#react-examples), and the existing generator may require a
+mechanical React example update even though React is not a current refactor
+target. A converted component page takes its examples from the fixtures; see
 [`components/README.md`](../components/README.md).
 
 How the checks run, locally and in CI, is in
 [docs/testing/fixtures.md](../docs/testing/fixtures.md).
 
-A folder that the React fixture manifest maps to a component, such as
-`button` if it were mapped to `Button` (no folder is mapped yet), needs a React
-example for every fixture in it: adding `button/<state>.html` means adding
-`packages/react/src/components/Button/examples/<state>.tsx` and its
-comparison, or a "not offered in React" entry with a reason. Run
-`pnpm --filter @pathableai/react test:fixtures` as well as the checks below.
-See [React fixture tests](../docs/testing/fixtures.md#react-fixture-tests).
+## React examples
+
+A fixture may be paired with a React example: `fixtures/<folder>/<state>.jsx`
+beside `<state>.html`, with the same state name. The example is what a
+consumer writes with `@pathableai/react` to get the fixture's markup. It is
+named imports from `@pathableai/react` followed by one JSX expression, in
+plain JSX (a fragment for several roots):
+
+```jsx
+import { Alert } from '@pathableai/react'
+
+;<Alert heading="Saved">
+  <p>Hi</p>
+</Alert>
+```
+
+Prettier writes the expression statement with a leading semicolon because the
+repository formats without semicolons; the contract check accepts it, with or
+without. The contract check parses each example with the TypeScript compiler
+and fails when:
+
+- no `<state>.html` fixture of the same name sits beside it;
+- the file does not parse, or holds anything but imports followed by one JSX
+  expression: another statement, an export, a second expression, a
+  declaration or TypeScript syntax (types, `as`, `satisfies`, `!`);
+- an import is not a named import from `@pathableai/react`: no other module,
+  no default, namespace, side-effect-only or `import type`, no `type`
+  specifier (`{ A as B }` is allowed and checks `A`);
+- an imported name is not a public value export of `@pathableai/react`, read
+  from its built types entry (`pnpm --filter @pathableai/react build` first);
+- the folder has any React example but an HTML fixture has none. A folder
+  with no React example is not checked, so adopting React examples is one
+  folder at a time.
+
+A rule that every official component folder (a page with `kind: static`)
+needs React examples is written and tested, and switched off until each has
+them. Nothing here renders an example or compares it with the fixture yet.
 
 ## Layout
 
@@ -34,6 +64,7 @@ fixtures/
   harness/                the checks (the only non-component folder)
   <component-slug>/       one folder per component page
     <state>.html          one fixture per state
+    <state>.jsx           optional React example for a state
 ```
 
 - A component folder's name is the slug of a page in
@@ -54,8 +85,8 @@ fixtures/
   **Design tokens**.
 - Every non-default variant in the page's front matter has at least one
   fixture that uses its modifier class.
-- A component folder holds only `<state>.html` files: no subfolders and no
-  other files, which the checks would otherwise skip. The contract check
+- A component folder holds only `<state>.html` fixtures and `<state>.jsx`
+  React examples: no subfolders and no other files, which the checks would otherwise skip. The contract check
   fails anything else.
 - Name a file after the state it shows, in kebab case: `flat.html`,
   `compact.html`, `no-actions.html`. The contract check requires
@@ -157,14 +188,14 @@ USWDS icon rules), `base` and `utilities`. A module page loads modules in
 manifest order, each with the modules it requires, so it holds a subset of the
 bundle's rules in bundle order.
 
-| Script                | What it checks                                                                                                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check:html`     | html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`harness/html.mjs`](harness/html.mjs))                                                                                                                                        |
-| `pnpm check:contract` | each folder is a page slug, file names are kebab-case states, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, and every non-default variant has a fixture using its modifier ([`harness/contract.mjs`](harness/contract.mjs)) |
-| `pnpm check:axe`      | axe in Chromium at a desktop and a phone viewport, on a page that links the CSS modules the fixture needs; writes `.cache/axe-report.json` ([`harness/axe.mjs`](harness/axe.mjs))                                                                                   |
-| `pnpm check:modules`  | the computed styles of every element and its `::before` and `::after` match between a page with `styles.css` and a page with the fixture's modules, at both viewports ([`harness/modules-check.mjs`](harness/modules-check.mjs))                                    |
-| `pnpm check`          | All four                                                                                                                                                                                                                                                            |
-| `pnpm test`           | Unit tests of the harness, and integration tests that run each check on markup that must fail (`node --test`; needs the styles build)                                                                                                                               |
+| Script                | What it checks                                                                                                                                                                                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check:html`     | html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`harness/html.mjs`](harness/html.mjs))                                                                                                                                                                               |
+| `pnpm check:contract` | each folder is a page slug, file names are kebab-case states, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, and every non-default variant has a fixture using its modifier, and React examples follow their rules ([`harness/contract.mjs`](harness/contract.mjs)) |
+| `pnpm check:axe`      | axe in Chromium at a desktop and a phone viewport, on a page that links the CSS modules the fixture needs; writes `.cache/axe-report.json` ([`harness/axe.mjs`](harness/axe.mjs))                                                                                                                          |
+| `pnpm check:modules`  | the computed styles of every element and its `::before` and `::after` match between a page with `styles.css` and a page with the fixture's modules, at both viewports ([`harness/modules-check.mjs`](harness/modules-check.mjs))                                                                           |
+| `pnpm check`          | All four                                                                                                                                                                                                                                                                                                   |
+| `pnpm test`           | Unit tests of the harness, and integration tests that run each check on markup that must fail (`node --test`; needs the styles build)                                                                                                                                                                      |
 
 ### html-validate configuration
 
