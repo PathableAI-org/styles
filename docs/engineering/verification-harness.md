@@ -27,17 +27,17 @@ quietly changing the pull request's evidence.
 
 ## Evidence channels
 
-| Channel                | What it observes                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles` or `pnpm test:storybook-react`                     |
-| `visual`               | Rendering captured by `scripts/visual-capture.mjs` and screenshots                                                                            |
-| `browser`              | Playwright observation of keyboard order, focus, responsive layouts, text zoom, forced colors and reduced motion                              |
-| `package`              | Packed-package contents, exports, declarations and consumer installation                                                                      |
-| `agent-guidance`       | `pnpm check:agent-guidance`                                                                                                                   |
-| `unit-test`            | `pnpm --filter @pathableai/react test:unit`                                                                                                   |
-| `assistive-technology` | A person's manual screen-reader or other assistive-technology check                                                                           |
-| `fixture`              | Fixture markup, CSS-contract and axe checks through `pnpm --filter @pathableai/fixtures check`, and React parity through `check:react-parity` |
-| `component-page`       | Component pages through `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`                                   |
+| Channel                | What it observes                                                                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles` or `pnpm test:storybook-react`                                                                 |
+| `visual`               | Rendering captured by `scripts/visual-capture.mjs` and screenshots                                                                                                                        |
+| `browser`              | Playwright observation of keyboard order, focus, responsive layouts, text zoom, forced colors and reduced motion                                                                          |
+| `package`              | Packed-package contents, exports, declarations and consumer installation                                                                                                                  |
+| `agent-guidance`       | `pnpm check:agent-guidance`                                                                                                                                                               |
+| `unit-test`            | `pnpm --filter @pathableai/react test:unit`                                                                                                                                               |
+| `assistive-technology` | A person's manual screen-reader or other assistive-technology check                                                                                                                       |
+| `fixture`              | Fixture markup, CSS-contract and axe checks through `pnpm --filter @pathableai/fixtures check`, React parity through `check:react-parity`, and server safety through `check:react-server` |
+| `component-page`       | Component pages through `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`                                                                               |
 
 A delivery's verification seams are the specific places its outcome is
 observed, such as one fixture or one story. Each seam is observed through
