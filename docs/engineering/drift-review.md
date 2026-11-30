@@ -201,15 +201,15 @@ The `@pathableai/react` components, their internals, entry point and stories.
 
 ### `agent-guidance`
 
-The installed styles component guidance and the planned styles package-wide
-guidance.
+The installed styles component guidance and the styles package-wide guidance
+entry point, `packages/styles/components/SKILL.md`, generated from
+`components/entry-point.md`.
 
 - Owners: [GLOSSARY.md](../../GLOSSARY.md), [Git workflow](git-workflow.md),
   [`components/README.md`](../../components/README.md)
 - Paths:
   - `components`
   - `fixtures`
-  - `packages/styles/AGENTS.md`
   - `packages/styles/components`
   - `scripts/component-docs`
 
