@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { after, test } from 'node:test'
+
+import { packageRoot } from './folders.mjs'
+import { checkReactServer } from './react-server.mjs'
+
+const scratch = mkdtempSync(join(tmpdir(), 'react-server-'))
+after(() => rmSync(scratch, { recursive: true, force: true }))
+
+let counter = 0
+
+/** A scratch module dir where `react` and `react-dom` resolve to the real ones. */
+function makeModuleDir() {
+  const moduleDir = join(scratch, `mod-${(counter += 1)}`)
+  mkdirSync(join(moduleDir, 'node_modules'), { recursive: true })
+  for (const name of ['react', 'react-dom']) {
+    symlinkSync(
+      join(packageRoot, 'node_modules', name),
+      join(moduleDir, 'node_modules', name),
+    )
+  }
+  return moduleDir
+}
+
+/** A fake built `@pathableai/react`: `files` maps dist paths to source. */
+function makePackage(moduleDir, files) {
+  const pkg = join(moduleDir, 'node_modules', '@pathableai', 'react')
+  mkdirSync(join(pkg, 'dist'), { recursive: true })
+  writeFileSync(
+    join(pkg, 'package.json'),
+    JSON.stringify({
+      name: '@pathableai/react',
+      type: 'module',
+      exports: { '.': { import: './dist/index.js' } },
+    }),
+  )
+  for (const [name, source] of Object.entries(files)) {
+    writeFileSync(join(pkg, 'dist', name), source)
+  }
+}
+
+/** Builds a fake package from `files`, then checks one example against it. */
+async function run(files, example, options = {}) {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, files)
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.jsx'), example)
+  return checkReactServer(['thing'], { root, moduleDir, ...options })
+}
+
+const useExample = (name) => `import { ${name} } from '@pathableai/react'
+<${name} />`
+
+test('a component using a state hook fails naming it and useState', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import React from 'react'
+export function Counter() {
+  const [n] = React.useState(0)
+  return React.createElement('p', null, n)
+}
+`,
+    },
+    useExample('Counter'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^thing\/state\.jsx: Counter: .*useState/u)
+})
+
+test('a component using an effect fails naming it and useEffect', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import React from 'react'
+export function Ticker() {
+  React.useEffect(() => {}, [])
+  return React.createElement('p', null, 'x')
+}
+`,
+    },
+    useExample('Ticker'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^thing\/state\.jsx: Ticker: .*useEffect/u)
+})
+
+test('a component in a use client module fails naming it and the module', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `export { Counter } from './counter.js'\n`,
+      'counter.js': `'use client'
+import { createElement } from 'react'
+export function Counter() {
+  return createElement('p', null, 'x')
+}
+`,
+    },
+    useExample('Counter'),
+  )
+  assert.ok(
+    errors.includes(
+      "thing/state.jsx: Counter: 'use client' directive in dist/counter.js",
+    ),
+    errors.join('\n'),
+  )
+})
+
+test('a double-quoted use client directive after another directive fails', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { Inner as Counter } from './inner.js'
+export { Counter }
+`,
+      'inner.js': `"use strict"
+"use client"
+export function Inner() { return null }
+`,
+    },
+    useExample('Counter'),
+  )
+  assert.match(errors[0], /Counter: 'use client' directive in dist\/inner\.js/u)
+})
+
+test('a component putting onClick on a host element fails naming it', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { createElement } from 'react'
+export function Click() {
+  return createElement('button', { onClick() {} }, 'x')
+}
+`,
+    },
+    useExample('Click'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^thing\/state\.jsx: Click: Event handlers/u)
+})
+
+test('a component using useId passes', async () => {
+  const result = await run(
+    {
+      'index.js': `import React from 'react'
+export function Labelled() {
+  const id = React.useId()
+  return React.createElement('h2', { id }, 'Title')
+}
+`,
+    },
+    useExample('Labelled'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [] })
+})
+
+test('console output during render does not break the result', async () => {
+  const result = await run(
+    {
+      'index.js': `import React from 'react'
+export function Chatty() {
+  console.log('hello from render')
+  return React.createElement('p', null, 'x')
+}
+`,
+    },
+    useExample('Chatty'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [] })
+})
+
+test('a named import of useState fails at load naming the module', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { useState } from 'react'
+export function Counter() {
+  useState(0)
+  return null
+}
+`,
+    },
+    useExample('Counter'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(
+    errors[0],
+    /^thing\/state\.jsx: cannot load under the react-server condition: dist\/index\.js: .*useState/u,
+  )
+})
+
+test('a use client module the component does not reach does not fail', async () => {
+  const result = await run(
+    {
+      'index.js': `export { Plain } from './plain.js'\nexport { Counter } from './counter.js'\n`,
+      'plain.js': `import { createElement } from 'react'
+export function Plain() { return createElement('p', null, 'x') }
+`,
+      'counter.js': `'use client'
+export function Counter() { return null }
+`,
+    },
+    useExample('Plain'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [] })
+})
+
+test('an example with format errors reports them and is not rendered', async () => {
+  const { errors, checked } = await run(
+    { 'index.js': 'export function A() { return null }\n' },
+    'const x = 1;\n<p>Hi</p>',
+  )
+  assert.equal(checked, 0)
+  assert.match(errors[0], /thing\/state\.jsx: has `const x = 1;`/u)
+})
+
+test('with no examples the check passes and renders nothing', async () => {
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = await checkReactServer(['thing'], {
+    root,
+    moduleDir: makeModuleDir(),
+  })
+  assert.deepEqual(result, { checked: 0, errors: [] })
+})
+
+test('with examples and no built package it names the build', async () => {
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.jsx'), '<p>Hi</p>')
+  const { errors } = await checkReactServer(['thing'], {
+    root,
+    moduleDir: makeModuleDir(),
+  })
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /pnpm --filter @pathableai\/react build/u)
+})
+
+test('the CLI says so when there is nothing to check', () => {
+  const root = join(scratch, 'empty-root')
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = spawnSync(
+    process.execPath,
+    [join(packageRoot, 'harness', 'react-server.mjs')],
+    { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /no React examples; nothing to check/u)
+})

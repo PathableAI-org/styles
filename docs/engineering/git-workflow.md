@@ -423,9 +423,10 @@ workflow:
 CI does not run the `@pathableai/react` checks or the React Storybook, which
 are retained but deferred (see [GLOSSARY.md](../../GLOSSARY.md)). The one
 exception is the `react-parity` job in `ci-full.yml`: it builds the styles and
-React packages and runs the fixture harness tests, the contract check and the
-parity check for every React example
-([the parity check](../testing/fixtures.md#the-parity-check)). It runs when a
+React packages and runs the fixture harness tests, the contract check, the
+parity check and the server-safe check for every React example
+([the parity check](../testing/fixtures.md#the-parity-check),
+[the server-safe check](../testing/fixtures.md#the-server-safe-check)). It runs when a
 pull request touches `packages/react/`, `fixtures/`, `components/`, the
 lockfile, the shared setup action or the workflow, and `CI result` requires it.
 

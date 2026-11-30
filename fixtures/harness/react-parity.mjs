@@ -25,7 +25,6 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -35,6 +34,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 import { compareToFixture, uniquifyIds } from './compare.mjs'
+import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 import {
   fixtureFiles,
   fixturesRoot,
@@ -46,35 +46,7 @@ import { REACT_PACKAGE, analyseReactExample } from './react-examples.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
-const cssImports = new Set()
-let hooksRegistered = false
-
-/**
- * Makes a `.css` import resolve to an empty module and records its URL, so a
- * built package that imports its CSS still renders in Node.
- */
-function registerCssHooks() {
-  if (hooksRegistered) return
-  hooksRegistered = true
-  registerHooks({
-    load(url, context, nextLoad) {
-      if (new URL(url).pathname.endsWith('.css')) {
-        cssImports.add(url)
-        return {
-          format: 'module',
-          source: 'export default {}',
-          shortCircuit: true,
-        }
-      }
-      return nextLoad(url, context)
-    },
-  })
-}
-
-/** The CSS files imported so far by the packages the examples use, sorted URLs. */
-export function recordedCssImports() {
-  return [...cssImports].sort()
-}
+export { recordedCssImports }
 
 /** The file a package's `exports["."]` names for `import`, or undefined. */
 function importTarget(exportsField) {

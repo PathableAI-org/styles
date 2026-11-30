@@ -14,6 +14,7 @@
     "check:axe": "node harness/axe.mjs",
     "check:modules": "node harness/modules-check.mjs",
     "check:react-parity": "node harness/react-parity.mjs",
+    "check:react-server": "node harness/react-server.mjs",
     "test": "node --test \"harness/*.test.mjs\""
   },
   "dependencies": {
@@ -29,6 +30,7 @@
     "playwright": "^1.65.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-server-dom-parcel": "19.3.1",
     "typescript": "^5.9.3"
   }
 }

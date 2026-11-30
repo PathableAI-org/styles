@@ -319,6 +319,8 @@ jobs:
         run: pnpm --filter @pathableai/fixtures check:contract
       - name: React parity check
         run: pnpm --filter @pathableai/fixtures check:react-parity
+      - name: React server-safe check
+        run: pnpm --filter @pathableai/fixtures check:react-server
 
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.

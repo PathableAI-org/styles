@@ -128,7 +128,8 @@ The public exports are read from the built types entry of
 with examples. The harness tests inject a set of exports and need no React
 build. The Fixtures workflow builds only `@pathableai/styles`, so it cannot
 run the contract check on a folder with examples; the `react-parity` job in CI
-Full, which builds both packages, runs it on every example.
+Full, which builds both packages, runs it, the parity check and the
+server-safe check on every example.
 
 The html, axe and modules checks read only the `.html` fixtures and ignore
 `.jsx` files.
@@ -177,3 +178,44 @@ request touches the React package, `fixtures/`, `components/`, the lockfile,
 the shared setup action or the workflow, and `CI result` requires it (a
 skipped job counts as passing). The harness tests use plain-element examples
 and a fake package, so they need no React build.
+
+### The server-safe check
+
+`pnpm --filter @pathableai/fixtures check:react-server`
+(`harness/react-server.mjs`) proves each example renders as a React Server
+Component with no client boundary. Like the parity check it is not part of the
+`check` aggregate.
+
+For each example it compiles the example as the parity check does (an example
+with format errors reports them and is not rendered), then:
+
+1. scans for `'use client'`: for each name the example imports from
+   `@pathableai/react`, it starts at the built entry the package's `exports`
+   names, finds the module that defines the name by following re-exports, and
+   checks that module, every module it reaches by relative static imports, the
+   entry and every module on the re-export path. A module whose directive
+   prologue holds `'use client'` fails;
+2. renders it in a child Node process started with `--conditions=react-server`,
+   with React's Flight renderer from `react-server-dom-parcel`, importing
+   `@pathableai/react` through the built package's `exports`. State, effects
+   and event handlers on host elements fail by construction, and a module that
+   cannot load under that condition (for example a named `useState` import)
+   fails at load.
+
+Every error names the example, the component and the cause, for example
+`thing/state.jsx: Counter: 'use client' directive in dist/counter.js` or
+`thing/state.jsx: Counter: useState is not a function`. With no React examples
+the check passes and says `no React examples; nothing to check`; with examples
+and no built package it fails and names `pnpm --filter @pathableai/react build`.
+
+Run it locally after building both packages:
+
+```sh
+pnpm --filter @pathableai/styles build
+pnpm --filter @pathableai/react build
+pnpm --filter @pathableai/fixtures check:react-server
+```
+
+CI Full runs it in the `react-parity` job, and a failure fails that job.
+`CI result` requires the job, so the check is required. The harness tests use
+fake built packages, so they need no React build.
