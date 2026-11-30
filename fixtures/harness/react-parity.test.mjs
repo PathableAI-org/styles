@@ -182,6 +182,44 @@ test('the CLI says so when there is nothing to check', async () => {
   assert.match(result.stdout, /no React examples; nothing to check/u)
 })
 
+test('a component that throws is reported per example and the rest are checked', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const pkg = join(moduleDir, 'node_modules', '@pathableai', 'react')
+  writeFileSync(
+    join(pkg, 'dist', 'index.js'),
+    `export function Boom() { throw new Error('boom') }
+export function Fine() { return 'ok' }
+`,
+  )
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(
+    join(root, 'thing', 'a.jsx'),
+    `import { Boom } from '@pathableai/react'\n<Boom />`,
+  )
+  writeFileSync(
+    join(root, 'thing', 'b.jsx'),
+    `import { Fine } from '@pathableai/react'\n<Fine />`,
+  )
+  writeFileSync(join(root, 'thing', 'a.html'), '<p>Hi</p>')
+  writeFileSync(join(root, 'thing', 'b.html'), 'ok')
+  const result = await checkReactParity(['thing'], {
+    root,
+    moduleDir,
+    packageBuilt: undefined,
+  })
+  assert.deepEqual(result.errors, [
+    'thing/a.jsx: boom',
+    'thing/a.jsx (rendered twice in one tree): boom',
+  ])
+  assert.equal(result.checked, 2)
+  assert.deepEqual(
+    result.rendered.map(({ where }) => where),
+    ['thing/b.jsx'],
+  )
+})
+
 test('CSS a package imports is recorded, not a failure', async () => {
   const moduleDir = makeModuleDir()
   makePackage(moduleDir, { css: true })

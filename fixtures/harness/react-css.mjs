@@ -225,8 +225,13 @@ async function main(argv) {
     )
     return
   }
+  const skipped = examples - checked
+  const count =
+    skipped > 0
+      ? `${checked} of ${examples} example(s) checked (${skipped} did not render; left to the parity check)`
+      : `${checked} example(s) checked`
   process.stdout.write(
-    `[fixtures:react-css] ${checked} example(s) checked; ${errors.length} problem(s)\n`,
+    `[fixtures:react-css] ${count}; ${errors.length} problem(s)\n`,
   )
   if (errors.length > 0) process.exitCode = 1
 }

@@ -201,11 +201,15 @@ export async function checkReactParity(
         continue
       }
       checked += 1
-      rendered.push({
-        where,
-        imports: [...new Set(parseReactExample(source).imports)],
-        html: render(element),
-      })
+      try {
+        rendered.push({
+          where,
+          imports: [...new Set(parseReactExample(source).imports)],
+          html: render(element),
+        })
+      } catch {
+        // The same render failure is reported by compareExample below.
+      }
       errors.push(
         ...compareExample(
           where,

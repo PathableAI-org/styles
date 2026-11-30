@@ -259,6 +259,24 @@ test('the CLI says so when there is nothing to check', () => {
   assert.match(result.stdout, /no React examples; nothing to check/u)
 })
 
+test('an example whose component throws is skipped, not a rejection', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, {
+    'index.js': `${component('Button', 'pathable-button', ['button.css'])}export function Boom() { throw new Error('boom') }\n`,
+  })
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(
+    join(root, 'thing', 'a.jsx'),
+    `import { Boom } from '@pathableai/react'\n<Boom />`,
+  )
+  writeFileSync(join(root, 'thing', 'a.html'), '<p>x</p>')
+  writeFileSync(join(root, 'thing', 'b.jsx'), useExample('Button'))
+  writeFileSync(join(root, 'thing', 'b.html'), '<p>x</p>')
+  const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
+  assert.deepEqual(result, { checked: 1, errors: [], examples: 2 })
+})
+
 test('examples that all fail to render pass without claiming there are none', async () => {
   const moduleDir = makeModuleDir()
   makePackage(moduleDir, {
