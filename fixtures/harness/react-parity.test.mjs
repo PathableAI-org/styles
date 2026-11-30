@@ -157,7 +157,12 @@ test('an example without a fixture fails', async () => {
 
 test('with no examples the check passes and renders nothing', async () => {
   const result = await run(null, '<p>Hi</p>')
-  assert.deepEqual(result, { checked: 0, errors: [], cssImports: [] })
+  assert.deepEqual(result, {
+    checked: 0,
+    errors: [],
+    cssImports: [],
+    rendered: [],
+  })
 })
 
 test('with examples and no built package it names the build', async () => {

@@ -132,28 +132,25 @@ function compareExample(where, element, fixtureHtml) {
 }
 
 /**
- * Checks the React examples of the folders. Options:
- * - `root`: where the folders are read from;
- * - `moduleDir`: where compiled examples are written and imported from, so
- *   their imports resolve from there (default: a cache folder inside the
- *   fixtures package);
- * - `packageBuilt`: whether to treat `@pathableai/react` as built, which only
- *   decides the not-built failure; examples always import whatever Node
- *   resolves from `moduleDir` (default: whether findBuiltPackageEntry()
- *   finds a built entry from `moduleDir`).
+ * Compiles and renders the React examples of the folders. Options are those of
+ * checkReactParity, plus:
+ * - `precheck(folder, file)`: an error message that skips the example;
+ * - `visit({ where, folder, file, element })`: more errors for a rendered example.
  * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
  * `{ where, imports, html }` for each example that rendered.
  */
-export async function checkReactParity(
+export async function renderReactExamples(
   folders,
-  { root = fixturesRoot, moduleDir, packageBuilt } = {},
+  { root = fixturesRoot, moduleDir, packageBuilt, precheck, visit } = {},
 ) {
   const examples = folders
     .filter((folder) => existsSync(join(root, folder)))
     .flatMap((folder) =>
       reactExampleFiles(folder, root).map((file) => ({ folder, file })),
     )
-  if (examples.length === 0) return { checked: 0, errors: [], cssImports: [] }
+  if (examples.length === 0) {
+    return { checked: 0, errors: [], cssImports: [], rendered: [] }
+  }
 
   const base =
     moduleDir ?? join(packageRoot, 'node_modules', '.cache', 'react-parity')
@@ -169,6 +166,7 @@ export async function checkReactParity(
         `React examples exist, but ${REACT_PACKAGE} is not built where the fixtures package resolves it; run \`${BUILD_COMMAND}\``,
       ],
       cssImports: [],
+      rendered: [],
     }
   }
 
@@ -180,9 +178,9 @@ export async function checkReactParity(
   try {
     for (const { folder, file } of examples) {
       const where = `${folder}/${file}`
-      const htmlFile = file.replace(/\.jsx$/u, '.html')
-      if (!fixtureFiles(folder, root).includes(htmlFile)) {
-        errors.push(`${where}: no matching ${htmlFile} fixture beside it`)
+      const skip = precheck?.(folder, file)
+      if (skip) {
+        errors.push(`${where}: ${skip}`)
         continue
       }
       const source = readFileSync(join(root, folder, file), 'utf8')
@@ -207,21 +205,56 @@ export async function checkReactParity(
           imports: [...new Set(parseReactExample(source).imports)],
           html: render(element),
         })
-      } catch {
-        // The same render failure is reported by compareExample below.
+      } catch (error) {
+        // With a visitor, it reports the same render failure.
+        if (!visit) errors.push(`${where}: cannot render: ${error.message}`)
       }
-      errors.push(
-        ...compareExample(
-          where,
-          element,
-          readFileSync(join(root, folder, htmlFile), 'utf8'),
-        ),
-      )
+      errors.push(...(visit?.({ where, folder, file, element }) ?? []))
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
   return { checked, errors, cssImports: recordedCssImports(), rendered }
+}
+
+/**
+ * Checks the React examples of the folders. Options are those of
+ * renderReactExamples without the hooks:
+ * - `root`: where the folders are read from;
+ * - `moduleDir`: where compiled examples are written and imported from, so
+ *   their imports resolve from there (default: a cache folder inside the
+ *   fixtures package);
+ * - `packageBuilt`: whether to treat `@pathableai/react` as built, which only
+ *   decides the not-built failure; examples always import whatever Node
+ *   resolves from `moduleDir` (default: whether findBuiltPackageEntry()
+ *   finds a built entry from `moduleDir`).
+ * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
+ * `{ where, imports, html }` for each example that rendered.
+ */
+export function checkReactParity(
+  folders,
+  { root = fixturesRoot, moduleDir, packageBuilt } = {},
+) {
+  return renderReactExamples(folders, {
+    root,
+    moduleDir,
+    packageBuilt,
+    precheck: (folder, file) => {
+      const htmlFile = file.replace(/\.jsx$/u, '.html')
+      return fixtureFiles(folder, root).includes(htmlFile)
+        ? undefined
+        : `no matching ${htmlFile} fixture beside it`
+    },
+    visit: ({ where, folder, file, element }) =>
+      compareExample(
+        where,
+        element,
+        readFileSync(
+          join(root, folder, file.replace(/\.jsx$/u, '.html')),
+          'utf8',
+        ),
+      ),
+  })
 }
 
 async function main(argv) {

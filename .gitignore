@@ -140,3 +140,4 @@ apps/storybook/generated/
 # source pages in components/ and the React examples in fixtures/
 # (scripts/component-docs/)
 packages/react/agent-guidance/pathable-react/references/components/
+packages/react/agent-guidance/pathable-react/references/class-name.md

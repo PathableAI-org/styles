@@ -13,9 +13,11 @@
  */
 
 import { pathToFileURL } from 'node:url'
-import { relative } from 'node:path'
+import { writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { CLASS_NAME_PAGE, buildClassNamePage } from './class-index.mjs'
 import { checkReactProps } from './react-props.mjs'
 import { readCoverage, repoRoot } from './sources.mjs'
 import { OUTPUTS, renderTarget, writeFiles } from './write.mjs'
@@ -34,7 +36,15 @@ export async function main(argv) {
   const coverage = target === 'react' ? await readCoverage() : undefined
   const files = await renderTarget(target, { pages, coverage })
   const where = relative(repoRoot, dir)
+  // The className page sits beside, not inside, the component pages folder.
+  const classNamePage =
+    target === 'react'
+      ? await buildClassNamePage({ pages, coverage })
+      : undefined
   writeFiles(dir, files, pattern)
+  if (classNamePage !== undefined) {
+    writeFileSync(join(dir, '..', CLASS_NAME_PAGE), classNamePage)
+  }
   console.log(`[component-docs] Wrote ${files.size} file(s) to ${where}`)
   if (target === 'react') checkReactProps({ pages, coverage })
 }
