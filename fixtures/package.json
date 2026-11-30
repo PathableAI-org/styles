@@ -15,6 +15,7 @@
     "check:modules": "node harness/modules-check.mjs",
     "check:react-parity": "node harness/react-parity.mjs",
     "check:react-server": "node harness/react-server.mjs",
+    "check:react-css": "node harness/react-css.mjs",
     "test": "node --test \"harness/*.test.mjs\""
   },
   "dependencies": {

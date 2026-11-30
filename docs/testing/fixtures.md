@@ -224,3 +224,45 @@ pnpm --filter @pathableai/fixtures check:react-server
 CI Full runs it in the `react-parity` job, and a failure fails that job.
 `CI result` requires the job, so the check is required. The harness tests use
 fake built packages, so they need no React build.
+
+### The CSS coverage check
+
+`pnpm --filter @pathableai/fixtures check:react-css`
+(`harness/react-css.mjs`) proves each React component imports the CSS its
+examples need, and no more. Like the other React checks it is not part of the
+`check` aggregate.
+
+It renders every example as the parity check does and uses the CSS imports and
+module import graph that check records. A component's CSS is every `.css` file
+reachable from the module that defines it, inside `@pathableai/react`, so a
+component importing another component's module brings that module's CSS. Each
+file is classified by the `@pathableai/styles` CSS manifest. The check is judged
+per component across all of its examples, and an example's needed files are the
+owners of its `pathable-*` classes, closed over the manifest's `requires`. It
+fails, naming the component and the file, when:
+
+- a file needed by a `pathable-*` class in an example's output is imported by
+  none of the components the example uses:
+  `thing/state.jsx: Button: button.css is needed by pathable-button but no component the example uses imports it`;
+- a component imports a per-component file none of its examples need:
+  `Button: imports card.css, which none of its examples need`;
+- a component imports base or utility CSS, which only the root stylesheet
+  carries:
+  `Button: imports base.css; base and utility CSS come only from the root stylesheet`.
+
+A CSS file outside the styles manifest fails too. Examples that fail to render
+are skipped and left to the parity check, and the check says so. With no React examples the check passes and says
+`no React examples; nothing to check`; with examples and no built package it
+fails and names `pnpm --filter @pathableai/react build`.
+
+Run it locally after building both packages:
+
+```sh
+pnpm --filter @pathableai/styles build
+pnpm --filter @pathableai/react build
+pnpm --filter @pathableai/fixtures check:react-css
+```
+
+CI Full runs it in the `react-parity` job, and a failure fails that job.
+`CI result` requires the job, so the check is required. The harness tests use
+fake built packages, so they need no build.

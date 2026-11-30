@@ -128,7 +128,7 @@ function declaresExport(file, name) {
  * `export … from`, `export * from` and import-then-`export { }`; or undefined
  * when `name` is not found.
  */
-function exportPath(file, name, seen = new Set()) {
+export function exportPath(file, name, seen = new Set()) {
   const key = `${file}:${name}`
   if (seen.has(key)) return undefined
   seen.add(key)
@@ -241,7 +241,7 @@ function hasUseClient(file) {
 }
 
 /** The directory holding the package.json that owns `entry`. */
-function owningPackageRoot(entry) {
+export function owningPackageRoot(entry) {
   for (let dir = dirname(entry); ; dir = dirname(dir)) {
     if (existsSync(join(dir, 'package.json'))) return dir
     if (dirname(dir) === dir) return dirname(entry)

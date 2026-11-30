@@ -42,7 +42,11 @@ import {
   packageRoot,
   reactExampleFiles,
 } from './folders.mjs'
-import { REACT_PACKAGE, analyseReactExample } from './react-examples.mjs'
+import {
+  REACT_PACKAGE,
+  analyseReactExample,
+  parseReactExample,
+} from './react-examples.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
@@ -137,7 +141,8 @@ function compareExample(where, element, fixtureHtml) {
  *   decides the not-built failure; examples always import whatever Node
  *   resolves from `moduleDir` (default: whether findBuiltPackageEntry()
  *   finds a built entry from `moduleDir`).
- * Returns `{ checked, errors, cssImports }`.
+ * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
+ * `{ where, imports, html }` for each example that rendered.
  */
 export async function checkReactParity(
   folders,
@@ -170,6 +175,7 @@ export async function checkReactParity(
   registerCssHooks()
   const dir = mkdtempSync(join(base, 'run-'))
   const errors = []
+  const rendered = []
   let checked = 0
   try {
     for (const { folder, file } of examples) {
@@ -179,9 +185,8 @@ export async function checkReactParity(
         errors.push(`${where}: no matching ${htmlFile} fixture beside it`)
         continue
       }
-      const compiled = compileReactExample(
-        readFileSync(join(root, folder, file), 'utf8'),
-      )
+      const source = readFileSync(join(root, folder, file), 'utf8')
+      const compiled = compileReactExample(source)
       if (!compiled.code) {
         for (const error of compiled.errors) errors.push(`${where}: ${error}`)
         continue
@@ -196,6 +201,11 @@ export async function checkReactParity(
         continue
       }
       checked += 1
+      rendered.push({
+        where,
+        imports: [...new Set(parseReactExample(source).imports)],
+        html: render(element),
+      })
       errors.push(
         ...compareExample(
           where,
@@ -207,7 +217,7 @@ export async function checkReactParity(
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
-  return { checked, errors, cssImports: recordedCssImports() }
+  return { checked, errors, cssImports: recordedCssImports(), rendered }
 }
 
 async function main(argv) {

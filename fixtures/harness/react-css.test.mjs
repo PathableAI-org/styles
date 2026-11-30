@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { after, test } from 'node:test'
+
+import { packageRoot } from './folders.mjs'
+import { checkReactCss } from './react-css.mjs'
+
+const scratch = mkdtempSync(join(tmpdir(), 'react-css-'))
+after(() => rmSync(scratch, { recursive: true, force: true }))
+
+let counter = 0
+
+const manifest = {
+  modules: [
+    { name: 'base', file: 'base.css', classes: [], requires: [] },
+    { name: 'utilities', file: 'utilities.css', classes: [], requires: [] },
+    {
+      name: 'button',
+      file: 'button.css',
+      classes: ['pathable-button'],
+      requires: [],
+    },
+    {
+      name: 'card',
+      file: 'card.css',
+      classes: ['pathable-card'],
+      requires: ['button'],
+    },
+  ],
+}
+
+/** A scratch module dir with real `react` and a fake built styles package. */
+function makeModuleDir() {
+  const moduleDir = join(scratch, `mod-${(counter += 1)}`)
+  const modules = join(moduleDir, 'node_modules')
+  mkdirSync(modules, { recursive: true })
+  for (const name of ['react', 'react-dom']) {
+    symlinkSync(join(packageRoot, 'node_modules', name), join(modules, name))
+  }
+  const styles = join(modules, '@pathableai', 'styles')
+  mkdirSync(join(styles, 'dist', 'css'), { recursive: true })
+  writeFileSync(
+    join(styles, 'package.json'),
+    JSON.stringify({
+      name: '@pathableai/styles',
+      exports: { './css/*': './dist/css/*' },
+    }),
+  )
+  writeFileSync(
+    join(styles, 'dist', 'css', 'manifest.json'),
+    JSON.stringify(manifest),
+  )
+  for (const { file } of manifest.modules) {
+    writeFileSync(join(styles, 'dist', 'css', file), '')
+  }
+  writeFileSync(join(styles, 'dist', 'styles.css'), '')
+  writeFileSync(join(styles, 'dist', 'utilities.css'), '')
+  return moduleDir
+}
+
+/** A fake built `@pathableai/react`: `files` maps dist paths to source. */
+function makePackage(moduleDir, files) {
+  const pkg = join(moduleDir, 'node_modules', '@pathableai', 'react')
+  mkdirSync(join(pkg, 'dist'), { recursive: true })
+  writeFileSync(
+    join(pkg, 'package.json'),
+    JSON.stringify({
+      name: '@pathableai/react',
+      type: 'module',
+      exports: { '.': { import: './dist/index.js' } },
+    }),
+  )
+  for (const [name, source] of Object.entries(files)) {
+    writeFileSync(join(pkg, 'dist', name), source)
+  }
+}
+
+const css = (file) => `import '@pathableai/styles/css/${file}'\n`
+
+/** A component rendering `className`, importing `imports` as CSS. */
+const component = (name, className, imports = []) =>
+  `${imports.map(css).join('')}import { createElement } from 'react'
+export function ${name}() {
+  return createElement('p', { className: '${className}' }, 'x')
+}
+`
+
+/** Builds a fake package from `files`, then checks one example against it. */
+async function run(files, example) {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, files)
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.jsx'), example)
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
+  return checkReactCss(['thing'], { root, moduleDir, manifest })
+}
+
+const useExample = (name) => `import { ${name} } from '@pathableai/react'
+<${name} />`
+
+test('a component that imports the file its class needs passes', async () => {
+  const result = await run(
+    { 'index.js': component('Button', 'pathable-button', ['button.css']) },
+    useExample('Button'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
+})
+
+test('a file needed through requires counts as needed', async () => {
+  const result = await run(
+    {
+      'index.js': component('Card', 'pathable-card', [
+        'card.css',
+        'button.css',
+      ]),
+    },
+    useExample('Card'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
+})
+
+test('CSS imported by another component module counts', async () => {
+  const result = await run(
+    {
+      'index.js': `export { Card } from './card.js'\n`,
+      'button.js': css('button.css'),
+      'card.js': `import './button.js'\n${component('Card', 'pathable-card', ['card.css'])}`,
+    },
+    useExample('Card'),
+  )
+  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
+})
+
+test('a component that omits a needed file fails naming both', async () => {
+  const { errors } = await run(
+    { 'index.js': component('Button', 'pathable-button') },
+    useExample('Button'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(
+    errors[0],
+    /^thing\/state\.jsx: Button: button\.css is needed by pathable-button but no component the example uses imports it/u,
+  )
+})
+
+test('a file needed only through requires is reported when omitted', async () => {
+  const { errors } = await run(
+    { 'index.js': component('Card', 'pathable-card', ['card.css']) },
+    useExample('Card'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /Card: button\.css is needed by/u)
+})
+
+test('a component importing an unneeded file fails naming both', async () => {
+  const { errors } = await run(
+    {
+      'index.js': component('Button', 'pathable-button', [
+        'button.css',
+        'card.css',
+      ]),
+    },
+    useExample('Button'),
+  )
+  assert.deepEqual(errors, [
+    'Button: imports card.css, which none of its examples need',
+  ])
+})
+
+test('a component importing base CSS fails naming both', async () => {
+  const { errors } = await run(
+    {
+      'index.js': component('Button', 'pathable-button', [
+        'button.css',
+        'base.css',
+      ]),
+    },
+    useExample('Button'),
+  )
+  assert.deepEqual(errors, [
+    'Button: imports base.css; base and utility CSS come only from the root stylesheet',
+  ])
+})
+
+test('a component importing utility CSS fails naming both', async () => {
+  const { errors } = await run(
+    {
+      'index.js': component('Button', 'pathable-button', [
+        'button.css',
+        'utilities.css',
+      ]),
+    },
+    useExample('Button'),
+  )
+  assert.deepEqual(errors, [
+    'Button: imports utilities.css; base and utility CSS come only from the root stylesheet',
+  ])
+})
+
+test('a file only one of several examples of a component needs passes', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, {
+    'index.js': `import { createElement } from 'react'
+${css('button.css')}${css('card.css')}
+export function Box({ card }) {
+  return createElement('p', { className: card ? 'pathable-card' : 'pathable-button' }, 'x')
+}
+`,
+  })
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(
+    join(root, 'thing', 'plain.jsx'),
+    `import { Box } from '@pathableai/react'\n<Box />`,
+  )
+  writeFileSync(
+    join(root, 'thing', 'card.jsx'),
+    `import { Box } from '@pathableai/react'\n<Box card />`,
+  )
+  writeFileSync(join(root, 'thing', 'plain.html'), '<p>x</p>')
+  writeFileSync(join(root, 'thing', 'card.html'), '<p>x</p>')
+  const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
+  assert.deepEqual(result, { checked: 2, errors: [], examples: 2 })
+})
+
+test('with no examples the check passes and renders nothing', async () => {
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = await checkReactCss(['thing'], {
+    root,
+    moduleDir: makeModuleDir(),
+    manifest,
+  })
+  assert.deepEqual(result, { checked: 0, errors: [], examples: 0 })
+})
+
+test('the CLI says so when there is nothing to check', () => {
+  const root = join(scratch, 'empty-root')
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = spawnSync(
+    process.execPath,
+    [join(packageRoot, 'harness', 'react-css.mjs')],
+    { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /no React examples; nothing to check/u)
+})
+
+test('examples that all fail to render pass without claiming there are none', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, {
+    'index.js': 'export function A() { return null }\n',
+  })
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.jsx'), 'const x = 1;\n<p>Hi</p>')
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
+  assert.deepEqual(result, { checked: 0, errors: [], examples: 1 })
+})
