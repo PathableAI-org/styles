@@ -72,7 +72,7 @@ async function run(example, html, options = {}) {
   return checkReactParity(['thing'], {
     root,
     moduleDir: makeModuleDir(),
-    packageEntry: '/not-used',
+    packageBuilt: true,
     ...options,
   })
 }
@@ -84,7 +84,7 @@ test('a matching example passes, once and twice in one tree', async () => {
     `import { Labelled } from '@pathableai/react'
 <Labelled title="Title" />`,
     '<section aria-labelledby="t"><h2 id="t">Title</h2></section>',
-    { moduleDir, packageEntry: undefined },
+    { moduleDir, packageBuilt: undefined },
   )
   assert.deepEqual(result.errors, [])
   assert.equal(result.checked, 1)
@@ -162,7 +162,7 @@ test('with no examples the check passes and renders nothing', async () => {
 
 test('with examples and no built package it names the build', async () => {
   const { errors } = await run('<p>Hi</p>', '<p>Hi</p>', {
-    packageEntry: undefined,
+    packageBuilt: undefined,
   })
   assert.equal(errors.length, 1)
   assert.match(errors[0], /pnpm --filter @pathableai\/react build/u)
@@ -189,7 +189,7 @@ test('CSS a package imports is recorded, not a failure', async () => {
     `import { Box } from '@pathableai/react'
 <Box>Hi</Box>`,
     '<div class="box">Hi</div>',
-    { moduleDir, packageEntry: undefined },
+    { moduleDir, packageBuilt: undefined },
   )
   assert.deepEqual(result.errors, [])
   assert.equal(result.checked, 1)

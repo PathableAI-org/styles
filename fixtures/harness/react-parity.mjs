@@ -161,13 +161,15 @@ function compareExample(where, element, fixtureHtml) {
  * - `moduleDir`: where compiled examples are written and imported from, so
  *   their imports resolve from there (default: a cache folder inside the
  *   fixtures package);
- * - `packageEntry`: the built package entry, or `null` for none (default:
- *   found from `moduleDir`).
+ * - `packageBuilt`: whether to treat `@pathableai/react` as built, which only
+ *   decides the not-built failure; examples always import whatever Node
+ *   resolves from `moduleDir` (default: whether findBuiltPackageEntry()
+ *   finds a built entry from `moduleDir`).
  * Returns `{ checked, errors, cssImports }`.
  */
 export async function checkReactParity(
   folders,
-  { root = fixturesRoot, moduleDir, packageEntry } = {},
+  { root = fixturesRoot, moduleDir, packageBuilt } = {},
 ) {
   const examples = folders
     .filter((folder) => existsSync(join(root, folder)))
@@ -179,9 +181,11 @@ export async function checkReactParity(
   const base =
     moduleDir ?? join(packageRoot, 'node_modules', '.cache', 'react-parity')
   mkdirSync(base, { recursive: true })
-  const entry =
-    packageEntry === undefined ? findBuiltPackageEntry(base) : packageEntry
-  if (!entry) {
+  const built =
+    packageBuilt === undefined
+      ? findBuiltPackageEntry(base) !== undefined
+      : packageBuilt
+  if (!built) {
     return {
       checked: 0,
       errors: [

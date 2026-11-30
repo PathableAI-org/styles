@@ -94,8 +94,9 @@ export function parseReactExample(source) {
 /**
  * The one parse the format rules and the parity check's compile step share.
  * Returns `{ errors, imports, file, statement }`: `file` is the TypeScript
- * SourceFile and `statement` the single JSX expression statement (undefined
- * when there are format errors).
+ * SourceFile and `statement` the last JSX expression statement found
+ * (undefined when there is none or the file does not parse). Use `statement`
+ * only when `errors` is empty.
  */
 export function analyseReactExample(source) {
   const file = ts.createSourceFile(
