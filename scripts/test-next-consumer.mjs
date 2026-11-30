@@ -24,7 +24,10 @@ import { tmpdir } from 'node:os'
 import { createServer } from 'node:net'
 import { gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
-import { validateAgentGuidance } from './check-agent-guidance.mjs'
+import {
+  checkPackedGuidance,
+  expectedReactGuidance,
+} from './check-agent-guidance.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const commandEnvironment = {
@@ -1368,9 +1371,20 @@ async function main() {
     )
 
     await assertReactPackage(reactRoot, stylesManifest.version)
-    const guidance = await validateAgentGuidance(reactRoot)
+    const { coverage, generated } = await expectedReactGuidance()
+    const guidanceProblems = await checkPackedGuidance({
+      reactRoot,
+      stylesRoot,
+      coverage,
+      generated,
+    })
+    if (guidanceProblems.length > 0) {
+      throw new Error(
+        `Packed agent guidance has problems:\n${guidanceProblems.join('\n')}`,
+      )
+    }
     console.log(
-      `[next-consumer] Verified ${guidance.files} packed agent-guidance files`,
+      `[next-consumer] Verified ${generated.size} packed agent-guidance files`,
     )
     await assertStylesAssets(stylesRoot)
 

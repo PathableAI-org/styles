@@ -58,8 +58,8 @@ an error, and either of them left in the styles output is too:
   `- [Name](references/components/<slug>.md): summary` line for each covered
   page, sorted by name, or a sentence saying no component has a page.
 
-The React checks are `pnpm check:agent-guidance`, which fails until the React
-package is built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which
+The React checks are `pnpm check:agent-guidance`, which checks the guidance in
+the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which
 runs the instruction that resolves the styles guidance.
 
 Edit only the source pages here. Never edit built output.

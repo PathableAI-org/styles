@@ -88,8 +88,11 @@ or with `git show <head>:<path>`:
      restoration, accessible names and ARIA state through each changed
      interactive path; check any new entry in
      `scripts/accessibility-exceptions.mjs` is narrow and justified.
-   - `guidance-drift`: for a public API change, read the guidance under
-     `packages/react/agent-guidance/pathable-react/` and the
+   - `guidance-drift`: for a public API change, read the React guidance
+     sources (`components/react/`, `components/entry-point.md`, the covered
+     component pages in `components/` and the React examples in `fixtures/`),
+     or the guidance `pnpm --filter @pathableai/react build` writes to
+     `packages/react/agent-guidance/pathable-react/`, and the
      [review rule](../../../.github/instructions/react-agent-guidance.instructions.md).
    - `ownership`: framework code in `@pathableai/styles`, styles concerns
      defined in React, or a consumer asked to import `@pathableai/styles`.

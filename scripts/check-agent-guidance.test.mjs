@@ -1,20 +1,172 @@
 import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { parseFrontmatter } from './check-agent-guidance.mjs'
+import {
+  checkPackedGuidance,
+  frontmatterProblem,
+} from './check-agent-guidance.mjs'
 
-test('accepts CRLF skill frontmatter', () => {
-  const frontmatter = [
-    '---',
-    'name: pathable-react',
-    'description: Use PathAble React.',
-    '---',
-    '',
-    '# PathAble React',
-    '',
-  ].join('\r\n')
+const skill = [
+  '---',
+  'name: pathable-react',
+  'description: Use PathAble React.',
+  '---',
+  '',
+  '# PathAble React',
+  '',
+  '[Button](references/components/button.md)',
+  '[Class names](references/class-name.md)',
+  'See @pathableai/styles/components/button.md#anchor.',
+  '',
+].join('\n')
+const button = '# Button\n\n[Back](../../SKILL.md)\n'
+const className = '# className\n'
+const base = 'agent-guidance/pathable-react'
 
-  assert.deepEqual(parseFrontmatter(frontmatter), {
-    name: 'pathable-react',
-    description: 'Use PathAble React.',
+function baseline() {
+  return {
+    react: {
+      'package.json': JSON.stringify({ files: ['dist', 'agent-guidance'] }),
+      'README.md': `See ${base}/SKILL.md.\n`,
+      [`${base}/SKILL.md`]: skill,
+      [`${base}/references/components/button.md`]: button,
+      [`${base}/references/class-name.md`]: className,
+    },
+    styles: {
+      'components/button.md': '# Button\n[Skill](SKILL.md)\n',
+      'components/SKILL.md': '# Skill\n',
+    },
+    coverage: ['button'],
+    tracked: [],
+  }
+}
+
+async function run(mutate) {
+  const input = baseline()
+  mutate?.(input)
+  const root = await mkdtemp(join(tmpdir(), 'guidance-test-'))
+  try {
+    const roots = {}
+    for (const name of ['react', 'styles']) {
+      roots[name] = join(root, name)
+      for (const [file, contents] of Object.entries(input[name])) {
+        await mkdir(dirname(join(roots[name], file)), { recursive: true })
+        await writeFile(join(roots[name], file), contents)
+      }
+    }
+    const generated = new Map(
+      Object.entries(baseline().react).filter(([file]) =>
+        file.startsWith('agent-guidance/'),
+      ),
+    )
+    return await checkPackedGuidance({
+      reactRoot: roots.react,
+      stylesRoot: roots.styles,
+      coverage: input.coverage,
+      generated,
+      tracked: input.tracked,
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+function assertReports(problems, pattern) {
+  assert.ok(
+    problems.some((problem) => pattern.test(problem)),
+    `expected a problem matching ${pattern}; got ${JSON.stringify(problems)}`,
+  )
+}
+
+test('passes on a well-formed pair of packages', async () => {
+  assert.deepEqual(await run(), [])
+})
+
+test('accepts CRLF skill front matter', () => {
+  const crlf = skill.replace(/\n/gu, '\r\n')
+  assert.equal(frontmatterProblem(crlf), undefined)
+})
+
+test('reports an extra front matter key', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/SKILL.md`] = skill.replace(
+      'description:',
+      'license: MIT\ndescription:',
+    )
   })
+  assertReports(problems, /only name and description/u)
+})
+
+test('reports an entry point of 8 KiB or more', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/SKILL.md`] = `${skill}${'x'.repeat(8 * 1024)}\n`
+  })
+  assertReports(problems, /below 8 KiB/u)
+})
+
+test('reports a broken relative link in the React guidance', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/references/components/button.md`] +=
+      '[Gone](missing.md)\n'
+  })
+  assertReports(problems, /broken relative link to missing\.md/u)
+})
+
+test('reports a broken relative link in the styles guidance', async () => {
+  const problems = await run((input) => {
+    input.styles['components/button.md'] += '[Gone](nope.md)\n'
+  })
+  assertReports(problems, /components\/button\.md has a broken relative link/u)
+})
+
+test('reports a link that leaves the package', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/SKILL.md`] += '[Out](../../../package.json)\n'
+  })
+  assertReports(problems, /leaves the package/u)
+})
+
+test('reports a styles reference that is not in the styles package', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/SKILL.md`] +=
+      "require.resolve('@pathableai/styles/components/gone.md')\n"
+  })
+  assertReports(problems, /components\/gone\.md, which is not in the packed/u)
+})
+
+test('reports a missing covered component page', async () => {
+  const problems = await run((input) => {
+    input.coverage = ['button', 'card']
+  })
+  assertReports(problems, /missing card/u)
+})
+
+test('reports an uncovered component page', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/references/components/extra.md`] = '# Extra\n'
+  })
+  assertReports(problems, /uncovered extra/u)
+})
+
+test('reports committed generated guidance', async () => {
+  const problems = await run((input) => {
+    input.tracked = ['packages/react/agent-guidance/pathable-react/SKILL.md']
+  })
+  assertReports(problems, /must not be committed/u)
+})
+
+test('reports a guidance file the generator does not write', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/references/notes.md`] = '# Notes\n'
+  })
+  assertReports(problems, /notes\.md is not written by the generator/u)
+})
+
+test('reports a guidance file that differs from the generator output', async () => {
+  const problems = await run((input) => {
+    input.react[`${base}/references/class-name.md`] = '# Edited\n'
+  })
+  assertReports(problems, /class-name\.md differs from what the generator/u)
 })

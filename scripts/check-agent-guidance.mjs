@@ -1,157 +1,354 @@
-import assert from 'node:assert/strict'
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { dirname, relative, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+/**
+ * Checks the guidance in the packed @pathableai/react and @pathableai/styles
+ * tarballs.
+ *
+ *   node scripts/check-agent-guidance.mjs
+ *
+ * Both packages must already be built (`pnpm --filter @pathableai/styles build`
+ * then `pnpm --filter @pathableai/react build`). The check packs both, extracts
+ * them into a temporary folder, and prints every problem it finds.
+ *
+ * `checkPackedGuidance` is the pure core: extracted package roots plus the
+ * expected inputs in, a list of problem strings out.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-const scriptPath = fileURLToPath(import.meta.url)
-const repoRoot = resolve(dirname(scriptPath), '..')
+import {
+  entryPointSource,
+  pagesDir,
+  readPages,
+} from '../packages/styles/scripts/component-pages.mjs'
+import {
+  CLASS_NAME_PAGE,
+  buildClassNamePage,
+} from './component-docs/class-index.mjs'
+import { readCoverage, repoRoot } from './component-docs/sources.mjs'
+import {
+  OUTPUTS,
+  reactEntryPointOutput,
+  renderReactEntryPoint,
+  renderTarget,
+} from './component-docs/write.mjs'
+
+const guidanceDir = 'agent-guidance'
 const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
 const componentPagesRelativePath =
   'agent-guidance/pathable-react/references/components'
-const classNamePageRelativePath =
-  'agent-guidance/pathable-react/references/class-name.md'
+const stylesGuidanceDir = 'components'
+const maxEntryPointBytes = 8 * 1024
+const generatedFolders = [
+  'packages/react/agent-guidance/',
+  'packages/styles/components/',
+]
 
-/**
- * The guidance files: the entry point, the component pages and the className
- * page that scripts/component-docs generates from components/ at build time
- * (not committed; absent until the React package is built).
- */
-async function guidanceFilesIn(packageRoot) {
-  let pages = []
-  const extra = []
+async function walk(root, directory) {
+  let entries
   try {
-    pages = (await readdir(resolve(packageRoot, componentPagesRelativePath)))
-      .filter((file) => file.endsWith('.md'))
-      .sort()
-      .map((file) => `${componentPagesRelativePath}/${file}`)
+    entries = await readdir(resolve(root, directory), { withFileTypes: true })
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (error.code === 'ENOENT') return []
+    throw error
   }
-  try {
-    await stat(resolve(packageRoot, classNamePageRelativePath))
-    extra.push(classNamePageRelativePath)
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+  const files = []
+  for (const entry of entries) {
+    const path = `${directory}/${entry.name}`
+    if (entry.isDirectory()) files.push(...(await walk(root, path)))
+    else files.push(path)
   }
-  return [skillRelativePath, ...pages, ...extra]
+  return files.sort()
 }
 
-export function parseFrontmatter(markdown) {
-  const normalizedMarkdown = markdown.replace(/\r\n?/gu, '\n')
-  const match = normalizedMarkdown.match(/^---\n([\s\S]*?)\n---\n/u)
-  assert.ok(match, 'SKILL.md must start with YAML frontmatter')
+async function isFile(path) {
+  try {
+    return (await stat(path)).isFile()
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false
+    throw error
+  }
+}
 
-  const fields = Object.fromEntries(
-    match[1].split('\n').map((line) => {
-      const separator = line.indexOf(':')
-      assert.ok(separator > 0, `Invalid frontmatter line: ${line}`)
-      return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()]
-    }),
-  )
+function insideRoot(root, path) {
+  const relativePath = relative(root, path)
+  return relativePath !== '..' && !relativePath.startsWith(`..${sep}`)
+}
 
-  assert.equal(fields.name, 'pathable-react', 'Unexpected skill name')
-  assert.ok(fields.description, 'Skill description must not be empty')
-  assert.deepEqual(
-    Object.keys(fields).sort(),
-    ['description', 'name'],
-    'SKILL.md frontmatter may contain only name and description',
-  )
-
-  return fields
+/** Returns the problem with the entry point's front matter, or undefined. */
+export function frontmatterProblem(markdown) {
+  const match = markdown
+    .replace(/\r\n?/gu, '\n')
+    .match(/^---\n([\s\S]*?)\n---\n/u)
+  if (!match) return 'must start with YAML front matter'
+  const fields = {}
+  for (const line of match[1].split('\n')) {
+    const separator = line.indexOf(':')
+    if (separator <= 0) return `has an invalid front matter line: ${line}`
+    fields[line.slice(0, separator).trim()] = line.slice(separator + 1).trim()
+  }
+  if (fields.name !== 'pathable-react') {
+    return `has the front matter name "${fields.name}", not "pathable-react"`
+  }
+  if (!fields.description) return 'has an empty front matter description'
+  const keys = Object.keys(fields).sort()
+  if (keys.join() !== 'description,name') {
+    return `front matter may contain only name and description; found ${keys.join(', ')}`
+  }
+  return undefined
 }
 
 function relativeMarkdownLinks(markdown) {
   const links = []
-  const pattern = /(?<!!)\[[^\]]+\]\(([^)]+)\)/gu
-
-  for (const match of markdown.matchAll(pattern)) {
+  for (const match of markdown.matchAll(/(?<!!)\[[^\]]+\]\(([^)]+)\)/gu)) {
     const target = match[1].trim().replace(/^<|>$/gu, '').split('#', 1)[0]
-    if (
-      target === '' ||
-      target.startsWith('#') ||
-      /^[a-z][a-z\d+.-]*:/iu.test(target)
-    ) {
-      continue
-    }
+    if (target === '' || /^[a-z][a-z\d+.-]*:/iu.test(target)) continue
     links.push(target)
   }
-
   return links
 }
 
-async function assertReadable(path, message) {
-  try {
-    await readFile(path)
-  } catch (error) {
-    assert.fail(`${message}: ${error.message}`)
+function stylesReferences(markdown) {
+  const paths = []
+  for (const match of markdown.matchAll(
+    /@pathableai\/styles\/([^\s'"`()[\]<>#,;]+)/gu,
+  )) {
+    paths.push(match[1].replace(/[.:]+$/u, ''))
   }
+  return paths
 }
 
-export async function validateAgentGuidance(packageRoot) {
+async function linkProblems(root, files) {
+  const problems = []
+  for (const file of files.filter((name) => name.endsWith('.md'))) {
+    const source = resolve(root, file)
+    const markdown = await readFile(source, 'utf8')
+    for (const target of relativeMarkdownLinks(markdown)) {
+      const resolved = resolve(dirname(source), target)
+      if (!insideRoot(root, resolved)) {
+        problems.push(`${file} has a link that leaves the package: ${target}`)
+      } else if (!(await isFile(resolved))) {
+        problems.push(`${file} has a broken relative link to ${target}`)
+      }
+    }
+  }
+  return problems
+}
+
+async function manifestProblems(reactRoot) {
+  const problems = []
   const manifest = JSON.parse(
-    await readFile(resolve(packageRoot, 'package.json'), 'utf8'),
+    await readFile(resolve(reactRoot, 'package.json'), 'utf8'),
   )
-  assert.ok(
-    manifest.files?.includes('agent-guidance'),
-    'Package manifest must publish agent-guidance',
-  )
-  assert.ok(
-    !manifest.files?.includes('AGENTS.md'),
-    'Consumer guidance must not use the contributor-scoped AGENTS.md name',
-  )
-
-  const readme = await readFile(resolve(packageRoot, 'README.md'), 'utf8')
-  assert.ok(
-    readme.includes(skillRelativePath),
-    `README.md must point consumers to ${skillRelativePath}`,
-  )
-
-  const skillPath = resolve(packageRoot, skillRelativePath)
-  let skill
-  try {
-    skill = await readFile(skillPath, 'utf8')
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
-    assert.fail(
-      `${skillRelativePath} is generated at build time and is missing: run \`pnpm --filter @pathableai/react build\` first`,
+  if (!manifest.files?.includes(guidanceDir)) {
+    problems.push('The React package manifest must publish agent-guidance')
+  }
+  if (manifest.files?.includes('AGENTS.md')) {
+    problems.push(
+      'The React package must not publish the contributor-scoped AGENTS.md name',
     )
   }
-  parseFrontmatter(skill)
-  const skillStats = await stat(skillPath)
-  assert.ok(
-    skillStats.size < 8 * 1024,
-    `SKILL.md must stay below 8 KiB; received ${skillStats.size} bytes`,
-  )
+  const readme = await readFile(resolve(reactRoot, 'README.md'), 'utf8')
+  if (!readme.includes(skillRelativePath)) {
+    problems.push(
+      `The React README must point consumers to ${skillRelativePath}`,
+    )
+  }
+  return problems
+}
 
-  const guidanceFiles = await guidanceFilesIn(packageRoot)
-  for (const guidanceFile of guidanceFiles) {
-    const sourcePath = resolve(packageRoot, guidanceFile)
-    const markdown = await readFile(sourcePath, 'utf8')
+/**
+ * Checks the extracted packages and returns every problem found.
+ *
+ * @param {object} input
+ * @param {string} input.reactRoot Extracted @pathableai/react package root.
+ * @param {string} input.stylesRoot Extracted @pathableai/styles package root.
+ * @param {Iterable<string>} input.coverage Slugs of the covered components.
+ * @param {Map<string, string>} input.generated What the generator writes for
+ *   the React guidance: package-relative path to contents.
+ * @param {string[]} input.tracked Paths git tracks under the generated folders.
+ * @returns {Promise<string[]>}
+ */
+export async function checkPackedGuidance({
+  reactRoot,
+  stylesRoot,
+  coverage,
+  generated,
+  tracked = [],
+}) {
+  const problems = []
+  for (const path of tracked) {
+    problems.push(`${path} is generated guidance and must not be committed`)
+  }
 
-    for (const target of relativeMarkdownLinks(markdown)) {
-      const resolvedTarget = resolve(dirname(sourcePath), target)
-      const packageRelativePath = relative(packageRoot, resolvedTarget)
-      assert.ok(
-        packageRelativePath !== '..' &&
-          !packageRelativePath.startsWith(`..${sep}`),
-        `${guidanceFile} link escapes the package: ${target}`,
-      )
-      await assertReadable(
-        resolvedTarget,
-        `${guidanceFile} contains a broken relative link to ${target}`,
+  problems.push(...(await manifestProblems(reactRoot)))
+
+  const reactFiles = await walk(reactRoot, guidanceDir)
+  const stylesFiles = await walk(stylesRoot, stylesGuidanceDir)
+
+  const skillPath = resolve(reactRoot, skillRelativePath)
+  if (!(await isFile(skillPath))) {
+    problems.push(
+      `${skillRelativePath} is missing from the packed React package`,
+    )
+  } else {
+    const skill = await readFile(skillPath, 'utf8')
+    const problem = frontmatterProblem(skill)
+    if (problem) problems.push(`${skillRelativePath} ${problem}`)
+    const bytes = Buffer.byteLength(skill)
+    if (bytes >= maxEntryPointBytes) {
+      problems.push(
+        `${skillRelativePath} must stay below 8 KiB; it is ${bytes} bytes`,
       )
     }
   }
 
-  return { files: guidanceFiles.length, skillBytes: skillStats.size }
+  problems.push(...(await linkProblems(reactRoot, reactFiles)))
+  problems.push(...(await linkProblems(stylesRoot, stylesFiles)))
+
+  for (const file of reactFiles.filter((name) => name.endsWith('.md'))) {
+    const markdown = await readFile(resolve(reactRoot, file), 'utf8')
+    for (const path of new Set(stylesReferences(markdown))) {
+      const resolved = resolve(stylesRoot, path)
+      if (!insideRoot(stylesRoot, resolved) || !(await isFile(resolved))) {
+        problems.push(
+          `${file} references @pathableai/styles/${path}, which is not in the packed styles package`,
+        )
+      }
+    }
+  }
+
+  const prefix = `${componentPagesRelativePath}/`
+  const packedSlugs = new Set(
+    reactFiles
+      .filter((name) => name.startsWith(prefix) && name.endsWith('.md'))
+      .map((name) => name.slice(prefix.length, -'.md'.length)),
+  )
+  const covered = new Set(coverage)
+  for (const slug of [...covered].sort()) {
+    if (!packedSlugs.has(slug)) {
+      problems.push(`The packed React component pages are missing ${slug}`)
+    }
+  }
+  for (const slug of [...packedSlugs].sort()) {
+    if (!covered.has(slug)) {
+      problems.push(
+        `The packed React component pages include uncovered ${slug}`,
+      )
+    }
+  }
+
+  for (const file of reactFiles) {
+    if (!generated.has(file)) {
+      problems.push(
+        `${file} is not written by the generator from the shared sources`,
+      )
+    } else if (
+      (await readFile(resolve(reactRoot, file), 'utf8')) !== generated.get(file)
+    ) {
+      problems.push(`${file} differs from what the generator writes`)
+    }
+  }
+  for (const file of generated.keys()) {
+    if (!reactFiles.includes(file)) {
+      problems.push(`${file} is written by the generator but not packed`)
+    }
+  }
+
+  return problems
+}
+
+/**
+ * What the generator writes for the React guidance, built in-process the way
+ * scripts/component-docs/cli.mjs does for its `react` target. Nothing is
+ * written to disk.
+ */
+export async function expectedReactGuidance() {
+  const pages = await readPages()
+  const coverage = await readCoverage()
+  const reactRoot = resolve(repoRoot, 'packages/react')
+  const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
+
+  const generated = new Map()
+  const files = await renderTarget('react', { pages, coverage })
+  for (const [file, contents] of files) {
+    generated.set(toPackagePath(join(OUTPUTS.react.dir, file)), contents)
+  }
+  generated.set(
+    toPackagePath(join(OUTPUTS.react.dir, '..', CLASS_NAME_PAGE)),
+    await buildClassNamePage({ pages, coverage }),
+  )
+  generated.set(
+    toPackagePath(reactEntryPointOutput),
+    renderReactEntryPoint({
+      pages,
+      coverage,
+      entryPoint: readFileSync(join(pagesDir, entryPointSource), 'utf8'),
+    }),
+  )
+  return { coverage: [...coverage.keys()], generated }
+}
+
+function trackedGeneratedPaths() {
+  const output = execFileSync('git', ['ls-files', '--', ...generatedFolders], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+  return output.split('\n').filter(Boolean)
+}
+
+function packAndExtract(packageName, destination) {
+  execFileSync(
+    'pnpm',
+    ['--filter', packageName, 'pack', '--pack-destination', destination],
+    { cwd: repoRoot, stdio: ['ignore', 'ignore', 'inherit'] },
+  )
+  const prefix = packageName.replace('@', '').replace('/', '-')
+  return readdir(destination).then(async (names) => {
+    const tarball = names.find(
+      (name) => name.startsWith(`${prefix}-`) && name.endsWith('.tgz'),
+    )
+    if (!tarball)
+      throw new Error(`pnpm pack did not write a ${packageName} tarball`)
+    const extracted = join(destination, `${prefix}-extracted`)
+    await mkdir(extracted, { recursive: true })
+    execFileSync('tar', ['-xzf', join(destination, tarball), '-C', extracted])
+    return join(extracted, 'package')
+  })
 }
 
 async function main() {
-  const packageRoot = resolve(repoRoot, 'packages/react')
-  const result = await validateAgentGuidance(packageRoot)
-  console.log(
-    `[agent-guidance] Validated ${result.files} files; SKILL.md is ${result.skillBytes} bytes`,
-  )
+  if (!existsSync(resolve(repoRoot, 'packages/react', skillRelativePath))) {
+    throw new Error(
+      `${skillRelativePath} is generated at build time and is missing: run \`pnpm --filter @pathableai/styles build\` then \`pnpm --filter @pathableai/react build\` first`,
+    )
+  }
+  const temporaryRoot = await mkdtemp(join(tmpdir(), 'pathable-guidance-'))
+  try {
+    const stylesRoot = await packAndExtract('@pathableai/styles', temporaryRoot)
+    const reactRoot = await packAndExtract('@pathableai/react', temporaryRoot)
+    const { coverage, generated } = await expectedReactGuidance()
+    const problems = await checkPackedGuidance({
+      reactRoot,
+      stylesRoot,
+      coverage,
+      generated,
+      tracked: trackedGeneratedPaths(),
+    })
+    if (problems.length > 0) {
+      for (const problem of problems)
+        console.error(`[agent-guidance] ${problem}`)
+      process.exitCode = 1
+      return
+    }
+    console.log(
+      `[agent-guidance] Packed guidance passed: ${generated.size} React files, ${coverage.length} components`,
+    )
+  } finally {
+    await rm(temporaryRoot, { recursive: true, force: true })
+  }
 }
 
 if (
