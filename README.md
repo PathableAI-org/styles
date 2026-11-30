@@ -51,7 +51,7 @@ Run these from the repository root.
 | `pnpm typecheck`             | Type-check `@pathableai/react`.                                         |
 | `pnpm test:storybook-styles` | Build, serve and test the styles Storybook.                             |
 | `pnpm test:storybook-react`  | Build, serve and test the React Storybook.                              |
-| `pnpm check:agent-guidance`  | Validate the `@pathableai/react` consumer guidance for agents.          |
+| `pnpm check:agent-guidance`  | Check the packed `@pathableai/react` and `@pathableai/styles` guidance. |
 | `pnpm test:tooling`          | Test repository tooling such as the Claude Code hook.                   |
 | `pnpm changeset`             | Record a change to a published package.                                 |
 

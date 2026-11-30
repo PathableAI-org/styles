@@ -224,11 +224,9 @@ the maintainer explicitly requests it.
   [GLOSSARY.md](../../GLOSSARY.md) and [Git workflow](git-workflow.md)
 - Paths:
   - `.github/instructions/react-agent-guidance.instructions.md`
-  - `packages/react/agent-guidance`
+  - `components/react`
   - `scripts/check-agent-guidance.mjs`
-  - `scripts/check-agent-guidance-impact.mjs`
   - `scripts/check-agent-guidance.test.mjs`
-  - `scripts/check-agent-guidance-impact.test.mjs`
 
 ### `storybook-infrastructure`
 

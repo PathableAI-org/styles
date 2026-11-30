@@ -33,6 +33,7 @@ jobs:
       stylelint: ${{ github.event_name != 'pull_request' || steps.filter.outputs.stylelint == 'true' }}
       formattable: ${{ github.event_name != 'pull_request' || steps.filter.outputs.formattable == 'true' }}
       react_parity: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_parity == 'true' }}
+      agent_guidance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.agent_guidance == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -139,6 +140,17 @@ jobs:
               - 'packages/react/**'
               - 'fixtures/**'
               - 'components/**'
+              - 'pnpm-lock.yaml'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
+            agent_guidance:
+              - 'packages/react/**'
+              - 'packages/styles/**'
+              - 'components/**'
+              - 'fixtures/**'
+              - 'scripts/component-docs/**'
+              - 'scripts/check-agent-guidance*'
+              - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
@@ -325,6 +337,25 @@ jobs:
       - name: React CSS coverage check
         run: pnpm --filter @pathableai/fixtures check:react-css
 
+  # Packs both packages and checks the guidance they ship: the React entry
+  # point's front matter and size, links and styles references, the React
+  # component pages against the covered components, and that the React
+  # guidance is generated, not committed or authored in the package.
+  agent-guidance:
+    needs: changes
+    if: needs.changes.outputs.agent_guidance == 'true'
+    name: Agent guidance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Build React
+        run: pnpm --filter @pathableai/react build
+      - name: Packed guidance check
+        run: pnpm check:agent-guidance
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -337,6 +368,7 @@ jobs:
       - stylelint
       - format
       - react-parity
+      - agent-guidance
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
