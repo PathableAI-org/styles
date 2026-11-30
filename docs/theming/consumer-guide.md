@@ -1,7 +1,7 @@
 # Theming consumer guide
 
 This guide covers two ways to customize colors in `@pathableai/react` and
-explains how its automatic styles interact with those overrides. It assumes the
+explains how its root stylesheet interacts with those overrides. It assumes the
 runtime API already exists; the full list of overridable tokens is in the
 [token vocabulary reference](./token-vocabulary.md).
 
@@ -11,22 +11,20 @@ Use `createTheme` to resolve a partial override into a complete theme, then
 scope it to a subtree with `ThemeProvider`:
 
 ```tsx
-import { AppShell, ThemeProvider, createTheme } from '@pathableai/react'
+import { ThemeProvider, createTheme } from '@pathableai/react'
 
 const brand = createTheme({
   colors: { accent: '#7c3aed', actionPrimaryBg: '#7c3aed' },
 })
 
-;<ThemeProvider theme={brand}>
-  <AppShell>…</AppShell>
-</ThemeProvider>
+;<ThemeProvider theme={brand}>…</ThemeProvider>
 ```
 
 `createTheme` deep-merges the partial with `defaultTheme` and returns a complete
 `ThemeConfig`. The two tokens you name are overridden; every other token falls
 through to the Pathable default. No CSS is written by hand — the provider emits
-the resolved `--pathable-color-*` values and the existing components consume
-them.
+the resolved `--pathable-color-*` values and the PathAble CSS inside the
+provider consumes them.
 
 ## 2. Extend `defaultTheme` directly
 

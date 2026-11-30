@@ -22,6 +22,10 @@ raw HTML and `usa-*` or `pathable-*` classes.
 - If documentation and runtime types disagree, follow the installed runtime
   and types, then report the documentation drift.
 
+> The `@pathableai/react` entry point no longer exports the components this
+> guide names. The guidance is kept for reference until it is replaced; import
+> only what the installed declarations export.
+
 ## Choose components by intent
 
 - Structure pages with layout and composition components such as `Stack`,
