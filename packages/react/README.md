@@ -9,58 +9,54 @@ React components for the PathAble design system, wrapping `@pathableai/styles` w
 pnpm add @pathableai/react
 ```
 
-`@pathableai/react` declares `@pathableai/styles` as a runtime dependency and
-imports the default theme tokens and structural stylesheet layers (component
-wrappers and utilities) at its entry point. Component styling, published fonts,
-and default token values load automatically.
-
-Import the React package without an additional stylesheet import:
+Import the root stylesheet once, in your application's root (for example its
+root layout or entry module):
 
 ```tsx
-import { Button } from '@pathableai/react'
+import '@pathableai/react/styles.css'
 ```
+
+The root stylesheet loads the base CSS (tokens and font faces) and the utility
+CSS of the `@pathableai/styles` copy that `@pathableai/react` resolves. It
+carries no component CSS. Components never import the base or utility CSS
+themselves, so leaving out the root import is an error: components render
+without tokens, fonts or utility classes.
+
+Component CSS arrives with each component: a component imports the
+per-component `@pathableai/styles` CSS it renders. The package declares only
+`styles.css` as having side effects, so bundlers drop the modules and CSS of
+components you do not use. The main `@pathableai/react` entry point loads no
+CSS.
+
+Do not add your own `@pathableai/styles` dependency or import its stylesheets
+in an application that uses `@pathableai/react`. `@pathableai/react` depends
+on a caret range of `@pathableai/styles`, and the root stylesheet resolves the
+copy that package uses, so the CSS always matches the installed components. A
+separate dependency can resolve a different styles version.
+
+`@pathableai/react/package.json` is exported, so tooling can locate the
+installed package and resolve the `@pathableai/styles` copy it uses.
 
 To customize tokens, use `ThemeProvider`. Its scoped inline custom properties
 override the root defaults, while tokens outside the provider continue to use
 the default theme:
 
 ```tsx
-import { Button, ThemeProvider, createTheme } from '@pathableai/react'
+import type { ReactNode } from 'react'
+import { ThemeProvider, createTheme } from '@pathableai/react'
 
 const brand = createTheme({ colors: { accent: '#7c3aed' } })
 
-export function BrandedAction() {
-  return (
-    <ThemeProvider theme={brand}>
-      <Button>Continue</Button>
-    </ThemeProvider>
-  )
+export function BrandedArea({ children }: { children: ReactNode }) {
+  return <ThemeProvider theme={brand}>{children}</ThemeProvider>
 }
 ```
 
-Direct `@pathableai/styles`, `@pathableai/styles/theme`, components, and
-utilities imports remain available for applications that consume the CSS
-package without the React package. These stylesheet imports are unnecessary in
-an application that imports `@pathableai/react`; the root entry also repeats
-theme and structural CSS, while any extra stylesheet import makes cascade order
-harder to reason about. This does not apply to the optional
-`@pathableai/styles/js` helper.
+Package CSS sits in cascade layers, so application-owned CSS outside a layer,
+such as `:root` token declarations, overrides it regardless of stylesheet
+order. Prefer `ThemeProvider` for scoped runtime overrides.
 
-When upgrading from `@pathableai/react@0.0.4`, remove any default, theme,
-component, or utility stylesheet import that was added to compensate for that
-version's structural-only entry point. Package defaults use zero selector
-specificity, so conventional application-owned `:root` declarations override
-them regardless of stylesheet order:
-
-```tsx
-import './globals.css' // Application-owned :root overrides.
-import '@pathableai/react'
-```
-
-Prefer `ThemeProvider` for scoped runtime overrides.
-
-In a Next.js App Router application, import components normally from a page or
-layout. Do not import a private `dist` stylesheet path or add a webpack asset
+Do not import a private `dist` stylesheet path or add a bundler asset
 workaround.
 
 ## Agent guidance
@@ -94,6 +90,10 @@ canonical theming documentation lives under `docs/theming/`:
   and role.
 
 ## Usage
+
+The main entry point no longer exports the components documented below. Their
+documentation is kept for reference until it is replaced; import only what the
+installed declarations export.
 
 ```tsx
 import {

@@ -11,8 +11,9 @@ raw HTML and `usa-*` or `pathable-*` classes.
 
 ## Work from the installed contract
 
-- Import only from the public `@pathableai/react` entry point. Do not import
-  private `src/*` or `dist/*` paths.
+- Import `@pathableai/react/styles.css` once in the application root, and
+  import components only from the public `@pathableai/react` entry point. Do
+  not import private `src/*` or `dist/*` paths.
 - Inspect the installed package's public declaration entry when exact exports
   or props matter. Use the package [README](../../README.md) for examples and
   detailed prop documentation.
@@ -20,6 +21,10 @@ raw HTML and `usa-*` or `pathable-*` classes.
   declarations are the version-aligned source of truth.
 - If documentation and runtime types disagree, follow the installed runtime
   and types, then report the documentation drift.
+
+> The `@pathableai/react` entry point no longer exports the components this
+> guide names. The guidance is kept for reference until it is replaced; import
+> only what the installed declarations export.
 
 ## Choose components by intent
 

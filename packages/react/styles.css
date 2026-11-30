@@ -1,0 +1,8 @@
+/*
+ * Root stylesheet for @pathableai/react. Import it once in the application
+ * root. It loads the base CSS (tokens and font faces) and the utility CSS of
+ * the @pathableai/styles copy this package resolves. Component CSS arrives
+ * with each component.
+ */
+@import '@pathableai/styles/css/base.css';
+@import '@pathableai/styles/css/utilities.css';
