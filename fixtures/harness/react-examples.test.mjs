@@ -88,6 +88,13 @@ test('other statements, exports and declarations fail', () => {
   }
 })
 
+test('a stray statement is named by its source, not its syntax kind', () => {
+  assert.deepEqual(errorsOf(`const label = 'Save'\n;<p>{label}</p>`), [
+    "has `const label = 'Save'` where only imports and one JSX expression are allowed",
+  ])
+  assert.match(errorsOf(`debugger\n;<p />`).join('\n'), /has `debugger`/u)
+})
+
 test('an import after the expression fails', () => {
   assert.match(
     errorsOf(`;<Alert />\nimport { Alert } from '@pathableai/react'`).join(),

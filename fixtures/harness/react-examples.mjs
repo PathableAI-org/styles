@@ -50,6 +50,16 @@ function unwrap(expression) {
   return current
 }
 
+/**
+ * The first line of a statement's source, shortened, to name it in an error.
+ * `ts.SyntaxKind[kind]` is no use here: it names a variable declaration
+ * `FirstStatement` and `debugger` `LastStatement`.
+ */
+function statementText(statement) {
+  const line = statement.getText().split('\n')[0].trim()
+  return line.length > 60 ? `${line.slice(0, 57)}...` : line
+}
+
 function importProblems(node) {
   const clause = node.importClause
   if (node.moduleSpecifier.text !== REACT_PACKAGE) {
@@ -120,7 +130,7 @@ export function parseReactExample(source) {
         )
     } else {
       errors.push(
-        `has ${ts.SyntaxKind[statement.kind]} where only imports and one JSX expression are allowed`,
+        `has \`${statementText(statement)}\` where only imports and one JSX expression are allowed`,
       )
     }
   }
