@@ -12,6 +12,9 @@ on:
       - 'packages/styles/scripts/component-pages.mjs'
       - 'packages/styles/scripts/build-css-modules.mjs'
       - 'packages/styles/scripts/build-css-modules.test.mjs'
+      - 'packages/styles/scripts/strip-usa-selectors.mjs'
+      - 'packages/styles/scripts/strip-usa-selectors.test.mjs'
+      - 'packages/styles/scripts/check-packed-css.mjs'
       - 'packages/styles/src/**'
       - 'packages/styles/package.json'
       # A dependency update (axe-core, html-validate, Playwright) can change

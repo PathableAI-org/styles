@@ -88,7 +88,9 @@ subset of the bundle's rules in bundle order.
 [`.github/workflows/fixtures.yml`](../../.github/workflows/fixtures.yml) runs
 on a pull request that changes `fixtures/**`, `components/*.md`,
 `packages/styles/scripts/check-component-pages.mjs`, `component-pages.mjs`,
-`build-css-modules.mjs` or `build-css-modules.test.mjs`,
+`build-css-modules.mjs`, `build-css-modules.test.mjs`,
+`strip-usa-selectors.mjs`, `strip-usa-selectors.test.mjs` or
+`check-packed-css.mjs`,
 `packages/styles/src/**`, `packages/styles/package.json`, `pnpm-lock.yaml`,
 `pnpm-workspace.yaml`, `patches/**`, `.github/actions/setup/**` or the
 workflow itself, and on every push to `main`. Its `fixtures` job:

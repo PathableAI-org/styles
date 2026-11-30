@@ -3,12 +3,12 @@
 Use these rules when creating or editing PathAble UI, documentation, prototypes, design tokens, CSS, SCSS, or visual assets.
 
 > **Contributor guidance.** This file tells agents how to change this
-> repository. It is not the intended consumer agent guidance for an installed
-> `@pathableai/styles` version, even though the current package manifest still
-> includes it. Consumer component guidance is auditable Markdown generated
-> from the component pages and fixtures and shipped with the CSS; package-wide
-> routing, selection and bug-reporting guidance also belongs in the installed
-> package but is not generated from individual component pages.
+> repository. It is not consumer agent guidance and is not shipped in the
+> `@pathableai/styles` package. Consumer component guidance is auditable
+> Markdown generated from the component pages and fixtures and shipped with
+> the CSS. Package-wide routing, selection and bug-reporting guidance is the
+> generated entry point `components/SKILL.md` in the installed package, built
+> from [`components/entry-point.md`](../../components/entry-point.md).
 >
 > **What the package is.** `@pathableai/styles` is a thin wrapper around the
 > static portion of USWDS. It exposes `pathable-` component classes,
@@ -258,7 +258,7 @@ The utility contract is the USWDS utility classes under their USWDS names (for e
 
 ## Component Classes Usage
 
-This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/` and canonical markup in `fixtures/`. Each `.pathable-{component}` class takes the USWDS styles of the corresponding `.usa-{component}` class through SCSS `@extend`, so consumer markup needs no `.usa-*` class. The component pages list the components and their elements and modifiers.
+This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/` and canonical markup in `fixtures/`. Each `.pathable-{component}` class takes the USWDS styles of the corresponding `.usa-{component}` class through SCSS `@extend`, so consumer markup needs no `.usa-*` class. After Sass, the build (`scripts/strip-usa-selectors.mjs`) removes every selector that needs a `usa-` class, so `usa-` markup gets no styles from this package, and a wrapper rule that matches only through a `usa-` class is removed with it: give such a rule a `pathable-` selector. A `:not(.usa-…)` argument becomes `:not([class~=""])`, which keeps the selector's specificity; the build fails if a kept selector's specificity would change, and `scripts/check-packed-css.mjs` fails on any `usa-` selector in the packed CSS. The component pages list the components and their elements and modifiers.
 
 ### Component Class Rules
 
