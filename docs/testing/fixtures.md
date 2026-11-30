@@ -127,13 +127,53 @@ The public exports are read from the built types entry of
 `pnpm --filter @pathableai/react build` before the contract check on a folder
 with examples. The harness tests inject a set of exports and need no React
 build. The Fixtures workflow builds only `@pathableai/styles`, so it cannot
-run the contract check on a folder with examples; no folder has one yet, and
-the parity check's CI job, which builds both packages, will run the contract
-check on every example.
+run the contract check on a folder with examples; the `react-parity` job in CI
+Full, which builds both packages, runs it on every example.
 
 The html, axe and modules checks read only the `.html` fixtures and ignore
-`.jsx` files. `harness/compare.mjs` holds the comparator that reduces rendered
-markup and a fixture to one normal form (renumbered IDs, sorted attributes
-and classes, normalised whitespace) for the parity check that will render the
-examples and compare them with the fixtures; that check is still to come, and
-CI does not yet run one.
+`.jsx` files.
+
+### The parity check
+
+`pnpm --filter @pathableai/fixtures check:react-parity` (`harness/react-parity.mjs`)
+renders each example and compares it with its fixture. It is not part of the
+`check` aggregate, which the Fixtures workflow runs without a React build.
+
+For each example it:
+
+1. parses it with the same TypeScript parse as the contract rules, so the two
+   cannot disagree; an example with format errors reports them and is not
+   rendered;
+2. compiles it with the TypeScript compiler and imports it from the fixtures
+   package, so `@pathableai/react` resolves through its package `exports` to
+   the built package, as a consumer's build would;
+3. renders it to static markup and compares it with the fixture
+   (`harness/compare.mjs`): IDs are renumbered with their references
+   rewritten, and attribute order, class order, comments and whitespace do not
+   matter, while elements, attributes, classes (so a wrapper, a wrong class or
+   a `style` attribute fails) and reader-visible text do;
+4. renders it twice in one tree and compares that with two copies of the
+   fixture whose IDs are suffixed: IDs must stay unique, and every ID, label
+   and ARIA reference must resolve inside its own copy.
+
+A mismatch prints both normalised markups and a line diff (`-` fixture,
+`+` rendered). CSS that the built package imports is recorded instead of
+failing, and the check prints the list; `recordedCssImports()` exposes it for
+a CSS-coverage check. With no React examples the check passes and says
+`no React examples; nothing to check`; with examples and no built package it
+fails and names `pnpm --filter @pathableai/react build`.
+
+Run it locally after building both packages:
+
+```sh
+pnpm --filter @pathableai/styles build
+pnpm --filter @pathableai/react build
+pnpm --filter @pathableai/fixtures check:react-parity
+```
+
+CI Full runs it in the `react-parity` job, which also builds both packages
+and runs the harness tests and the contract check. The job runs when a pull
+request touches the React package, `fixtures/`, `components/`, the lockfile,
+the shared setup action or the workflow, and `CI result` requires it (a
+skipped job counts as passing). The harness tests use plain-element examples
+and a fake package, so they need no React build.

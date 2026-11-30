@@ -298,9 +298,10 @@ Rules:
   `<!-- description: … -->` comment. The example shows the rest of the fixture
   verbatim.
 - The React page takes the example module
-  `packages/react/src/components/<Name>/examples/<state>.tsx` verbatim. A
-  parity check that renders React examples against the fixtures is still to
-  come.
+  `packages/react/src/components/<Name>/examples/<state>.tsx` verbatim. Those
+  modules are not the `fixtures/<folder>/<state>.jsx` React examples that the
+  [parity check](../docs/testing/fixtures.md#the-parity-check) renders against
+  the fixtures, and no check compares them with the fixtures.
 - Any other HTML comment is left in the page as it is.
 
 A converted page must show every fixture in its folder: use

@@ -32,6 +32,7 @@ jobs:
       js_config: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_config == 'true' }}
       stylelint: ${{ github.event_name != 'pull_request' || steps.filter.outputs.stylelint == 'true' }}
       formattable: ${{ github.event_name != 'pull_request' || steps.filter.outputs.formattable == 'true' }}
+      react_parity: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_parity == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -134,6 +135,13 @@ jobs:
               - '.prettierignore'
               - 'package.json'
               - 'pnpm-lock.yaml'
+            react_parity:
+              - 'packages/react/**'
+              - 'fixtures/**'
+              - 'components/**'
+              - 'pnpm-lock.yaml'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
 
   js-lint:
     needs: changes
@@ -289,6 +297,29 @@ jobs:
           path: .prettiercache
           key: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
 
+  # Renders every React example and compares it with its HTML fixture. The
+  # fixtures workflow builds only the styles package, so this job builds both.
+  react-parity:
+    needs: changes
+    if: needs.changes.outputs.react_parity == 'true'
+    name: React parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Build React
+        run: pnpm --filter @pathableai/react build
+      - name: Fixture harness tests
+        run: pnpm --filter @pathableai/fixtures test
+      - name: Fixture contract check
+        run: pnpm --filter @pathableai/fixtures check:contract
+      - name: React parity check
+        run: pnpm --filter @pathableai/fixtures check:react-parity
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -300,6 +331,7 @@ jobs:
       - markdownlint
       - stylelint
       - format
+      - react-parity
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

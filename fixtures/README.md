@@ -54,7 +54,8 @@ and fails when:
 
 A rule that every official component folder (a page with `kind: static`)
 needs React examples is written and tested, and switched off until each has
-them. Nothing here renders an example or compares it with the fixture yet.
+them. The parity check renders each example and compares it with the fixture
+([the parity check](../docs/testing/fixtures.md#the-parity-check)).
 
 ## Layout
 

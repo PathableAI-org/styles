@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { createElement as h, useId } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { compareToFixture } from './compare.mjs'
+import { compareToFixture, uniquifyIds } from './compare.mjs'
 
 const fixture = `
 <section aria-labelledby="title">
@@ -294,4 +294,22 @@ test('keeps a non-breaking space at the end of ordinary text', () => {
 
 test('still ignores HTML whitespace at either end of ordinary text', () => {
   expectToRenderFixture(h('p', null, 'a'), '<p>\n  a\n</p>')
+})
+
+test('uniquifyIds suffixes IDs and the references to them', () => {
+  const html = uniquifyIds(
+    '<a href="#t">x</a><h2 id="t" aria-describedby="t">T</h2><label for="other">y</label>',
+    'a',
+  )
+  assert.match(html, /href="#t-a"/u)
+  assert.match(html, /id="t-a"/u)
+  assert.match(html, /aria-describedby="t-a"/u)
+  assert.match(html, /for="other"/u)
+})
+
+test('a mismatch shows a line diff', () => {
+  assert.throws(
+    () => compareToFixture('<p>One</p><p>Two</p>', '<p>One</p><p>Three</p>'),
+    /--- diff[\s\S]*\n- +Three[\s\S]*\n\+ +Two/u,
+  )
 })

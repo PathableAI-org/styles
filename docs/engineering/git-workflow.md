@@ -421,10 +421,17 @@ workflow:
   with a maintainer's acceptance and a tracking issue.
 
 CI does not run the `@pathableai/react` checks or the React Storybook, which
-are retained but deferred (see [GLOSSARY.md](../../GLOSSARY.md)).
+are retained but deferred (see [GLOSSARY.md](../../GLOSSARY.md)). The one
+exception is the `react-parity` job in `ci-full.yml`: it builds the styles and
+React packages and runs the fixture harness tests, the contract check and the
+parity check for every React example
+([the parity check](../testing/fixtures.md#the-parity-check)). It runs when a
+pull request touches `packages/react/`, `fixtures/`, `components/`, the
+lockfile, the shared setup action or the workflow, and `CI result` requires it.
 
 GitHub's required checks are the aggregate jobs `CI result` and
-`Storybook result`. They treat skipped jobs as passing.
+`Storybook result`. `CI result` covers `react-parity` with the lint jobs. They
+treat skipped jobs as passing.
 
 Say in the pull request's Evidence or Validation section which checks did not
 run.
