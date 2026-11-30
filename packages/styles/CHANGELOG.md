@@ -1,5 +1,29 @@
 # @pathableai/styles
 
+## 0.6.1
+
+### Patch Changes
+
+- [#981](https://github.com/PathableAI-org/styles/pull/981) [`000fcc3`](https://github.com/PathableAI-org/styles/commit/000fcc3d7b1e33be3f43bf36ef28ef16f1655b99) - A link styled as a button (`<a class="pathable-button">`) inside `pathable-form` now keeps the button's text colour and has no underline, as it does outside a form. Before, it took the form's link colour and underline, which had too little contrast on the button's fill (about 1.6:1 on the default button).
+
+  A button group (`pathable-button-group`) inside `pathable-form` now has the same space above it as a lone button, so its buttons no longer touch the field above.
+
+- [#986](https://github.com/PathableAI-org/styles/pull/986) [`0148859`](https://github.com/PathableAI-org/styles/commit/014885997c68d03d8cd52a08a1aaa4fbbbd9e6b1) - `pathable-prose` and `pathable-intro` now set the theme text colour, instead of
+  leaving their text in the browser's default black. Anything drawn in the text
+  colour inside a prose block follows it too, such as the item dividers of a
+  `pathable-collection`. Inside alerts, site alerts, dark backgrounds, cards,
+  summary boxes, footer sections, the coloured `bg-*` utilities and the
+  `text-<colour>` utilities they keep the container's text colour, as
+  `pathable-paragraph` does, and an element that is both `pathable-dark-background`
+  and `pathable-prose` or `pathable-intro` keeps the dark background's white.
+
+- [#983](https://github.com/PathableAI-org/styles/pull/983) [`2d443b7`](https://github.com/PathableAI-org/styles/commit/2d443b7db7c2abdf103d435296c74a410679e074) - The button group page (`pathable-button-group`) now says that a segmented strip (`pathable-button-group--segmented`) can be wider than a phone screen at enlarged text, such as 200 % text at 375 px, because its buttons shrink no narrower than their longest word and the strip never wraps. Keep segmented labels to one or two short words. The CSS is unchanged.
+
+- [#988](https://github.com/PathableAI-org/styles/pull/988) [`791fa48`](https://github.com/PathableAI-org/styles/commit/791fa489e2ed074f124de58fd67fcd4248e441d3) - The colour utilities page now lists `pathable-pagination__button`,
+  `pathable-pagination__link` and `pathable-summary-box__link` among the controls
+  whose focus ring follows the background behind them. The CSS already treated
+  them this way; only the documentation changed.
+
 ## 0.6.0
 
 ### Minor Changes
