@@ -7,7 +7,13 @@ styles-class: pathable-button-group
 variants:
   - axis: style
     default: default
-    values: [default, segmented]
+    values:
+      - value: default
+        description: Separate buttons that stack on a phone and sit in a row from 480 px.
+        styles: none
+      - value: segmented
+        description: Joined buttons in one strip that switch between views. The current view is a filled button, the others are outline.
+        styles: pathable-button-group--segmented
 guarantees:
   - id: stacks-narrow
     claim: Below a viewport width of 480 px the children stack in one column in DOM order, each stretched to the width of the group.
@@ -61,10 +67,7 @@ Load the stylesheet once in the application; no JavaScript is needed:
 Style each button with the `pathable-button` modifiers, such as
 `pathable-button--outline`. The group itself has one style modifier.
 
-| Axis  | Value       | Class                              | What it is for                                                                                                      |
-| ----- | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| style | `default`   | none                               | Separate buttons that stack on a phone and sit in a row from 480 px.                                                |
-| style | `segmented` | `pathable-button-group--segmented` | Joined buttons in one strip that switch between views. The current view is a filled button, the others are outline. |
+<!-- variants -->
 
 In a segmented group, show exactly one current state: the current button is
 filled and the alternatives use `pathable-button--outline`.

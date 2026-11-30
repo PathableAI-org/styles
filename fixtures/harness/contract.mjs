@@ -134,14 +134,13 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
 
   // A utility or token page has no component class and no variants, so it has
   // no variant fixtures to demand.
-  const cls = page.data['styles-class']
   for (const variant of page.data.variants ?? []) {
-    for (const value of variant?.values ?? []) {
-      if (value === variant.default) continue
-      const modifier = `${cls}--${value}`
+    for (const entry of variant?.values ?? []) {
+      if (entry.value === variant.default) continue
+      const modifier = entry.styles
       if (!used.has(modifier)) {
         errors.push(
-          `${folder}/: variant "${variant.axis}=${value}" has no fixture using .${modifier}`,
+          `${folder}/: variant "${variant.axis}=${entry.value}" has no fixture using .${modifier}`,
         )
       }
     }

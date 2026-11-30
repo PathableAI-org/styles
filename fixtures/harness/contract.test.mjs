@@ -16,7 +16,18 @@ const page = {
   data: {
     'styles-class': 'pathable-thing',
     variants: [
-      { axis: 'size', default: 'default', values: ['small', 'default'] },
+      {
+        axis: 'size',
+        default: 'default',
+        values: [
+          {
+            value: 'small',
+            description: 'A small thing',
+            styles: 'pathable-thing--small',
+          },
+          { value: 'default', description: 'A thing', styles: 'none' },
+        ],
+      },
     ],
   },
 }

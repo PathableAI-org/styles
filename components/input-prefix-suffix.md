@@ -7,10 +7,49 @@ styles-class: pathable-input-group
 variants:
   - axis: state
     default: default
-    values: [default, error, success]
+    values:
+      - value: default
+        description: A field that has no message about its value
+        styles: none
+      - value: error
+        description: 'A value that failed validation; a red 4 px border'
+        styles: pathable-input-group--error
+      - value: success
+        description: 'A value that has been checked; a green 4 px border'
+        styles: pathable-input-group--success
   - axis: width
     default: default
-    values: [default, 2xs, xs, sm, small, md, medium, lg, xl, 2xl]
+    values:
+      - value: default
+        description: A group as wide as its container, up to 30rem
+        styles: none
+      - value: 2xs
+        description: A value of about 5 characters
+        styles: pathable-input-group--2xs
+      - value: xs
+        description: A value of about 9 characters, such as hours
+        styles: pathable-input-group--xs
+      - value: sm
+        description: A value of about 13 characters
+        styles: pathable-input-group--sm
+      - value: small
+        description: 'An alias of `sm`'
+        styles: pathable-input-group--small
+      - value: md
+        description: A value of about 20 characters
+        styles: pathable-input-group--md
+      - value: medium
+        description: 'An alias of `md`'
+        styles: pathable-input-group--medium
+      - value: lg
+        description: A value of about 30 characters
+        styles: pathable-input-group--lg
+      - value: xl
+        description: A value of about 40 characters
+        styles: pathable-input-group--xl
+      - value: 2xl
+        description: A value of about 50 characters
+        styles: pathable-input-group--2xl
 guarantees:
   - id: group-box
     claim: The group is a flex row, 2.5rem (40 px at a 16 px root) tall, at most 30rem (480 px) wide, with a 1 px border in the input border colour, a 0.5rem top margin and no padding, and its input has no border of its own.
@@ -85,21 +124,7 @@ to what you need.
 
 Add at most one modifier from each axis to `pathable-input-group`.
 
-| Axis  | Value     | Class                           | What it is for                                     |
-| ----- | --------- | ------------------------------- | -------------------------------------------------- |
-| state | `default` | none                            | A field that has no message about its value        |
-| state | `error`   | `pathable-input-group--error`   | A value that failed validation; a red 4 px border  |
-| state | `success` | `pathable-input-group--success` | A value that has been checked; a green 4 px border |
-| width | `default` | none                            | A group as wide as its container, up to 30rem      |
-| width | `2xs`     | `pathable-input-group--2xs`     | A value of about 5 characters                      |
-| width | `xs`      | `pathable-input-group--xs`      | A value of about 9 characters, such as hours       |
-| width | `sm`      | `pathable-input-group--sm`      | A value of about 13 characters                     |
-| width | `small`   | `pathable-input-group--small`   | An alias of `sm`                                   |
-| width | `md`      | `pathable-input-group--md`      | A value of about 20 characters                     |
-| width | `medium`  | `pathable-input-group--medium`  | An alias of `md`                                   |
-| width | `lg`      | `pathable-input-group--lg`      | A value of about 30 characters                     |
-| width | `xl`      | `pathable-input-group--xl`      | A value of about 40 characters                     |
-| width | `2xl`     | `pathable-input-group--2xl`     | A value of about 50 characters                     |
+<!-- variants -->
 
 The modifiers go on `pathable-input-group`, not on `pathable-input`. The
 form caps every group at its own width too: from a 480 px viewport a

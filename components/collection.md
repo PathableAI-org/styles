@@ -7,7 +7,13 @@ styles-class: pathable-collection
 variants:
   - axis: density
     default: default
-    values: [default, condensed]
+    values:
+      - value: default
+        description: 1rem of margin and padding around each item
+        styles: none
+      - value: condensed
+        description: 0.5rem of margin and padding around each item, for a list of headings
+        styles: pathable-collection--condensed
 guarantees:
   - id: item-rule
     claim: Every item, the first included, has a 1px solid top border in the current text colour, a top margin of 1rem and 1rem of padding between the border and the content, and every item but the last has a bottom margin of 1rem; the last item has none.
@@ -84,10 +90,7 @@ what you need.
 
 Add at most one modifier class to `pathable-collection`.
 
-| Axis    | Value       | Class                            | What it is for                                                        |
-| ------- | ----------- | -------------------------------- | --------------------------------------------------------------------- |
-| density | `default`   | none                             | 1rem of margin and padding around each item                           |
-| density | `condensed` | `pathable-collection--condensed` | 0.5rem of margin and padding around each item, for a list of headings |
+<!-- variants -->
 
 The heading typeface is Fredoka at weight 400 (normal). The rule between items
 has no colour of its own: it takes the item's text colour.

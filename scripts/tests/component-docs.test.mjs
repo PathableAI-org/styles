@@ -526,6 +526,155 @@ describe('component docs: story export names', () => {
   })
 })
 
+describe('component docs: variants placeholder', () => {
+  const variants = [
+    {
+      axis: 'tone',
+      default: 'plain',
+      values: [
+        { value: 'plain', description: 'Most places.', styles: 'none' },
+        {
+          value: 'loud',
+          description: 'Shouting | and more.',
+          styles: 'w--loud',
+        },
+      ],
+    },
+  ]
+  const staticPage = (body, overrides = variants) => ({
+    ...page(body),
+    data: { name: 'Widget', kind: 'static', variants: overrides },
+  })
+  const body =
+    '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n\n## End\n'
+  const table =
+    '| Axis | Value | Class | What it is for |\n| --- | --- | --- | --- |\n| tone | `plain` | none | Most places. |\n| tone | `loud` | `w--loud` | Shouting \\| and more. |'
+  const withValues = (values) => [{ ...variants[0], values }]
+
+  it('renders the table on the styles, react and storybook targets', () => {
+    const sources = {
+      ...covered,
+      guarantees: 'G.',
+      stylesPage: '',
+      cssFiles: [],
+    }
+    const expected = `${frontMatter}# Widget\n\n## Variants\n\n${table}\n\n`
+    assert.ok(
+      render(staticPage(body), 'styles', {
+        ...stylesOnly,
+        cssFiles: ['base.css'],
+      }).startsWith(expected),
+    )
+    assert.equal(
+      render(staticPage(`${body}\n## Guarantees\n`), 'react', sources),
+      `${expected}## End\n\n## Guarantees\n\nG.\n`,
+    )
+    const { mdx } = render(staticPage(body), 'storybook', stylesOnly)
+    assert.match(mdx, /\| tone \| `plain` \| none \| Most places\. \|/u)
+    assert.doesNotMatch(mdx, /<!-- variants -->/u)
+  })
+
+  it('fails a value with no description', () => {
+    const values = withValues([{ value: 'plain', styles: 'none' }])
+    for (const target of ['styles', 'react', 'storybook']) {
+      assert.match(
+        problems(() =>
+          render(staticPage(body, values), target, {
+            ...covered,
+            cssFiles: ['base.css'],
+          }),
+        ).join('\n'),
+        /widget: variant "tone=plain" has no description/u,
+      )
+    }
+  })
+
+  it('fails a value with no styles binding', () => {
+    const values = withValues([{ value: 'loud', description: 'Shouting.' }])
+    assert.match(
+      problems(() =>
+        render(staticPage(body, values), 'styles', {
+          ...stylesOnly,
+          cssFiles: ['base.css'],
+        }),
+      ).join('\n'),
+      /variant "tone=loud" has no styles binding/u,
+    )
+  })
+
+  it('fails a value that is a bare string', () => {
+    assert.match(
+      problems(() =>
+        render(
+          staticPage(body, withValues(['plain'])),
+          'storybook',
+          stylesOnly,
+        ),
+      ).join('\n'),
+      /variant "tone=plain" must be an object/u,
+    )
+  })
+
+  it('is required once on a static page with variants', () => {
+    for (const text of ['# Widget\n', `${body}\n<!-- variants -->\n`]) {
+      assert.match(
+        problems(() => render(staticPage(text), 'storybook', stylesOnly)).join(
+          '\n',
+        ),
+        /needs exactly one "<!-- variants -->"/u,
+      )
+    }
+  })
+
+  it('fails an axis with no values list', () => {
+    const axes = [{ axis: 'tone', default: 'plain' }]
+    assert.match(
+      problems(() =>
+        render(staticPage(body, axes), 'storybook', stylesOnly),
+      ).join('\n'),
+      /widget: variant axis "tone" has no "values" list/u,
+    )
+  })
+
+  it('must sit in the Variants section', () => {
+    const elsewhere = body.replace('## Variants', '## Other')
+    assert.match(
+      problems(() =>
+        render(staticPage(elsewhere), 'storybook', stylesOnly),
+      ).join('\n'),
+      /line \d+: "<!-- variants -->" must be in the "## Variants" section/u,
+    )
+  })
+
+  it('is only for static pages', () => {
+    assert.match(
+      problems(() =>
+        render(
+          { ...staticPage(body), data: { name: 'Widget' } },
+          'storybook',
+          stylesOnly,
+        ),
+      ).join('\n'),
+      /only for kind: static pages/u,
+    )
+  })
+
+  it('is an error inside a package block, and takes no argument', () => {
+    assert.match(
+      problems(() =>
+        segment(
+          '<!-- package: styles -->\n\n<!-- variants -->\n\n<!-- /package -->\n',
+        ),
+      ).join('\n'),
+      /top level, outside package blocks/u,
+    )
+    assert.match(
+      problems(() => segment('<!-- variants: all -->\n')).join('\n'),
+      /takes no argument/u,
+    )
+  })
+})
+
 describe('component docs: css-files placeholder', () => {
   const staticPage = (body) => ({
     ...page(body),

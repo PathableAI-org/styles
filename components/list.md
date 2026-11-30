@@ -7,7 +7,13 @@ styles-class: pathable-list
 variants:
   - axis: marker
     default: default
-    values: [default, unstyled]
+    values:
+      - value: default
+        description: The browser's bullets or numbers, a 3ch indent and spacing around the list
+        styles: none
+      - value: unstyled
+        description: No markers, no indent and no outer margin, for items that read as separate lines
+        styles: pathable-list--unstyled
 guarantees:
   - id: block-spacing
     claim: The list has a top and bottom margin of 1em, and a list that is the last child of its parent has no bottom margin.
@@ -70,10 +76,7 @@ Add at most one modifier class to `pathable-list`. The same class works on
 `<ul>` and `<ol>`; the element decides whether items are bulleted or numbered,
 so bulleted and numbered lists are not variants.
 
-| Axis   | Value      | Class                     | What it is for                                                                   |
-| ------ | ---------- | ------------------------- | -------------------------------------------------------------------------------- |
-| marker | `default`  | none                      | The browser's bullets or numbers, a 3ch indent and spacing around the list       |
-| marker | `unstyled` | `pathable-list--unstyled` | No markers, no indent and no outer margin, for items that read as separate lines |
+<!-- variants -->
 
 Every value is relative to the list's own font size (`em`, `ch`, `ex`), so the
 spacing scales with the text it inherits.

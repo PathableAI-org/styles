@@ -7,7 +7,16 @@ styles-class: pathable-footer
 variants:
   - axis: size
     default: default
-    values: [default, slim, big]
+    values:
+      - value: default
+        description: A row of primary links and a full secondary section
+        styles: none
+      - value: slim
+        description: Few links, with the contact details beside them
+        styles: pathable-footer--slim
+      - value: big
+        description: Many links in headed groups, with a sign-up form beside them
+        styles: pathable-footer--big
 guarantees:
   - id: text
     claim: The footer text is set in Nunito at the theme's body size.
@@ -75,11 +84,7 @@ one closest to what you need.
 
 Add at most one modifier class to `pathable-footer`.
 
-| Axis | Value     | Class                   | What it is for                                               |
-| ---- | --------- | ----------------------- | ------------------------------------------------------------ |
-| size | `default` | none                    | A row of primary links and a full secondary section          |
-| size | `slim`    | `pathable-footer--slim` | Few links, with the contact details beside them              |
-| size | `big`     | `pathable-footer--big`  | Many links in headed groups, with a sign-up form beside them |
+<!-- variants -->
 
 ## Composition
 

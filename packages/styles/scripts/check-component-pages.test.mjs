@@ -35,7 +35,13 @@ styles-class: pathable-widget
 variants:
   - axis: tone
     default: plain
-    values: [plain, loud]
+    values:
+      - value: plain
+        description: Most places
+        styles: none
+      - value: loud
+        description: Shouting
+        styles: pathable-widget--loud
 guarantees:
   - id: looks-right
     claim: It looks right.
@@ -62,10 +68,7 @@ ${REQUIRED_SECTIONS.filter((name) => name !== 'Variants')
 
 ## Variants
 
-| Axis | Value   | Class                   | What it is for |
-| ---- | ------- | ----------------------- | -------------- |
-| tone | \`plain\` | none                    | Most places    |
-| tone | \`loud\`  | \`pathable-widget--loud\` | Shouting       |
+<!-- variants -->
 `
 
 const page = (markdown = frontMatter + body) => ({
@@ -105,12 +108,23 @@ const includes = (errors, text) => errors.some((error) => error.includes(text))
 test('parses front matter as YAML, CRLF and wrapped flow lists included', () => {
   // Prettier wraps a long flow list over several lines; YAML allows that.
   const wrapped = frontMatter.replace(
-    '    values: [plain, loud]',
-    '    values:\n      [\n        plain,\n        loud,\n      ]',
+    '    values:\n      - value: plain\n        description: Most places\n        styles: none\n      - value: loud\n        description: Shouting\n        styles: pathable-widget--loud\n',
+    '    values:\n      [\n        { value: plain, description: Most places, styles: none },\n        { value: loud, description: Shouting, styles: pathable-widget--loud },\n      ]\n',
   )
   const { data } = parsePage((wrapped + body).replace(/\n/gu, '\r\n'))
   assert.deepEqual(data.variants, [
-    { axis: 'tone', default: 'plain', values: ['plain', 'loud'] },
+    {
+      axis: 'tone',
+      default: 'plain',
+      values: [
+        { value: 'plain', description: 'Most places', styles: 'none' },
+        {
+          value: 'loud',
+          description: 'Shouting',
+          styles: 'pathable-widget--loud',
+        },
+      ],
+    },
   ])
   assert.deepEqual(data.guarantees[2], {
     id: 'glows',
@@ -187,7 +201,7 @@ test('reports a modifier the page leaves out, and a default with a rule', () => 
   assert.deepEqual(
     checkPage(page(), facts({ css: css('.pathable-widget--quiet { }') })),
     [
-      'the compiled CSS has .pathable-widget--quiet, which is not a variant on the page',
+      'the compiled CSS has .pathable-widget--quiet, which no variant value binds in its styles field',
     ],
   )
   assert.ok(
@@ -235,30 +249,81 @@ test('default-modifier allows a default rule and requires it', () => {
   )
 })
 
-test('the body must agree with the front matter it repeats', () => {
+test('the summary must start with the front matter summary', () => {
   const summary = page(frontMatter + body.replace('A test widget. It', 'It'))
   assert.deepEqual(checkPage(summary, facts()), [
     'the paragraph under the title must start with the front matter summary',
   ])
+})
 
-  const wrongClass = page(
-    frontMatter + body.replace('| none  ', '| `pathable-widget--plain`'),
+test('a variant value needs a description and a styles binding', () => {
+  const noDescription = page(
+    frontMatter.replace('        description: Shouting\n', '') + body,
+  )
+  assert.deepEqual(checkPage(noDescription, facts()), [
+    'variant "tone=loud": no description',
+  ])
+
+  const noBinding = page(
+    frontMatter.replace('        styles: pathable-widget--loud\n', '') + body,
   )
   assert.ok(
-    includes(checkPage(wrongClass, facts()), 'the front matter means none'),
+    includes(
+      checkPage(noBinding, facts()),
+      'variant "tone=loud": no styles binding',
+    ),
   )
 
-  const noRow = page(frontMatter + body.replace(/^\| tone \| `loud`.*\n/mu, ''))
-  assert.deepEqual(checkPage(noRow, facts()), [
-    'the Variants table has no row for tone | `loud`',
-  ])
-
-  const extraRow = page(
-    `${frontMatter + body}| tone | \`huge\` | none | Never |\n`,
+  const bare = page(
+    frontMatter.replace(
+      /values:\n {6}- value: plain[\s\S]*?(?=guarantees)/u,
+      'values: [plain, loud]\n',
+    ) + body,
   )
-  assert.deepEqual(checkPage(extraRow, facts()), [
-    'the Variants table has a row for tone | `huge`, which is not in the front matter',
-  ])
+  assert.ok(
+    includes(
+      checkPage(bare, facts()),
+      'each value must be an object with "value", "description" and "styles"',
+    ),
+  )
+})
+
+test("a styles binding must be the value's own modifier class", () => {
+  const other = page(
+    frontMatter.replace(
+      'styles: pathable-widget--loud',
+      'styles: pathable-widget--quiet',
+    ) + body,
+  )
+  assert.ok(
+    includes(
+      checkPage(other, facts({ css: css('.pathable-widget--quiet { }') })),
+      'variant "tone=loud": the styles binding "pathable-widget--quiet" must be the value\'s own modifier class pathable-widget--loud',
+    ),
+  )
+})
+
+test('a styles binding must be a modifier rule in the CSS', () => {
+  const errors = checkPage(
+    page(),
+    facts({ css: readCss('.pathable-widget { color: red; }') }),
+  )
+  assert.ok(
+    includes(errors, 'variant "tone=loud": no .pathable-widget--loud rule'),
+  )
+
+  const foreign = page(
+    frontMatter.replace(
+      'styles: pathable-widget--loud',
+      'styles: other--loud',
+    ) + body,
+  )
+  assert.ok(
+    includes(
+      checkPage(foreign, facts()),
+      "must be the value's own modifier class pathable-widget--loud",
+    ),
+  )
 })
 
 test('classes named in prose must exist, and no custom property is named', () => {
@@ -570,7 +635,10 @@ test('fails when the React package covers an unconverted page', () => {
     includes(
       // A kind other than static, so the styles page needs no css-files.
       renderForCheck(
-        page(frontMatter.replace('kind: static', 'kind: token') + body),
+        page(
+          frontMatter.replace('kind: static', 'kind: token') +
+            body.replace('<!-- variants -->\n', ''),
+        ),
         covered,
       ).errors,
       'must take its examples',
