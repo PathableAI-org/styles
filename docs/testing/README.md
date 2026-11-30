@@ -7,8 +7,8 @@ This documentation describes how this project tests components.
 - [Tooling and structure](tooling-and-structure.md) describes Storybook, its
   browser tests, and the repository layout.
 - [HTML fixtures](fixtures.md) describes the canonical per-state HTML in
-  `fixtures/`, the checks that validate it, and the React fixture tests that
-  hold `@pathableai/react` components to it.
+  `fixtures/`, the checks that validate it, and the React examples
+  paired with it.
 
 ## The testing model
 
@@ -21,7 +21,6 @@ The project uses several complementary forms of evidence:
 | Shared behavior validations    | Do equivalent implementations preserve the same contract?                       |
 | Automated accessibility checks | Does the rendered fixture or story contain detectable accessibility violations? |
 | Package-specific tests         | Does the framework API and implementation work correctly?                       |
-| React fixture tests            | Does a React component render the classes and structure of a fixture?           |
 | Application E2E tests          | Can a user complete a product workflow?                                         |
 
 No single row replaces the others. Use the smallest test layer that can prove

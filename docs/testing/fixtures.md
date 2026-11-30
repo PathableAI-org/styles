@@ -11,9 +11,9 @@ How to write a fixture, and the ARIA rules fixtures are held to, are in
 [`fixtures/README.md`](../../fixtures/README.md). This page covers how the
 fixtures are checked.
 
-Fixtures exist for the official components, one folder each. `@pathableai/react`
-components are held to the fixtures by
-[React fixture tests](#react-fixture-tests), and converted component pages
+Fixtures exist for the official components, one folder each. A fixture may be
+paired with a React example ([React examples](#react-examples)), and converted
+component pages
 take their examples from them ([`components/README.md`](../../components/README.md)).
 
 Where a fixture and today's markup differ, the markup moves to the fixture.
@@ -111,131 +111,26 @@ workflow itself, and on every push to `main`. Its `fixtures` job:
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
 a tracking issue. It is not a required check.
 
-## React fixture tests
+## React examples
 
-Fixture tests check that a `@pathableai/react` component renders the classes
-and markup structure of a fixture. They do not test behaviour or the component
-page's guarantees; stories and unit tests cover those.
+A fixture may be paired with `<state>.jsx`, a React example in the same
+folder ([format](../../fixtures/README.md#react-examples)). The contract check
+(`harness/contract.mjs`, rules in `harness/react-examples.mjs`) parses each
+example with the TypeScript compiler and fails a missing matching fixture, a
+file that is not imports followed by one JSX expression, an import that is not
+a named public value export of `@pathableai/react`, and a folder with some
+examples where an HTML fixture has none. A folder with no example is not
+checked. The all-official-folders rule exists but is switched off.
 
-### How a fixture test is written
+The public exports are read from the built types entry of
+`@pathableai/react`, and only when an example exists, so run
+`pnpm --filter @pathableai/react build` before the contract check on a folder
+with examples. The harness tests inject a set of exports and need no React
+build.
 
-Each fixture a React component renders has an example module beside the
-component, named after the fixture's state, which default-exports the example
-element:
-
-```text
-fixtures/button/default.html
-packages/react/src/components/Button/examples/default.tsx
-packages/react/src/components/Button/__tests__/Button.fixtures.test.tsx
-```
-
-An example is written as a consumer would write it, with the fixture's words,
-and holds no test code. It imports the component relatively (`../Button`),
-because the package's own name resolves to its build output inside the
-package.
-
-The fixture test imports the example and the fixture, the fixture with Vite's
-`?raw` query, and compares them:
-
-```tsx
-import defaultFixture from '@pathableai/fixtures/button/default.html?raw'
-import { expectToRenderFixture } from '../../../test/fixtures'
-import defaultExample from '../examples/default'
-
-it('renders button/default', () => {
-  expectToRenderFixture(defaultExample, defaultFixture)
-})
-```
-
-`expectToRenderFixture`, in
-[`packages/react/src/test/fixtures.ts`](../../packages/react/src/test/fixtures.ts):
-
-1. renders the element with `renderToStaticMarkup`;
-2. parses the output and the fixture with the same HTML parser (jsdom);
-3. renumbers `id` values in document order and rewrites ID references
-   (`aria-labelledby`, `aria-describedby`, `for`, `aria-controls` and the
-   other ID-list attributes) to match, so `useId` output compares equal while
-   each reference must still point at the same element; a duplicate ID or a
-   reference to a missing ID fails. A fragment link (`href="#id"`) to an
-   element in the markup is rewritten too; one to an ID outside it, such as a
-   skip link's target, is marked unresolved and compared as written, so it
-   never matches a link that resolves;
-4. collapses each run of HTML whitespace inside ordinary text to one space,
-   as rendering does, so a fixture whose text Prettier wraps still matches,
-   while non-breaking spaces stay distinct, even at the ends of a text node,
-   and the text of `pre`, `textarea`, `script` and `style` is compared
-   exactly; it also renames `svg`, `script` and `style` elements, which
-   `getDiffableHTML` would otherwise drop with their content;
-5. compares the two with `getDiffableHTML` from
-   `@open-wc/semantic-dom-diff`, which sorts attributes and class tokens and
-   normalises whitespace between elements, using Vitest's `toBe`, so a
-   mismatch shows a line diff;
-6. compares the readable text, with the spaces between words, because
-   `getDiffableHTML` trims each text node: `Edit<span> Jordan</span>` and
-   `Edit<span>Jordan</span>` read differently.
-
-An extra wrapper element, a class on the wrong element, a `style` attribute, a
-different icon or different words fail. Only comments, empty `class` and `id`
-attributes, attribute and class order, the layout of whitespace and the values
-of IDs are ignored.
-
-### Coverage
-
-[`packages/react/src/test/fixture-manifest.ts`](../../packages/react/src/test/fixture-manifest.ts)
-maps fixture folders to React components, for example `button` to `Button`.
-The coverage test (`src/test/__tests__/fixture-coverage.test.ts`) fails when:
-
-- a fixture in a mapped folder has neither an example nor a "not offered in
-  React" entry in the manifest with a reason;
-- an example or a fixture test names a fixture that does not exist, or a
-  "not offered" entry names one that does not exist or gives no reason;
-- an example has no fixture test that compares it with its fixture;
-- a fixture test's `expectToRenderFixture` call does not compare an import
-  from `../examples/<state>` with an import from
-  `@pathableai/fixtures/<folder>/<state>.html?raw` of the same state and the
-  component's mapped folder.
-- two manifest entries map to the same React component, or the manifest
-  file lists the same folder twice;
-- a fixture test passes anything other than two imported names to
-  `expectToRenderFixture`, or skips a test. Commented-out calls do not count.
-
-It reports fixture folders the manifest does not map yet, and exported React
-components that no folder maps to yet, as a notice, without failing. No folder
-is mapped so far.
-
-The manifest and the example modules also feed the component docs
-([`components/README.md`](../../components/README.md)). Mapping a folder gives
-the component a React page in the shipped agent guidance, so before you map
-one:
-
-- convert the folder's component page in `components/` to take its examples
-  from the fixtures, or `check:component-pages` and the React page build fail;
-- write each example as consumer code: it ships verbatim as guidance, except
-  that a relative import of the component becomes `@pathableai/react`. An
-  example may import only `react`, `@pathableai/react`, or names that
-  `src/index.ts` exports, by relative path; any other import fails the build;
-- run `node scripts/component-docs/cli.mjs react` and commit the pages it
-  writes in `packages/react/agent-guidance/pathable-react/references/components/`.
-  `pnpm check:agent-guidance` fails when they are out of date.
-
-### Running them
-
-The fixture tests are the `fixtures` project of the React package's Vitest
-configuration (`*.fixtures.test.tsx` and the helper's own tests in
-`src/test/__tests__/`). `pnpm --filter @pathableai/react test:unit` runs them
-with the unit tests;
-`pnpm --filter @pathableai/react test:fixtures` runs them alone.
-
-`vitest run --project fixtures --changed <base>` runs only the fixture tests
-whose module graph contains a changed file: editing one fixture, one example
-or one component runs that component's fixture test. This relies on the
-project's environment, `src/test/fixture-environment.ts`: jsdom, but
-processed by Vite's SSR environment. In Vite's client environment, which
-Vitest uses for plain jsdom, a `?raw` import is recorded as `?import&raw` and
-`--changed` does not connect the test to the fixture file. The coverage test
-reads its inputs from disk, so `--changed` never selects it.
-
-### In CI
-
-CI does not run the React fixture tests. React is deferred, so they run
-locally only.
+The html, axe and modules checks read only the `.html` fixtures and ignore
+`.jsx` files. `harness/compare.mjs` holds the comparator that reduces rendered
+markup and a fixture to one normal form (renumbered IDs, sorted attributes
+and classes, normalised whitespace) for the parity check that will render the
+examples and compare them with the fixtures; that check is still to come, and
+CI does not yet run one.

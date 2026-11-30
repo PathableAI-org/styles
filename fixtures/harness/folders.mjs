@@ -45,6 +45,13 @@ export function fixtureFiles(folder, root = fixturesRoot) {
     .sort()
 }
 
+/** The `.jsx` React examples in one component folder, sorted. */
+export function reactExampleFiles(folder, root = fixturesRoot) {
+  return readdirSync(join(root, folder))
+    .filter((file) => file.endsWith('.jsx'))
+    .sort()
+}
+
 /**
  * The folders a check runs on: the command-line arguments if any were given
  * (whitespace- or comma-separated), otherwise every folder.

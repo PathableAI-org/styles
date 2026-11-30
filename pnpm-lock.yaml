@@ -340,6 +340,9 @@ importers:
 
   fixtures:
     dependencies:
+      '@pathableai/react':
+        specifier: workspace:*
+        version: link:../packages/react
       '@pathableai/styles':
         specifier: workspace:*
         version: link:../packages/styles
@@ -347,15 +350,30 @@ importers:
       '@axe-core/playwright':
         specifier: ^4.14.0
         version: 4.14.1(playwright-core@1.65.1)
+      '@open-wc/semantic-dom-diff':
+        specifier: ^0.21.0
+        version: 0.21.0(supports-color@8.1.1)
       html-validate:
         specifier: 11.23.0
         version: 11.23.0(@jest/globals@30.5.2(supports-color@8.1.1))(@vitest/expect@3.2.4)(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(vitest@5.1.2)
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1
       parse5:
         specifier: ^8.1.1
         version: 8.1.1
       playwright:
         specifier: ^1.65.1
         version: 1.65.1
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/react:
     dependencies:
@@ -363,15 +381,9 @@ importers:
         specifier: workspace:^
         version: link:../styles
     devDependencies:
-      '@open-wc/semantic-dom-diff':
-        specifier: ^0.21.0
-        version: 0.21.0(supports-color@8.1.1)
       '@pathable/storybook-contracts':
         specifier: workspace:*
         version: link:../storybook-contracts
-      '@pathableai/fixtures':
-        specifier: workspace:*
-        version: link:../../fixtures
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
