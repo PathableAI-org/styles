@@ -6,6 +6,7 @@
 import { registerHooks } from 'node:module'
 
 const cssImports = new Set()
+const importGraph = new Map()
 let hooksRegistered = false
 
 /**
@@ -16,6 +17,16 @@ export function registerCssHooks() {
   if (hooksRegistered) return
   hooksRegistered = true
   registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const result = nextResolve(specifier, context)
+      if (context.parentURL) {
+        if (!importGraph.has(context.parentURL)) {
+          importGraph.set(context.parentURL, new Set())
+        }
+        importGraph.get(context.parentURL).add(result.url)
+      }
+      return result
+    },
     load(url, context, nextLoad) {
       if (new URL(url).pathname.endsWith('.css')) {
         cssImports.add(url)
@@ -28,6 +39,11 @@ export function registerCssHooks() {
       return nextLoad(url, context)
     },
   })
+}
+
+/** Every import edge resolved so far: a Map from parent URL to a Set of child URLs. */
+export function recordedImportGraph() {
+  return importGraph
 }
 
 /** The CSS files imported so far by the packages the examples use, sorted URLs. */
