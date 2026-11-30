@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { main as runCli } from '../component-docs/cli.mjs'
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
   fence,
@@ -166,7 +167,7 @@ describe('component docs: placeholders', () => {
         ),
       ),
       [
-        'fixtures/widget/quiet.jsx is missing: a folder with any React example needs one for every fixture',
+        'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
       ],
     )
   })
@@ -837,7 +838,7 @@ describe('component docs: every official component has a React page', () => {
       }),
       (error) =>
         error instanceof ComponentDocsError &&
-        /components\/widget\.md: a kind: static page needs React examples/u.test(
+        /components\/widget\.md: widget\/: an official component folder needs a React example/u.test(
           error.problems[0],
         ),
     )
@@ -862,5 +863,15 @@ describe('component docs: the real repository', () => {
     assert.ok(output.includes('```jsx\n'))
     assert.ok(output.includes('### React guarantees'))
     assert.ok(output.includes('`@pathableai/styles/components/text-input.md`'))
+  })
+})
+
+describe('component docs: command line', () => {
+  it('rejects an argument after the target', async () => {
+    await assert.rejects(runCli(['react', '--check']), /usage: cli\.mjs/u)
+  })
+
+  it('rejects an unknown target', async () => {
+    await assert.rejects(runCli(['nope']), /usage: cli\.mjs/u)
   })
 })

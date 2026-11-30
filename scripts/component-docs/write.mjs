@@ -22,7 +22,10 @@ import {
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 
-import { OFFICIAL_FOLDERS_NEED_EXAMPLES } from '../../fixtures/harness/react-examples.mjs'
+import {
+  OFFICIAL_FOLDERS_NEED_EXAMPLES,
+  checkOfficialFolder,
+} from '../../fixtures/harness/react-examples.mjs'
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
 import { renderEntryPoint } from './entry-point.mjs'
 import { render, storybookTitle } from './render.mjs'
@@ -142,10 +145,14 @@ export async function renderTarget(
       } else if (target === 'react') {
         if (sources.examples) {
           files.set(`${page.slug}.md`, render(page, 'react', sources))
-        } else if (officialNeedExamples && page.data?.kind === 'static') {
-          throw new ComponentDocsError([
-            `a kind: static page needs React examples: add fixtures/${page.slug}/<state>.jsx for every state`,
-          ])
+        } else {
+          const missing = checkOfficialFolder(
+            page.slug,
+            page,
+            [],
+            officialNeedExamples,
+          )
+          if (missing.length > 0) throw new ComponentDocsError(missing)
         }
       } else if (target === 'storybook') {
         if (sources.fixtures.size > 0 || storybookOnly(page)) {

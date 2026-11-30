@@ -17,10 +17,11 @@ import { repoRoot } from './sources.mjs'
 import { TARGETS } from './render.mjs'
 
 export async function main(argv) {
-  const [target] = argv
-  if (!TARGETS.includes(target)) {
+  const [target, ...rest] = argv
+  // There are no flags yet: anything after the target is an error.
+  if (!TARGETS.includes(target) || rest.length > 0) {
     throw new Error(
-      `usage: cli.mjs <${TARGETS.join('|')}>; received "${target ?? ''}"`,
+      `usage: cli.mjs <${TARGETS.join('|')}>; received "${argv.join(' ')}"`,
     )
   }
   const { dir, pattern } = OUTPUTS[target]

@@ -34,6 +34,7 @@
  * its `stories` is undefined.
  */
 
+import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
 export const TARGETS = ['styles', 'react', 'storybook']
@@ -146,13 +147,13 @@ function resolveAll(segments, slug, target, sources) {
       )
     } else {
       // A covered folder needs a React example for every fixture, shown or not.
-      for (const state of sources.fixtures.keys()) {
-        if (!sources.examples.has(state)) {
-          problems.push(
-            `fixtures/${slug}/${state}.jsx is missing: a folder with any React example needs one for every fixture`,
-          )
-        }
-      }
+      problems.push(
+        ...checkReactCoverage(
+          `fixtures/${slug}`,
+          [...sources.fixtures.keys()].map((state) => `${state}.html`),
+          [...sources.examples.keys()].map((state) => `${state}.jsx`),
+        ),
+      )
     }
   }
   if (problems.length > 0) throw new ComponentDocsError(problems)

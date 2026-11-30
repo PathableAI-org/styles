@@ -3,6 +3,8 @@ import { appendFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { readCoverage } from './component-docs/sources.mjs'
+
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const guidancePaths = [
   'packages/react/README.md',
@@ -60,7 +62,7 @@ function isIgnored(path) {
 
 /**
  * Component pages that scripts/component-docs generates from the source pages,
- * fixtures and example modules. Regenerating one is mechanical, so it does
+ * fixtures and React examples. Regenerating one is mechanical, so it does
  * not count as a person reviewing the guidance. Editing the source page it is
  * built from (components/<slug>.md) does, but only for a page the React
  * guidance covers: no other page produces React guidance.
@@ -146,20 +148,11 @@ export function formatReport(result) {
 }
 
 /**
- * The page slugs a manifest module lists. Without a path the set is empty:
- * React coverage has no source until the generated guidance spec supplies one.
+ * The page slugs the React guidance covers: the fixture folders that hold
+ * `.jsx` React examples.
  */
-export async function readReactPages(manifest) {
-  if (manifest === undefined) return new Set()
-  try {
-    const { fixtureManifest: entries } = await import(
-      pathToFileURL(manifest).href
-    )
-    return new Set(Object.keys(entries))
-  } catch (error) {
-    if (error.code === 'ERR_MODULE_NOT_FOUND') return new Set()
-    throw error
-  }
+export async function readReactPages() {
+  return new Set((await readCoverage()).keys())
 }
 
 async function main() {

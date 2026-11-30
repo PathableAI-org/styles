@@ -585,7 +585,7 @@ test('fails when a covered page has a state with no React example', () => {
   assert.ok(
     includes(
       renderForCheck(page(converted), covered).errors,
-      'fixtures/widget/plain.jsx is missing',
+      'fixtures/widget/plain.html: no plain.jsx React example',
     ),
   )
 })

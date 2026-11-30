@@ -7,6 +7,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
+import {
+  allFolders,
+  reactExampleFiles,
+} from '../../fixtures/harness/folders.mjs'
 import { fixturesDir } from './paths.mjs'
 
 const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u
@@ -47,13 +51,10 @@ export function readExamples(slug, root = fixturesDir) {
   const dir = join(root, slug)
   if (!existsSync(dir)) return new Map()
   return new Map(
-    readdirSync(dir)
-      .filter((file) => file.endsWith('.jsx'))
-      .sort()
-      .map((file) => [
-        basename(file, '.jsx'),
-        readFileSync(join(dir, file), 'utf8'),
-      ]),
+    reactExampleFiles(slug, root).map((file) => [
+      basename(file, '.jsx'),
+      readFileSync(join(dir, file), 'utf8'),
+    ]),
   )
 }
 
@@ -64,16 +65,9 @@ export function readExamples(slug, root = fixturesDir) {
 export function readCoverage(root = fixturesDir) {
   if (!existsSync(root)) return new Map()
   return new Map(
-    readdirSync(root, { withFileTypes: true })
-      .filter(
-        (entry) =>
-          entry.isDirectory() &&
-          readdirSync(join(root, entry.name)).some((file) =>
-            file.endsWith('.jsx'),
-          ),
-      )
-      .map((entry) => [entry.name, {}])
-      .sort(([a], [b]) => a.localeCompare(b)),
+    allFolders(root)
+      .filter((folder) => reactExampleFiles(folder, root).length > 0)
+      .map((folder) => [folder, {}]),
   )
 }
 

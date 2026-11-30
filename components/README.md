@@ -311,12 +311,15 @@ and its page must be converted.
 
 **Every state.** A covered folder needs a `<state>.jsx` for every
 `<state>.html`, whether or not the page shows that state; the build fails and
-names the missing `fixtures/<slug>/<state>.jsx`.
+names the `fixtures/<slug>/<state>.html` that has no `<state>.jsx`, with the
+fixture harness's message (`checkReactCoverage`).
 
 **Every official component.** The rule that every `kind: static` page has a
 React page is present but switched off (`OFFICIAL_FOLDERS_NEED_EXAMPLES` in
 `fixtures/harness/react-examples.mjs`, the one switch for the fixture checks
-and this build). When on, the React build fails for an uncovered static page.
+and this build). When on, the React build fails for an uncovered static page
+with the harness's `checkOfficialFolder` message. Folder listing, example
+files and both checks come from `fixtures/harness/`, not a second copy.
 
 The check above and the build fail on a placeholder that names a missing
 fixture, and on a malformed package block.

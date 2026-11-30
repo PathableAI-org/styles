@@ -59,7 +59,8 @@
  * built stylesheet (dist/styles.css). It proves:
  *   - every placeholder resolves: each fixture it names exists, package
  *     blocks are well formed and, for a component the React package covers,
- *     each state has a React example module;
+ *     each state has a React example
+ *     fixtures/<slug>/<state>.jsx;
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
@@ -778,7 +779,7 @@ export function renderForCheck(page, sources) {
     return { errors: error.problems }
   }
   const converted = markdown !== page.markdown
-  // A page the React fixture manifest lists but that has no placeholders
+  // A page the React coverage (a fixture folder with .jsx examples) holds but that has no placeholders
   // fails the React render above.
   if (converted) {
     // Coverage is by state name, so two states that share markup are each
