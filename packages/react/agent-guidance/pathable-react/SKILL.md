@@ -96,5 +96,5 @@ raw HTML and `usa-*` or `pathable-*` classes.
 - For stylesheet imports, theme tokens, semantic props, or custom classes, read
   [styling and theming](references/styling-and-theming.md).
 - For a component's purpose, examples, composition rules and guarantees, read
-  its page in the [component pages](references/components/index.md) when it
-  has one.
+  its page, `references/components/<slug>.md` (for example `text-input.md`),
+  when it has one. The package build generates these pages.

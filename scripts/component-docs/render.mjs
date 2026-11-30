@@ -7,13 +7,16 @@
  *   render(page, 'storybook', sources)  { mdx, stories } for the styles Storybook
  *
  * `page` is { slug, markdown, data }, as readPages() returns it. `sources` is
- * { fixtures, examples, component, notOffered, titles, cssFiles }:
+ * { fixtures, examples, covered, guarantees, stylesPage, titles, cssFiles }:
  * `fixtures` maps state to { description, html } (see sources.mjs);
- * `examples` maps state to React example module source, or is undefined when
- * the React package does not cover the component; `component` is the React
- * component name when it does; `notOffered` maps the states React does not
- * offer to the reason (the fixture manifest's `notOffered`). The React page
- * leaves those states out of `<!-- examples -->`. Storybook is documentation
+ * `examples` maps state to the React example source
+ * (fixtures/<slug>/<state>.jsx, verbatim), or is undefined when the React
+ * package does not cover the component. A covered folder needs an example for
+ * every fixture. The React target also takes `covered` (the set of slugs that
+ * have a React page, for links between pages), `guarantees` (the shared React
+ * Guarantees block, inserted at the end of the page's `## Guarantees`
+ * section) and `stylesPage` (the shared section appended at the end, with
+ * `{{slug}}` replaced). Storybook is documentation
  * for the HTML and CSS only: it shows every state with its HTML, skips the
  * React package's blocks and examples, and hides the story file that backs
  * the previews from the sidebar. `titles` (Storybook target only, optional)
@@ -99,15 +102,9 @@ const stripFrontMatter = (markdown) => markdown.replace(FRONT_MATTER, '')
  * Resolves the states a placeholder names against the sources, collecting
  * problems instead of stopping at the first.
  */
-function resolveStates(item, slug, target, sources, problems) {
-  const notOffered = sources.notOffered ?? {}
+function resolveStates(item, slug, sources, problems) {
   const states =
-    item.type === 'example'
-      ? [item.state]
-      : [...sources.fixtures.keys()].filter(
-          // The React page lists only the states React offers.
-          (state) => target !== 'react' || !(state in notOffered),
-        )
+    item.type === 'example' ? [item.state] : [...sources.fixtures.keys()]
   if (item.type === 'examples' && sources.fixtures.size === 0) {
     problems.push(
       `line ${item.line}: "<!-- examples -->" but fixtures/${slug}/ holds no fixture`,
@@ -117,21 +114,6 @@ function resolveStates(item, slug, target, sources, problems) {
     if (!sources.fixtures.has(state)) {
       problems.push(
         `line ${item.line}: "<!-- example: ${state} -->" names no fixture: fixtures/${slug}/${state}.html does not exist`,
-      )
-    }
-    if (target === 'react' && state in notOffered) {
-      problems.push(
-        `line ${item.line}: "${state}" is not offered by the React package (${notOffered[state]}), so the React page cannot show it; put this example in a styles package block`,
-      )
-      continue
-    }
-    if (
-      target === 'react' &&
-      sources.examples &&
-      !sources.examples.has(state)
-    ) {
-      problems.push(
-        `line ${item.line}: "${state}" has no React example: packages/react/src/components/${sources.component}/examples/${state}.tsx does not exist`,
       )
     }
   }
@@ -152,15 +134,26 @@ function resolveAll(segments, slug, target, sources) {
     for (const item of items) {
       if (item.type === 'package' && shows(item)) visit(item.segments)
       if (item.type === 'example' || item.type === 'examples') {
-        resolved.set(item, resolveStates(item, slug, target, sources, problems))
+        resolved.set(item, resolveStates(item, slug, sources, problems))
       }
     }
   }
   visit(segments)
-  if (target === 'react' && !sources.examples) {
-    problems.push(
-      `the React package does not cover "${slug}", so it has no React page`,
-    )
+  if (target === 'react') {
+    if (!sources.examples) {
+      problems.push(
+        `fixtures/${slug}/ has no .jsx React example, so "${slug}" has no React page`,
+      )
+    } else {
+      // A covered folder needs a React example for every fixture, shown or not.
+      for (const state of sources.fixtures.keys()) {
+        if (!sources.examples.has(state)) {
+          problems.push(
+            `fixtures/${slug}/${state}.jsx is missing: a folder with any React example needs one for every fixture`,
+          )
+        }
+      }
+    }
   }
   if (problems.length > 0) throw new ComponentDocsError(problems)
   return resolved
@@ -215,7 +208,7 @@ function renderMarkdown(page, target, sources) {
       // A React page made from an unconverted page would show HTML examples.
       resolveAll(segments, page.slug, target, sources)
       throw new ComponentDocsError([
-        `the React fixture manifest lists "${page.slug}", so the page must take its examples from the fixtures through placeholders`,
+        `fixtures/${page.slug}/ has React examples, so the page must take its examples from the fixtures through placeholders`,
       ])
     }
     return page.markdown
@@ -224,7 +217,7 @@ function renderMarkdown(page, target, sources) {
 
   const code = (state) =>
     target === 'react'
-      ? fence('tsx', sources.examples.get(state))
+      ? fence('jsx', sources.examples.get(state))
       : fence('html', sources.fixtures.get(state).html)
 
   const blocks = (items) =>
@@ -247,7 +240,92 @@ function renderMarkdown(page, target, sources) {
       })
     })
 
-  return `${blocks(segments).filter(Boolean).join('\n\n')}\n`
+  const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
+  return target === 'react' ? reactPage(page, output, sources) : output
+}
+
+/** Lines of Markdown with whether each is inside a fenced code block. */
+function linesWithFences(text) {
+  let open
+  return text.split('\n').map((line) => {
+    const mark = line.match(/^(`{3,})/u)?.[1]
+    if (open) {
+      if (mark && mark.length >= open.length && line.trim() === mark) {
+        open = undefined
+      }
+      return { line, code: true }
+    }
+    if (mark) {
+      open = mark
+      return { line, code: true }
+    }
+    return { line, code: false }
+  })
+}
+
+/**
+ * Inserts the shared Guarantees block at the end of the page's `## Guarantees`
+ * section, before the next `## ` heading. Throws ComponentDocsError when the
+ * page has no such section.
+ */
+function insertGuarantees(output, block) {
+  const lines = linesWithFences(output)
+  const start = lines.findIndex(
+    ({ line, code }) => !code && /^## Guarantees\s*$/u.test(line),
+  )
+  if (start === -1) {
+    throw new ComponentDocsError([
+      'the React page has no "## Guarantees" section to hold the React guarantees',
+    ])
+  }
+  let end = lines.findIndex(
+    ({ line, code }, index) => index > start && !code && /^## /u.test(line),
+  )
+  if (end === -1) end = lines.length
+  const before = lines
+    .slice(0, end)
+    .map(({ line }) => line)
+    .join('\n')
+    .replace(/\n+$/u, '')
+  const after = lines
+    .slice(end)
+    .map(({ line }) => line)
+    .join('\n')
+  return `${before}\n\n${trimNewlines(block)}\n${after === '' ? '' : `\n${after}`}`
+}
+
+/**
+ * Rewrites a relative link to another component page on a React page: it stays
+ * a link when that page has a React page, and otherwise becomes the link text
+ * followed by the page's path inside the styles package. Fenced code is not
+ * touched.
+ */
+export function rewriteReactLinks(text, covered = new Set()) {
+  const link = /\[([^\]]*)\]\((?:\.\/)?([a-z0-9][a-z0-9-]*)\.md(#[^)\s]*)?\)/gu
+  return text
+    .split(/(^```[\s\S]*?^```$)/gmu)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part
+        : part.replace(link, (whole, label, slug, anchor = '') =>
+            covered.has(slug)
+              ? whole
+              : `${label} (\`@pathableai/styles/components/${slug}.md${anchor}\`)`,
+          ),
+    )
+    .join('')
+}
+
+/** The React page: shared Guarantees block, links and styles-page section. */
+function reactPage(page, output, sources) {
+  const withGuarantees = insertGuarantees(
+    rewriteReactLinks(output, sources.covered),
+    sources.guarantees ?? '',
+  )
+  const section = trimNewlines(
+    (sources.stylesPage ?? '').replaceAll('{{slug}}', page.slug),
+  )
+  return section ? `${withGuarantees}\n${section}\n` : withGuarantees
 }
 
 /** A JavaScript string literal for generated code. */

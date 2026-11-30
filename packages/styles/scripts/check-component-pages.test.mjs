@@ -560,7 +560,12 @@ test('fails when a converted page does not show every fixture', () => {
 })
 
 test('fails when the React package covers an unconverted page', () => {
-  const covered = sources({ examples: new Map(), component: 'Widget' })
+  const covered = sources({
+    examples: new Map([
+      ['loud', '<W loud />\n'],
+      ['plain', '<W />\n'],
+    ]),
+  })
   assert.ok(
     includes(
       // A kind other than static, so the styles page needs no css-files.
@@ -575,13 +580,12 @@ test('fails when the React package covers an unconverted page', () => {
 
 test('fails when a covered page has a state with no React example', () => {
   const covered = sources({
-    examples: new Map([['loud', 'export default null\n']]),
-    component: 'Widget',
+    examples: new Map([['loud', '<W loud />\n']]),
   })
   assert.ok(
     includes(
       renderForCheck(page(converted), covered).errors,
-      'Widget/examples/plain.tsx does not exist',
+      'fixtures/widget/plain.jsx is missing',
     ),
   )
 })
@@ -649,10 +653,7 @@ test('fails on a placeholder in a React block that names no fixture', () => {
     ['loud', 'export default <Widget loud />\n'],
     ['plain', 'export default <Widget />\n'],
   ])
-  const { errors } = renderForCheck(
-    page(reactOnly),
-    sources({ examples, component: 'Widget' }),
-  )
+  const { errors } = renderForCheck(page(reactOnly), sources({ examples }))
   assert.ok(
     includes(errors, 'fixtures/widget/missing-state.html does not exist'),
   )

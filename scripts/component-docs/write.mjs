@@ -12,7 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
 import {
   entryPointOutput,
@@ -22,8 +22,7 @@ import {
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 
-import prettier from 'prettier'
-
+import { OFFICIAL_FOLDERS_NEED_EXAMPLES } from '../../fixtures/harness/react-examples.mjs'
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
 import { renderEntryPoint } from './entry-point.mjs'
 import { render, storybookTitle } from './render.mjs'
@@ -40,7 +39,9 @@ export const reactOutputDir = join(
   'packages/react/agent-guidance/pathable-react/references/components',
 )
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
-export const REACT_INDEX = 'index.md'
+
+/** The shared, React-only sources, beside the component pages. */
+export const reactSourcesDir = join(pagesDir, 'react')
 
 /**
  * Whether a page is for the Storybook only. A settings page documents how the
@@ -63,13 +64,16 @@ export function cssFilesFor(fixtures, manifest) {
     .map((module) => module.file)
 }
 
+const readReactSource = (file) =>
+  readFileSync(join(reactSourcesDir, file), 'utf8')
+
 /**
  * The sources one page renders from, for every target. `getManifest` returns
  * the CSS module manifest; it is called only for a `kind: static` page, so a
  * run over other pages needs no styles build.
  */
 export async function pageSources(page, coverage, getManifest) {
-  const { component, notOffered = {} } = coverage.get(page.slug) ?? {}
+  const covered = coverage.has(page.slug)
   const fixtures = readFixtures(page.slug)
   return {
     fixtures,
@@ -77,9 +81,10 @@ export async function pageSources(page, coverage, getManifest) {
       getManifest && page.data?.kind === 'static'
         ? cssFilesFor(fixtures, getManifest())
         : undefined,
-    examples: component ? readExamples(component) : undefined,
-    component,
-    notOffered,
+    examples: covered ? readExamples(page.slug) : undefined,
+    covered: new Set(coverage.keys()),
+    guarantees: covered ? readReactSource('guarantees.md') : undefined,
+    stylesPage: covered ? readReactSource('styles-page.md') : undefined,
   }
 }
 
@@ -90,7 +95,13 @@ export async function pageSources(page, coverage, getManifest) {
  */
 export async function renderTarget(
   target,
-  { pages, coverage, loadManifest = readManifest, entryPoint } = {},
+  {
+    pages,
+    coverage,
+    loadManifest = readManifest,
+    entryPoint,
+    officialNeedExamples = OFFICIAL_FOLDERS_NEED_EXAMPLES,
+  } = {},
 ) {
   // The entry point source is read from the source pages directory with the
   // pages; a caller that passes its own pages passes `entryPoint` too, or has
@@ -129,11 +140,12 @@ export async function renderTarget(
       if (target === 'styles') {
         files.set(page.file, render(page, 'styles', sources))
       } else if (target === 'react') {
-        if (sources.component) {
-          files.set(
-            `${sources.component}.md`,
-            await formatMarkdown(render(page, 'react', sources)),
-          )
+        if (sources.examples) {
+          files.set(`${page.slug}.md`, render(page, 'react', sources))
+        } else if (officialNeedExamples && page.data?.kind === 'static') {
+          throw new ComponentDocsError([
+            `a kind: static page needs React examples: add fixtures/${page.slug}/<state>.jsx for every state`,
+          ])
         }
       } else if (target === 'storybook') {
         if (sources.fixtures.size > 0 || storybookOnly(page)) {
@@ -169,57 +181,8 @@ export async function renderTarget(
     }
   }
 
-  if (target === 'react') {
-    const covered = [...coverage]
-      .filter(([slug]) => pages.some((page) => page.slug === slug))
-      .map(([slug, { component }]) => [slug, component])
-    files.set(
-      REACT_INDEX,
-      await formatMarkdown(renderReactIndex(pages, covered)),
-    )
-  }
   if (problems.length > 0) throw new ComponentDocsError(problems)
   return files
-}
-
-/**
- * Formats committed Markdown with the repository's Prettier configuration, so
- * the commit hook's Prettier run leaves it unchanged and the drift check
- * (`react --check`) compares like with like.
- */
-async function formatMarkdown(markdown) {
-  const filepath = join(reactOutputDir, 'page.md')
-  const options = (await prettier.resolveConfig(filepath)) ?? {}
-  return prettier.format(markdown, { ...options, filepath })
-}
-
-/** The index the React guidance's SKILL.md links to. */
-export function renderReactIndex(pages, covered) {
-  const lines = covered
-    .map(([slug, component]) => ({
-      component,
-      page: pages.find((candidate) => candidate.slug === slug),
-    }))
-    .sort((a, b) => a.component.localeCompare(b.component))
-    .map(
-      ({ component, page }) =>
-        `- [${component}](${component}.md): ${page.data.summary}`,
-    )
-  return [
-    '# Component pages',
-    '',
-    'Each page describes one component: what it is for, an example, its',
-    'variants, how to compose it, what it guarantees and what you own. The',
-    'examples are the JSX a consumer writes, and each renders the same markup',
-    'as the matching `@pathableai/styles` example.',
-    '',
-    'These pages are generated from the design system source; do not edit them',
-    'in the installed package. Components not listed here have no React page',
-    'yet: use the package README and the installed declarations.',
-    '',
-    ...(lines.length > 0 ? lines : ['No component has a React page yet.']),
-    '',
-  ].join('\n')
 }
 
 /** Files in `dir` that `files` does not produce, matching `pattern`. */
@@ -235,25 +198,6 @@ export function writeFiles(dir, files, pattern) {
   mkdirSync(dir, { recursive: true })
   for (const file of stale(dir, files, pattern)) rmSync(join(dir, file))
   for (const [file, contents] of files) writeFileSync(join(dir, file), contents)
-}
-
-/**
- * The differences between `files` and what `dir` holds, as messages: a file
- * that is missing, out of date or no longer produced.
- */
-export function compareFiles(dir, files, pattern) {
-  const where = (file) => relative(repoRoot, join(dir, file))
-  const problems = stale(dir, files, pattern).map(
-    (file) => `${where(file)} is no longer generated; delete it`,
-  )
-  for (const [file, contents] of files) {
-    const path = join(dir, file)
-    if (!existsSync(path)) problems.push(`${where(file)} is missing`)
-    else if (readFileSync(path, 'utf8') !== contents) {
-      problems.push(`${where(file)} is out of date`)
-    }
-  }
-  return problems
 }
 
 /** Output directory and the files a writer owns in it, per target. */

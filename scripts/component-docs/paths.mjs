@@ -4,5 +4,3 @@ import { join, resolve } from 'node:path'
 
 export const repoRoot = resolve(import.meta.dirname, '../..')
 export const fixturesDir = join(repoRoot, 'fixtures')
-export const reactSourceDir = join(repoRoot, 'packages/react/src')
-export const reactComponentsDir = join(reactSourceDir, 'components')

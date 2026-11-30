@@ -1,17 +1,13 @@
 /**
  * Reads the three sources a component page is built from: the source page in
  * components/, the HTML fixtures in fixtures/<slug>/ and, for components the
- * React package covers, the example modules in
- * packages/react/src/components/<Name>/examples/.
+ * React package covers, the React examples in fixtures/<slug>/<state>.jsx.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
-import { consumerSource } from './imports.mjs'
-import { fixturesDir, reactComponentsDir } from './paths.mjs'
-import { ComponentDocsError } from './segments.mjs'
+import { fixturesDir } from './paths.mjs'
 
 const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u
 
@@ -44,70 +40,41 @@ export function readFixtures(slug, root = fixturesDir) {
 }
 
 /**
- * The example modules of one React component: state name to module source as
- * a consumer writes it (verbatim, but for relative component imports, which
- * become imports from @pathableai/react; see imports.mjs). Each module is
- * named exactly like the fixture it renders. Throws ComponentDocsError when
- * an import cannot be mapped.
+ * The React examples of one component folder: state name to the source of
+ * `fixtures/<slug>/<state>.jsx`, verbatim.
  */
-export function readExamples(component, root = reactComponentsDir) {
-  const dir = join(root, component, 'examples')
+export function readExamples(slug, root = fixturesDir) {
+  const dir = join(root, slug)
   if (!existsSync(dir)) return new Map()
-  const examples = new Map()
-  const problems = []
-  for (const file of readdirSync(dir)
-    .filter((name) => name.endsWith('.tsx'))
-    .sort()) {
-    const path = join(dir, file)
-    try {
-      examples.set(
-        basename(file, '.tsx'),
-        consumerSource(path, readFileSync(path, 'utf8')),
-      )
-    } catch (error) {
-      problems.push(...error.message.split('\n'))
-    }
-  }
-  if (problems.length > 0) throw new ComponentDocsError(problems)
-  return examples
-}
-
-/**
- * The React package's fixture coverage from a manifest module: fixture folder
- * (page slug) to { component, notOffered }, where `notOffered` maps the states
- * React does not offer to the reason. Without a path the map is empty: React
- * coverage has no source until the generated guidance spec supplies one.
- */
-export async function readCoverage(manifest) {
-  if (manifest === undefined) return new Map()
-  const { fixtureManifest } = await import(pathToFileURL(manifest).href)
-  return coverageFrom(fixtureManifest)
-}
-
-/**
- * The coverage map for a manifest object. Throws ComponentDocsError when two
- * folders map to the same component: both would be written to
- * `<Component>.md`, and the later page would silently replace the earlier.
- */
-export function coverageFrom(fixtureManifest) {
-  const problems = []
-  const folderOf = new Map()
-  for (const [slug, { component }] of Object.entries(fixtureManifest)) {
-    if (folderOf.has(component)) {
-      problems.push(
-        `the React fixture manifest maps both "${folderOf.get(component)}" and "${slug}" to ${component}; each component may own one fixture folder`,
-      )
-    } else {
-      folderOf.set(component, slug)
-    }
-  }
-  if (problems.length > 0) throw new ComponentDocsError(problems)
   return new Map(
-    Object.entries(fixtureManifest).map(([slug, mapping]) => [
-      slug,
-      { component: mapping.component, notOffered: mapping.notOffered ?? {} },
-    ]),
+    readdirSync(dir)
+      .filter((file) => file.endsWith('.jsx'))
+      .sort()
+      .map((file) => [
+        basename(file, '.jsx'),
+        readFileSync(join(dir, file), 'utf8'),
+      ]),
   )
 }
 
-export { fixturesDir, reactComponentsDir, repoRoot } from './paths.mjs'
+/**
+ * The React package's coverage: every fixture folder (page slug) that holds at
+ * least one `.jsx` React example, as a Map of slug to {}.
+ */
+export function readCoverage(root = fixturesDir) {
+  if (!existsSync(root)) return new Map()
+  return new Map(
+    readdirSync(root, { withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isDirectory() &&
+          readdirSync(join(root, entry.name)).some((file) =>
+            file.endsWith('.jsx'),
+          ),
+      )
+      .map((entry) => [entry.name, {}])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  )
+}
+
+export { fixturesDir, repoRoot } from './paths.mjs'
