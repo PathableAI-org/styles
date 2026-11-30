@@ -34,7 +34,7 @@ const commandEnvironment = {
 }
 
 const javaScriptEntrypoints = new Set(['.js', '.cjs', '.mjs'])
-const consumerFixture = process.env.NEXT_CONSUMER_FIXTURE ?? 'next15-react18'
+const consumerFixture = process.env.NEXT_CONSUMER_FIXTURE ?? 'next16-react19'
 const expectedFixtureMajors = {
   'next15-react18': { next: 15, react: 18, 'react-dom': 18 },
   'next16-react19': { next: 16, react: 19, 'react-dom': 19 },
