@@ -48,8 +48,9 @@ fixtures/
   against the stylesheet and checks only the
   variants of a component page, so a utility or token folder owes no modifier
   fixtures; the component-page check still requires every class in its
-  examples to be in the compiled CSS. On Storybook each fixture is a story
-  under **Fixtures**; the page itself is under **Utilities** or
+  examples to be in the compiled CSS. On Storybook each fixture backs a preview on
+  its page, through a story under `Component examples/<slug>` that is hidden
+  from the sidebar; the page itself is under **Utilities** or
   **Design tokens**.
 - Every non-default variant in the page's front matter has at least one
   fixture that uses its modifier class.
