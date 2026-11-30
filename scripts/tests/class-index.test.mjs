@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+
+import {
+  groupByFolder,
+  pathableClasses,
+  renderClassNamePage,
+  renderedClasses,
+} from '../component-docs/class-index.mjs'
+import { ComponentDocsError } from '../component-docs/segments.mjs'
+
+const prose =
+  'Intro\n\n<!-- class-index -->\n\n## Utility classes\n\n<!-- utility-index -->\n'
+const pages = [
+  {
+    file: 'button.md',
+    slug: 'button',
+    data: {
+      kind: 'static',
+      'styles-class': 'pathable-button',
+      react: { export: 'Button' },
+    },
+  },
+  {
+    file: 'utilities-color.md',
+    slug: 'utilities-color',
+    data: { kind: 'utility', classes: ['text-<token>', 'bg-<token>'] },
+  },
+]
+const stylesPages = new Map([
+  ['button.md', 'Use `pathable-button` and `pathable-button--big`.'],
+  [
+    'utilities-color.md',
+    'Use `pathable-text-primary`; see pathable-button--big.',
+  ],
+])
+const example = (html) =>
+  new Map([['button', [{ where: 'button/default.jsx', html }]]])
+const build = (html) =>
+  renderClassNamePage({ prose, stylesPages, pages, rendered: example(html) })
+
+describe('class index', () => {
+  it('reads class names from text and attributes', () => {
+    assert.deepEqual(
+      [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],
+      ['pathable-a', 'pathable-b__c'],
+    )
+    assert.deepEqual(
+      [...renderedClasses('<a class="pathable-x foo pathable-y--z"></a>')],
+      ['pathable-x', 'pathable-y--z'],
+    )
+  })
+
+  it('skips custom properties and path segments', () => {
+    assert.deepEqual(
+      [
+        ...pathableClasses(
+          '`--pathable-color-bg`, var(--pathable-color-link), agent-guidance/pathable-react/SKILL.md pathable-x.md',
+        ),
+      ],
+      [],
+    )
+  })
+
+  it('lists utility patterns in a second table', () => {
+    const page = build('<button class="pathable-button"></button>')
+    assert.match(
+      page,
+      /\| Class pattern \| Styles page \|\n\| --- \| --- \|\n\| `bg-<token>` \| `@pathableai\/styles\/components\/utilities-color\.md` \|\n\| `text-<token>`/u,
+    )
+  })
+
+  it('groups rendered examples by folder', () => {
+    const grouped = groupByFolder([
+      { where: 'button/a.jsx', html: '' },
+      { where: 'card/a.jsx', html: '' },
+      { where: 'button/b.jsx', html: '' },
+    ])
+    assert.deepEqual([...grouped.keys()], ['button', 'card'])
+    assert.equal(grouped.get('button').length, 2)
+  })
+
+  it('lists the component that renders a class, and follows the example', () => {
+    const page = build('<button class="pathable-button">x</button>')
+    assert.match(
+      page,
+      /\| `pathable-button` \| \[Button\]\(components\/button\.md\)/u,
+    )
+    assert.match(
+      page,
+      /\| `pathable-button--big` \| The application applies it through `className`/u,
+    )
+    const changed = build(
+      '<button class="pathable-button pathable-button--big">x</button>',
+    )
+    assert.notEqual(changed, page)
+    assert.match(changed, /\| `pathable-button--big` \| \[Button\]/u)
+  })
+
+  it('indexes every documented class with its styles path', () => {
+    const page = build('<button class="pathable-button"></button>')
+    for (const name of [
+      'pathable-button',
+      'pathable-button--big',
+      'pathable-text-primary',
+    ]) {
+      assert.match(page, new RegExp(`\\| \`${name}\` \\|`, 'u'))
+    }
+    assert.match(
+      page,
+      /`pathable-text-primary` \| [^|]+ \| `@pathableai\/styles\/components\/utilities-color\.md` \|/u,
+    )
+  })
+
+  it('names the owner page for a block class, else every page naming it', () => {
+    const page = build('<button class="pathable-button"></button>')
+    assert.match(
+      page,
+      /`pathable-button--big` \| [^|]+ \| `@pathableai\/styles\/components\/button\.md` \|/u,
+    )
+    assert.doesNotMatch(page, /button--big` \|[^\n]*utilities-color/u)
+    const shared = renderClassNamePage({
+      prose,
+      stylesPages: new Map([
+        ['a.md', 'pathable-zed'],
+        ['b.md', 'pathable-zed'],
+      ]),
+      pages: [],
+      rendered: new Map(),
+    })
+    assert.match(
+      shared,
+      /`@pathableai\/styles\/components\/a\.md`, `@pathableai\/styles\/components\/b\.md`/u,
+    )
+  })
+
+  it('fails on a rendered class no styles page documents', () => {
+    assert.throws(
+      () => build('<button class="pathable-nope"></button>'),
+      (error) =>
+        error instanceof ComponentDocsError &&
+        /button\/default\.jsx renders `pathable-nope`/u.test(error.message),
+    )
+  })
+})

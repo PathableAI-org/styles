@@ -8,6 +8,8 @@ const repoRoot = resolve(dirname(scriptPath), '..')
 const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
 const componentPagesRelativePath =
   'agent-guidance/pathable-react/references/components'
+const classNamePageRelativePath =
+  'agent-guidance/pathable-react/references/class-name.md'
 const handWrittenGuidanceFiles = [
   skillRelativePath,
   'agent-guidance/pathable-react/references/server-and-client.md',
@@ -28,6 +30,12 @@ async function guidanceFilesIn(packageRoot) {
       .filter((file) => file.endsWith('.md'))
       .sort()
       .map((file) => `${componentPagesRelativePath}/${file}`)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  try {
+    await stat(resolve(packageRoot, classNamePageRelativePath))
+    generated.push(classNamePageRelativePath)
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }

@@ -416,6 +416,23 @@ The React-only text is shared by every React page and lives in
   replaced, naming the styles page by its path inside the styles package
   (`@pathableai/styles/components/<slug>.md`) and asking the reader to use the
   copy resolved from `@pathableai/react`.
+- `class-name.md`: the prose of the generated **className** page,
+  `references/class-name.md` beside (not inside) `references/components/`. The
+  React build replaces its one `<!-- class-index -->` line with a table of
+  every `pathable-*` class the rendered styles pages name, sorted by class:
+  the React components whose rendered examples contain it (from the built
+  examples, so changing an example changes the index) or, for a class no
+  example renders, that the application applies it through `className`, and
+  the styles page that documents it by its path inside the styles package
+  (the `kind: static` page whose `styles-class` is the class or its block,
+  otherwise every page naming it). A rendered class no styles page names, or an
+  example that does not compile or render, fails the build
+  (`scripts/component-docs/class-index.mjs`). The one `<!-- utility-index -->`
+  line, under a `## Utility classes` heading, becomes a second table: one row
+  per pattern in each `kind: utility` page's `classes` (as declared, such as
+  `bg-<token>`), with that page's path in the styles package, sorted, with no
+  description. A covered folder with no rendered example also fails the build.
+  The page is not committed.
 - Links: a relative link to another page (`foo.md`, `./foo.md#anchor`), outside
   code blocks, stays a link when `foo` has a React page. Otherwise it becomes
   the link text followed by the page's path in the styles package, such as
