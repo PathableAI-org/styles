@@ -8,16 +8,40 @@ variants:
   - axis: status
     default: info
     default-modifier: true
-    values: [info, emergency]
+    values:
+      - value: info
+        description: A planned change or helpful news for the whole site
+        styles: none
+      - value: emergency
+        description: An outage or closure that needs attention now
+        styles: pathable-site-alert--emergency
   - axis: size
     default: default
-    values: [default, slim]
+    values:
+      - value: default
+        description: 16 px vertical padding and a 32 px icon
+        styles: none
+      - value: slim
+        description: 8 px vertical padding and a 24 px icon, for one line
+        styles: pathable-site-alert--slim
   - axis: icon
     default: default
-    values: [default, no-icon]
+    values:
+      - value: default
+        description: The status icon shows
+        styles: none
+      - value: no-icon
+        description: The icon is hidden and the text uses the full width
+        styles: pathable-site-alert--no-icon
   - axis: heading
     default: default
-    values: [default, no-heading]
+    values:
+      - value: default
+        description: A heading above the message
+        styles: none
+      - value: no-heading
+        description: A bold lead-in in the message and no heading
+        styles: pathable-site-alert--no-heading
 guarantees:
   - id: body-font
     claim: The site alert is a block that fills the width of its container and sets its text in the PathAble body font.
@@ -87,16 +111,7 @@ closest to what you need.
 Add at most one modifier class from each axis to `pathable-site-alert`. The
 status is set on the site alert, not on the nested `pathable-alert`.
 
-| Axis    | Value        | Class                             | What it is for                                       |
-| ------- | ------------ | --------------------------------- | ---------------------------------------------------- |
-| status  | `info`       | none                              | A planned change or helpful news for the whole site  |
-| status  | `emergency`  | `pathable-site-alert--emergency`  | An outage or closure that needs attention now        |
-| size    | `default`    | none                              | 16 px vertical padding and a 32 px icon              |
-| size    | `slim`       | `pathable-site-alert--slim`       | 8 px vertical padding and a 24 px icon, for one line |
-| icon    | `default`    | none                              | The status icon shows                                |
-| icon    | `no-icon`    | `pathable-site-alert--no-icon`    | The icon is hidden and the text uses the full width  |
-| heading | `default`    | none                              | A heading above the message                          |
-| heading | `no-heading` | `pathable-site-alert--no-heading` | A bold lead-in in the message and no heading         |
+<!-- variants -->
 
 A site alert with no status modifier is the info site alert, as the
 default-status example shows; the other info examples also carry

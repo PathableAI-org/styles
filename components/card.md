@@ -7,13 +7,31 @@ styles-class: pathable-card
 variants:
   - axis: layout
     default: default
-    values: [default, flag]
+    values:
+      - value: default
+        description: Parts stacked in one column, with any image across the top
+        styles: none
+      - value: flag
+        description: The image in a 15rem column beside the text, from a 40em viewport and a card at least 30rem wide
+        styles: pathable-card--flag
   - axis: header
     default: default
-    values: [default, header-first]
+    values:
+      - value: default
+        description: The image first, above the heading
+        styles: none
+      - value: header-first
+        description: The heading first, above the image
+        styles: pathable-card--header-first
   - axis: media-side
     default: default
-    values: [default, media-right]
+    values:
+      - value: default
+        description: The flag image on the left
+        styles: none
+      - value: media-right
+        description: The flag image on the right
+        styles: pathable-card--media-right
 guarantees:
   - id: group
     claim: The card group is a list with no bullets, margin or padding, and its cards are its direct list items.
@@ -95,14 +113,7 @@ to what you need.
 
 Add at most one modifier class from each axis to `pathable-card`.
 
-| Axis       | Value          | Class                         | What it is for                                                                                   |
-| ---------- | -------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| layout     | `default`      | none                          | Parts stacked in one column, with any image across the top                                       |
-| layout     | `flag`         | `pathable-card--flag`         | The image in a 15rem column beside the text, from a 40em viewport and a card at least 30rem wide |
-| header     | `default`      | none                          | The image first, above the heading                                                               |
-| header     | `header-first` | `pathable-card--header-first` | The heading first, above the image                                                               |
-| media-side | `default`      | none                          | The flag image on the left                                                                       |
-| media-side | `media-right`  | `pathable-card--media-right`  | The flag image on the right                                                                      |
+<!-- variants -->
 
 The media-side modifier is for a flag card. The media and the parts also take
 element modifiers, set on the element and not on the card:

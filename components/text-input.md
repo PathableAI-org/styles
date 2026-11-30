@@ -7,10 +7,49 @@ styles-class: pathable-input
 variants:
   - axis: width
     default: default
-    values: [default, 2xs, xs, sm, small, md, medium, lg, xl, 2xl]
+    values:
+      - value: default
+        description: Fills its container, up to 480 px
+        styles: none
+      - value: 2xs
+        description: A very short value, at most 5ex wide
+        styles: pathable-input--2xs
+      - value: xs
+        description: A short code, at most 9ex wide
+        styles: pathable-input--xs
+      - value: sm
+        description: A date or other short value, at most 13ex wide
+        styles: pathable-input--sm
+      - value: small
+        description: 'The same width as `sm`'
+        styles: pathable-input--small
+      - value: md
+        description: A phone number or similar, at most 20ex wide
+        styles: pathable-input--md
+      - value: medium
+        description: 'The same width as `md`'
+        styles: pathable-input--medium
+      - value: lg
+        description: A name, at most 30ex wide
+        styles: pathable-input--lg
+      - value: xl
+        description: A long name or title, at most 40ex wide
+        styles: pathable-input--xl
+      - value: 2xl
+        description: The longest single-line value, at most 50ex wide
+        styles: pathable-input--2xl
   - axis: state
     default: default
-    values: [default, error, success]
+    values:
+      - value: default
+        description: No validation result to show
+        styles: none
+      - value: error
+        description: 'The value is wrong; use with the group, label and message'
+        styles: pathable-input--error
+      - value: success
+        description: The value passed validation
+        styles: pathable-input--success
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.
@@ -90,21 +129,7 @@ what you need.
 Add at most one modifier class from each axis to `pathable-input`. The error
 and success modifiers also go on a `pathable-textarea`.
 
-| Axis  | Value     | Class                     | What it is for                                            |
-| ----- | --------- | ------------------------- | --------------------------------------------------------- |
-| width | `default` | none                      | Fills its container, up to 480 px                         |
-| width | `2xs`     | `pathable-input--2xs`     | A very short value, at most 5ex wide                      |
-| width | `xs`      | `pathable-input--xs`      | A short code, at most 9ex wide                            |
-| width | `sm`      | `pathable-input--sm`      | A date or other short value, at most 13ex wide            |
-| width | `small`   | `pathable-input--small`   | The same width as `sm`                                    |
-| width | `md`      | `pathable-input--md`      | A phone number or similar, at most 20ex wide              |
-| width | `medium`  | `pathable-input--medium`  | The same width as `md`                                    |
-| width | `lg`      | `pathable-input--lg`      | A name, at most 30ex wide                                 |
-| width | `xl`      | `pathable-input--xl`      | A long name or title, at most 40ex wide                   |
-| width | `2xl`     | `pathable-input--2xl`     | The longest single-line value, at most 50ex wide          |
-| state | `default` | none                      | No validation result to show                              |
-| state | `error`   | `pathable-input--error`   | The value is wrong; use with the group, label and message |
-| state | `success` | `pathable-input--success` | The value passed validation                               |
+<!-- variants -->
 
 A disabled input is not a modifier: use the `disabled` attribute, or
 `aria-disabled="true"` to keep the control focusable. A value that can be

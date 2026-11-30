@@ -7,7 +7,31 @@ styles-class: pathable-icon
 variants:
   - axis: size
     default: default
-    values: [default, size-3, size-4, size-5, size-6, size-7, size-8, size-9]
+    values:
+      - value: default
+        description: 1em square, the font size around it
+        styles: none
+      - value: size-3
+        description: 24 px square
+        styles: pathable-icon--size-3
+      - value: size-4
+        description: 32 px square
+        styles: pathable-icon--size-4
+      - value: size-5
+        description: 40 px square
+        styles: pathable-icon--size-5
+      - value: size-6
+        description: 48 px square
+        styles: pathable-icon--size-6
+      - value: size-7
+        description: 56 px square
+        styles: pathable-icon--size-7
+      - value: size-8
+        description: 64 px square
+        styles: pathable-icon--size-8
+      - value: size-9
+        description: 72 px square
+        styles: pathable-icon--size-9
 guarantees:
   - id: em-size
     claim: The icon is 1em square, the font size of the icon element, whatever width and height attributes the SVG carries.
@@ -63,16 +87,7 @@ The default icon is 1em square. Change its size with `font-size` on the icon
 or its parent, and its colour with `color`. The size modifiers are for an icon
 that should keep a fixed size whatever the text around it does.
 
-| Axis | Value     | Class                   | What it is for                      |
-| ---- | --------- | ----------------------- | ----------------------------------- |
-| size | `default` | none                    | 1em square, the font size around it |
-| size | `size-3`  | `pathable-icon--size-3` | 24 px square                        |
-| size | `size-4`  | `pathable-icon--size-4` | 32 px square                        |
-| size | `size-5`  | `pathable-icon--size-5` | 40 px square                        |
-| size | `size-6`  | `pathable-icon--size-6` | 48 px square                        |
-| size | `size-7`  | `pathable-icon--size-7` | 56 px square                        |
-| size | `size-8`  | `pathable-icon--size-8` | 64 px square                        |
-| size | `size-9`  | `pathable-icon--size-9` | 72 px square                        |
+<!-- variants -->
 
 The size comes from the font size and the colour from the text colour where
 the icon sits.

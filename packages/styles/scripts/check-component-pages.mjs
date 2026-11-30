@@ -64,13 +64,16 @@
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
- *   - the class, every non-default variant's modifier class, every class in
+ *   - the class, every non-default variant's `styles` binding, every class in
  *     the markup examples (fixtures included) and every class named in prose
  *     is a class selector
- *     in the compiled CSS; a default variant has no modifier class, unless
+ *     in the compiled CSS; every variant value has a `description` and a
+ *     `styles` binding (`none` for the default, otherwise a modifier class of
+ *     the page's class); a default variant has no modifier class, unless
  *     its axis sets `default-modifier: true`, which then requires that rule; every
- *     modifier the CSS has for the class is a variant on the page (static);
- *   - the body's summary paragraph and Variants table agree with the front
+ *     modifier the CSS has for the class is bound by a variant value (static);
+ *     the Variants table is generated from these, so it is not compared;
+ *   - the body's summary paragraph agrees with the front
  *     matter, and no page names a custom property in prose or a claim;
  *   - no guarantee claim is cut short by a YAML comment: a claim containing
  *     " #" (a hex colour, say) must be quoted;
@@ -565,7 +568,7 @@ function checkBody(page, errors) {
 function checkVariants(page, css, errors) {
   const { data } = page
   const cls = data['styles-class']
-  const expected = new Map()
+  const bound = new Set()
 
   for (const variant of list(data.variants)) {
     const { axis, values } = variant ?? {}
@@ -577,66 +580,67 @@ function checkVariants(page, css, errors) {
     if (hasModifier !== undefined && typeof hasModifier !== 'boolean') {
       errors.push(`variant "${axis}": default-modifier must be true or false`)
     }
-    if (!values.includes(variant.default)) {
+    const names = values.map((entry) => entry?.value)
+    if (!names.includes(variant.default)) {
       errors.push(
         `variant "${axis}": default "${variant.default}" is not one of its values`,
       )
     }
-    for (const value of values) {
-      const modifier = `${cls}--${value}`
-      const label = `variant "${axis}=${value}"`
-      const isDefault = value === variant.default
-      expected.set(
-        `${axis} | \`${value}\``,
-        isDefault ? 'none' : `\`${modifier}\``,
-      )
-      if (isDefault && hasModifier === true && !css.classes.has(modifier)) {
+    for (const entry of values) {
+      const label = `variant "${axis}=${entry?.value ?? entry}"`
+      if (entry === null || typeof entry !== 'object' || !entry.value) {
         errors.push(
-          `${label}: default-modifier is set but there is no .${modifier} rule`,
+          `${label}: each value must be an object with "value", "description" and "styles"`,
         )
+        continue
       }
-      if (isDefault && hasModifier !== true && css.classes.has(modifier)) {
+      const { description, styles } = entry
+      const isDefault = entry.value === variant.default
+      const modifier = `${cls}--${entry.value}`
+      if (typeof description !== 'string' || description.trim() === '') {
+        errors.push(`${label}: no description`)
+      }
+      if (typeof styles !== 'string' || styles.trim() === '') {
+        errors.push(`${label}: no styles binding`)
+        continue
+      }
+      if (isDefault) {
+        if (styles !== 'none') {
+          errors.push(`${label}: the default's styles binding must be none`)
+        }
+        if (hasModifier === true && !css.classes.has(modifier)) {
+          errors.push(
+            `${label}: default-modifier is set but there is no .${modifier} rule`,
+          )
+        }
+        if (hasModifier !== true && css.classes.has(modifier)) {
+          errors.push(
+            `${label}: the default has a .${modifier} rule, so it is not the default`,
+          )
+        }
+        continue
+      }
+      if (!styles.startsWith(`${cls}--`)) {
         errors.push(
-          `${label}: the default has a .${modifier} rule, so it is not the default`,
+          `${label}: the styles binding "${styles}" must be a modifier class of ${cls} (${cls}--<name>)`,
         )
+      } else if (!css.classes.has(styles)) {
+        errors.push(`${label}: no .${styles} rule in the compiled CSS`)
       }
-      if (!isDefault && !css.classes.has(modifier)) {
-        errors.push(`${label}: no .${modifier} rule in the compiled CSS`)
-      }
+      bound.add(styles)
     }
   }
 
-  const listed = new Set(
-    list(data.variants).flatMap((variant) => variant?.values ?? []),
+  const defaults = new Set(
+    list(data.variants)
+      .filter((variant) => variant?.['default-modifier'] === true)
+      .map((variant) => `${cls}--${variant.default}`),
   )
   for (const modifier of modifiersOf(css, cls)) {
-    if (!listed.has(modifier)) {
+    const className = `${cls}--${modifier}`
+    if (!bound.has(className) && !defaults.has(className)) {
       errors.push(
-        `the compiled CSS has .${cls}--${modifier}, which is not a variant on the page`,
-      )
-    }
-  }
-
-  // The Variants table repeats the front matter, so it must agree with it.
-  const rows = new Map(
-    [...section(page.body, 'Variants').matchAll(/^\|(.+)\|$/gmu)]
-      .map((match) => match[1].split('|').map((cell) => cell.trim()))
-      .filter(([axis]) => axis !== 'Axis' && !/^-+$/u.test(axis))
-      .map(([axis, value, className]) => [`${axis} | ${value}`, className]),
-  )
-  for (const [row, className] of expected) {
-    if (!rows.has(row)) {
-      errors.push(`the Variants table has no row for ${row}`)
-    } else if (rows.get(row) !== className) {
-      errors.push(
-        `the Variants table gives ${rows.get(row)} for ${row}; the front matter means ${className}`,
-      )
-    }
-  }
-  for (const row of rows.keys()) {
-    if (!expected.has(row)) {
-      errors.push(
-        `the Variants table has a row for ${row}, which is not in the front matter`,
+        `the compiled CSS has .${className}, which no variant value binds in its styles field`,
       )
     }
   }

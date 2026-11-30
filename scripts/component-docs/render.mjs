@@ -27,6 +27,13 @@
  * `@import` lines, and the react and storybook targets render nothing for it.
  * A `kind: static` page must have exactly one `<!-- css-files -->`; no other
  * kind may have one.
+ * `<!-- variants -->` renders the page's Variants table on every target from
+ * the `variants` front matter: one row per value with its axis, its styles
+ * binding (`none` or a modifier class) and its description. A `kind: static`
+ * page with variants must have exactly one, and no other page may have one.
+ * Every value must be an object with a non-empty `description` and a `styles`
+ * binding; otherwise the render throws ComponentDocsError naming the page,
+ * axis and value, so the styles build, the React build and Storybook all fail.
  *
  * A page with no placeholder renders to itself, byte for byte, for the
  * Markdown targets. A settings page (`kind: settings`) has no fixtures and
@@ -195,15 +202,78 @@ function cssFilesProblems(page, segments, sources) {
   return problems
 }
 
+/** The variant axes of a page, or none when the front matter has no list. */
+const variantAxes = (page) =>
+  Array.isArray(page.data?.variants) ? page.data.variants : []
+
+const hasText = (value) => typeof value === 'string' && value.trim() !== ''
+
+/** Problems with the page's variant values and `<!-- variants -->` placeholders. */
+function variantsProblems(page, segments) {
+  const found = segments.filter((item) => item.type === 'variants')
+  const isStatic = page.data?.kind === 'static'
+  const axes = variantAxes(page)
+  const problems = []
+  if (isStatic && axes.length > 0 && found.length !== 1) {
+    problems.push(
+      `a kind: static page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
+    )
+  }
+  if (!isStatic && found.length > 0) {
+    problems.push(
+      `line ${found[0].line}: "<!-- variants -->" is only for kind: static pages`,
+    )
+  }
+  if (isStatic || found.length > 0) {
+    for (const axis of axes) {
+      for (const entry of Array.isArray(axis?.values) ? axis.values : []) {
+        const where = `${page.slug}: variant "${axis.axis}=${entry?.value ?? entry}"`
+        if (entry === null || typeof entry !== 'object') {
+          problems.push(
+            `${where} must be an object with "value", "description" and "styles"`,
+          )
+          continue
+        }
+        if (!hasText(entry.description)) {
+          problems.push(`${where} has no description`)
+        }
+        if (!hasText(entry.styles)) {
+          problems.push(`${where} has no styles binding`)
+        }
+      }
+    }
+  }
+  return problems
+}
+
+const escapeCell = (text) => text.replace(/\|/gu, '\\|')
+
+/** The Markdown table `<!-- variants -->` renders on every target. */
+function variantsTable(page) {
+  const rows = variantAxes(page).flatMap((axis) =>
+    axis.values.map((entry) => {
+      const binding =
+        entry.styles === 'none' ? 'none' : `\`${entry.styles.trim()}\``
+      return `| ${axis.axis} | \`${entry.value}\` | ${binding} | ${escapeCell(entry.description.trim())} |`
+    }),
+  )
+  return [
+    '| Axis | Value | Class | What it is for |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n')
+}
+
 const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
 
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
 function renderMarkdown(page, target, sources) {
   const segments = segment(page.markdown)
-  if (target === 'styles') {
-    const cssProblems = cssFilesProblems(page, segments, sources)
-    if (cssProblems.length > 0) throw new ComponentDocsError(cssProblems)
-  }
+  const problems = [
+    ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
+    ...variantsProblems(page, segments),
+  ]
+  if (problems.length > 0) throw new ComponentDocsError(problems)
   if (findPlaceholders(page.markdown).placeholders.length === 0) {
     if (target === 'react') {
       // A React page made from an unconverted page would show HTML examples.
@@ -230,6 +300,7 @@ function renderMarkdown(page, target, sources) {
       if (item.type === 'css-files') {
         return target === 'styles' ? [cssFilesBlock(sources.cssFiles)] : []
       }
+      if (item.type === 'variants') return [variantsTable(page)]
       if (item.type === 'example') return [code(item.state)]
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)
@@ -436,6 +507,8 @@ function renderMdx(page, name, sources) {
   if (segments[0]?.type === 'markdown') {
     segments[0] = { ...segments[0], text: stripFrontMatter(segments[0].text) }
   }
+  const problems = variantsProblems(page, segments)
+  if (problems.length > 0) throw new ComponentDocsError(problems)
   const resolved = resolveAll(segments, page.slug, 'storybook', sources)
 
   const markdown = (text) =>
@@ -476,6 +549,7 @@ function renderMdx(page, name, sources) {
         ]
       }
       if (item.type === 'css-files') return []
+      if (item.type === 'variants') return markdown(variantsTable(page))
       if (item.type === 'example') return example(item.state)
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)

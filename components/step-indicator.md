@@ -7,13 +7,34 @@ styles-class: pathable-step-indicator
 variants:
   - axis: counters
     default: default
-    values: [default, counters, counters-sm]
+    values:
+      - value: default
+        description: Bars only, with the label under each bar.
+        styles: none
+      - value: counters
+        description: A numbered circle on each bar, so the step order reads without the labels.
+        styles: pathable-step-indicator--counters
+      - value: counters-sm
+        description: The same with smaller circles, for dense layouts.
+        styles: pathable-step-indicator--counters-sm
   - axis: align
     default: default
-    values: [default, center]
+    values:
+      - value: default
+        description: Labels and bars start at the left of each segment.
+        styles: none
+      - value: center
+        description: 'Circles and labels centred on each segment; use with a counters modifier.'
+        styles: pathable-step-indicator--center
   - axis: labels
     default: default
-    values: [default, no-labels]
+    values:
+      - value: default
+        description: A visible label under each bar from 40em.
+        styles: none
+      - value: no-labels
+        description: Bars and the heading only, for a short process whose steps need no names.
+        styles: pathable-step-indicator--no-labels
 guarantees:
   - id: equal-segments
     claim: Segments share the row's width equally, each at most 15rem wide, with a 1 px margin on either side.
@@ -77,15 +98,7 @@ closest to what you need.
 
 ## Variants
 
-| Axis     | Value         | Class                                  | What it is for                                                             |
-| -------- | ------------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| counters | `default`     | none                                   | Bars only, with the label under each bar.                                  |
-| counters | `counters`    | `pathable-step-indicator--counters`    | A numbered circle on each bar, so the step order reads without the labels. |
-| counters | `counters-sm` | `pathable-step-indicator--counters-sm` | The same with smaller circles, for dense layouts.                          |
-| align    | `default`     | none                                   | Labels and bars start at the left of each segment.                         |
-| align    | `center`      | `pathable-step-indicator--center`      | Circles and labels centred on each segment; use with a counters modifier.  |
-| labels   | `default`     | none                                   | A visible label under each bar from 40em.                                  |
-| labels   | `no-labels`   | `pathable-step-indicator--no-labels`   | Bars and the heading only, for a short process whose steps need no names.  |
+<!-- variants -->
 
 The state of each step is set on the segment, not on the block; see
 Composition.

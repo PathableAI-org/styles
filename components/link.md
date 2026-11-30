@@ -7,10 +7,22 @@ styles-class: pathable-link
 variants:
   - axis: destination
     default: internal
-    values: [internal, external]
+    values:
+      - value: internal
+        description: A link within the application
+        styles: none
+      - value: external
+        description: A link to another website, with an icon and hidden label
+        styles: pathable-link--external
   - axis: background
     default: light
-    values: [light, alt]
+    values:
+      - value: light
+        description: A link on a light surface
+        styles: none
+      - value: alt
+        description: 'An external link on a dark background, with `pathable-link--external`'
+        styles: pathable-link--alt
 guarantees:
   - id: link-colour
     claim: 'A link, visited or not, is underlined and takes the colour Tech Teal, #015a76.'
@@ -73,12 +85,7 @@ what you need.
 Add the external modifier to `pathable-link` for a link to another website. The
 alt modifier belongs on an external link on a dark background.
 
-| Axis        | Value      | Class                     | What it is for                                                        |
-| ----------- | ---------- | ------------------------- | --------------------------------------------------------------------- |
-| destination | `internal` | none                      | A link within the application                                         |
-| destination | `external` | `pathable-link--external` | A link to another website, with an icon and hidden label              |
-| background  | `light`    | none                      | A link on a light surface                                             |
-| background  | `alt`      | `pathable-link--alt`      | An external link on a dark background, with `pathable-link--external` |
+<!-- variants -->
 
 A visited link needs no class. Combine the alt modifier with the external
 modifier.

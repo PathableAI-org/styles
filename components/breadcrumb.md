@@ -7,7 +7,13 @@ styles-class: pathable-breadcrumb
 variants:
   - axis: overflow
     default: default
-    values: [default, truncate]
+    values:
+      - value: default
+        description: A trail wider than its container wraps onto further lines
+        styles: none
+      - value: truncate
+        description: 'One line; a trail wider than its container ends in an ellipsis'
+        styles: pathable-breadcrumb--truncate
 guarantees:
   - id: wrapping
     claim: From a viewport width of 480 px the trail wraps onto further lines when it is wider than its container, each item but the last is followed by a chevron separator, and lines are 1.5 times the font size apart.
@@ -65,10 +71,7 @@ what you need.
 
 Add the modifier class to `pathable-breadcrumb`.
 
-| Axis     | Value      | Class                           | What it is for                                                 |
-| -------- | ---------- | ------------------------------- | -------------------------------------------------------------- |
-| overflow | `default`  | none                            | A trail wider than its container wraps onto further lines      |
-| overflow | `truncate` | `pathable-breadcrumb--truncate` | One line; a trail wider than its container ends in an ellipsis |
+<!-- variants -->
 
 ## Composition
 

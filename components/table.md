@@ -7,19 +7,52 @@ styles-class: pathable-table
 variants:
   - axis: border
     default: default
-    values: [default, borderless]
+    values:
+      - value: default
+        description: Bordered cells and a shaded header row
+        styles: none
+      - value: borderless
+        description: No side borders, for a table that reads as text
+        styles: pathable-table--borderless
   - axis: density
     default: default
-    values: [default, compact]
+    values:
+      - value: default
+        description: 0.5rem by 1rem cell padding
+        styles: none
+      - value: compact
+        description: 0.25rem by 0.75rem cell padding, for dense data
+        styles: pathable-table--compact
   - axis: rows
     default: default
-    values: [default, striped]
+    values:
+      - value: default
+        description: Every body row has a white background
+        styles: none
+      - value: striped
+        description: Shaded odd rows, to follow a row across many columns
+        styles: pathable-table--striped
   - axis: layout
     default: default
-    values: [default, stacked, stacked-header]
+    values:
+      - value: default
+        description: The table keeps its columns at every width
+        styles: none
+      - value: stacked
+        description: Rows become blocks on a phone, each cell labelled
+        styles: pathable-table--stacked
+      - value: stacked-header
+        description: Rows become blocks on a phone, the row header as a heading
+        styles: pathable-table--stacked-header
   - axis: header
     default: default
-    values: [default, sticky-header]
+    values:
+      - value: default
+        description: The header row scrolls away with the body
+        styles: none
+      - value: sticky-header
+        description: The header row stays in view while the body rows scroll
+        styles: pathable-table--sticky-header
 guarantees:
   - id: type
     claim: The table text is Nunito at 1rem (the sm size) with a line height of 1.6 in dark blue (#00365c), and header cells have a line height of 1.4.
@@ -96,19 +129,7 @@ modifiers from different axes combine, such as `pathable-table--compact` with
 `pathable-table--striped`. The scrollable container is a separate element that
 wraps the table; see Composition.
 
-| Axis    | Value            | Class                            | What it is for                                             |
-| ------- | ---------------- | -------------------------------- | ---------------------------------------------------------- |
-| border  | `default`        | none                             | Bordered cells and a shaded header row                     |
-| border  | `borderless`     | `pathable-table--borderless`     | No side borders, for a table that reads as text            |
-| density | `default`        | none                             | 0.5rem by 1rem cell padding                                |
-| density | `compact`        | `pathable-table--compact`        | 0.25rem by 0.75rem cell padding, for dense data            |
-| rows    | `default`        | none                             | Every body row has a white background                      |
-| rows    | `striped`        | `pathable-table--striped`        | Shaded odd rows, to follow a row across many columns       |
-| layout  | `default`        | none                             | The table keeps its columns at every width                 |
-| layout  | `stacked`        | `pathable-table--stacked`        | Rows become blocks on a phone, each cell labelled          |
-| layout  | `stacked-header` | `pathable-table--stacked-header` | Rows become blocks on a phone, the row header as a heading |
-| header  | `default`        | none                             | The header row scrolls away with the body                  |
-| header  | `sticky-header`  | `pathable-table--sticky-header`  | The header row stays in view while the body rows scroll    |
+<!-- variants -->
 
 ## Composition
 

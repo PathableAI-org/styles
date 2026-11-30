@@ -7,7 +7,13 @@ styles-class: pathable-icon-list
 variants:
   - axis: size
     default: default
-    values: [default, size-lg]
+    values:
+      - value: default
+        description: A 1.5rem icon beside body-size text
+        styles: none
+      - value: size-lg
+        description: A 2.25rem icon beside 1.5rem text
+        styles: pathable-icon-list--size-lg
 guarantees:
   - id: list-reset
     claim: The list has no bullets, no margin and no left padding, a body font of 1rem (the sm size, 16 px at a 16 px root) with 1.6 line height, and a maximum width of 72ex.
@@ -66,10 +72,7 @@ what you need.
 
 Add at most one modifier class from the size axis to `pathable-icon-list`.
 
-| Axis | Value     | Class                         | What it is for                      |
-| ---- | --------- | ----------------------------- | ----------------------------------- |
-| size | `default` | none                          | A 1.5rem icon beside body-size text |
-| size | `size-lg` | `pathable-icon-list--size-lg` | A 2.25rem icon beside 1.5rem text   |
+<!-- variants -->
 
 The icon takes the text colour of the list. To colour the icons, set `color`
 on `pathable-icon-list__icon`.

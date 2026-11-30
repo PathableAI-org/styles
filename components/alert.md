@@ -8,13 +8,40 @@ variants:
   - axis: status
     default: info
     default-modifier: true
-    values: [info, success, warning, error, emergency]
+    values:
+      - value: info
+        description: Helpful context or a schedule change
+        styles: none
+      - value: success
+        description: A confirmed change or a finished task
+        styles: pathable-alert--success
+      - value: warning
+        description: Something that needs attention soon
+        styles: pathable-alert--warning
+      - value: error
+        description: A failed action or a problem that blocks the reader
+        styles: pathable-alert--error
+      - value: emergency
+        description: Urgent news that affects service
+        styles: pathable-alert--emergency
   - axis: size
     default: default
-    values: [default, slim]
+    values:
+      - value: default
+        description: 16 px vertical padding and a 32 px icon
+        styles: none
+      - value: slim
+        description: 8 px vertical padding and a 24 px icon, for one-line messages
+        styles: pathable-alert--slim
   - axis: icon
     default: default
-    values: [default, no-icon]
+    values:
+      - value: default
+        description: The status icon shows
+        styles: none
+      - value: no-icon
+        description: The icon is hidden and the text uses the full width
+        styles: pathable-alert--no-icon
 guarantees:
   - id: surface-and-bar
     claim: An alert has a status surface and an 8 px bar on its left edge in the status colour, and fills the width of its container.
@@ -97,17 +124,7 @@ what you need.
 
 Add at most one modifier class from each axis to `pathable-alert`.
 
-| Axis   | Value       | Class                       | What it is for                                                |
-| ------ | ----------- | --------------------------- | ------------------------------------------------------------- |
-| status | `info`      | none                        | Helpful context or a schedule change                          |
-| status | `success`   | `pathable-alert--success`   | A confirmed change or a finished task                         |
-| status | `warning`   | `pathable-alert--warning`   | Something that needs attention soon                           |
-| status | `error`     | `pathable-alert--error`     | A failed action or a problem that blocks the reader           |
-| status | `emergency` | `pathable-alert--emergency` | Urgent news that affects service                              |
-| size   | `default`   | none                        | 16 px vertical padding and a 32 px icon                       |
-| size   | `slim`      | `pathable-alert--slim`      | 8 px vertical padding and a 24 px icon, for one-line messages |
-| icon   | `default`   | none                        | The status icon shows                                         |
-| icon   | `no-icon`   | `pathable-alert--no-icon`   | The icon is hidden and the text uses the full width           |
+<!-- variants -->
 
 An alert with no status modifier is the info alert, as the default-status
 example shows; the other info examples also carry `pathable-alert--info`,

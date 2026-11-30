@@ -78,8 +78,31 @@ them. The sections, in order:
   consumer owns. An axis in the `variants` front matter may set
   `default-modifier: true` when its default value also has a modifier class
   that gives the same look, kept for markup that names the status. The
-  checker then requires that class's rule, and the Variants table still gives
-  `none` for the default.
+  checker then requires that class's rule, and the default's `styles`
+  binding is still `none`.
+
+  Each axis in `variants` has a `default` and a `values` list. Every value is
+  an object with a `value`, a `description` (what it is for, one non-empty
+  sentence) and a `styles` binding: `none` for the axis default, otherwise a
+  modifier class of the page's `styles-class` (`<styles-class>--<name>`) that
+  is a class rule in the compiled CSS. Every modifier the CSS has for the
+  class must be bound by some value. A value that lacks a `description` or a
+  `styles` binding fails the build and the checker. An alias such as `small`
+  for `sm` is its own value with its own binding.
+
+  ```yaml
+  variants:
+    - axis: style
+      default: default
+      values:
+        - value: default
+          description: The main action on a page.
+          styles: none
+        - value: secondary
+          description: A supporting action in the secondary colour.
+          styles: pathable-button--secondary
+  ```
+
 - `settings`: Not public API, then Values on every page but the overview.
   See [Settings pages](#settings-pages).
 
@@ -261,6 +284,7 @@ source page still renders cleanly on GitHub:
 | `<!-- example: <state> -->` | The fixture `fixtures/<slug>/<state>.html` (styles) or the React example `fixtures/<slug>/<state>.jsx` (React)                                                                           |
 | `<!-- examples -->`         | Every fixture in the folder, in file-name order, each under a `###` heading with its description                                                                                         |
 | `<!-- css-files -->`        | The `@import` lines for `base.css`, the CSS modules the page's fixtures need and `utilities.css`, from `dist/css/manifest.json` (styles page only; the React page and Storybook omit it) |
+| `<!-- variants -->`         | The Variants table (axis, value, class, what it is for), generated from the `variants` front matter on every target                                                                      |
 | `<!-- package: styles -->`  | Content up to `<!-- /package -->` that only the styles page shows                                                                                                                        |
 | `<!-- package: react -->`   | Content up to `<!-- /package -->` that only the React page shows                                                                                                                         |
 
@@ -293,6 +317,11 @@ Rules:
 - `<!-- css-files -->` takes no argument and goes at the top level, never
   inside a package block. Every `kind: static` page has it exactly once, after
   the whole-bundle import. A page of any other kind must not have it.
+- `<!-- variants -->` takes no argument and goes at the top level, never
+  inside a package block, in the `## Variants` section in place of a
+  hand-written table. A `kind: static` page with variants has it exactly once;
+  a page of any other kind must not have it. Write the rest of the section
+  (the notes on how modifiers combine) by hand.
 - Each state's description comes from the fixture's optional leading
   `<!-- description: … -->` comment. The example shows the rest of the fixture
   verbatim.

@@ -7,7 +7,13 @@ styles-class: pathable-tag
 variants:
   - axis: size
     default: default
-    values: [default, big]
+    values:
+      - value: default
+        description: 0.88rem text, for most labels
+        styles: none
+      - value: big
+        description: 1rem text, beside larger headings or text
+        styles: pathable-tag--big
 guarantees:
   - id: font-size
     claim: The tag text is uppercase Nunito at 0.88rem (the 2xs size) by default and 1rem (the sm size) at big, which is 14.08 px and 16 px at a 16 px root font size.
@@ -65,10 +71,7 @@ what you need.
 
 Add at most one modifier class to `pathable-tag`.
 
-| Axis | Value     | Class               | What it is for                            |
-| ---- | --------- | ------------------- | ----------------------------------------- |
-| size | `default` | none                | 0.88rem text, for most labels             |
-| size | `big`     | `pathable-tag--big` | 1rem text, beside larger headings or text |
+<!-- variants -->
 
 The big tag changes only the font size; the padding is the same.
 

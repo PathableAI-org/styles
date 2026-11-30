@@ -85,7 +85,7 @@ fixtures/
   from the sidebar; the page itself is under **Utilities** or
   **Design tokens**.
 - Every non-default variant in the page's front matter has at least one
-  fixture that uses its modifier class.
+  fixture that uses its modifier class, the value's `styles` binding.
 - A component folder holds only `<state>.html` fixtures and `<state>.jsx`
   React examples: no subfolders and no other files, which the checks would otherwise skip. The contract check
   fails anything else.

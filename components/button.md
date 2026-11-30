@@ -8,13 +8,45 @@ variants:
   - axis: style
     default: default
     values:
-      [default, secondary, accent-cool, accent-warm, base, outline, unstyled]
+      - value: default
+        description: The main action on a page.
+        styles: none
+      - value: secondary
+        description: A supporting action in the secondary colour.
+        styles: pathable-button--secondary
+      - value: accent-cool
+        description: A tertiary action in Bright Blue Brooks.
+        styles: pathable-button--accent-cool
+      - value: accent-warm
+        description: An attention-drawing action in Lived-In Lime.
+        styles: pathable-button--accent-warm
+      - value: base
+        description: A neutral action on the page background colour.
+        styles: pathable-button--base
+      - value: outline
+        description: 'A quieter action beside a filled one, such as "Cancel".'
+        styles: pathable-button--outline
+      - value: unstyled
+        description: An action that reads as a link but must be a button.
+        styles: pathable-button--unstyled
   - axis: size
     default: default
-    values: [default, big]
+    values:
+      - value: default
+        description: The standard size.
+        styles: none
+      - value: big
+        description: A larger button for a lone call to action.
+        styles: pathable-button--big
   - axis: surface
     default: default
-    values: [default, inverse]
+    values:
+      - value: default
+        description: A button on a light surface.
+        styles: none
+      - value: inverse
+        description: 'An outline button on a dark surface, with `pathable-button--outline`.'
+        styles: pathable-button--inverse
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right and no margin elsewhere.
@@ -89,19 +121,7 @@ The modifiers are independent of each other, apart from the ones noted below.
 Use `pathable-button` on every button and add at most one modifier from the
 style axis.
 
-| Axis    | Value         | Class                          | What it is for                                                        |
-| ------- | ------------- | ------------------------------ | --------------------------------------------------------------------- |
-| style   | `default`     | none                           | The main action on a page.                                            |
-| style   | `secondary`   | `pathable-button--secondary`   | A supporting action in the secondary colour.                          |
-| style   | `accent-cool` | `pathable-button--accent-cool` | A tertiary action in Bright Blue Brooks.                              |
-| style   | `accent-warm` | `pathable-button--accent-warm` | An attention-drawing action in Lived-In Lime.                         |
-| style   | `base`        | `pathable-button--base`        | A neutral action on the page background colour.                       |
-| style   | `outline`     | `pathable-button--outline`     | A quieter action beside a filled one, such as "Cancel".               |
-| style   | `unstyled`    | `pathable-button--unstyled`    | An action that reads as a link but must be a button.                  |
-| size    | `default`     | none                           | The standard size.                                                    |
-| size    | `big`         | `pathable-button--big`         | A larger button for a lone call to action.                            |
-| surface | `default`     | none                           | A button on a light surface.                                          |
-| surface | `inverse`     | `pathable-button--inverse`     | An outline button on a dark surface, with `pathable-button--outline`. |
+<!-- variants -->
 
 - Default: PathAble Blue, #00365c, with white, #ffffff, text.
 - Secondary: Intelligent Jade, #1cae96, with #001a33 text.

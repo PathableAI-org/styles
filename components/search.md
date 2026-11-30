@@ -7,7 +7,16 @@ styles-class: pathable-search
 variants:
   - axis: size
     default: default
-    values: [big, default, small]
+    values:
+      - value: big
+        description: 'A prominent search; 48 px tall controls from 480 px wide, visible submit text'
+        styles: pathable-search--big
+      - value: default
+        description: 'A search in a page or panel; 32 px tall controls, visible submit text'
+        styles: none
+      - value: small
+        description: 'A compact search for a toolbar or header; an icon-only submit button'
+        styles: pathable-search--small
 guarantees:
   - id: row-layout
     claim: A pathable-search form that has role="search" lays its children out in one flex row, so the field and the button sit side by side.
@@ -77,11 +86,7 @@ longer, translated submit label. Copy the one closest to what you need.
 
 Add at most one size modifier to `pathable-search`.
 
-| Axis | Value     | Class                    | What it is for                                                                |
-| ---- | --------- | ------------------------ | ----------------------------------------------------------------------------- |
-| size | `big`     | `pathable-search--big`   | A prominent search; 48 px tall controls from 480 px wide, visible submit text |
-| size | `default` | none                     | A search in a page or panel; 32 px tall controls, visible submit text         |
-| size | `small`   | `pathable-search--small` | A compact search for a toolbar or header; an icon-only submit button          |
+<!-- variants -->
 
 ## Composition
 
