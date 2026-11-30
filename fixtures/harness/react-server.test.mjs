@@ -148,6 +148,48 @@ export { o as Counter }
   assert.match(errors[0], /^thing\/state\.jsx: Counter: Event handlers/u)
 })
 
+test('two imported names report the detected one when it is public', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { createElement } from 'react'
+export function Wrapper({ children }) {
+  return createElement('div', null, children)
+}
+export function Click() {
+  return createElement('button', { onClick() {} }, 'x')
+}
+`,
+    },
+    `import { Wrapper, Click } from '@pathableai/react'
+<Wrapper><Click /></Wrapper>`,
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^thing\/state\.jsx: Click: Event handlers/u)
+})
+
+test('two imported names with minified locals report both and the detected one', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `import { createElement } from 'react'
+function a({ children }) {
+  return createElement('div', null, children)
+}
+function b() {
+  return createElement('button', { onClick() {} }, 'x')
+}
+export { a as Wrapper, b as Click }
+`,
+    },
+    `import { Wrapper, Click } from '@pathableai/react'
+<Wrapper><Click /></Wrapper>`,
+  )
+  assert.equal(errors.length, 1)
+  assert.match(
+    errors[0],
+    /^thing\/state\.jsx: Wrapper or Click \(b\): Event handlers/u,
+  )
+})
+
 test('a use client module imported by the defining module fails', async () => {
   const { errors } = await run(
     {

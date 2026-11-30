@@ -203,9 +203,11 @@ with format errors reports them and is not rendered), then:
    fails at load.
 
 Every error names the example, the component and the cause. The component is
-the public name the example imports from `@pathableai/react`, not the built
-package's local (possibly minified) name; an example importing several names
-reports `A or B (detected)`. For example
+named by the public names the example imports from `@pathableai/react`, not
+the built package's local (possibly minified) names: the detected name when it
+is one of the imported names; otherwise the single imported name; with several
+imported names, `A or B (detected)`; with none, the detected name or
+`the example`. For example
 `thing/state.jsx: Counter: 'use client' directive in dist/counter.js` or
 `thing/state.jsx: Counter: useState is not a function`. With no React examples
 the check passes and says `no React examples; nothing to check`; with examples
