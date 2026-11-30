@@ -154,6 +154,31 @@ test('accepts an exported pattern subpath whose target exists', async () => {
   )
 })
 
+test('accepts an exported exact subpath whose target exists', async () => {
+  const problems = await run((input) => {
+    input.styles['package.json'] = exportsOf({
+      './theme': './dist/theme-default.css',
+    })
+    input.styles['dist/theme-default.css'] = '.a{}\n'
+    input.react[`${base}/SKILL.md`] += reference('theme')
+  })
+  assert.deepEqual(
+    problems.filter((p) => /theme/u.test(p)),
+    [],
+  )
+})
+
+test('reports a subpath whose export target is conditional', async () => {
+  const problems = await run((input) => {
+    input.styles['package.json'] = exportsOf({
+      './theme': { default: './dist/theme-default.css' },
+    })
+    input.styles['dist/theme-default.css'] = '.a{}\n'
+    input.react[`${base}/SKILL.md`] += reference('theme')
+  })
+  assertReports(problems, /theme, which is not exported/u)
+})
+
 test('reports a packed file that the exports map does not expose', async () => {
   const problems = await run((input) => {
     input.styles['dist/css/button.css'] = '.a{}\n'

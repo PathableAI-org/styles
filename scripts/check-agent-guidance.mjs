@@ -101,20 +101,17 @@ export function frontmatterProblem(markdown) {
   return undefined
 }
 
-function conditionTarget(target) {
-  if (typeof target === 'string') return target
-  if (target && typeof target === 'object' && !Array.isArray(target)) {
-    for (const condition of ['default', 'import', 'require']) {
-      if (typeof target[condition] === 'string') return target[condition]
-    }
-  }
-  return undefined
-}
+/** A plain string export target; conditional targets are not resolved. */
+const conditionTarget = (target) =>
+  typeof target === 'string' ? target : undefined
 
 /**
  * Maps a `@pathableai/styles/<subpath>` reference through the package
  * `exports` map the way Node does: an exact key first, then the longest
- * matching `*` pattern key. Returns the mapped target, or undefined.
+ * matching `*` pattern key. Returns the mapped target, or undefined when no
+ * key matches or the target is not a plain string (the styles package
+ * exports only plain strings, so a conditional target is reported rather
+ * than guessed).
  */
 function exportTarget(exportsMap, subpath) {
   if (!exportsMap || typeof exportsMap !== 'object') return undefined
