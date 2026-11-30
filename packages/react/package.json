@@ -9,6 +9,7 @@
   "type": "module",
   "files": [
     "dist",
+    "styles.css",
     "README.md",
     "agent-guidance"
   ],
@@ -18,8 +19,13 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./styles.css",
+    "./package.json": "./package.json"
   },
+  "sideEffects": [
+    "./styles.css"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -28,7 +34,7 @@
     "lint": "eslint src --max-warnings=0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:package": "publint --pack false",
-    "check:types": "attw --pack --profile esm-only",
+    "check:types": "attw --pack --profile esm-only --exclude-entrypoints styles.css",
     "test:unit": "vitest run",
     "test:fixtures": "vitest run --project fixtures",
     "test:unit:watch": "vitest",
