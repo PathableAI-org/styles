@@ -11,45 +11,99 @@ variants:
       - value: default
         description: Fills its container, up to 480 px
         styles: none
+        react:
+          prop: width
+          value: default
       - value: 2xs
         description: A very short value, at most 5ex wide
         styles: pathable-input--2xs
+        react:
+          prop: width
+          value: 2xs
       - value: xs
         description: A short code, at most 9ex wide
         styles: pathable-input--xs
+        react:
+          prop: width
+          value: xs
       - value: sm
         description: A date or other short value, at most 13ex wide
         styles: pathable-input--sm
+        react:
+          prop: width
+          value: sm
       - value: small
         description: 'The same width as `sm`'
         styles: pathable-input--small
+        react:
+          prop: width
+          value: small
       - value: md
         description: A phone number or similar, at most 20ex wide
         styles: pathable-input--md
+        react:
+          prop: width
+          value: md
       - value: medium
         description: 'The same width as `md`'
         styles: pathable-input--medium
+        react:
+          prop: width
+          value: medium
       - value: lg
         description: A name, at most 30ex wide
         styles: pathable-input--lg
+        react:
+          prop: width
+          value: lg
       - value: xl
         description: A long name or title, at most 40ex wide
         styles: pathable-input--xl
+        react:
+          prop: width
+          value: xl
       - value: 2xl
         description: The longest single-line value, at most 50ex wide
         styles: pathable-input--2xl
+        react:
+          prop: width
+          value: 2xl
   - axis: state
     default: default
     values:
       - value: default
         description: No validation result to show
         styles: none
+        react:
+          prop: state
+          value: default
       - value: error
         description: 'The value is wrong; use with the group, label and message'
         styles: pathable-input--error
+        react:
+          prop: state
+          value: error
       - value: success
         description: The value passed validation
         styles: pathable-input--success
+        react:
+          prop: state
+          value: success
+react:
+  export: TextInput
+  props:
+    - name: label
+      description: The visible label and the control's accessible name.
+    - name: id
+      description: The control's ID; a generated ID when omitted. The hint and error IDs derive from it.
+    - name: hint
+      description: Helper text shown between the label and the control; required when state is success.
+    - name: error
+      description: What is wrong, shown with the field; required when state is error.
+    - name: multiline
+      description: Renders a textarea instead of a single-line input. A multiline field takes no width, no error and only the default state.
+    - name: ref
+      description: A ref to the input, or to the textarea when multiline is set.
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.

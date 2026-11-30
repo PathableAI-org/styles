@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, describe, it } from 'node:test'
+
+import { checkReactProps } from '../component-docs/react-props.mjs'
+import { ComponentDocsError } from '../component-docs/segments.mjs'
+
+const root = mkdtempSync(join(tmpdir(), 'react-props-'))
+after(() => rmSync(root, { recursive: true, force: true }))
+
+/** A fake package: dist/index.d.ts plus DOM attributes outside dist/. */
+function fixturePackage(name, declarations) {
+  const dir = join(root, name)
+  mkdirSync(join(dir, 'dist'), { recursive: true })
+  mkdirSync(join(dir, 'vendor'), { recursive: true })
+  writeFileSync(
+    join(dir, 'vendor/attrs.d.ts'),
+    'export interface Attrs { className?: string; name?: string }\n',
+  )
+  writeFileSync(
+    join(dir, 'dist/index.d.ts'),
+    `import type { Attrs } from '../vendor/attrs'\n${declarations}\n`,
+  )
+  return join(dir, 'dist/index.d.ts')
+}
+
+const MATCHING = `
+type Tone = 'plain' | 'loud'
+interface Base { label: string; children?: never }
+export declare function Widget(
+  props: Base & Attrs & ({ tone?: Tone; extra?: never } | { tone: 'plain'; multi: true })
+): null
+`
+
+const variants = (...values) => [
+  {
+    axis: 'tone',
+    default: 'plain',
+    values: values.map((value) => ({
+      value,
+      react: { prop: 'tone', value },
+    })),
+  },
+]
+const page = (react = {}, axes = variants('plain', 'loud')) => ({
+  slug: 'widget',
+  file: 'widget.md',
+  data: {
+    kind: 'static',
+    react: {
+      export: 'Widget',
+      props: ['label', 'multi'].map((name) => ({ name, description: 'x' })),
+      ...react,
+    },
+    variants: axes,
+  },
+})
+const coverage = new Map([['widget', new Set()]])
+
+function problems(entry, widget = page()) {
+  try {
+    checkReactProps({ pages: [widget], coverage, entry })
+    return []
+  } catch (error) {
+    assert.ok(error instanceof ComponentDocsError)
+    return error.problems
+  }
+}
+const names = (list, text) => list.filter((item) => item.includes(text))
+
+describe('react props check', () => {
+  const entry = fixturePackage('matching', MATCHING)
+
+  it('passes when the declarations match the built types', () => {
+    assert.deepEqual(problems(entry), [])
+  })
+
+  it('fails a declared prop the types do not export', () => {
+    const found = problems(
+      entry,
+      page({
+        props: ['label', 'multi', 'ghost'].map((name) => ({
+          name,
+          description: 'x',
+        })),
+      }),
+    )
+    assert.deepEqual(found, [
+      'components/widget.md: declares prop `ghost`, which `Widget` does not export',
+    ])
+  })
+
+  it('does not count an inherited attribute or a never prop as a prop', () => {
+    const found = problems(
+      entry,
+      page({
+        props: ['label', 'multi', 'className', 'children'].map((name) => ({
+          name,
+          description: 'x',
+        })),
+      }),
+    )
+    assert.equal(names(found, '`className`').length, 1)
+    assert.equal(names(found, '`children`').length, 1)
+  })
+
+  it('fails a variant prop the types do not export', () => {
+    const axes = [
+      {
+        axis: 'size',
+        default: 'a',
+        values: [{ value: 'a', react: { prop: 'size', value: 'a' } }],
+      },
+    ]
+    assert.match(
+      problems(entry, page({}, [...variants('plain', 'loud'), ...axes])).join(
+        '\n',
+      ),
+      /declares prop `size`, which `Widget` does not export/u,
+    )
+  })
+
+  it('fails a bound value the types do not export', () => {
+    assert.match(
+      problems(entry, page({}, variants('plain', 'loud', 'quiet'))).join('\n'),
+      /binds `tone` to "quiet", which `Widget` does not export/u,
+    )
+  })
+
+  it('fails an exported prop the page does not declare', () => {
+    const found = problems(
+      entry,
+      page({ props: [{ name: 'label', description: 'x' }] }),
+    )
+    assert.deepEqual(found, [
+      'components/widget.md: `Widget` exports prop `multi`, which the page does not declare: add it to react.props, or bind it to a variant value',
+    ])
+  })
+
+  it('fails an exported value no variant value binds', () => {
+    assert.match(
+      problems(entry, page({}, variants('plain'))).join('\n'),
+      /exports `tone` value "loud", which no variant value binds/u,
+    )
+  })
+
+  it('fails a missing export and an export with no call signature', () => {
+    assert.match(
+      problems(entry, page({ export: 'Missing' })).join('\n'),
+      /declares export `Missing`/u,
+    )
+    const plain = fixturePackage(
+      'plain',
+      'export declare const Widget: string\n',
+    )
+    assert.match(problems(plain).join('\n'), /no call signature/u)
+  })
+
+  it('fails a variant prop whose type is not a union of literals', () => {
+    const wide = fixturePackage(
+      'wide',
+      'export declare function Widget(props: { label: string; multi: boolean; tone?: string }): null\n',
+    )
+    assert.match(problems(wide).join('\n'), /not a union of literal values/u)
+  })
+
+  it('lists every problem together', () => {
+    const found = problems(
+      entry,
+      page(
+        { props: [{ name: 'ghost', description: 'x' }] },
+        variants('plain', 'quiet'),
+      ),
+    )
+    assert.ok(found.length >= 4)
+    assert.ok(
+      found.every((problem) => problem.startsWith('components/widget.md: ')),
+    )
+  })
+
+  it('passes with no covered component, without reading the types entry', () => {
+    const missing = join(root, 'absent/dist/index.d.ts')
+    const uncovered = {
+      slug: 'other',
+      file: 'other.md',
+      data: { kind: 'static' },
+    }
+    for (const pages of [[], [uncovered], [page()]]) {
+      checkReactProps({
+        pages,
+        coverage: pages[0]?.slug === 'widget' ? new Map() : coverage,
+        entry: missing,
+      })
+    }
+  })
+
+  it('names the missing build when a covered page has no types entry', () => {
+    assert.throws(
+      () =>
+        checkReactProps({
+          pages: [page()],
+          coverage,
+          entry: join(root, 'absent/dist/index.d.ts'),
+        }),
+      /no built types entry/u,
+    )
+  })
+})

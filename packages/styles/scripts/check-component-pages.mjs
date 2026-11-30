@@ -64,6 +64,11 @@
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
+ *     a static page may also declare `react` (`export` and a `props` list of
+ *     `name` and `description`, and a `react: { prop, value }` binding on each
+ *     variant value); this check reads their shape only, as the React build
+ *     requires them, and compares them with the built types, for a covered
+ *     page (components/README.md);
  *   - the class, every non-default variant's `styles` binding, every class in
  *     the markup examples (fixtures included) and every class named in prose
  *     is a class selector
@@ -113,7 +118,11 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import { render, shownStates } from '../../../scripts/component-docs/render.mjs'
+import {
+  reactDeclarationProblems,
+  render,
+  shownStates,
+} from '../../../scripts/component-docs/render.mjs'
 import {
   codeBlocks,
   ComponentDocsError,
@@ -242,9 +251,16 @@ const fieldsOf = (kind) =>
     settings: SETTINGS_FIELDS,
   })[kind] ?? REQUIRED_FIELDS
 
+/** The optional field of a static page: its React export, props and bindings. */
+export const STATIC_OPTIONAL_FIELDS = ['react']
+
 /** The fields a page of this kind may have without requiring them. */
 const optionalFieldsOf = (kind) =>
-  kind === 'settings' ? SETTINGS_OPTIONAL_FIELDS : []
+  kind === 'settings'
+    ? SETTINGS_OPTIONAL_FIELDS
+    : kind === 'static' || kind === undefined
+      ? STATIC_OPTIONAL_FIELDS
+      : []
 
 /**
  * The sections a page has (static when the kind is unknown). Only the
@@ -471,6 +487,8 @@ function checkFrontMatter(page, errors) {
   }
   if (isUswdsPage(page)) checkUswdsFields(page, errors)
   if (isSettingsPage(page)) checkSettingsFields(page, errors)
+  if (data.kind === 'static')
+    errors.push(...reactDeclarationProblems(page, false))
 
   const ids = new Set()
   for (const guarantee of list(data.guarantees)) {

@@ -34,6 +34,24 @@
  * Every value must be an object with a non-empty `description` and a `styles`
  * binding; otherwise the render throws ComponentDocsError naming the page,
  * axis and value, so the styles build, the React build and Storybook all fail.
+ * On the react target the table gains a React column (`width="2xs"`) from each
+ * value's `react: { prop, value }` binding.
+ *
+ * A covered `kind: static` page declares its React side in the `react` front
+ * matter (`export`, and `props`: a list of { name, description }), and every
+ * variant value binds a React prop and value. The React target throws
+ * ComponentDocsError for a missing or malformed declaration (see
+ * reactDeclarationProblems; check-component-pages applies the shape rules to
+ * an uncovered page that declares `react`), and inserts a generated `## Props`
+ * section (the export, the declared props and one row per bound variant axis)
+ * immediately before the page's `## Variants` heading. The props check
+ * (react-props.mjs) compares the declarations with the built types.
+ * The styles target does not show them: it removes the top-level `react` front
+ * matter key and every `react` key inside a variant value (stripReactDeclarations),
+ * line by line, so the rest of the front matter stays byte for byte, and the
+ * installed styles page keeps its text. It parses the result and compares it
+ * with the page data minus those keys, and throws ComponentDocsError for a
+ * declaration it cannot strip (flow style, or `react` first in a list item).
  *
  * A page with no placeholder renders to itself, byte for byte, for the
  * Markdown targets. A settings page (`kind: settings`) has no fixtures and
@@ -41,7 +59,10 @@
  * its `stories` is undefined.
  */
 
+import { isDeepStrictEqual } from 'node:util'
+
 import { fromMarkdown } from 'mdast-util-from-markdown'
+import { parse } from 'yaml'
 
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
@@ -279,30 +300,233 @@ function variantsProblems(page, segments) {
 
 const escapeCell = (text) => text.replace(/\|/gu, '\\|')
 
-/** The Markdown table `<!-- variants -->` renders on every target. */
-function variantsTable(page) {
+/** The Markdown table `<!-- variants -->` renders; the react target adds a React column. */
+function variantsTable(page, target) {
+  const react = target === 'react'
   const rows = variantAxes(page).flatMap((axis) =>
     axis.values.map((entry) => {
       const binding =
         entry.styles === 'none' ? 'none' : `\`${entry.styles.trim()}\``
-      return `| ${axis.axis} | \`${entry.value}\` | ${binding} | ${escapeCell(entry.description.trim())} |`
+      const reactCell = react
+        ? ` ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} |`
+        : ''
+      return `| ${axis.axis} | \`${entry.value}\` | ${binding} |${reactCell} ${escapeCell(entry.description.trim())} |`
     }),
   )
   return [
-    '| Axis | Value | Class | What it is for |',
-    '| --- | --- | --- | --- |',
+    react
+      ? '| Axis | Value | Class | React | What it is for |'
+      : '| Axis | Value | Class | What it is for |',
+    react ? '| --- | --- | --- | --- | --- |' : '| --- | --- | --- | --- |',
     ...rows,
   ].join('\n')
 }
 
+const plain = (text) => text.replace(/\s+/gu, ' ').trim()
+
+/**
+ * Problems with a static page's `react` declaration. `required` is true for a
+ * covered page (the React package has examples for it), which must declare
+ * `react` and bind every variant value; otherwise only the shape of what the
+ * page declares is checked.
+ */
+export function reactDeclarationProblems(page, required) {
+  const { slug, data } = page
+  const problems = []
+  const declared = data?.react
+  const props = []
+  if (declared === undefined) {
+    if (required) {
+      problems.push(
+        `${slug}: the React package covers this page, so it needs a "react" front matter field with "export" and "props"`,
+      )
+    }
+  } else if (
+    declared === null ||
+    typeof declared !== 'object' ||
+    Array.isArray(declared)
+  ) {
+    problems.push(
+      `${slug}: "react" must be an object with "export" and "props"`,
+    )
+  } else {
+    if (!hasText(declared.export) || !IDENTIFIER.test(declared.export.trim())) {
+      problems.push(
+        `${slug}: react.export must be the name of the export, an identifier`,
+      )
+    }
+    if (!Array.isArray(declared.props)) {
+      problems.push(`${slug}: react.props must be a list (it may be empty)`)
+    } else {
+      const seen = new Set()
+      for (const prop of declared.props) {
+        const name = prop?.name
+        if (!hasText(name)) {
+          problems.push(`${slug}: every react prop needs a non-empty "name"`)
+          continue
+        }
+        if (!hasText(prop.description)) {
+          problems.push(`${slug}: react prop "${name}" has no description`)
+        }
+        if (seen.has(name)) {
+          problems.push(`${slug}: react prop "${name}" is declared twice`)
+        }
+        seen.add(name)
+        props.push(name)
+      }
+    }
+  }
+  for (const axis of variantAxes(page)) {
+    const byValue = new Map()
+    let boundProp
+    for (const entry of Array.isArray(axis?.values) ? axis.values : []) {
+      if (entry === null || typeof entry !== 'object') continue
+      const where = `${slug}: variant "${axis.axis}=${entry.value}"`
+      if (entry.react === undefined && !required) continue
+      const { prop, value } = entry.react ?? {}
+      if (!hasText(prop) || !hasText(value)) {
+        problems.push(
+          `${where} needs a react binding with a string "prop" and "value"`,
+        )
+        continue
+      }
+      if (boundProp !== undefined && boundProp !== prop) {
+        problems.push(
+          `${where} binds the React prop "${prop}", but the axis's other values bind "${boundProp}"`,
+        )
+      }
+      boundProp ??= prop
+      if (byValue.has(value)) {
+        problems.push(
+          `${where} binds the React value "${value}", which "${axis.axis}=${byValue.get(value)}" binds too`,
+        )
+      }
+      byValue.set(value, entry.value)
+      if (props.includes(prop)) {
+        problems.push(
+          `${where} binds the React prop "${prop}", which react.props also declares`,
+        )
+      }
+    }
+  }
+  return problems
+}
+
+/** The generated `## Props` section of a covered static page. */
+function propsSection(page) {
+  const { export: name, props } = page.data.react
+  const rows = props.map(
+    (prop) =>
+      `| \`${prop.name.trim()}\` | — | ${escapeCell(plain(prop.description))} |`,
+  )
+  for (const axis of variantAxes(page)) {
+    const bound = axis.values.filter((entry) => entry.react)
+    if (bound.length === 0) continue
+    const values = bound.map((entry) => `\`'${entry.react.value}'\``).join(', ')
+    const fallback = bound.find((entry) => entry.value === axis.default)
+    const initial = fallback ? ` (default \`'${fallback.react.value}'\`)` : ''
+    rows.push(
+      `| \`${bound[0].react.prop}\` | ${escapeCell(`${values}${initial}`)} | The \`${axis.axis}\` variant; see Variants. |`,
+    )
+  }
+  return [
+    '## Props',
+    `\`${name.trim()}\` from \`@pathableai/react\`.`,
+    ['| Prop | Values | Description |', '| --- | --- | --- |', ...rows].join(
+      '\n',
+    ),
+  ].join('\n\n')
+}
+
 const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
 
+const hasReactDeclaration = (data) =>
+  data?.react !== undefined ||
+  variantAxes({ data }).some(
+    (axis) =>
+      Array.isArray(axis?.values) &&
+      axis.values.some((entry) => entry?.react !== undefined),
+  )
+
+/** The page's data without its React declarations. */
+function withoutReactDeclarations(data) {
+  const { react: _declared, ...rest } = data
+  if (!Array.isArray(rest.variants)) return rest
+  return {
+    ...rest,
+    variants: rest.variants.map((axis) =>
+      Array.isArray(axis?.values)
+        ? {
+            ...axis,
+            values: axis.values.map((entry) => {
+              if (entry === null || typeof entry !== 'object') return entry
+              const { react: _bound, ...others } = entry
+              return others
+            }),
+          }
+        : axis,
+    ),
+  }
+}
+
+/**
+ * The Markdown text (default: the page's) without its `react` front matter
+ * declarations (styles target). A page that declares none is returned as is. Block-form `react:`
+ * keys are dropped with their deeper-indented lines; the stripped front matter
+ * is parsed and compared with the data minus those keys, so a form this cannot
+ * strip throws ComponentDocsError.
+ */
+function stripReactDeclarations(page, markdown = page.markdown) {
+  if (!hasReactDeclaration(page.data)) return markdown
+  const match = markdown.match(FRONT_MATTER)
+  const fail = (why) =>
+    new ComponentDocsError([
+      `${page.slug}: the styles page cannot drop the "react" front matter declarations (${why}); write "react" in block form, not in flow style and not first in a list item`,
+    ])
+  if (!match) throw fail('no front matter')
+  const indentOf = (line) => line.length - line.trimStart().length
+  const lines = match[1].split('\n')
+  const kept = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
+    if (!/^\s*react:\s*(#.*)?$/u.test(line)) {
+      kept.push(line)
+      continue
+    }
+    const depth = indentOf(line)
+    let next = index + 1
+    for (let end = next; end < lines.length; end += 1) {
+      if (lines[end].trim() === '') continue
+      if (indentOf(lines[end]) <= depth) break
+      next = end + 1
+    }
+    index = next - 1
+  }
+  const stripped = kept.join('\n')
+  let parsed
+  try {
+    parsed = parse(stripped)
+  } catch {
+    throw fail('the stripped front matter does not parse')
+  }
+  if (!isDeepStrictEqual(parsed, withoutReactDeclarations(page.data))) {
+    throw fail('the stripped front matter differs from the page data')
+  }
+  return `---\n${stripped}\n---\n${markdown.slice(match[0].length)}`
+}
+
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
-function renderMarkdown(page, target, sources) {
+function renderMarkdown(source, target, sources) {
+  const page = source
+  const finish = (text) =>
+    target === 'styles' ? stripReactDeclarations(page, text) : text
   const segments = segment(page.markdown)
   const problems = [
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
+    ...(target === 'react' && sources.examples && page.data?.kind === 'static'
+      ? reactDeclarationProblems(page, true)
+      : []),
   ]
   if (problems.length > 0) throw new ComponentDocsError(problems)
   if (findPlaceholders(page.markdown).placeholders.length === 0) {
@@ -313,7 +537,7 @@ function renderMarkdown(page, target, sources) {
         `fixtures/${page.slug}/ has React examples, so the page must take its examples from the fixtures through placeholders`,
       ])
     }
-    return page.markdown
+    return finish(page.markdown)
   }
   const resolved = resolveAll(segments, page.slug, target, sources)
 
@@ -331,7 +555,7 @@ function renderMarkdown(page, target, sources) {
       if (item.type === 'css-files') {
         return target === 'styles' ? [cssFilesBlock(sources.cssFiles)] : []
       }
-      if (item.type === 'variants') return [variantsTable(page)]
+      if (item.type === 'variants') return [variantsTable(page, target)]
       if (item.type === 'example') return [code(item.state)]
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)
@@ -344,7 +568,7 @@ function renderMarkdown(page, target, sources) {
     })
 
   const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
-  return target === 'react' ? reactPage(page, output, sources) : output
+  return target === 'react' ? reactPage(page, output, sources) : finish(output)
 }
 
 /** Lines of Markdown with whether each is inside a fenced code block. */
@@ -419,10 +643,33 @@ export function rewriteReactLinks(text, covered = new Set()) {
     .join('')
 }
 
-/** The React page: shared Guarantees block, links and styles-page section. */
+/**
+ * Inserts the generated Props section immediately before the page's
+ * `## Variants` heading. Throws ComponentDocsError when the page has none.
+ */
+function insertProps(output, block) {
+  const lines = linesWithFences(output)
+  const at = lines.findIndex(
+    ({ line, code }) => !code && /^## Variants\s*$/u.test(line),
+  )
+  if (at === -1) {
+    throw new ComponentDocsError([
+      'the React page has no "## Variants" heading to put the generated "## Props" section before',
+    ])
+  }
+  const text = lines.map(({ line }) => line)
+  text.splice(at, 0, ...block.split('\n'), '')
+  return text.join('\n')
+}
+
+/** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
+  const withProps =
+    page.data?.kind === 'static' && page.data.react
+      ? insertProps(output, propsSection(page))
+      : output
   const withGuarantees = insertGuarantees(
-    rewriteReactLinks(output, sources.covered),
+    rewriteReactLinks(withProps, sources.covered),
     sources.guarantees ?? '',
   )
   const section = trimNewlines(
@@ -580,7 +827,8 @@ function renderMdx(page, name, sources) {
         ]
       }
       if (item.type === 'css-files') return []
-      if (item.type === 'variants') return markdown(variantsTable(page))
+      if (item.type === 'variants')
+        return markdown(variantsTable(page, 'storybook'))
       if (item.type === 'example') return example(item.state)
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)

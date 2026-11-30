@@ -231,7 +231,7 @@ export function checkOfficialFolder(folder, page, exampleFiles, enabled) {
 }
 
 /** The package's types entry, resolved as a consumer of the workspace would. */
-function resolveTypesEntry() {
+export function resolveTypesEntry() {
   const { resolvedModule } = ts.resolveModuleName(
     REACT_PACKAGE,
     `${packageRoot}/package.json`,

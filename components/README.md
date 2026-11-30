@@ -103,6 +103,43 @@ them. The sections, in order:
           styles: pathable-button--secondary
   ```
 
+  A page the React package covers also declares its React side. The `react`
+  front matter field names the `export` and lists the other public `props`
+  (each a `name` and a one-sentence `description`; inherited HTML attributes
+  such as `className` are not declared), and every variant value gains
+  `react: { prop, value }`, the React prop and value that select it, the
+  axis default included. Values of one axis bind one prop, and a declared
+  prop is never also a variant's prop. Quote a value YAML would not read as a
+  string. An uncovered page may declare `react`; the checker reads only its
+  shape. The installed styles page does not show the declarations: its front
+  matter has no `react` key, top level or in a variant value, and is otherwise
+  unchanged. Write `react` in block form, and not first in a list item, so the
+  styles build can drop it.
+
+  ```yaml
+  react:
+    export: Button
+    props:
+      - name: label
+        description: The visible text of the button.
+  variants:
+    - axis: style
+      default: default
+      values:
+        - value: default
+          description: The main action on a page.
+          styles: none
+          react:
+            prop: style
+            value: default
+        - value: secondary
+          description: A supporting action in the secondary colour.
+          styles: pathable-button--secondary
+          react:
+            prop: style
+            value: secondary
+  ```
+
 - `settings`: Not public API, then Values on every page but the overview.
   See [Settings pages](#settings-pages).
 
@@ -284,7 +321,7 @@ source page still renders cleanly on GitHub:
 | `<!-- example: <state> -->` | The fixture `fixtures/<slug>/<state>.html` (styles) or the React example `fixtures/<slug>/<state>.jsx` (React)                                                                           |
 | `<!-- examples -->`         | Every fixture in the folder, in file-name order, each under a `###` heading with its description                                                                                         |
 | `<!-- css-files -->`        | The `@import` lines for `base.css`, the CSS modules the page's fixtures need and `utilities.css`, from `dist/css/manifest.json` (styles page only; the React page and Storybook omit it) |
-| `<!-- variants -->`         | The Variants table (axis, value, class, what it is for), generated from the `variants` front matter on every target                                                                      |
+| `<!-- variants -->`         | The Variants table (axis, value, class, what it is for), generated from the `variants` front matter on every target; the React page adds a React column (`width="2xs"`)                  |
 | `<!-- package: styles -->`  | Content up to `<!-- /package -->` that only the styles page shows                                                                                                                        |
 | `<!-- package: react -->`   | Content up to `<!-- /package -->` that only the React page shows                                                                                                                         |
 
@@ -356,6 +393,18 @@ The check above and the build fail on a placeholder that names a missing
 fixture, and on a malformed package block.
 
 ### What the React page adds
+
+The generated **Props** section goes immediately before `## Variants`: the
+export (`` `TextInput` from `@pathableai/react` ``) and a table of the
+declared `props` followed by one row per variant axis with its React prop, its
+values and its default. A covered page with no `## Variants` heading fails.
+The Variants table gains the React column. The React build then runs the props
+check (`scripts/component-docs/react-props.mjs`), which compares the
+declarations with the built type declarations of `@pathableai/react` and
+fails on a declared export, prop or value the types do not export, and on a
+public prop or value the page does not declare or bind. Inherited HTML
+attributes and `never` props are not public props. It does nothing when no
+covered page declares `react`.
 
 The React-only text is shared by every React page and lives in
 `components/react/`, a subfolder, so it is not a component page:
