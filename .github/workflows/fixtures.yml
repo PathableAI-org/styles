@@ -52,6 +52,10 @@ jobs:
           install_playwright: 'true'
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
+      # The contract check reads @pathableai/react's public exports from its
+      # built types entry for a folder with React examples.
+      - name: Build React
+        run: pnpm --filter @pathableai/react build
       # CI Full's Prettier job does not start for a pull request that changes
       # only HTML (its formattable filter has no *.html pattern), so the
       # fixtures are linted here. ESLint is not run: it ignores the HTML, and
