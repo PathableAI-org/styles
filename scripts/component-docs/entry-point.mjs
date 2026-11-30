@@ -10,33 +10,96 @@
 import { ComponentDocsError, segment } from './segments.mjs'
 
 /**
- * The Agent Skill front matter of each package's entry point. Only the styles
- * package has one; the React package adds its own entry when it renders this
- * source.
+ * The Agent Skill front matter of each package's entry point, and the title
+ * that replaces the shared `{{title}}` token.
  */
 export const ENTRY_POINT_FRONT_MATTER = {
   styles: {
+    title: 'PathAble Styles',
     name: 'pathable-styles',
     description:
       'Build or revise HTML that uses the installed @pathableai/styles CSS: choose a component, token or utility page, load the CSS, and keep to the accessibility boundary and brand rules.',
   },
+  react: {
+    title: 'PathAble React',
+    name: 'pathable-react',
+    description:
+      'Build or revise a server-rendered React application that uses the installed @pathableai/react: choose a component page, load the root stylesheet, keep to the Server Component and accessibility boundaries, and read the resolved @pathableai/styles guidance.',
+  },
 }
 
+const TITLE_TOKEN = '{{title}}'
+const VERSIONS_TOKEN = '{{react-versions}}'
+const PAGES_TOKEN = '{{react-component-pages}}'
+
 const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
+
+const formatVersions = (peerDependencies) => {
+  const items = Object.entries(peerDependencies).map(
+    ([name, range]) => `\`${name}\` \`${range}\``,
+  )
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+}
+
+const formatPages = (componentPages) =>
+  componentPages.length === 0
+    ? 'No component has a page in this version.'
+    : [...componentPages]
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .map(
+          ({ slug, name, summary }) =>
+            `- [${name}](references/components/${slug}.md): ${summary}`,
+        )
+        .join('\n')
+
+/** The problems with the `{{…}}` tokens of the rendered text for `target`. */
+function tokenProblems(text, target) {
+  const problems = []
+  const found = text.match(/\{\{[^{}\n]*\}\}/gu) ?? []
+  const known =
+    target === 'react'
+      ? [TITLE_TOKEN, VERSIONS_TOKEN, PAGES_TOKEN]
+      : [TITLE_TOKEN]
+  for (const token of new Set(found)) {
+    if (!known.includes(token)) {
+      problems.push(`unknown token "${token}" in the ${target} entry point`)
+    }
+  }
+  for (const token of known) {
+    const count = found.filter((item) => item === token).length
+    if (count !== 1) {
+      problems.push(
+        `the ${target} entry point must use the token "${token}" exactly once; found ${count}`,
+      )
+    }
+  }
+  return problems
+}
 
 /**
  * Renders the entry point source for `target`: the Markdown and that
  * package's blocks, under generated front matter. Throws ComponentDocsError
- * for a placeholder that takes an example, or when the target has no entry
- * point.
+ * for a placeholder that takes an example, for a token problem, or when the
+ * target has no entry point. The react target requires
+ * `facts = { peerDependencies, componentPages: [{ slug, name, summary }] }`
+ * and replaces its two tokens; the styles target takes no facts.
  */
-export function renderEntryPoint(markdown, target) {
+export function renderEntryPoint(markdown, target, facts) {
   const meta = Object.hasOwn(ENTRY_POINT_FRONT_MATTER, target)
     ? ENTRY_POINT_FRONT_MATTER[target]
     : undefined
   if (!meta) {
     throw new ComponentDocsError([
       `no entry point is defined for target "${target}"; expected ${Object.keys(ENTRY_POINT_FRONT_MATTER).join(', ')}`,
+    ])
+  }
+  if (
+    target === 'react' &&
+    !(facts?.peerDependencies && facts.componentPages)
+  ) {
+    throw new ComponentDocsError([
+      'the react entry point needs facts: { peerDependencies, componentPages }',
     ])
   }
   const segments = segment(markdown)
@@ -59,11 +122,22 @@ export function renderEntryPoint(markdown, target) {
       if (item.type === 'markdown') return [trimNewlines(item.text)]
       return item.name === target ? blocks(item.segments) : []
     })
+  const body = blocks(segments).filter(Boolean).join('\n\n')
+  const tokens = tokenProblems(body, target)
+  if (tokens.length > 0) throw new ComponentDocsError(tokens)
+  // Replacer functions keep `$` in a summary literal.
+  const titled = body.replace(TITLE_TOKEN, () => meta.title)
+  const text =
+    target === 'react'
+      ? titled
+          .replace(VERSIONS_TOKEN, () => formatVersions(facts.peerDependencies))
+          .replace(PAGES_TOKEN, () => formatPages(facts.componentPages))
+      : titled
   const frontMatter = [
     '---',
     `name: ${meta.name}`,
     `description: ${JSON.stringify(meta.description)}`,
     '---',
   ].join('\n')
-  return `${[frontMatter, ...blocks(segments).filter(Boolean)].join('\n\n')}\n`
+  return `${frontMatter}\n\n${text}\n`
 }
