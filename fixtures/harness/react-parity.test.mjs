@@ -12,7 +12,11 @@ import process from 'node:process'
 import { after, test } from 'node:test'
 
 import { packageRoot } from './folders.mjs'
-import { checkReactParity, recordedCssImports } from './react-parity.mjs'
+import {
+  checkReactParity,
+  recordedCssImports,
+  renderReactExamples,
+} from './react-parity.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-parity-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -214,15 +218,34 @@ export function Fine() { return 'ok' }
     moduleDir,
     packageBuilt: undefined,
   })
-  assert.deepEqual(result.errors, [
-    'thing/a.jsx: boom',
-    'thing/a.jsx (rendered twice in one tree): boom',
-  ])
+  assert.deepEqual(result.errors, ['thing/a.jsx: cannot render: boom'])
   assert.equal(result.checked, 2)
   assert.deepEqual(
     result.rendered.map(({ where }) => where),
     ['thing/b.jsx'],
   )
+})
+
+test('rendering with no visitor still reports an example that throws', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  writeFileSync(
+    join(moduleDir, 'node_modules', '@pathableai', 'react', 'dist', 'index.js'),
+    `export function Boom() { throw new Error('boom') }\n`,
+  )
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(
+    join(root, 'thing', 'a.jsx'),
+    `import { Boom } from '@pathableai/react'\n<Boom />`,
+  )
+  const result = await renderReactExamples(['thing'], {
+    root,
+    moduleDir,
+    packageBuilt: undefined,
+  })
+  assert.deepEqual(result.errors, ['thing/a.jsx: cannot render: boom'])
+  assert.deepEqual(result.rendered, [])
 })
 
 test('CSS a package imports is recorded, not a failure', async () => {

@@ -135,7 +135,8 @@ function compareExample(where, element, fixtureHtml) {
  * Compiles and renders the React examples of the folders. Options are those of
  * checkReactParity, plus:
  * - `precheck(folder, file)`: an error message that skips the example;
- * - `visit({ where, folder, file, element })`: more errors for a rendered example.
+ * - `visit({ where, folder, file, element })`: more errors for an example that rendered
+ *   (a render failure is always recorded as `<where>: cannot render: …`).
  * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
  * `{ where, imports, html }` for each example that rendered.
  */
@@ -199,16 +200,18 @@ export async function renderReactExamples(
         continue
       }
       checked += 1
+      let html
       try {
-        rendered.push({
-          where,
-          imports: [...new Set(parseReactExample(source).imports)],
-          html: render(element),
-        })
+        html = render(element)
       } catch (error) {
-        // With a visitor, it reports the same render failure.
-        if (!visit) errors.push(`${where}: cannot render: ${error.message}`)
+        errors.push(`${where}: cannot render: ${error.message}`)
+        continue
       }
+      rendered.push({
+        where,
+        imports: [...new Set(parseReactExample(source).imports)],
+        html,
+      })
       errors.push(...(visit?.({ where, folder, file, element }) ?? []))
     }
   } finally {

@@ -427,7 +427,12 @@ The React-only text is shared by every React page and lives in
   (the `kind: static` page whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
-  (`scripts/component-docs/class-index.mjs`). The page is not committed.
+  (`scripts/component-docs/class-index.mjs`). The one `<!-- utility-index -->`
+  line, under a `## Utility classes` heading, becomes a second table: one row
+  per pattern in each `kind: utility` page's `classes` (as declared, such as
+  `bg-<token>`), with that page's path in the styles package, sorted, with no
+  description. A covered folder with no rendered example also fails the build.
+  The page is not committed.
 - Links: a relative link to another page (`foo.md`, `./foo.md#anchor`), outside
   code blocks, stays a link when `foo` has a React page. Otherwise it becomes
   the link text followed by the page's path in the styles package, such as

@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import {
+  groupByFolder,
   pathableClasses,
   renderClassNamePage,
   renderedClasses,
 } from '../component-docs/class-index.mjs'
 import { ComponentDocsError } from '../component-docs/segments.mjs'
 
-const prose = 'Intro\n\n<!-- class-index -->\n'
+const prose =
+  'Intro\n\n<!-- class-index -->\n\n## Utility classes\n\n<!-- utility-index -->\n'
 const pages = [
   {
     file: 'button.md',
@@ -22,7 +24,7 @@ const pages = [
   {
     file: 'utilities-color.md',
     slug: 'utilities-color',
-    data: { kind: 'utility' },
+    data: { kind: 'utility', classes: ['text-<token>', 'bg-<token>'] },
   },
 ]
 const stylesPages = new Map([
@@ -47,6 +49,35 @@ describe('class index', () => {
       [...renderedClasses('<a class="pathable-x foo pathable-y--z"></a>')],
       ['pathable-x', 'pathable-y--z'],
     )
+  })
+
+  it('skips custom properties and path segments', () => {
+    assert.deepEqual(
+      [
+        ...pathableClasses(
+          '`--pathable-color-bg`, var(--pathable-color-link), agent-guidance/pathable-react/SKILL.md pathable-x.md',
+        ),
+      ],
+      [],
+    )
+  })
+
+  it('lists utility patterns in a second table', () => {
+    const page = build('<button class="pathable-button"></button>')
+    assert.match(
+      page,
+      /\| Class pattern \| Styles page \|\n\| --- \| --- \|\n\| `bg-<token>` \| `@pathableai\/styles\/components\/utilities-color\.md` \|\n\| `text-<token>`/u,
+    )
+  })
+
+  it('groups rendered examples by folder', () => {
+    const grouped = groupByFolder([
+      { where: 'button/a.jsx', html: '' },
+      { where: 'card/a.jsx', html: '' },
+      { where: 'button/b.jsx', html: '' },
+    ])
+    assert.deepEqual([...grouped.keys()], ['button', 'card'])
+    assert.equal(grouped.get('button').length, 2)
   })
 
   it('lists the component that renders a class, and follows the example', () => {

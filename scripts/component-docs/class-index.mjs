@@ -15,12 +15,22 @@ import { readFileSync } from 'node:fs'
 export const CLASS_NAME_PAGE = 'class-name.md'
 export const CLASS_INDEX_PLACEHOLDER = '<!-- class-index -->'
 
+export const UTILITY_INDEX_PLACEHOLDER = '<!-- utility-index -->'
+
 const CLASS_TOKEN = /pathable-[a-z0-9_-]+/gu
 
-/** The `pathable-*` class names in a text, trailing `-` or `_` trimmed. */
+/**
+ * The `pathable-*` class names in a text, trailing `-` or `_` trimmed. A match
+ * that is part of a custom property (`--pathable-…`), a longer word or a path
+ * (`a/pathable-b`, `pathable-b/c`, `pathable-b.md`) is not a class.
+ */
 export function pathableClasses(text) {
   const found = new Set()
-  for (const [token] of text.matchAll(CLASS_TOKEN)) {
+  for (const match of text.matchAll(CLASS_TOKEN)) {
+    const [token] = match
+    const before = text[match.index - 1] ?? ''
+    const after = text.slice(match.index + token.length)
+    if (/[-\w/]/u.test(before) || /^(\/|\.\w)/u.test(after)) continue
     const name = token.replace(/[-_]+$/u, '')
     if (name.startsWith('pathable-')) found.add(name)
   }
@@ -40,6 +50,17 @@ export function renderedClasses(html) {
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
+/** Groups rendered examples (`where` is `<folder>/<file>`) by folder. */
+export function groupByFolder(examples) {
+  const grouped = new Map()
+  for (const example of examples) {
+    const folder = example.where.split('/')[0]
+    if (!grouped.has(folder)) grouped.set(folder, [])
+    grouped.get(folder).push(example)
+  }
+  return grouped
+}
+
 /**
  * The page's Markdown.
  * - `prose`: components/react/class-name.md, with the placeholder line;
@@ -47,15 +68,22 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
  * - `pages`: the source pages ({ file, slug, data });
  * - `rendered`: Map of folder (page slug) to the rendered markup of each of its
  *   examples, as [{ where, html }].
+ * Utility patterns come from each `kind: utility` page's `classes`, listed in
+ * a second table at `<!-- utility-index -->`.
  * Throws ComponentDocsError for a missing placeholder, a rendered class no
  * styles page documents or a rendering folder with no React export.
  */
 export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
   const problems = []
-  if (prose.split(CLASS_INDEX_PLACEHOLDER).length !== 2) {
-    problems.push(
-      `components/react/${CLASS_NAME_PAGE}: expected exactly one \`${CLASS_INDEX_PLACEHOLDER}\` line`,
-    )
+  for (const placeholder of [
+    CLASS_INDEX_PLACEHOLDER,
+    UTILITY_INDEX_PLACEHOLDER,
+  ]) {
+    if (prose.split(placeholder).length !== 2) {
+      problems.push(
+        `components/react/${CLASS_NAME_PAGE}: expected exactly one \`${placeholder}\` line`,
+      )
+    }
   }
 
   const files = [...stylesPages.keys()].sort(byText)
@@ -127,7 +155,27 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
     '| --- | --- | --- |',
     ...rows,
   ].join('\n')
-  return prose.replace(CLASS_INDEX_PLACEHOLDER, table)
+  const utilityRows = pages
+    .filter((page) => page.data?.kind === 'utility')
+    .flatMap((page) =>
+      (page.data.classes ?? []).map((pattern) => ({
+        pattern,
+        file: page.file,
+      })),
+    )
+    .sort((a, b) => byText(a.pattern, b.pattern) || byText(a.file, b.file))
+    .map(
+      ({ pattern, file }) =>
+        `| \`${pattern}\` | \`@pathableai/styles/components/${file}\` |`,
+    )
+  const utilityTable = [
+    '| Class pattern | Styles page |',
+    '| --- | --- |',
+    ...utilityRows,
+  ].join('\n')
+  return prose
+    .replace(CLASS_INDEX_PLACEHOLDER, () => table)
+    .replace(UTILITY_INDEX_PLACEHOLDER, () => utilityTable)
 }
 
 /**
@@ -146,11 +194,12 @@ export async function buildClassNamePage({ pages, coverage }) {
   const folders = [...coverage.keys()].sort(byText)
   const result = await renderReactExamples(folders, { root: fixturesDir })
   if (result.errors.length > 0) throw new ComponentDocsError(result.errors)
-  const rendered = new Map()
-  for (const example of result.rendered) {
-    const folder = example.where.split('/')[0]
-    if (!rendered.has(folder)) rendered.set(folder, [])
-    rendered.get(folder).push(example)
+  const rendered = groupByFolder(result.rendered)
+  const empty = folders.filter((folder) => !rendered.has(folder))
+  if (empty.length > 0) {
+    throw new ComponentDocsError(
+      empty.map((folder) => `${folder}: no React example rendered`),
+    )
   }
   return renderClassNamePage({
     prose: readFileSync(join(reactSourcesDir, CLASS_NAME_PAGE), 'utf8'),
