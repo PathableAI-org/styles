@@ -90,6 +90,19 @@ them. The sections, in order:
   `styles` binding fails the build and the checker. An alias such as `small`
   for `sm` is its own value with its own binding.
 
+  ```yaml
+  variants:
+    - axis: style
+      default: default
+      values:
+        - value: default
+          description: The main action on a page.
+          styles: none
+        - value: secondary
+          description: A supporting action in the secondary colour.
+          styles: pathable-button--secondary
+  ```
+
   A page the React package covers also declares its React side. The `react`
   front matter field names the `export` and lists the other public `props`
   (each a `name` and a one-sentence `description`; inherited HTML attributes
@@ -108,26 +121,20 @@ them. The sections, in order:
         description: The visible text of the button.
   variants:
     - axis: style
-      values:
-        - value: secondary
-          description: A lower-emphasis action.
-          styles: pathable-button--secondary
-          react:
-            prop: style
-            value: secondary
-  ```
-
-  ```yaml
-  variants:
-    - axis: style
       default: default
       values:
         - value: default
           description: The main action on a page.
           styles: none
+          react:
+            prop: style
+            value: default
         - value: secondary
           description: A supporting action in the secondary colour.
           styles: pathable-button--secondary
+          react:
+            prop: style
+            value: secondary
   ```
 
 - `settings`: Not public API, then Values on every page but the overview.

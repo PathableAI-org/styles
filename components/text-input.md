@@ -101,7 +101,7 @@ react:
     - name: error
       description: What is wrong, shown with the field; required when state is error.
     - name: multiline
-      description: Renders a textarea instead of a single-line input.
+      description: Renders a textarea instead of a single-line input. A multiline field takes no width, no error and only the default state.
     - name: ref
       description: A ref to the input, or to the textarea when multiline is set.
 guarantees:
