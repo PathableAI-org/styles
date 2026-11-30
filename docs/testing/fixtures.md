@@ -126,10 +126,10 @@ The public exports are read from the built types entry of
 `@pathableai/react`, and only when an example exists, so run
 `pnpm --filter @pathableai/react build` before the contract check on a folder
 with examples. The harness tests inject a set of exports and need no React
-build. The Fixtures workflow builds only `@pathableai/styles`, so it cannot
-run the contract check on a folder with examples; the `react-parity` job in CI
-Full, which builds both packages, runs it, the parity check and the
-server-safe check on every example.
+build. The Fixtures workflow builds both packages and runs the contract check
+on every folder, examples included; the `react-parity` job in CI Full, which
+also builds both packages, runs it, the parity check and the server-safe check
+on every example.
 
 The html, axe and modules checks read only the `.html` fixtures and ignore
 `.jsx` files.
@@ -138,7 +138,7 @@ The html, axe and modules checks read only the `.html` fixtures and ignore
 
 `pnpm --filter @pathableai/fixtures check:react-parity` (`harness/react-parity.mjs`)
 renders each example and compares it with its fixture. It is not part of the
-`check` aggregate, which the Fixtures workflow runs without a React build.
+`check` aggregate, and the Fixtures workflow does not run it.
 
 For each example it:
 

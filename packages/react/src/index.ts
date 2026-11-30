@@ -23,3 +23,6 @@ export type {
   BorderTone,
 } from './internal/resolvers/tone.js'
 export type { SurfaceElevation } from './internal/resolvers/surface.js'
+
+// Export official components
+export { TextInput } from './components/TextInput/index.js'

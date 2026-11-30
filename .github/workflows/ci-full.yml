@@ -297,8 +297,9 @@ jobs:
           path: .prettiercache
           key: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
 
-  # Renders every React example and compares it with its HTML fixture. The
-  # fixtures workflow builds only the styles package, so this job builds both.
+  # Renders every React example and compares it with its HTML fixture, and
+  # checks that it is server-safe and imports the CSS it needs. It builds both
+  # packages, because the examples render the built @pathableai/react.
   react-parity:
     needs: changes
     if: needs.changes.outputs.react_parity == 'true'
