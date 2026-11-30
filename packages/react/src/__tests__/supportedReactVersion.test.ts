@@ -23,7 +23,19 @@ describe('supported React version', () => {
     expect(manifest.peerDependencies['react-dom']).toBe(`^${major}.0.0`)
   })
 
+  it('lists the peer dependencies in the README with the package.json ranges', () => {
+    const section =
+      /^## Peer Dependencies\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(readme)?.[1]
+    expect(section).toBeDefined()
+    for (const name of ['react', 'react-dom']) {
+      expect(section).toContain(
+        `- \`${name}\` ${manifest.peerDependencies[name]}\n`,
+      )
+    }
+  })
+
   it('does not mention React 18', () => {
     expect(readme).not.toMatch(/React 18/i)
+    expect(readme).not.toContain('^18')
   })
 })
