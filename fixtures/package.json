@@ -13,6 +13,7 @@
     "check:contract": "node harness/contract.mjs",
     "check:axe": "node harness/axe.mjs",
     "check:modules": "node harness/modules-check.mjs",
+    "check:react-parity": "node harness/react-parity.mjs",
     "test": "node --test \"harness/*.test.mjs\""
   },
   "dependencies": {

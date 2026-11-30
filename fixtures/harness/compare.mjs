@@ -247,8 +247,90 @@ export function compareToFixture(actualHtml, fixtureHtml) {
 --- rendered
 ${actual[key]}
 --- fixture
-${expected[key]}`,
+${expected[key]}
+--- diff (- fixture, + rendered)
+${lineDiff(expected[key], actual[key])}`,
       )
     }
   }
+}
+
+/**
+ * A line diff of two texts: `-` lines only in `before`, `+` lines only in
+ * `after`, two spaces before lines in both. Longest-common-subsequence based.
+ */
+export function lineDiff(before, after) {
+  const a = before.split('\n')
+  const b = after.split('\n')
+  const lengths = Array.from({ length: a.length + 1 }, () =>
+    new Array(b.length + 1).fill(0),
+  )
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      lengths[i][j] =
+        a[i] === b[j]
+          ? lengths[i + 1][j + 1] + 1
+          : Math.max(lengths[i + 1][j], lengths[i][j + 1])
+    }
+  }
+  const out = []
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      out.push(`  ${a[i]}`)
+      i += 1
+      j += 1
+    } else if (
+      j >= b.length ||
+      (i < a.length && lengths[i + 1][j] >= lengths[i][j + 1])
+    ) {
+      out.push(`- ${a[i]}`)
+      i += 1
+    } else {
+      out.push(`+ ${b[j]}`)
+      j += 1
+    }
+  }
+  return out.join('\n')
+}
+
+/**
+ * Suffix every `id` in the markup, and every reference to one, with
+ * `-<suffix>`, so a second copy of a fixture can sit beside the first without
+ * a duplicate ID. References to IDs not in the markup are left as written.
+ */
+export function uniquifyIds(html, suffix) {
+  const root = parse(html)
+  const ids = new Set(
+    [...root.querySelectorAll('[id]:not([id=""])')].map(
+      (element) => element.id,
+    ),
+  )
+  for (const element of root.querySelectorAll('[id]:not([id=""])')) {
+    element.id = `${element.id}-${suffix}`
+  }
+  const rename = (reference) =>
+    ids.has(reference) ? `${reference}-${suffix}` : reference
+  for (const attribute of ID_REFERENCE_ATTRIBUTES) {
+    for (const element of root.querySelectorAll(`[${attribute}]`)) {
+      element.setAttribute(
+        attribute,
+        (element.getAttribute(attribute) ?? '')
+          .split(/\s+/u)
+          .filter(Boolean)
+          .map(rename)
+          .join(' '),
+      )
+    }
+  }
+  for (const attribute of FRAGMENT_ATTRIBUTES) {
+    for (const element of root.querySelectorAll(`[${attribute}^="#"]`)) {
+      const fragment = (element.getAttribute(attribute) ?? '').slice(1)
+      element.setAttribute(attribute, `#${rename(fragment)}`)
+    }
+  }
+  const container = document.createElement('div')
+  container.append(root)
+  return container.innerHTML
 }

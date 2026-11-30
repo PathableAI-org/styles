@@ -1,0 +1,264 @@
+/**
+ * React parity check: every React example renders the markup of its HTML
+ * fixture.
+ *
+ *   node harness/react-parity.mjs [folder …]    default: every component folder
+ *
+ * Each `fixtures/<folder>/<state>.jsx` is parsed by the same TypeScript parse
+ * as the format rules (react-examples.mjs), compiled with the TypeScript
+ * compiler and imported as a consumer would: `@pathableai/react` resolves
+ * through the built package's `exports`, from the fixtures package. The
+ * example is rendered to static markup and compared with the fixture
+ * (compare.mjs), once, and twice in one tree, where IDs must stay unique and
+ * every ID, label and ARIA reference must resolve inside its own copy.
+ *
+ * CSS the built package imports is recorded, not loaded: see
+ * recordedCssImports(). With no React examples the check passes; with
+ * examples and no built package it fails naming the build.
+ */
+
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { registerHooks } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { Fragment, createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ts from 'typescript'
+
+import { compareToFixture, uniquifyIds } from './compare.mjs'
+import {
+  fixtureFiles,
+  fixturesRoot,
+  foldersFromArgs,
+  packageRoot,
+  reactExampleFiles,
+} from './folders.mjs'
+import { REACT_PACKAGE, analyseReactExample } from './react-examples.mjs'
+
+const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
+
+const cssImports = new Set()
+let hooksRegistered = false
+
+/**
+ * Makes a `.css` import resolve to an empty module and records its URL, so a
+ * built package that imports its CSS still renders in Node.
+ */
+function registerCssHooks() {
+  if (hooksRegistered) return
+  hooksRegistered = true
+  registerHooks({
+    load(url, context, nextLoad) {
+      if (new URL(url).pathname.endsWith('.css')) {
+        cssImports.add(url)
+        return {
+          format: 'module',
+          source: 'export default {}',
+          shortCircuit: true,
+        }
+      }
+      return nextLoad(url, context)
+    },
+  })
+}
+
+/** The CSS files imported so far by the packages the examples use, sorted URLs. */
+export function recordedCssImports() {
+  return [...cssImports].sort()
+}
+
+/** The file a package's `exports["."]` names for `import`, or undefined. */
+function importTarget(exportsField) {
+  let target = exportsField?.['.'] ?? exportsField
+  while (target && typeof target === 'object') {
+    target = target.import ?? target.default
+  }
+  return typeof target === 'string' ? target : undefined
+}
+
+/**
+ * The built entry of `@pathableai/react` as `moduleDir` would resolve it, or
+ * undefined when the package is not found, names no entry or the file is
+ * missing.
+ */
+export function findBuiltPackageEntry(moduleDir) {
+  for (let dir = resolve(moduleDir); ; dir = dirname(dir)) {
+    const manifest = join(dir, 'node_modules', REACT_PACKAGE, 'package.json')
+    if (existsSync(manifest)) {
+      const target = importTarget(
+        JSON.parse(readFileSync(manifest, 'utf8')).exports,
+      )
+      if (!target) return undefined
+      const entry = resolve(dirname(manifest), target)
+      return existsSync(entry) ? entry : undefined
+    }
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+/**
+ * Rewrites an example to a module whose default export is its JSX element:
+ * the imports as written, then `export default (<expression>)`, compiled by
+ * the TypeScript compiler. Returns `{ code }` or `{ errors }`.
+ */
+export function compileReactExample(source) {
+  const { errors, file, statement } = analyseReactExample(source)
+  if (errors.length > 0 || !statement) return { errors }
+  const rewritten = `${source.slice(0, statement.getStart(file))}export default (${statement.expression.getText(file)})\n`
+  const { outputText, diagnostics } = ts.transpileModule(rewritten, {
+    reportDiagnostics: true,
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  })
+  if (diagnostics?.length) {
+    return {
+      errors: diagnostics.map((diagnostic) =>
+        ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+      ),
+    }
+  }
+  return { code: outputText }
+}
+
+function render(element) {
+  return renderToStaticMarkup(element)
+}
+
+/** Parity errors for one compiled example, or an empty list. */
+function compareExample(where, element, fixtureHtml) {
+  const errors = []
+  try {
+    compareToFixture(render(element), fixtureHtml)
+  } catch (error) {
+    errors.push(`${where}: ${error.message}`)
+  }
+  try {
+    compareToFixture(
+      render(createElement(Fragment, null, element, element)),
+      uniquifyIds(fixtureHtml, 'a') + uniquifyIds(fixtureHtml, 'b'),
+    )
+  } catch (error) {
+    errors.push(`${where} (rendered twice in one tree): ${error.message}`)
+  }
+  return errors
+}
+
+/**
+ * Checks the React examples of the folders. Options:
+ * - `root`: where the folders are read from;
+ * - `moduleDir`: where compiled examples are written and imported from, so
+ *   their imports resolve from there (default: a cache folder inside the
+ *   fixtures package);
+ * - `packageEntry`: the built package entry, or `null` for none (default:
+ *   found from `moduleDir`).
+ * Returns `{ checked, errors, cssImports }`.
+ */
+export async function checkReactParity(
+  folders,
+  { root = fixturesRoot, moduleDir, packageEntry } = {},
+) {
+  const examples = folders
+    .filter((folder) => existsSync(join(root, folder)))
+    .flatMap((folder) =>
+      reactExampleFiles(folder, root).map((file) => ({ folder, file })),
+    )
+  if (examples.length === 0) return { checked: 0, errors: [], cssImports: [] }
+
+  const base =
+    moduleDir ?? join(packageRoot, 'node_modules', '.cache', 'react-parity')
+  mkdirSync(base, { recursive: true })
+  const entry =
+    packageEntry === undefined ? findBuiltPackageEntry(base) : packageEntry
+  if (!entry) {
+    return {
+      checked: 0,
+      errors: [
+        `React examples exist, but ${REACT_PACKAGE} is not built where the fixtures package resolves it; run \`${BUILD_COMMAND}\``,
+      ],
+      cssImports: [],
+    }
+  }
+
+  registerCssHooks()
+  const dir = mkdtempSync(join(base, 'run-'))
+  const errors = []
+  let checked = 0
+  try {
+    for (const { folder, file } of examples) {
+      const where = `${folder}/${file}`
+      const htmlFile = file.replace(/\.jsx$/u, '.html')
+      if (!fixtureFiles(folder, root).includes(htmlFile)) {
+        errors.push(`${where}: no matching ${htmlFile} fixture beside it`)
+        continue
+      }
+      const compiled = compileReactExample(
+        readFileSync(join(root, folder, file), 'utf8'),
+      )
+      if (!compiled.code) {
+        for (const error of compiled.errors) errors.push(`${where}: ${error}`)
+        continue
+      }
+      const path = join(dir, `${folder}--${file.replace(/\.jsx$/u, '')}.mjs`)
+      writeFileSync(path, compiled.code)
+      let element
+      try {
+        element = (await import(pathToFileURL(path).href)).default
+      } catch (error) {
+        errors.push(`${where}: cannot render: ${error.message}`)
+        continue
+      }
+      checked += 1
+      errors.push(
+        ...compareExample(
+          where,
+          element,
+          readFileSync(join(root, folder, htmlFile), 'utf8'),
+        ),
+      )
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  return { checked, errors, cssImports: recordedCssImports() }
+}
+
+async function main(argv) {
+  const folders = foldersFromArgs(argv)
+  const { checked, errors, cssImports: css } = await checkReactParity(folders)
+  for (const error of errors)
+    process.stderr.write(`[fixtures:react-parity] ${error}\n`)
+  if (checked === 0 && errors.length === 0) {
+    process.stdout.write(
+      '[fixtures:react-parity] no React examples; nothing to check\n',
+    )
+    return
+  }
+  for (const url of css)
+    process.stdout.write(`[fixtures:react-parity] css import: ${url}\n`)
+  process.stdout.write(
+    `[fixtures:react-parity] ${checked} example(s) rendered; ${errors.length} problem(s)\n`,
+  )
+  if (errors.length > 0) process.exitCode = 1
+}
+
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+) {
+  main(process.argv.slice(2)).catch((error) => {
+    process.stderr.write(`[fixtures:react-parity] ${error.message}\n`)
+    process.exitCode = 1
+  })
+}

@@ -87,6 +87,17 @@ function importProblems(node) {
  * (without the file name) and the imported public names, `A` for `{ A as B }`.
  */
 export function parseReactExample(source) {
+  const { errors, imports } = analyseReactExample(source)
+  return { errors, imports }
+}
+
+/**
+ * The one parse the format rules and the parity check's compile step share.
+ * Returns `{ errors, imports, file, statement }`: `file` is the TypeScript
+ * SourceFile and `statement` the single JSX expression statement (undefined
+ * when there are format errors).
+ */
+export function analyseReactExample(source) {
   const file = ts.createSourceFile(
     'example.jsx',
     source,
@@ -98,30 +109,33 @@ export function parseReactExample(source) {
     const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0)
     return `line ${line + 1}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`
   })
-  if (errors.length > 0) return { errors, imports: [] }
+  if (errors.length > 0)
+    return { errors, imports: [], file, statement: undefined }
 
   const imports = []
+  let statement
   let expressions = 0
   let importsAllowed = true
-  for (const statement of file.statements) {
-    if (ts.isEmptyStatement(statement)) continue
-    if (ts.isImportDeclaration(statement)) {
+  for (const node of file.statements) {
+    if (ts.isEmptyStatement(node)) continue
+    if (ts.isImportDeclaration(node)) {
       if (!importsAllowed)
         errors.push(
           'an import comes after the JSX expression; imports come first',
         )
-      for (const problem of importProblems(statement))
+      for (const problem of importProblems(node))
         errors.push(`the import ${problem}`)
-      const bindings = statement.importClause?.namedBindings
+      const bindings = node.importClause?.namedBindings
       if (bindings && ts.isNamedImports(bindings)) {
         for (const element of bindings.elements) {
           imports.push((element.propertyName ?? element.name).text)
         }
       }
     } else if (
-      ts.isExpressionStatement(statement) &&
-      JSX_EXPRESSION.some((is) => is(unwrap(statement.expression)))
+      ts.isExpressionStatement(node) &&
+      JSX_EXPRESSION.some((is) => is(unwrap(node.expression)))
     ) {
+      statement = node
       importsAllowed = false
       expressions += 1
       if (expressions > 1)
@@ -130,7 +144,7 @@ export function parseReactExample(source) {
         )
     } else {
       errors.push(
-        `has \`${statementText(statement)}\` where only imports and one JSX expression are allowed`,
+        `has \`${statementText(node)}\` where only imports and one JSX expression are allowed`,
       )
     }
   }
@@ -146,7 +160,7 @@ export function parseReactExample(source) {
     ts.forEachChild(node, visit)
   }
   visit(file)
-  return { errors: [...new Set(errors)], imports }
+  return { errors: [...new Set(errors)], imports, file, statement }
 }
 
 /**

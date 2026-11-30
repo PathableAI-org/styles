@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict'
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { after, test } from 'node:test'
+
+import { packageRoot } from './folders.mjs'
+import { checkReactParity, recordedCssImports } from './react-parity.mjs'
+
+const scratch = mkdtempSync(join(tmpdir(), 'react-parity-'))
+after(() => rmSync(scratch, { recursive: true, force: true }))
+
+let counter = 0
+
+/** A scratch module dir where `react` and `react-dom` resolve to the real ones. */
+function makeModuleDir() {
+  const moduleDir = join(scratch, `mod-${(counter += 1)}`)
+  mkdirSync(join(moduleDir, 'node_modules'), { recursive: true })
+  for (const name of ['react', 'react-dom']) {
+    symlinkSync(
+      join(packageRoot, 'node_modules', name),
+      join(moduleDir, 'node_modules', name),
+    )
+  }
+  return moduleDir
+}
+
+/** A fake built `@pathableai/react` in the module dir; `css` makes it import CSS. */
+function makePackage(moduleDir, { css = false } = {}) {
+  const pkg = join(moduleDir, 'node_modules', '@pathableai', 'react')
+  mkdirSync(join(pkg, 'dist'), { recursive: true })
+  writeFileSync(
+    join(pkg, 'package.json'),
+    JSON.stringify({
+      name: '@pathableai/react',
+      type: 'module',
+      exports: { '.': { import: './dist/index.js' } },
+    }),
+  )
+  writeFileSync(join(pkg, 'dist', 'style.css'), '.x { color: red }')
+  writeFileSync(
+    join(pkg, 'dist', 'index.js'),
+    `${css ? "import './style.css'\n" : ''}import { createElement, useId } from 'react'
+export function Box({ children }) {
+  return createElement('div', { className: 'box' }, children)
+}
+export function Labelled({ title }) {
+  const id = useId()
+  return createElement(
+    'section',
+    { 'aria-labelledby': id },
+    createElement('h2', { id }, title),
+  )
+}
+`,
+  )
+}
+
+/** Writes a one-folder fixtures root and runs the parity check on it. */
+async function run(example, html, options = {}) {
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  if (example !== null) writeFileSync(join(root, 'thing', 'state.jsx'), example)
+  if (html !== null) writeFileSync(join(root, 'thing', 'state.html'), html)
+  return checkReactParity(['thing'], {
+    root,
+    moduleDir: makeModuleDir(),
+    packageEntry: '/not-used',
+    ...options,
+  })
+}
+
+test('a matching example passes, once and twice in one tree', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const result = await run(
+    `import { Labelled } from '@pathableai/react'
+<Labelled title="Title" />`,
+    '<section aria-labelledby="t"><h2 id="t">Title</h2></section>',
+    { moduleDir, packageEntry: undefined },
+  )
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.checked, 1)
+})
+
+test('attribute and class order, comments and whitespace pass', async () => {
+  const result = await run(
+    `<p data-b="2" className="y x" data-a="1">Hello   world</p>`,
+    `<!-- note --><p data-a="1" class="x y" data-b="2">
+      Hello world
+    </p>`,
+  )
+  assert.deepEqual(result.errors, [])
+})
+
+test('an extra wrapper fails with a readable diff', async () => {
+  const { errors } = await run('<div><p>Hi</p></div>', '<p>Hi</p>')
+  assert.equal(errors.length, 2)
+  assert.match(errors[0], /^thing\/state\.jsx: rendered markup differs/u)
+  assert.match(errors[0], /--- diff \(- fixture, \+ rendered\)/u)
+  assert.match(errors[0], /^\+ {1}<div>/mu)
+})
+
+test('a wrong class fails', async () => {
+  const { errors } = await run(
+    '<p className="pathable-b">Hi</p>',
+    '<p class="pathable-a">Hi</p>',
+  )
+  assert.match(errors[0], /rendered markup differs/u)
+})
+
+test('different text fails', async () => {
+  const { errors } = await run('<p>Hello</p>', '<p>Goodbye</p>')
+  assert.match(errors[0], /rendered (markup|text) differs/u)
+})
+
+test('a style attribute fails', async () => {
+  const { errors } = await run(
+    '<p style={{ color: "red" }}>Hi</p>',
+    '<p>Hi</p>',
+  )
+  assert.match(errors[0], /rendered markup differs/u)
+})
+
+test('a dangling ID reference fails', async () => {
+  const { errors } = await run(
+    '<p aria-describedby="missing">Hi</p>',
+    '<p aria-describedby="missing">Hi</p>',
+  )
+  assert.ok(errors.length > 0)
+  assert.match(errors[0], /refers to an id that is not in the markup/u)
+})
+
+test('a literal ID fails when two instances share it', async () => {
+  const { errors } = await run('<p id="same">Hi</p>', '<p id="same">Hi</p>')
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /rendered twice in one tree.*Duplicate id "same"/su)
+})
+
+test('an example with format errors reports them and is not rendered', async () => {
+  const { errors, checked } = await run('const x = 1;\n<p>Hi</p>', '<p>Hi</p>')
+  assert.equal(checked, 0)
+  assert.match(errors[0], /thing\/state\.jsx: has `const x = 1;`/u)
+})
+
+test('an example without a fixture fails', async () => {
+  const { errors } = await run('<p>Hi</p>', null)
+  assert.match(errors[0], /no matching state\.html fixture/u)
+})
+
+test('with no examples the check passes and renders nothing', async () => {
+  const result = await run(null, '<p>Hi</p>')
+  assert.deepEqual(result, { checked: 0, errors: [], cssImports: [] })
+})
+
+test('with examples and no built package it names the build', async () => {
+  const { errors } = await run('<p>Hi</p>', '<p>Hi</p>', {
+    packageEntry: undefined,
+  })
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /pnpm --filter @pathableai\/react build/u)
+})
+
+test('the CLI says so when there is nothing to check', async () => {
+  const { spawnSync } = await import('node:child_process')
+  const root = join(scratch, 'empty-root')
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
+  const result = spawnSync(
+    process.execPath,
+    [join(packageRoot, 'harness', 'react-parity.mjs')],
+    { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /no React examples; nothing to check/u)
+})
+
+test('CSS a package imports is recorded, not a failure', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir, { css: true })
+  const result = await run(
+    `import { Box } from '@pathableai/react'
+<Box>Hi</Box>`,
+    '<div class="box">Hi</div>',
+    { moduleDir, packageEntry: undefined },
+  )
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.checked, 1)
+  assert.ok(result.cssImports.some((url) => url.endsWith('/dist/style.css')))
+  assert.deepEqual(result.cssImports, recordedCssImports())
+})
