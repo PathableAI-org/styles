@@ -35,6 +35,9 @@ function baseline() {
       [`${base}/references/class-name.md`]: className,
     },
     styles: {
+      'package.json': JSON.stringify({
+        exports: { './components/*': './components/*' },
+      }),
       'components/button.md': '# Button\n[Skill](SKILL.md)\n',
       'components/SKILL.md': '# Skill\n',
     },
@@ -133,7 +136,41 @@ test('reports a styles reference that is not in the styles package', async () =>
     input.react[`${base}/SKILL.md`] +=
       "require.resolve('@pathableai/styles/components/gone.md')\n"
   })
-  assertReports(problems, /components\/gone\.md, which is not in the packed/u)
+  assertReports(problems, /components\/gone\.md, whose export target/u)
+})
+
+const exportsOf = (exports) => JSON.stringify({ exports })
+const reference = (path) => `See @pathableai/styles/${path}\n`
+
+test('accepts an exported pattern subpath whose target exists', async () => {
+  const problems = await run((input) => {
+    input.styles['package.json'] = exportsOf({ './css/*': './dist/css/*' })
+    input.styles['dist/css/button.css'] = '.a{}\n'
+    input.react[`${base}/SKILL.md`] += reference('css/button.css')
+  })
+  assert.deepEqual(
+    problems.filter((p) => /css/u.test(p)),
+    [],
+  )
+})
+
+test('reports a packed file that the exports map does not expose', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/css/button.css'] = '.a{}\n'
+    input.react[`${base}/SKILL.md`] += reference('dist/css/button.css')
+  })
+  assertReports(problems, /not exported by the packed styles package/u)
+})
+
+test('reports an exported subpath whose target file is missing', async () => {
+  const problems = await run((input) => {
+    input.styles['package.json'] = exportsOf({ './css/*': './dist/css/*' })
+    input.react[`${base}/SKILL.md`] += reference('css/gone.css')
+  })
+  assertReports(
+    problems,
+    /export target \.\/dist\/css\/gone\.css is not a file/u,
+  )
 })
 
 test('reports a missing covered component page', async () => {

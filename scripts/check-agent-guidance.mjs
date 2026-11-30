@@ -13,7 +13,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -34,6 +34,7 @@ import {
   renderReactEntryPoint,
   renderTarget,
 } from './component-docs/write.mjs'
+import { extractTarball, packPackage } from './packed-packages.mjs'
 
 const guidanceDir = 'agent-guidance'
 const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
@@ -98,6 +99,50 @@ export function frontmatterProblem(markdown) {
     return `front matter may contain only name and description; found ${keys.join(', ')}`
   }
   return undefined
+}
+
+function conditionTarget(target) {
+  if (typeof target === 'string') return target
+  if (target && typeof target === 'object' && !Array.isArray(target)) {
+    for (const condition of ['default', 'import', 'require']) {
+      if (typeof target[condition] === 'string') return target[condition]
+    }
+  }
+  return undefined
+}
+
+/**
+ * Maps a `@pathableai/styles/<subpath>` reference through the package
+ * `exports` map the way Node does: an exact key first, then the longest
+ * matching `*` pattern key. Returns the mapped target, or undefined.
+ */
+function exportTarget(exportsMap, subpath) {
+  if (!exportsMap || typeof exportsMap !== 'object') return undefined
+  const key = `./${subpath}`
+  if (Object.hasOwn(exportsMap, key) && !key.includes('*')) {
+    return conditionTarget(exportsMap[key])
+  }
+  let best
+  for (const pattern of Object.keys(exportsMap)) {
+    const star = pattern.indexOf('*')
+    if (star === -1) continue
+    const head = pattern.slice(0, star)
+    const tail = pattern.slice(star + 1)
+    if (
+      key.length >= pattern.length &&
+      key.startsWith(head) &&
+      key.endsWith(tail) &&
+      (best === undefined || head.length > best.head.length)
+    ) {
+      best = {
+        pattern,
+        head,
+        match: key.slice(head.length, key.length - tail.length),
+      }
+    }
+  }
+  const target = best && conditionTarget(exportsMap[best.pattern])
+  return target?.replaceAll('*', best.match)
 }
 
 function relativeMarkdownLinks(markdown) {
@@ -208,13 +253,23 @@ export async function checkPackedGuidance({
   problems.push(...(await linkProblems(reactRoot, reactFiles)))
   problems.push(...(await linkProblems(stylesRoot, stylesFiles)))
 
+  const stylesExports = JSON.parse(
+    await readFile(resolve(stylesRoot, 'package.json'), 'utf8'),
+  ).exports
   for (const file of reactFiles.filter((name) => name.endsWith('.md'))) {
     const markdown = await readFile(resolve(reactRoot, file), 'utf8')
     for (const path of new Set(stylesReferences(markdown))) {
-      const resolved = resolve(stylesRoot, path)
+      const target = exportTarget(stylesExports, path)
+      if (target === undefined) {
+        problems.push(
+          `${file} references @pathableai/styles/${path}, which is not exported by the packed styles package`,
+        )
+        continue
+      }
+      const resolved = resolve(stylesRoot, target)
       if (!insideRoot(stylesRoot, resolved) || !(await isFile(resolved))) {
         problems.push(
-          `${file} references @pathableai/styles/${path}, which is not in the packed styles package`,
+          `${file} references @pathableai/styles/${path}, whose export target ${target} is not a file in the packed styles package`,
         )
       }
     }
@@ -299,24 +354,10 @@ function trackedGeneratedPaths() {
   return output.split('\n').filter(Boolean)
 }
 
-function packAndExtract(packageName, destination) {
-  execFileSync(
-    'pnpm',
-    ['--filter', packageName, 'pack', '--pack-destination', destination],
-    { cwd: repoRoot, stdio: ['ignore', 'ignore', 'inherit'] },
-  )
-  const prefix = packageName.replace('@', '').replace('/', '-')
-  return readdir(destination).then(async (names) => {
-    const tarball = names.find(
-      (name) => name.startsWith(`${prefix}-`) && name.endsWith('.tgz'),
-    )
-    if (!tarball)
-      throw new Error(`pnpm pack did not write a ${packageName} tarball`)
-    const extracted = join(destination, `${prefix}-extracted`)
-    await mkdir(extracted, { recursive: true })
-    execFileSync('tar', ['-xzf', join(destination, tarball), '-C', extracted])
-    return join(extracted, 'package')
-  })
+async function packAndExtract(packageName, destination) {
+  const tarball = await packPackage(packageName, destination)
+  const slug = packageName.replace('@', '').replace('/', '-')
+  return extractTarball(tarball, join(destination, `${slug}-extracted`))
 }
 
 async function main() {

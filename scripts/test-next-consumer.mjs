@@ -7,7 +7,6 @@ import {
   rm,
   writeFile,
   mkdir,
-  readdir,
 } from 'node:fs/promises'
 import {
   basename,
@@ -22,12 +21,12 @@ import {
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:net'
-import { gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import {
   checkPackedGuidance,
   expectedReactGuidance,
 } from './check-agent-guidance.mjs'
+import { extractTarball, packPackage } from './packed-packages.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const commandEnvironment = {
@@ -135,19 +134,6 @@ function run(command, args, options = {}) {
   }
 
   return result.stdout ?? ''
-}
-
-async function findTarball(directory, packageSlug) {
-  const files = await readdir(directory)
-  const matches = files.filter(
-    (file) => file.startsWith(packageSlug) && file.endsWith('.tgz'),
-  )
-  assert.equal(
-    matches.length,
-    1,
-    `Expected one ${packageSlug} tarball, found: ${matches.join(', ')}`,
-  )
-  return join(directory, matches[0])
 }
 
 async function availablePort() {
@@ -282,40 +268,6 @@ async function startConsumerServer(fixtureRoot) {
     }
   }
   throw new Error('Could not start the Next server on an available port')
-}
-
-async function extractTarball(tarball, destination) {
-  await mkdir(destination, { recursive: true })
-  const archive = gunzipSync(await readFile(tarball))
-  for (let offset = 0; offset + 512 <= archive.length;) {
-    const header = archive.subarray(offset, offset + 512)
-    if (header.every((byte) => byte === 0)) break
-
-    const readField = (start, end) =>
-      header.subarray(start, end).toString('utf8').split('\0', 1)[0].trim()
-    const name = readField(0, 100)
-    const prefix = readField(345, 500)
-    const archivePath = prefix ? `${prefix}/${name}` : name
-    const size = Number.parseInt(readField(124, 136) || '0', 8)
-    const type = String.fromCharCode(header[156] || 48)
-    assert.ok(
-      !archivePath.startsWith('/') && !archivePath.split('/').includes('..'),
-      `Unsafe path in package archive: ${archivePath}`,
-    )
-
-    const outputPath = join(destination, ...archivePath.split('/'))
-    if (type === '5') {
-      await mkdir(outputPath, { recursive: true })
-    } else if (type === '0') {
-      await mkdir(dirname(outputPath), { recursive: true })
-      await writeFile(
-        outputPath,
-        archive.subarray(offset + 512, offset + 512 + size),
-      )
-    }
-    offset += 512 + Math.ceil(size / 512) * 512
-  }
-  return join(destination, 'package')
 }
 
 function localCssUrls(css) {
@@ -1333,31 +1285,8 @@ async function main() {
   try {
     run('pnpm', ['--filter', '@pathableai/styles', 'build'])
     run('pnpm', ['--filter', '@pathableai/react', 'build'])
-    run(
-      'pnpm',
-      [
-        '--filter',
-        '@pathableai/styles',
-        'pack',
-        '--pack-destination',
-        temporaryRoot,
-      ],
-      { capture: true },
-    )
-    run(
-      'pnpm',
-      [
-        '--filter',
-        '@pathableai/react',
-        'pack',
-        '--pack-destination',
-        temporaryRoot,
-      ],
-      { capture: true },
-    )
-
-    const stylesTarball = await findTarball(temporaryRoot, 'pathableai-styles-')
-    const reactTarball = await findTarball(temporaryRoot, 'pathableai-react-')
+    const stylesTarball = await packPackage('@pathableai/styles', temporaryRoot)
+    const reactTarball = await packPackage('@pathableai/react', temporaryRoot)
     const stylesRoot = await extractTarball(
       stylesTarball,
       join(temporaryRoot, 'styles-extracted'),
