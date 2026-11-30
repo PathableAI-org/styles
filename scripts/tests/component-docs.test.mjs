@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { main as runCli } from '../component-docs/cli.mjs'
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
   fence,
   render,
   rewritePageLinks,
+  rewriteReactLinks,
   storybookDocsPath,
   stateTitle,
   storyName,
@@ -21,17 +29,11 @@ import {
   segment,
 } from '../component-docs/segments.mjs'
 import {
-  consumerSource,
-  publicExports,
-  reactSourceDir,
-} from '../component-docs/imports.mjs'
-import {
-  coverageFrom,
   parseFixture,
   readCoverage,
+  readExamples,
 } from '../component-docs/sources.mjs'
 import {
-  compareFiles,
   cssFilesFor,
   renderTarget,
   storybookOnly,
@@ -54,11 +56,21 @@ const fixtures = new Map([
   ['quiet', { description: undefined, html: '<p class="w">Hi</p>\n' }],
 ])
 const examples = new Map([
-  ['loud', "import { W } from 'w'\n\nexport default <W loud>Hi</W>\n"],
-  ['quiet', "import { W } from 'w'\n\nexport default <W>Hi</W>\n"],
+  ['loud', "import { W } from 'w'\n\n<W loud>Hi</W>\n"],
+  ['quiet', "import { W } from 'w'\n\n<W>Hi</W>\n"],
 ])
-const stylesOnly = { fixtures, examples: undefined, component: undefined }
-const covered = { fixtures, examples, component: 'Widget' }
+const guarantees =
+  '### React guarantees\n\nShared guarantees.\n\n- **One**: a.\n'
+const stylesPage =
+  '## Styles page\n\nSee `@pathableai/styles/components/{{slug}}.md`.\n'
+const stylesOnly = { fixtures, examples: undefined }
+const covered = {
+  fixtures,
+  examples,
+  covered: new Set(['widget']),
+  guarantees,
+  stylesPage,
+}
 
 /** The problems a render reports, or [] when it succeeds. */
 function problems(fn) {
@@ -100,14 +112,17 @@ describe('component docs: placeholders', () => {
     )
   })
 
-  it('puts the example module source in a tsx block for the React package', () => {
-    const output = render(page(body), 'react', covered)
-    assert.ok(
-      output.includes(
-        "```tsx\nimport { W } from 'w'\n\nexport default <W loud>Hi</W>\n```",
-      ),
+  it('puts every .jsx example verbatim in a jsx block, with no HTML example', () => {
+    const output = render(
+      page(`${body}\n## Guarantees\n\nOne.\n`),
+      'react',
+      covered,
     )
+    for (const source of examples.values()) {
+      assert.ok(output.includes(`\`\`\`jsx\n${source.trimEnd()}\n\`\`\``))
+    }
     assert.ok(!output.includes('```html'))
+    assert.ok(!output.includes('<p class'))
   })
 
   it('leaves a placeholder inside a code block untouched', () => {
@@ -141,14 +156,18 @@ describe('component docs: placeholders', () => {
     )
   })
 
-  it('fails on a state with no React example', () => {
+  it("fails when a covered folder lacks one state's .jsx", () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     assert.deepEqual(
       problems(() =>
-        render(page('# Widget\n\n<!-- examples -->\n'), 'react', partial),
+        render(
+          page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n'),
+          'react',
+          partial,
+        ),
       ),
       [
-        'line 8: "quiet" has no React example: packages/react/src/components/Widget/examples/quiet.tsx does not exist',
+        'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
       ],
     )
   })
@@ -185,16 +204,20 @@ describe('component docs: placeholders', () => {
 
 describe('component docs: package blocks', () => {
   const body =
-    '# Widget\n\nShared.\n\n<!-- package: styles -->\n\nStyles only.\n\n<!-- /package -->\n\n<!-- package: react -->\n\nReact only.\n\n<!-- /package -->\n\nAfter.\n'
+    '# Widget\n\nShared.\n\n<!-- package: styles -->\n\nStyles only.\n\n<!-- /package -->\n\n<!-- package: react -->\n\nReact only.\n\n<!-- /package -->\n\n## Guarantees\n\nAfter.\n'
 
   it('keeps a block for its own package and drops the other', () => {
     assert.equal(
       render(page(body), 'styles', stylesOnly),
-      `${frontMatter}# Widget\n\nShared.\n\nStyles only.\n\nAfter.\n`,
+      `${frontMatter}# Widget\n\nShared.\n\nStyles only.\n\n## Guarantees\n\nAfter.\n`,
     )
     assert.equal(
-      render(page(body), 'react', covered),
-      `${frontMatter}# Widget\n\nShared.\n\nReact only.\n\nAfter.\n`,
+      render(page(body), 'react', {
+        ...covered,
+        guarantees: 'G.',
+        stylesPage: '',
+      }),
+      `${frontMatter}# Widget\n\nShared.\n\nReact only.\n\n## Guarantees\n\nAfter.\n\nG.\n`,
     )
   })
 
@@ -317,9 +340,7 @@ describe('component docs: settings pages', () => {
     assert.ok(!storybookOnly(page('Text.\n')))
     const options = { pages: [settings, overview], coverage: new Map() }
     assert.deepEqual([...(await renderTarget('styles', options)).keys()], [])
-    const react = await renderTarget('react', options)
-    assert.deepEqual([...react.keys()], ['index.md'])
-    assert.ok(!react.get('index.md').includes('Widget'))
+    assert.deepEqual([...(await renderTarget('react', options)).keys()], [])
     const storybook = await renderTarget('storybook', options)
     assert.deepEqual([...storybook.keys()].sort(), [
       'settings-widget.mdx',
@@ -404,134 +425,15 @@ describe('component docs: helpers', () => {
     assert.equal(fence('md', 'a ``` b\n'), '````md\na ``` b\n````')
   })
 
-  it('writes files, removes stale ones and reports drift', () => {
+  it('writes files and removes stale ones', () => {
     const dir = mkdtempSync(join(tmpdir(), 'component-docs-'))
     try {
       writeFileSync(join(dir, 'old.md'), 'old')
       writeFileSync(join(dir, 'keep.txt'), 'not ours')
-      const files = new Map([['a.md', 'A\n']])
-      assert.deepEqual(compareFiles(dir, files, /\.md$/u).length, 2)
-      writeFiles(dir, files, /\.md$/u)
-      assert.deepEqual(compareFiles(dir, files, /\.md$/u), [])
+      writeFiles(dir, new Map([['a.md', 'A\n']]), /\.md$/u)
+      assert.equal(readFileSync(join(dir, 'a.md'), 'utf8'), 'A\n')
       assert.equal(readFileSync(join(dir, 'keep.txt'), 'utf8'), 'not ours')
-      writeFileSync(join(dir, 'a.md'), 'changed')
-      assert.match(compareFiles(dir, files, /\.md$/u)[0], /out of date/u)
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
-  })
-})
-
-describe('component docs: consumer imports in React examples', () => {
-  const file = join(reactSourceDir, 'components/Widget/examples/loud.tsx')
-  const exportsOf = () => new Set(['Widget', 'WidgetProps'])
-  const rewrite = (source) => consumerSource(file, source, exportsOf)
-
-  it('rewrites a relative component import to @pathableai/react', () => {
-    assert.equal(
-      rewrite(
-        "import { Widget } from '../Widget'\n\nexport default <Widget />\n",
-      ),
-      "import { Widget } from '@pathableai/react'\n\nexport default <Widget />\n",
-    )
-    assert.equal(
-      rewrite("import type { WidgetProps } from '../Widget/Widget.js'\n"),
-      "import type { WidgetProps } from '@pathableai/react'\n",
-    )
-  })
-
-  it('keeps react and @pathableai/react imports as they are', () => {
-    const source =
-      "import { useId } from 'react'\nimport { Widget } from '@pathableai/react'\n"
-    assert.equal(rewrite(source), source)
-  })
-
-  it('fails on a name the package does not export', () => {
-    assert.throws(
-      () => rewrite("import { Widget, internal } from '../Widget'\n"),
-      /internal from "\.\.\/Widget" is not exported by @pathableai\/react/u,
-    )
-  })
-
-  it('fails on default, namespace and side-effect relative imports', () => {
-    for (const source of [
-      "import Widget from '../Widget'\n",
-      "import * as W from '../Widget'\n",
-      "import '../Widget/styles.css'\n",
-    ]) {
-      assert.throws(() => rewrite(source), /named imports only/u, source)
-    }
-  })
-
-  it('fails on another package or a path outside the React source', () => {
-    assert.throws(() => rewrite("import x from 'lodash'\n"), /may import only/u)
-    assert.throws(
-      () => rewrite("import { a } from '../../../../../fixtures/a'\n"),
-      /outside packages\/react\/src/u,
-    )
-  })
-
-  it('reads the public exports of the entry point', () => {
-    const names = publicExports(
-      "export { A } from './a.js'\nexport type { B } from './b.js'\nexport { C as D } from './c.js'\n",
-    )
-    assert.deepEqual([...names].sort(), ['A', 'B', 'D'])
-  })
-})
-
-describe('component docs: states React does not offer', () => {
-  const notOffered = { quiet: 'React has no quiet prop' }
-  const partial = {
-    fixtures,
-    examples: new Map([['loud', examples.get('loud')]]),
-    component: 'Widget',
-    notOffered,
-  }
-
-  it('leaves them out of the React page and keeps them on the styles page', () => {
-    const body = '# Widget\n\n<!-- example: loud -->\n\n<!-- examples -->\n'
-    const react = render(page(body), 'react', partial)
-    assert.ok(react.includes('### Loud'))
-    assert.ok(!react.includes('### Quiet'))
-    const styles = render(page(body), 'styles', partial)
-    assert.ok(styles.includes('### Quiet'))
-  })
-
-  it('fails when the React page would show one', () => {
-    assert.match(
-      problems(() =>
-        render(page('# Widget\n\n<!-- example: quiet -->\n'), 'react', partial),
-      )[0] ?? '',
-      /"quiet" is not offered by the React package \(React has no quiet prop\)/u,
-    )
-  })
-
-  it('shows them in Storybook with only the HTML source', () => {
-    const { stories } = render(
-      page('# Widget\n\n<!-- examples -->\n'),
-      'storybook',
-      partial,
-    )
-    assert.match(stories, /export const Quiet = \{/u)
-    assert.ok(!stories.includes('react'))
-  })
-})
-
-describe('component docs: the React fixture manifest', () => {
-  it('reads each folder with its component and states not offered', async () => {
-    // The real manifest maps no folder yet.
-    assert.equal((await readCoverage()).size, 0)
-
-    const dir = mkdtempSync(join(tmpdir(), 'manifest-'))
-    try {
-      const manifest = join(dir, 'fixture-manifest.mjs')
-      writeFileSync(
-        manifest,
-        "export const fixtureManifest = { widget: { component: 'Widget' } }\n",
-      )
-      const coverage = await readCoverage(manifest)
-      assert.equal(coverage.get('widget')?.component, 'Widget')
-      assert.deepEqual(coverage.get('widget')?.notOffered, {})
+      assert.throws(() => readFileSync(join(dir, 'old.md')))
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -539,17 +441,13 @@ describe('component docs: the React fixture manifest', () => {
 })
 
 describe('component docs: pre-push review fixes', () => {
-  it('lets a styles block show a state React does not offer', () => {
-    const partial = {
-      fixtures,
-      examples: new Map([['loud', examples.get('loud')]]),
-      component: 'Widget',
-      notOffered: { quiet: 'not in React' },
-    }
+  it('lets a styles block show a state the React page does not', () => {
     const body =
-      '# Widget\n\n<!-- package: styles -->\n\n<!-- example: quiet -->\n\n<!-- /package -->\n\n<!-- example: loud -->\n'
-    assert.ok(render(page(body), 'react', partial).includes('<W loud>'))
-    assert.ok(render(page(body), 'styles', partial).includes('w">Hi'))
+      '# Widget\n\n<!-- package: styles -->\n\n<!-- example: quiet -->\n\n<!-- /package -->\n\n<!-- example: loud -->\n\n## Guarantees\n'
+    const react = render(page(body), 'react', covered)
+    assert.ok(react.includes('<W loud>'))
+    assert.ok(!react.includes('<W>Hi'))
+    assert.ok(render(page(body), 'styles', covered).includes('w">Hi'))
   })
 
   it('makes no React page from a page without placeholders', () => {
@@ -628,22 +526,6 @@ describe('component docs: story export names', () => {
   })
 })
 
-describe('component docs: one fixture folder per component', () => {
-  it('fails on two folders mapped to the same component, naming both', () => {
-    assert.deepEqual(
-      problems(() =>
-        coverageFrom({
-          'sr-only': { component: 'SrOnly' },
-          'visually-hidden': { component: 'SrOnly' },
-        }),
-      ),
-      [
-        'the React fixture manifest maps both "sr-only" and "visually-hidden" to SrOnly; each component may own one fixture folder',
-      ],
-    )
-  })
-})
-
 describe('component docs: css-files placeholder', () => {
   const staticPage = (body) => ({
     ...page(body),
@@ -661,8 +543,13 @@ describe('component docs: css-files placeholder', () => {
 
   it('renders nothing for it on the react page', () => {
     assert.equal(
-      render(staticPage(body), 'react', { ...covered, cssFiles }),
-      `${frontMatter}# Widget\n\nIntro.\n\n## End\n`,
+      render(staticPage(`${body}\n## Guarantees\n`), 'react', {
+        ...covered,
+        guarantees: 'G.',
+        stylesPage: '',
+        cssFiles,
+      }),
+      `${frontMatter}# Widget\n\nIntro.\n\n## End\n\n## Guarantees\n\nG.\n`,
     )
   })
 
@@ -831,5 +718,160 @@ describe('component docs: consumer entry point', () => {
     for (const target of ['react', 'storybook', 'nope']) {
       assert.throws(() => renderEntryPoint(source, target), ComponentDocsError)
     }
+  })
+})
+
+describe('component docs: React coverage and examples', () => {
+  it('covers a folder with at least one .jsx and reads it verbatim', () => {
+    const root = mkdtempSync(join(tmpdir(), 'fixtures-'))
+    try {
+      mkdirSync(join(root, 'a'))
+      mkdirSync(join(root, 'b'))
+      writeFileSync(join(root, 'a', 'one.html'), '<p>1</p>\n')
+      writeFileSync(join(root, 'a', 'one.jsx'), '<A />\n')
+      writeFileSync(join(root, 'b', 'one.html'), '<p>1</p>\n')
+      assert.deepEqual([...readCoverage(root).keys()], ['a'])
+      assert.deepEqual([...readExamples('a', root)], [['one', '<A />\n']])
+      assert.equal(readExamples('b', root).size, 0)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('component docs: shared React Guarantees block', () => {
+  const body =
+    '# Widget\n\n<!-- examples -->\n\n## Guarantees\n\n- Own.\n\n```md\n## Not a heading\n```\n\n## The consumer owns\n\nMine.\n'
+
+  it('appears once at the end of the Guarantees section, on React only', () => {
+    const react = render(page(body), 'react', covered)
+    assert.equal(react.split('### React guarantees').length, 2)
+    assert.ok(
+      react.includes(
+        '```\n\n### React guarantees\n\nShared guarantees.\n\n- **One**: a.\n\n## The consumer owns',
+      ),
+    )
+    assert.ok(react.indexOf('### React guarantees') > react.indexOf('- Own.'))
+    assert.ok(
+      !render(page(body), 'styles', covered).includes('React guarantees'),
+    )
+    const { mdx } = render(page(body), 'storybook', covered)
+    assert.ok(!mdx.includes('React guarantees'))
+  })
+
+  it('fails when the page has no Guarantees section', () => {
+    assert.match(
+      problems(() =>
+        render(page('# Widget\n\n<!-- examples -->\n'), 'react', covered),
+      )[0] ?? '',
+      /no "## Guarantees" section/u,
+    )
+  })
+})
+
+describe('component docs: styles page section', () => {
+  it('names the styles page by its path in the styles package', () => {
+    const react = render(
+      page('# Widget\n\n<!-- examples -->\n\n## Guarantees\n'),
+      'react',
+      covered,
+    )
+    assert.ok(react.endsWith(`${stylesPage.replace('{{slug}}', 'widget')}`))
+    assert.ok(react.includes('`@pathableai/styles/components/widget.md`'))
+    assert.ok(!react.includes('{{slug}}'))
+  })
+})
+
+describe('component docs: links on the React page', () => {
+  const links = '[A](a.md#x), [B](./b.md), [C `x`](c.md#y)'
+
+  it('keeps a link to a covered page and rewrites any other', () => {
+    assert.equal(
+      rewriteReactLinks(links, new Set(['a'])),
+      '[A](a.md#x), B (`@pathableai/styles/components/b.md`), C `x` (`@pathableai/styles/components/c.md#y`)',
+    )
+  })
+
+  it('leaves fenced code and other links alone', () => {
+    const text = '[x](https://e.com/a.md) [y](#top)\n\n```md\n[a](a.md)\n```'
+    assert.equal(rewriteReactLinks(text, new Set()), text)
+  })
+
+  it('rewrites links in a rendered React page only', () => {
+    const body =
+      '# Widget\n\nSee [Other](other.md#a).\n\n<!-- examples -->\n\n## Guarantees\n'
+    assert.ok(
+      render(page(body), 'react', covered).includes(
+        'Other (`@pathableai/styles/components/other.md#a`)',
+      ),
+    )
+    const linked = { ...covered, covered: new Set(['other']) }
+    assert.ok(
+      render(page(body), 'react', linked).includes('[Other](other.md#a)'),
+    )
+    assert.ok(
+      render(page(body), 'styles', covered).includes('[Other](other.md#a)'),
+    )
+  })
+})
+
+describe('component docs: every official component has a React page', () => {
+  const staticPage = {
+    ...page('# Widget\n\n<!-- examples -->\n\n<!-- css-files -->\n'),
+    data: { name: 'Widget', kind: 'static' },
+  }
+
+  it('is off by default', async () => {
+    const files = await renderTarget('react', {
+      pages: [staticPage],
+      coverage: new Map(),
+    })
+    assert.equal(files.size, 0)
+  })
+
+  it('fails for an uncovered static page when on', async () => {
+    await assert.rejects(
+      renderTarget('react', {
+        pages: [staticPage],
+        coverage: new Map(),
+        officialNeedExamples: true,
+      }),
+      (error) =>
+        error instanceof ComponentDocsError &&
+        /components\/widget\.md: widget\/: an official component folder needs a React example/u.test(
+          error.problems[0],
+        ),
+    )
+  })
+
+  it('does not apply to a page of another kind', async () => {
+    const files = await renderTarget('react', {
+      pages: [{ ...staticPage, data: { name: 'Widget', kind: 'utility' } }],
+      coverage: new Map(),
+      officialNeedExamples: true,
+    })
+    assert.equal(files.size, 0)
+  })
+})
+
+describe('component docs: the real repository', () => {
+  it('renders the text-input React page', async () => {
+    const files = await renderTarget('react')
+    assert.ok(files.has('text-input.md'))
+    assert.ok(!files.has('index.md'))
+    const output = files.get('text-input.md')
+    assert.ok(output.includes('```jsx\n'))
+    assert.ok(output.includes('### React guarantees'))
+    assert.ok(output.includes('`@pathableai/styles/components/text-input.md`'))
+  })
+})
+
+describe('component docs: command line', () => {
+  it('rejects an argument after the target', async () => {
+    await assert.rejects(runCli(['react', '--check']), /usage: cli\.mjs/u)
+  })
+
+  it('rejects an unknown target', async () => {
+    await assert.rejects(runCli(['nope']), /usage: cli\.mjs/u)
   })
 })

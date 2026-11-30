@@ -16,8 +16,8 @@ const handWrittenGuidanceFiles = [
 
 /**
  * The guidance files: the hand-written ones, plus the component pages that
- * scripts/component-docs generates from components/ (committed, and checked
- * for drift in main()).
+ * scripts/component-docs generates from components/ at build time (not
+ * committed; absent until the React package is built).
  */
 async function guidanceFilesIn(packageRoot) {
   let generated = []
@@ -138,10 +138,6 @@ export async function validateAgentGuidance(packageRoot) {
 
 async function main() {
   const packageRoot = resolve(repoRoot, 'packages/react')
-  // The component pages are generated but committed, so a change to a source
-  // page, fixture or React example that is not regenerated fails here.
-  const { main: componentDocs } = await import('./component-docs/cli.mjs')
-  await componentDocs(['react', '--check'])
   const result = await validateAgentGuidance(packageRoot)
   console.log(
     `[agent-guidance] Validated ${result.files} files; SKILL.md is ${result.skillBytes} bytes`,

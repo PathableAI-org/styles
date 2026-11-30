@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -122,19 +120,7 @@ test('counts an edited source page as a guidance update only when it builds Reac
   )
 })
 
-test('reads the React pages from the fixture manifest', async () => {
-  // The real manifest maps no folder yet, so it has no React pages.
-  assert.deepEqual([...(await readReactPages())], [])
-
-  const dir = mkdtempSync(join(tmpdir(), 'manifest-'))
-  try {
-    const manifest = join(dir, 'fixture-manifest.mjs')
-    writeFileSync(
-      manifest,
-      "export const fixtureManifest = { button: { component: 'Button' } }\n",
-    )
-    assert.deepEqual([...(await readReactPages(manifest))], ['button'])
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+test('reads the React pages from the fixture folders with .jsx examples', async () => {
+  // text-input is the one folder with React examples today.
+  assert.ok((await readReactPages()).has('text-input'))
 })

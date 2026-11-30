@@ -8,22 +8,21 @@ shared source for human product documentation and version-matched consumer
 agent guidance; neither output maintains its own component semantics or
 snippet. Every published copy is built from them:
 
-| Audience or retained target | Built output                                                                                                                         | Examples                                 | Committed |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------- |
-| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                   | HTML (fixtures)                          | No        |
-| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`) | Live, with tabs; none on a settings page | No        |
-| Retained React guidance     | `packages/react/agent-guidance/pathable-react/references/components/<Name>.md`                                                       | JSX (examples)                           | Yes       |
+| Audience or retained target | Built output                                                                                                                               | Examples                                 | Committed |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------- |
+| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                         | HTML (fixtures)                          | No        |
+| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)       | Live, with tabs; none on a settings page | No        |
+| React consumer agents       | `packages/react/agent-guidance/pathable-react/references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)      | No        |
 
 The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
 `storybook` and `build-storybook` scripts write the human product pages.
 
-`node scripts/component-docs/cli.mjs react` still writes the retained React
-pages, which are committed because existing checks read them.
-`pnpm check:agent-guidance` fails when they are out of date. When a styles page
-or fixture change requires a mechanical regeneration, make that update without
-expanding or redesigning the React API. Stop and ask if generation requires a
-semantic React decision.
+`node scripts/component-docs/cli.mjs react` runs at the end of the
+`@pathableai/react` `build` and writes one `<slug>.md` for each covered page
+(for example `text-input.md`). The output directory is not committed, and no
+index is generated. There is no drift check: the build regenerates the pages
+every time, and a source or example problem fails the build.
 
 ## The consumer guidance entry point
 
@@ -259,7 +258,7 @@ source page still renders cleanly on GitHub:
 
 | Placeholder                 | Becomes                                                                                                                                                                                  |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<!-- example: <state> -->` | The fixture `fixtures/<slug>/<state>.html` (styles) or the example module `<state>.tsx` (React)                                                                                          |
+| `<!-- example: <state> -->` | The fixture `fixtures/<slug>/<state>.html` (styles) or the React example `fixtures/<slug>/<state>.jsx` (React)                                                                           |
 | `<!-- examples -->`         | Every fixture in the folder, in file-name order, each under a `###` heading with its description                                                                                         |
 | `<!-- css-files -->`        | The `@import` lines for `base.css`, the CSS modules the page's fixtures need and `utilities.css`, from `dist/css/manifest.json` (styles page only; the React page and Storybook omit it) |
 | `<!-- package: styles -->`  | Content up to `<!-- /package -->` that only the styles page shows                                                                                                                        |
@@ -297,22 +296,50 @@ Rules:
 - Each state's description comes from the fixture's optional leading
   `<!-- description: … -->` comment. The example shows the rest of the fixture
   verbatim.
-- The React page takes the example module
-  `packages/react/src/components/<Name>/examples/<state>.tsx` verbatim. Those
-  modules are not the `fixtures/<folder>/<state>.jsx` React examples that the
-  [parity check](../docs/testing/fixtures.md#the-parity-check) renders against
-  the fixtures, and no check compares them with the fixtures.
+- The React page takes the React example `fixtures/<slug>/<state>.jsx`
+  verbatim, in a `jsx` code block, in place of the HTML example; imports are
+  not rewritten. The `.jsx` format is in
+  [`fixtures/README.md`](../fixtures/README.md#react-examples).
 - Any other HTML comment is left in the page as it is.
 
 A converted page must show every fixture in its folder: use
-`<!-- examples -->` in a **States** section. The React package covers a
-component when a coverage manifest lists the folder; none exists yet, so
-no component has a React page until the generated guidance spec supplies one. Only a covered component gets a React page, and its page
-must be converted: every state the React page shows needs an example module.
-A state the manifest marks `notOffered` is left out of the React page's
-`<!-- examples -->`; to show it on its own, put its `<!-- example: … -->` in a
-styles package block. The check above and the build fail on a placeholder that
-names a missing fixture or example, and on a malformed package block.
+`<!-- examples -->` in a **States** section.
+
+**Coverage.** The React package covers a component when `fixtures/<slug>/`
+holds at least one `.jsx` example. Only a covered component gets a React page,
+and its page must be converted.
+
+**Every state.** A covered folder needs a `<state>.jsx` for every
+`<state>.html`, whether or not the page shows that state; the build fails and
+names the `fixtures/<slug>/<state>.html` that has no `<state>.jsx`, with the
+fixture harness's message (`checkReactCoverage`).
+
+**Every official component.** The rule that every `kind: static` page has a
+React page is present but switched off (`OFFICIAL_FOLDERS_NEED_EXAMPLES` in
+`fixtures/harness/react-examples.mjs`, the one switch for the fixture checks
+and this build). When on, the React build fails for an uncovered static page
+with the harness's `checkOfficialFolder` message. Folder listing, example
+files and both checks come from `fixtures/harness/`, not a second copy.
+
+The check above and the build fail on a placeholder that names a missing
+fixture, and on a malformed package block.
+
+### What the React page adds
+
+The React-only text is shared by every React page and lives in
+`components/react/`, a subfolder, so it is not a component page:
+
+- `guarantees.md`: the **React guarantees** block, inserted once at the end of
+  the page's `## Guarantees` section (before the next level-two heading), on the
+  React page only. A covered page with no `## Guarantees` section fails.
+- `styles-page.md`: a final `## Styles page` section, with `{{slug}}`
+  replaced, naming the styles page by its path inside the styles package
+  (`@pathableai/styles/components/<slug>.md`) and asking the reader to use the
+  copy resolved from `@pathableai/react`.
+- Links: a relative link to another page (`foo.md`, `./foo.md#anchor`), outside
+  code blocks, stays a link when `foo` has a React page. Otherwise it becomes
+  the link text followed by the page's path in the styles package, such as
+  ``Color utilities (`@pathableai/styles/components/utilities-color.md#a`)``.
 
 A page with no placeholder is copied to the styles package unchanged, byte for
 byte. The styles build reads only the source pages and the fixtures, never the
