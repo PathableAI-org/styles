@@ -13,6 +13,24 @@
   @extend .usa-prose;
 }
 
+// Theme text colour for the plain text inside. A container that sets its own
+// text colour sets --pathable-surface-text: currentColor, so the prose takes
+// the container's colour.
+//
+// A dark background on the same element keeps its own white: the :where()
+// adds no specificity, so containers that load later still win too.
+.pathable-prose:where(:not(.pathable-dark-background)) {
+  color: var(--pathable-surface-text, var(--pathable-color-text));
+}
+
+// USWDS colours `.pathable-dark-background p` white (0,1,1), so a prose
+// paragraph in a light container inside it would be white on white. A
+// direct-child paragraph takes the prose colour instead, which is white in the
+// dark background itself and the nearest container's colour inside a light one.
+.pathable-dark-background .pathable-prose > p {
+  color: inherit;
+}
+
 // Prose headings use the heading typeface (Fredoka), which ships only Regular
 // (400); keep them from drawing a synthesised bold.
 .pathable-prose > h1,

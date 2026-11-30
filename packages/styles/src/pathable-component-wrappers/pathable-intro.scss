@@ -12,3 +12,21 @@
 .pathable-intro {
   @extend .usa-intro;
 }
+
+// Theme text colour. A container that sets its own text colour sets
+// --pathable-surface-text: currentColor, so the intro takes the container's
+// colour.
+//
+// A dark background on the same element keeps its own white: the :where()
+// adds no specificity, so containers that load later still win too.
+.pathable-intro:where(:not(.pathable-dark-background)) {
+  color: var(--pathable-surface-text, var(--pathable-color-text));
+}
+
+// USWDS colours `.pathable-dark-background p` white (0,1,1), which beats the
+// rule above, so an intro in a light container inside it would be white on
+// white. Inside a dark background the hook is always set, so the intro takes
+// the colour of its nearest container.
+.pathable-dark-background .pathable-intro {
+  color: var(--pathable-surface-text, var(--pathable-color-text));
+}
