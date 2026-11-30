@@ -1356,7 +1356,7 @@ clear values, disable controls, or move focus. `OptionalFormSection` has no
 disabled or animated mode. It owns disclosure state and event handling, so place
 it below a client boundary in React Server Component applications; its initial
 server HTML remains meaningful and hydration-stable. The component supports the
-package's React 18 and React 19 peer dependency range.
+package's supported React version.
 
 ### FormGroup Props
 
@@ -1725,8 +1725,10 @@ pnpm --filter @pathable/storybook storybook
 
 ## Peer Dependencies
 
-- `react` ^18.0.0 || ^19.0.0
-- `react-dom` ^18.0.0 || ^19.0.0
+Supported React version: React 19, tested against the single version in the repository's lockfile.
+
+- `react` ^19.0.0
+- `react-dom` ^19.0.0
 
 ## License
 
