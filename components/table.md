@@ -11,48 +11,90 @@ variants:
       - value: default
         description: Bordered cells and a shaded header row
         styles: none
+        react:
+          prop: border
+          value: default
       - value: borderless
         description: No side borders, for a table that reads as text
         styles: pathable-table--borderless
+        react:
+          prop: border
+          value: borderless
   - axis: density
     default: default
     values:
       - value: default
         description: 0.5rem by 1rem cell padding
         styles: none
+        react:
+          prop: density
+          value: default
       - value: compact
         description: 0.25rem by 0.75rem cell padding, for dense data
         styles: pathable-table--compact
+        react:
+          prop: density
+          value: compact
   - axis: rows
     default: default
     values:
       - value: default
         description: Every body row has a white background
         styles: none
+        react:
+          prop: rows
+          value: default
       - value: striped
         description: Shaded odd rows, to follow a row across many columns
         styles: pathable-table--striped
+        react:
+          prop: rows
+          value: striped
   - axis: layout
     default: default
     values:
       - value: default
         description: The table keeps its columns at every width
         styles: none
+        react:
+          prop: layout
+          value: default
       - value: stacked
         description: Rows become blocks on a phone, each cell labelled
         styles: pathable-table--stacked
+        react:
+          prop: layout
+          value: stacked
       - value: stacked-header
         description: Rows become blocks on a phone, the row header as a heading
         styles: pathable-table--stacked-header
+        react:
+          prop: layout
+          value: stacked-header
   - axis: header
     default: default
     values:
       - value: default
         description: The header row scrolls away with the body
         styles: none
+        react:
+          prop: header
+          value: default
       - value: sticky-header
         description: The header row stays in view while the body rows scroll
         styles: pathable-table--sticky-header
+        react:
+          prop: header
+          value: sticky-header
+react:
+  export: Table
+  props:
+    - name: children
+      description: The caption, header, body, rows and cells, as application content.
+    - name: scrollable
+      description: Wraps the table in the focusable scrolling container. Defaults to false.
+    - name: ref
+      description: A ref to the table element.
 guarantees:
   - id: type
     claim: The table text is Nunito at 1rem (the sm size) with a line height of 1.6 in dark blue (#00365c), and header cells have a line height of 1.4.
@@ -105,11 +147,15 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -124,14 +170,29 @@ to what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class from each axis to `pathable-table`. The
 modifiers from different axes combine, such as `pathable-table--compact` with
 `pathable-table--striped`. The scrollable container is a separate element that
 wraps the table; see Composition.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Set at most one value on each of the `border`, `density`, `rows`, `layout` and
+`header` props. The values from different props combine, such as
+`density="compact"` with `rows="striped"`. Set `scrollable` to wrap the table
+in the scrolling container; see Composition.
+
+<!-- /package -->
+
 <!-- variants -->
 
 ## Composition
+
+<!-- package: styles -->
 
 - Give every table a `<caption>` that names the data, such as "Upcoming
   appointments by participant". It is the table's accessible name. If a
@@ -151,6 +212,32 @@ wraps the table; see Composition.
 - The table has no element classes. Put other components, such as buttons or
   links, inside cells as normal.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- Table renders a `<table>` with `pathable-table`. The children are the
+  caption, header, body, rows and cells.
+- Give every table a `<caption>` that names the data, such as "Upcoming
+  appointments by participant". It is the table's accessible name. Keep the
+  caption visible; do not leave it out.
+- Put column headers in a `<thead>` as `<th scope="col">` and the first cell
+  of each body row as `<th scope="row">`. The remaining cells are `<td>`.
+- A header cell of a row is also shaded, which is why a row header looks like a
+  column header; keep the row header to the one cell that names the row.
+- Stacked tables: put a `data-label` attribute on every `<th>` and `<td>` of
+  the body, with the text of its column heading. The stacked layout shows that
+  text above each value.
+- Scrollable container: set `scrollable` to wrap the table in a container
+  that scrolls a table wider than it. The component gives the container
+  `tabindex="0"`, so a keyboard user can focus it and scroll it.
+- The table has no element classes. Put other components, such as buttons or
+  links, inside cells as normal.
+- Other `<table>` attributes and `className` go to the `<table>`, not the
+  scrolling container; `className` is added after the component classes.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -161,6 +248,8 @@ assume a 16 px root font size.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The caption, the header cells and their `scope`: the table's meaning for
   assistive technology.
 - The `data-label` text of every cell in a stacked table.
@@ -169,3 +258,17 @@ assume a 16 px root font size.
   component does not provide.
 - The data: realistic, short cell text, and the date and name formats.
   Personal data in a table needs the same minimisation as anywhere else.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The caption, the header cells and their `scope`: the table's meaning for
+  assistive technology.
+- The `data-label` text of every cell in a stacked table.
+- Sorting, loading states and row actions: these need script or markup this
+  component does not provide.
+- The data: realistic, short cell text, and the date and name formats.
+  Personal data in a table needs the same minimisation as anywhere else.
+
+<!-- /package -->

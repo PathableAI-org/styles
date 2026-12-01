@@ -406,12 +406,7 @@ function App() {
         <p>Current goal: prepare for a customer-service placement interview.</p>
       </MediaBlock>
 
-      <Table
-        presentation="striped"
-        className="my-custom-class"
-        id="my-table-1"
-        aria-label="Data table"
-      >
+      <Table rows="striped" className="my-custom-class" id="my-table-1">
         <caption>Team members</caption>
         <thead>
           <tr>
@@ -912,20 +907,6 @@ Any other standard navigation attributes, including `aria-label`, `aria-labelled
 #### Pagination Accessibility
 
 Give each Pagination landmark a concise accessible name. Supply `currentPage` from application state; if it does not match a page record, Pagination renders no false current marker. Previous, next, and page destinations are native anchors and retain browser keyboard and navigation behavior. Overflow is presentational and cannot receive focus or activation.
-
-### Table Props
-
-| Prop         | Type                                                  | Default     | Description                                                                                 |
-| ------------ | ----------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
-| children     | `React.ReactNode`                                     | —           | Table content, typically `<caption>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, `<td>` elements |
-| className    | `string`                                              | —           | Additional CSS class names to apply to the table element                                    |
-| presentation | `'default' \| 'borderless' \| 'compact' \| 'striped'` | `'default'` | Visual presentation of the table. Unsupported values fall back to `'default'`               |
-
-Any other standard HTML attributes (e.g., `id`, `aria-label`, `data-testid`) can also be passed directly as props and will be applied to the underlying `<table>` element.
-
-#### Table Accessibility
-
-Use a `<caption>` element or `aria-label` to give the table an accessible name. Use `scope="col"` or `scope="row"` on `<th>` elements to identify header cells.
 
 ### DatePicker Props
 
@@ -1652,6 +1633,7 @@ the component catalog.
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
+| `Table`                   | public     | page `components/table.md`, fixtures `fixtures/table/`                     | `css/table.css`                                                               |
 | `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                         | `css/paragraph.css`, `css/tag.css`                                            |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                          |
@@ -1705,6 +1687,13 @@ The `TextInput` component is the pilot.
   `headingClassName`. Never add layout or style props that stand in for
   utility classes. Variant props bound to the page's modifier classes are
   separate and allowed.
+- When a variant prop takes the name of a native attribute of the element the
+  component renders, such as `border` on `<table>`, omit that native attribute
+  from the props so the two cannot be confused.
+- When the page puts a styles-only wrapper around the component's element,
+  such as Table's scrollable container, render it from a boolean prop with the
+  wrapper's fixed attributes, such as `tabindex="0"`. `className`, `ref` and
+  other native attributes go to the inner element, not the wrapper.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
