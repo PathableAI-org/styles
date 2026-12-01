@@ -301,8 +301,17 @@ scope review subagent and, when the classifier requires one, a
   1. Its tier is High, which includes a `major` changeset and a `minor` one
      marked `**Breaking change**` ([Risk tiers](#risk-tiers)).
   2. It changes a [guardrail path](#guardrail-changes), which covers the
-     agent rules, the process documents, CI and every check, lint, format and
-     type-check configuration.
+     agent rules, the process documents, CI and the lint, format and
+     type-check configuration. It also needs a person when it changes how a
+     check runs or what it accepts: a `check*`, `lint*` or `test*` script in
+     any `package.json`, or a script, harness or configuration such a script
+     runs other than the tests themselves, such as
+     `scripts/check-agent-guidance.mjs`,
+     `packages/styles/scripts/lint-tokens.mjs`,
+     `packages/styles/scripts/check-component-pages.mjs`,
+     `packages/styles/scripts/check-packed-css.mjs`,
+     `fixtures/harness/axe.mjs`, the Storybook `test-runner.js` files or
+     `packages/react/vitest.config.ts`.
   3. It adds, removes or renames a package entry point: an `exports` path, a
      `bin`, or a published file or directory in a package's `package.json`.
   4. It adds or changes a rule or convention that every component, component

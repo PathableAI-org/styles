@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Lead one PathAble design-system delivery issue through local implementation, independent local review and verification appropriate to its risk tier, and a single pull request opened ready for a person to review and merge.
+description: Lead one PathAble design-system delivery issue through local implementation, independent local review and verification appropriate to its risk tier, and a single pull request, which the lead merges when it is routine and a person reviews and merges otherwise.
 ---
 
 # Lead a delivery issue

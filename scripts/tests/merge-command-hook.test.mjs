@@ -71,6 +71,8 @@ void describe('merge allow rule', () => {
       `cat body.json | ${MERGE}`,
       `(${MERGE})`,
       `sleep 1 & ${MERGE}`,
+      `echo -f merge_method=merge | xargs \\\n${MERGE}`,
+      `timeout 30 \\\n  ${MERGE}`,
     ])
       assert.equal(denies(command), true, command)
     for (const command of [

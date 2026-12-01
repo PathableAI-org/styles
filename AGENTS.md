@@ -184,8 +184,8 @@ Some of these rules are enforced for Claude Code by
   shell operator; a person runs any other merge form. The same hook denies a
   `merge_pull_request` call unless it names owner `PathableAI-org`, repo
   `styles` and `merge_method: squash`. That tool takes no head SHA, so it
-  cannot pin the head a person approved: for a pull request that needs a
-  person, use the `gh api` form, which can. A hook's deny is
+  cannot pin the head: merge with the `gh api` form, whose `sha` makes GitHub
+  refuse a head that has moved. A hook's deny is
   used because it is the decision the documentation says wins over an allow
   rule. The hook reads the command text, so it also denies a
   shell command that only quotes a non-exact form; edit such text with the

@@ -121,7 +121,7 @@ The `orchestrate` skill's [Round](../../.agents/skills/orchestrate/SKILL.md#roun
    end the loop for the person.
 4. **Push.** Step 4 of the skill's Round.
 5. **CI.** Step 5 of the skill's Round.
-6. **Hand off.** Step 6 of the skill's Round.
+6. **Merge or hand off.** Step 6 of the skill's Round.
 
 If the session's disk allowance runs low, run the verifier and the capture
 script one after the other.
@@ -188,8 +188,10 @@ the brief names only those that bear on the change.
 
 The lead session stops, notifies the person and waits at these points:
 
-- A pull request is ready for review. A person reviews and approves every
-  pull request, and merges it or asks the lead to.
+- A pull request that [needs a person](git-workflow.md#merge-timing) is ready
+  for review. A person reviews and approves it, and merges it or asks the lead
+  to. A routine pull request is not a stop point: the lead merges it once CI
+  passes on the head and tells the person.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Merging it publishes to npm, so only a person does; the lead
   reports which packages and bumps it carries.
@@ -323,8 +325,9 @@ or waiting on a person, and never passes Copilot's comments to a subagent.
 
 The lead session sends a push notification when:
 
-- it reaches a stop point: a pull request ready for review and merge, a
-  release pull request, an escalation or a decision
+- it reaches a stop point: a pull request that needs a person ready for
+  review and merge, a release pull request, an escalation or a decision
+- it has merged a routine pull request
 - it is blocked, or a subagent failed or hit a usage limit
 
 A notification reaches a phone only while the session has Remote Control
@@ -456,10 +459,10 @@ request.
 | Drift review               | Not started. The skill and [areas](drift-review.md#areas) are ready; the `drift` label, the tracking issue and any scheduled task are not created                                                                                                                                                                                                                                                                                                                                                                                       |
 | Screenshots                | The verifier and the visual reviewer may publish screenshots as a private page and name its URL in their reply ([Screenshots for visual claims](verification-harness.md#screenshots-for-visual-claims))                                                                                                                                                                                                                                                                                                                                 |
 | Evidence from consumers    | In-repository only. Consumer impact is an approved limitation plus a linked delivery issue in the consumer's repository ([Known limits](verification-harness.md#known-limits))                                                                                                                                                                                                                                                                                                                                                          |
-| Labels                     | `risk:high`, `risk:standard` and `risk:light` exist. `package:styles` and `package:react` mark which package a bug affects; nothing reads them. A person may use `hold` to mark a pull request not to merge; nothing an agent does reads it                                                                                                                                                                                                                                                                                             |
+| Labels                     | `risk:high`, `risk:standard` and `risk:light` exist. `package:styles` and `package:react` mark which package a bug affects; nothing reads them. A person may use `hold` to mark a pull request not to merge; an agent does not merge one that has it                                                                                                                                                                                                                                                                                    |
 | Ready without a prompt     | Changed 2026-11-25: the lead opens the pull request ready for review, after every review is clean; no hook gates it. The lead never marks a release pull request ready                                                                                                                                                                                                                                                                                                                                                                  |
 | Shared tooling package     | None                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Agent merge                | Dropped 2026-11-25 (decided 2026-11-19). Changed 2026-11-27 and confirmed 2026-11-29: an agent may merge a pull request when a person has asked it to, after a person has approved its current head ([Merge timing](git-workflow.md#merge-timing)); auto-merge stays denied in `.claude/settings.json`, and only a person merges a release pull request                                                                                                                                                                                 |
+| Agent merge                | Dropped 2026-11-25 (decided 2026-11-19). Changed 2026-11-27, confirmed 2026-11-29. Changed 2026-12-01: an agent merges its own routine pull request once review is clean and CI has passed; one that needs a person merges after a person approves its head ([Merge timing](git-workflow.md#merge-timing)). Auto-merge stays denied, and only a person merges a release pull request                                                                                                                                                    |
 | Review rounds              | Decided 2026-11-25. Repeat rounds review only what changed since the last review; advisory findings are batched; a blocking finding open in round three or later, or one that needs a design trade-off, stops for the person ([One round](#one-round), [Stop points](#stop-points))                                                                                                                                                                                                                                                     |
 | Local review, replies only | Decided 2026-11-25. Every review runs on local commits before the first push and replies to the lead only; nothing posts records, notes or findings on GitHub, and the pull request opens only when the reviews are clean. The scope reviewer was added                                                                                                                                                                                                                                                                                 |
 | Subagents over sessions    | Decided 2026-11-19, changed 2026-11-25. One lead session per delivery issue; every independent role runs as a clean-context subagent from a `.claude/agents/` definition and replies to the lead only, replacing the orchestrator and per-role sessions                                                                                                                                                                                                                                                                                 |

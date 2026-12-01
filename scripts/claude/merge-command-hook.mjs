@@ -32,7 +32,7 @@ export const MERGE_ALLOW_RULE =
 
 /** The only command form the allow rule may let through. */
 export const MERGE_COMMAND =
-  'gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<approved head SHA>'
+  'gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>'
 
 const PREFIX = 'gh api -X PUT repos/PathableAI-org/styles/pulls/'
 const ARGS = String.raw`(?: -f merge_method=squash -f sha=[0-9a-f]{40}| -f sha=[0-9a-f]{40} -f merge_method=squash)`
@@ -48,8 +48,9 @@ const STRICT = new RegExp(
   String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*(?:$|[;&|\n])`,
 )
 // Matched against the text before PREFIX: empty, or ending in `&&`, `||`, `;`
-// or a newline, then spaces.
-const STARTS = /(?:^|&&|\|\||;|\n)[ \t]*$/
+// or a newline that no backslash escapes (a line continuation would join the
+// call to a wrapper on the line before), then spaces.
+const STARTS = /(?:^|&&|\|\||;|(?<!\\)\n)[ \t]*$/
 
 /** The GitHub MCP merge tool that this hook narrows. */
 export const MCP_MERGE_TOOL = 'mcp__github__merge_pull_request'
@@ -96,7 +97,7 @@ export function mergeCommandDenial(command) {
       return [
         `This \`gh api -X PUT\` call on a pull request is not the exact merge form that ${MERGE_ALLOW_RULE} in .claude/settings.json allows:`,
         `  ${MERGE_COMMAND}`,
-        'with a 40-character head SHA a person approved and nothing after it. Use that form, or ask a person to run any other.',
+        'with the 40-character head SHA, nothing before it but the start of the command, `&&`, `||`, `;` or an unescaped newline, and nothing after it. Use that form, or ask a person to run any other.',
       ].join('\n')
     }
   }
