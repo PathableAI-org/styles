@@ -119,7 +119,6 @@ import {
   Fieldset,
   Header,
   Hint,
-  Icon,
   IconButton,
   IconTile,
   Input,
@@ -332,9 +331,14 @@ function App() {
       </ButtonGroup>
 
       <IconButton appearance="subtle" aria-label="Close participant panel">
-        <Icon>
+        <svg
+          className="pathable-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
           <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-        </Icon>
+        </svg>
       </IconButton>
 
       <Search
@@ -813,9 +817,14 @@ Every IconButton requires an accessible name through `aria-label` or `aria-label
 ```tsx
 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
   <IconTile status="success" aria-hidden="true">
-    <Icon>
+    <svg
+      className="pathable-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-    </Icon>
+    </svg>
   </IconTile>
   <span>Training record verified</span>
 </span>

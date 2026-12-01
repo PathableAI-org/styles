@@ -36,7 +36,12 @@ function ReportsGlyph() {
 
 function iconNode(glyph: React.ReactNode) {
   return (
-    <svg className="pathable-icon" aria-hidden="true" focusable="false">
+    <svg
+      className="pathable-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
       {glyph}
     </svg>
   )
