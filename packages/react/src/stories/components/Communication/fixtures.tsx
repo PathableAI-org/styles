@@ -41,13 +41,6 @@ export const ACCORDION_ITEMS = [
   },
 ]
 
-export const STEPS = [
-  { id: 'create-account', label: 'Create Account' },
-  { id: 'verify-identity', label: 'Verify Identity' },
-  { id: 'setup-profile', label: 'Set Up Profile' },
-  { id: 'complete', label: 'Complete' },
-]
-
 export const BILL_OF_RIGHTS = [
   {
     id: 'first',

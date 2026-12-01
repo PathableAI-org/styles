@@ -144,8 +144,19 @@ closest to what you need.
 
 <!-- variants -->
 
+<!-- package: styles -->
+
 The state of each step is set on the segment, not on the block; see
 Composition.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The state of each step comes from `currentStep` on the component; see
+Composition.
+
+<!-- /package -->
 
 The Nunito font is used throughout. The bar and label colours are PathAble Blue
 `#00365c` for the current step, its darker grade `#001e33` for complete steps,
