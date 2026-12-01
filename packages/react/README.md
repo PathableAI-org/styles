@@ -1723,6 +1723,44 @@ pnpm --filter @pathable/storybook-react storybook
 pnpm --filter @pathable/storybook storybook
 ```
 
+### Adding an official React component
+
+Follow these rules when you add a React component for an official component.
+The `TextInput` component is the pilot.
+
+- Start from the component page in `components/` and its HTML fixtures, not
+  from a legacy component.
+- Give each page one public export in `src/components/<Name>/`, re-exported
+  from `src/index.ts`. The component is server-safe: no `'use client'`, state,
+  effects, context or event handlers of its own. `useId` is allowed.
+- Keep internal parts, such as the form group, label, hint and error message
+  in `src/internal/form-field/`, out of the public exports. Build a part only
+  when a component uses it. Each part imports its own per-component
+  `@pathableai/styles/css/<module>.css`. A component and its parts import
+  exactly the CSS modules their rendered markup needs, plus the modules the
+  styles CSS manifest says those require.
+- Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
+  only the public API. The parity, server-safe and CSS coverage checks are
+  `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`
+  and `check:react-css`.
+- Declare `react.export` and `react.props`, with descriptions, on the page. Add
+  a `react: { prop, value }` binding to every variant value. The props check in
+  the React build compares them with the built types.
+- Put guidance that differs for React, such as consumer ownership the
+  component takes over, in a `<!-- package: react -->` block beside a
+  `<!-- package: styles -->` block. The installed styles page must not change.
+- Record the change with a changeset, as the
+  [changeset skill on GitHub](https://github.com/PathableAI-org/styles/blob/main/.agents/skills/changeset/SKILL.md)
+  describes.
+- To tell which official components already have a React component, look in
+  `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
+  a generated React page.
+
+For the page and fixture rules, see the
+[component pages guide](https://github.com/PathableAI-org/styles/blob/main/components/README.md)
+and the
+[fixtures guide](https://github.com/PathableAI-org/styles/blob/main/fixtures/README.md).
+
 ## Peer Dependencies
 
 Supported React version: React 19, tested against the single version in the repository's lockfile.
