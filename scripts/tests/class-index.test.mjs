@@ -84,7 +84,7 @@ describe('class index', () => {
     const page = build('<button class="pathable-button">x</button>')
     assert.match(
       page,
-      /\| `pathable-button` \| \[Button\]\(components\/button\.md\)/u,
+      /\| `pathable-button` \| \[`Button`\]\(components\/button\.md\)/u,
     )
     assert.match(
       page,
@@ -94,7 +94,7 @@ describe('class index', () => {
       '<button class="pathable-button pathable-button--big">x</button>',
     )
     assert.notEqual(changed, page)
-    assert.match(changed, /\| `pathable-button--big` \| \[Button\]/u)
+    assert.match(changed, /\| `pathable-button--big` \| \[`Button`\]/u)
   })
 
   it('indexes every documented class with its styles path', () => {

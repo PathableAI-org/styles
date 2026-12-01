@@ -1420,7 +1420,7 @@ describe('component docs: consumer entry point', () => {
       )
       assert.ok(
         out.includes(
-          '- [Button](references/components/button.md): An action.\n- [Text input](references/components/text-input.md): A field.\n',
+          '- [`Button`](references/components/button.md): An action.\n- [`Text input`](references/components/text-input.md): A field.\n',
         ),
       )
       assert.ok(

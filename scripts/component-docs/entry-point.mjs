@@ -49,7 +49,7 @@ const formatPages = (componentPages) =>
         .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
         .map(
           ({ slug, name, summary }) =>
-            `- [${name}](references/components/${slug}.md): ${summary}`,
+            `- [\`${name}\`](references/components/${slug}.md): ${summary}`,
         )
         .join('\n')
 

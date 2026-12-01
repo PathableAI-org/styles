@@ -1,6 +1,5 @@
 import { Card } from '../../../components/Card/Card'
 import { Button } from '../../../components/Button/Button'
-import { Link } from '../../../components/Link/Link'
 import type { Meta, StoryObj } from '@storybook/react'
 import { userEvent, within, expect } from 'storybook/test'
 import { resolveColorToken } from '../../shared/resolve-color-token'
@@ -89,7 +88,11 @@ export const WithFooter: Story = {
   render: () => (
     <Card
       title="Card with footer"
-      footer={<Link href="#card-footer">Learn more</Link>}
+      footer={
+        <a className="pathable-link" href="#card-footer">
+          Learn more
+        </a>
+      }
     >
       <p>This card has body content and a footer link following the body.</p>
     </Card>
@@ -133,7 +136,11 @@ export const FlagPresentation: Story = {
       presentation="flag"
       title="Flag card"
       media={<img src={PLACEHOLDER_IMAGE} alt="Flag placeholder" />}
-      footer={<Link href="#flag-card">Review details</Link>}
+      footer={
+        <a className="pathable-link" href="#flag-card">
+          Review details
+        </a>
+      }
     >
       <p>This card uses the flag layout with media beside the text.</p>
     </Card>
@@ -163,7 +170,11 @@ export const WorkflowPresentation: Story = {
       presentation="workflow"
       title="Today's Coaching Session: J. Doe"
       metadata="Last updated: Today, 2:30 PM | Duration: 45 min"
-      actions={<Link href="#workflow-card">View session notes</Link>}
+      actions={
+        <a className="pathable-link" href="#workflow-card">
+          View session notes
+        </a>
+      }
       tabIndex={0}
     >
       <p>

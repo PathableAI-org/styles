@@ -140,7 +140,7 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
           .sort(([a], [b]) => byText(a, b))
           .map(
             ([exportName, folder]) =>
-              `[${exportName}](components/${folder}.md)`,
+              `[\`${exportName}\`](components/${folder}.md)`,
           )
           .join(', ')
       : 'The application applies it through `className`'
