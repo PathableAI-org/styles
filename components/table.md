@@ -219,9 +219,8 @@ in the scrolling container; see Composition.
 - Table renders a `<table>` with `pathable-table`. The children are the
   caption, header, body, rows and cells.
 - Give every table a `<caption>` that names the data, such as "Upcoming
-  appointments by participant". It is the table's accessible name. If a
-  visible caption does not suit the design, hide it with `pathable-sr-only`;
-  do not leave it out.
+  appointments by participant". It is the table's accessible name. Keep the
+  caption visible; do not leave it out.
 - Put column headers in a `<thead>` as `<th scope="col">` and the first cell
   of each body row as `<th scope="row">`. The remaining cells are `<td>`.
 - A header cell of a row is also shaded, which is why a row header looks like a

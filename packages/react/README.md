@@ -406,12 +406,7 @@ function App() {
         <p>Current goal: prepare for a customer-service placement interview.</p>
       </MediaBlock>
 
-      <Table
-        rows="striped"
-        className="my-custom-class"
-        id="my-table-1"
-        aria-label="Data table"
-      >
+      <Table rows="striped" className="my-custom-class" id="my-table-1">
         <caption>Team members</caption>
         <thead>
           <tr>
@@ -1692,6 +1687,13 @@ The `TextInput` component is the pilot.
   `headingClassName`. Never add layout or style props that stand in for
   utility classes. Variant props bound to the page's modifier classes are
   separate and allowed.
+- When a variant prop takes the name of a native attribute of the element the
+  component renders, such as `border` on `<table>`, omit that native attribute
+  from the props so the two cannot be confused.
+- When the page puts a styles-only wrapper around the component's element,
+  such as Table's scrollable container, render it from a boolean prop with the
+  wrapper's fixed attributes, such as `tabindex="0"`. `className`, `ref` and
+  other native attributes go to the inner element, not the wrapper.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
