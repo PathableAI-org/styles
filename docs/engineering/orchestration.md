@@ -7,8 +7,10 @@ the implementer built. The lead runs every independent check as a
 **subagent** with a clean context: the code review, the scope review, the
 verification and the visual review, whose screenshots the lead takes first by
 running the capture script itself. All of this happens on local commits. The
-lead pushes and opens the pull request only when every review is clean, and a
-person approves every pull request before it merges. This document owns the
+lead pushes and opens the pull request only when every review is clean. The
+lead merges a routine pull request itself once CI passes, and a person
+approves every other pull request before it merges
+([Merge timing](git-workflow.md#merge-timing)). This document owns the
 reasons for the loop, its roles and their boundaries, the subagents each tier
 runs, its stop points, how the lead starts subagents and keeps them
 independent, its notifications, and the model and effort each role runs on,
@@ -76,10 +78,10 @@ work, but writes only build output and its own scratchpad.
 The [risk tier](git-workflow.md#risk-tiers) on the delivery issue decides the
 phases, as [Process by tier](git-workflow.md#process-by-tier) sets them:
 
-| Work            | Pull requests    | Subagents per review round                                                              | Merge                   |
-| --------------- | ---------------- | --------------------------------------------------------------------------------------- | ----------------------- |
-| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | After a person approves |
-| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | After a person approves |
+| Work            | Pull requests    | Subagents per review round                                                              | Merge                                                                  |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| High            | One pull request | Code review, scope review, verification; visual review when the classifier requires one | After a person approves                                                |
+| Standard, Light | One pull request | Code review, scope review; visual review when the classifier requires one               | Routine: by the lead once CI passes; otherwise after a person approves |
 
 [Visual-only styles work](git-workflow.md#visual-only-styles-work) gets a
 visual review at every tier: the lead starts the visual reviewer whatever the
@@ -215,10 +217,14 @@ The lead session stops, notifies the person and waits at these points:
   script writing no manifest twice in a row. A manifest that reports errors
   is not a stop point: the lead passes it to the visual reviewer.
 
-Approval reaches the lead session as the person's message or an approving
-review on the pull request. The lead merges only when the person has asked it
-to, as [Merge timing](git-workflow.md#merge-timing) allows, and never enables
-auto-merge, merges a release pull request or marks one ready.
+[Merge timing](git-workflow.md#merge-timing) decides whether a pull request
+is routine or needs a person. The lead merges a routine one itself once every
+review round is clean and CI has passed on the head, and then tells the
+person. For one that needs a person, approval reaches the lead session as the
+person's message or an approving review on the pull request, and the lead
+merges only when the person has asked it to. The lead never enables
+auto-merge, merges with failing or pending CI, merges a release pull request
+or marks one ready.
 
 ## Defects found along the way
 

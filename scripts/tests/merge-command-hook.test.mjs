@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 import {
   hookOutput,
+  MCP_MERGE_TOOL,
+  mcpMergeDenial,
   MERGE_ALLOW_RULE,
   mergeCommandDenial,
 } from '../claude/merge-command-hook.mjs'
@@ -45,15 +47,68 @@ void describe('merge allow rule', () => {
       assert.ok(deny.includes(rule), rule)
   })
 
-  void it('runs this hook on every Bash call before the permission rules', () => {
-    const commands = settings.hooks.PreToolUse.filter(
-      ({ matcher }) => matcher === 'Bash',
-    ).flatMap(({ hooks }) => hooks.map(({ command }) => command))
-    assert.ok(
-      commands.includes(
-        'node "$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.mjs"',
-      ),
+  void it('runs this hook on every Bash and MCP merge call', () => {
+    for (const tool of ['Bash', MCP_MERGE_TOOL]) {
+      const commands = settings.hooks.PreToolUse.filter(
+        ({ matcher }) => matcher === tool,
+      ).flatMap(({ hooks }) => hooks.map(({ command }) => command))
+      assert.ok(
+        commands.includes(
+          'node "$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.mjs"',
+        ),
+        tool,
+      )
+    }
+  })
+
+  void it('denies a merge call behind a wrapper or a pipe', () => {
+    for (const command of [
+      `echo -f merge_method=merge | xargs ${MERGE}`,
+      `xargs ${MERGE}`,
+      `timeout 30 ${MERGE}`,
+      `nice ${MERGE}`,
+      `env GH_HOST=x ${MERGE}`,
+      `cat body.json | ${MERGE}`,
+      `(${MERGE})`,
+      `sleep 1 & ${MERGE}`,
+    ])
+      assert.equal(denies(command), true, command)
+    for (const command of [
+      `git fetch origin && ${MERGE}`,
+      `git fetch origin || ${MERGE}`,
+      `git fetch origin; ${MERGE}`,
+      `git fetch origin\n${MERGE}`,
+    ])
+      assert.equal(denies(command), false, command)
+  })
+
+  void it('lets the MCP merge tool through only for a squash merge here', () => {
+    const call = (tool_input) =>
+      hookOutput({ tool_name: MCP_MERGE_TOOL, tool_input })
+    const input = {
+      owner: 'PathableAI-org',
+      repo: 'styles',
+      pullNumber: 1042,
+      merge_method: 'squash',
+    }
+    assert.equal(call(input), undefined)
+    assert.equal(
+      mcpMergeDenial({ ...input, owner: 'pathableai-org' }),
+      undefined,
     )
+    for (const bad of [
+      { ...input, owner: 'someone-else' },
+      { ...input, repo: 'other' },
+      { ...input, merge_method: 'merge' },
+      { ...input, merge_method: 'rebase' },
+      { owner: 'PathableAI-org', repo: 'styles', pullNumber: 1042 },
+      undefined,
+    ])
+      assert.equal(
+        call(bad)?.hookSpecificOutput.permissionDecision,
+        'deny',
+        JSON.stringify(bad),
+      )
   })
 
   void it('lets the exact merge form through', () => {

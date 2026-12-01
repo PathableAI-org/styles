@@ -108,8 +108,16 @@ stack inside the repository.
    reviewer findings or records on it.
 5. **CI.** Fix a CI failure through steps 1 to 3 (fix, checks, a review round
    on the fix commits) before pushing again.
-6. **Hand off.** Notify the person. They review and merge, or ask you to
-   merge once they have approved the current head. Keep the branch
+6. **Merge or hand off.** Decide whether the pull request is routine or needs
+   a person, as
+   [Merge timing](../../../docs/engineering/git-workflow.md#merge-timing)
+   defines, and record it with the item that matched under Tier in the pull
+   request body; when unsure, it needs a person. Routine: once every CI check
+   on the head has passed, with none pending, and the pull request has no
+   `hold` label, merge it with that head's SHA and tell the person its URL.
+   Needs a person: notify the person. They review and merge, or ask you to
+   merge once they have approved the current head. Never enable auto-merge,
+   merge with failing or pending CI or merge a release pull request. Keep the branch
    [up to date](../../../docs/engineering/git-workflow.md#keeping-up-to-date)
    with `main` while they review.
 

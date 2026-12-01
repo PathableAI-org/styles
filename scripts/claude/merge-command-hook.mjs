@@ -1,16 +1,26 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook for Bash.
+// Claude Code PreToolUse hook for Bash and for the GitHub MCP
+// `merge_pull_request` tool.
 //
-// `.claude/settings.json` allows one Bash command without a permission prompt:
-// the REST merge of one of this repository's pull requests (MERGE_ALLOW_RULE).
-// A `*` in a permission rule matches any characters, spaces included, so that
-// rule on its own would also match other `gh api` writes, such as
-// `.../pulls/1/reviews/2/dismissals -f message=/merge x`. This hook narrows it:
-// every `gh api -X PUT` call on this repository's pull requests in the command
-// that the rule could match must be exactly MERGE_COMMAND, with the head SHA a
-// person approved and nothing after it but the end of the command or a shell
-// operator. The hook denies any other such call (a hook's deny wins over an
-// allow rule) and tells the agent the exact form; a person runs anything else.
+// `.claude/settings.json` allows two merge routes without a permission prompt.
+//
+// Bash: the REST merge of one of this repository's pull requests
+// (MERGE_ALLOW_RULE). A `*` in a permission rule matches any characters,
+// spaces included, so that rule on its own would also match other `gh api`
+// writes, such as `.../pulls/1/reviews/2/dismissals -f message=/merge x`. This
+// hook narrows it: every `gh api -X PUT` call on this repository's pull
+// requests in the command that the rule could match must be exactly
+// MERGE_COMMAND, with a 40-character head SHA. Only the start of the command or
+// `&&`, `||`, `;` or a newline may come before it, so no wrapper such as
+// `xargs` or `timeout` and no pipe can add arguments; only the end of the
+// command or a shell operator may come after it.
+//
+// MCP: the tool call must name owner PathableAI-org, repo styles and
+// merge_method squash. The tool takes no head SHA, so this route cannot pin
+// the head a person approved.
+//
+// The hook denies anything else (a hook's deny wins over an allow rule) and
+// tells the agent the exact form; a person runs anything else.
 // See docs/engineering/git-workflow.md#merge-timing.
 
 import { readFileSync } from 'node:fs'
@@ -37,6 +47,30 @@ const LOOSE = new RegExp(
 const STRICT = new RegExp(
   String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*(?:$|[;&|\n])`,
 )
+// Matched against the text before PREFIX: empty, or ending in `&&`, `||`, `;`
+// or a newline, then spaces.
+const STARTS = /(?:^|&&|\|\||;|\n)[ \t]*$/
+
+/** The GitHub MCP merge tool that this hook narrows. */
+export const MCP_MERGE_TOOL = 'mcp__github__merge_pull_request'
+
+/**
+ * The reason to deny a GitHub MCP merge call, or `undefined` when it names
+ * this repository and a squash merge.
+ * @param {Record<string, unknown> | undefined} input
+ * @returns {string | undefined}
+ */
+export function mcpMergeDenial(input) {
+  const owner = String(input?.owner ?? '').toLowerCase()
+  const repo = String(input?.repo ?? '').toLowerCase()
+  if (
+    owner === 'pathableai-org' &&
+    repo === 'styles' &&
+    input?.merge_method === 'squash'
+  )
+    return undefined
+  return `${MCP_MERGE_TOOL} is allowed without a prompt only with owner PathableAI-org, repo styles and merge_method squash. Use those, or ask a person to merge.`
+}
 
 /**
  * The reason to deny a Bash command, or `undefined` when every
@@ -55,7 +89,10 @@ export function mergeCommandDenial(command) {
     at = lower.indexOf(prefix, at + 1)
   ) {
     const rest = text.slice(at)
-    if (LOOSE.test(rest) && !STRICT.test(rest)) {
+    if (
+      LOOSE.test(rest) &&
+      (!STRICT.test(rest) || !STARTS.test(text.slice(0, at)))
+    ) {
       return [
         `This \`gh api -X PUT\` call on a pull request is not the exact merge form that ${MERGE_ALLOW_RULE} in .claude/settings.json allows:`,
         `  ${MERGE_COMMAND}`,
@@ -72,8 +109,11 @@ export function mergeCommandDenial(command) {
  * @param {{ tool_name?: string, tool_input?: { command?: unknown } }} payload
  */
 export function hookOutput(payload) {
-  if (payload?.tool_name !== 'Bash') return undefined
-  const reason = mergeCommandDenial(payload?.tool_input?.command)
+  let reason
+  if (payload?.tool_name === 'Bash')
+    reason = mergeCommandDenial(payload?.tool_input?.command)
+  else if (payload?.tool_name === MCP_MERGE_TOOL)
+    reason = mcpMergeDenial(payload?.tool_input)
   if (reason === undefined) return undefined
   return {
     hookSpecificOutput: {

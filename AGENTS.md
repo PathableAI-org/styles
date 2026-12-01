@@ -156,24 +156,38 @@ Some of these rules are enforced for Claude Code by
   ask a human. Its tests run with `pnpm test:tooling`.
 - Force pushes, `--no-verify`, `HUSKY=0`, `git reset --hard`, `git clean -f`,
   environment dumps, `.env` reads and publishing commands are denied.
-- Agents may merge a pull request when a person has asked them to. `gh pr merge`,
-  the GitHub MCP `merge_pull_request` tool and the `gh api` and `curl` routes to a
-  pull request's `merge` endpoint and the `mergePullRequest` mutation are no
-  longer denied in [`.claude/settings.json`](.claude/settings.json). Auto-merge
+- An agent may merge its own **routine** pull request once every local review
+  round is clean and every CI check on the head it merges has passed, with
+  none pending. A pull request that **needs a person** (High tier, a guardrail
+  path, a package entry point, a rule every component follows, an unaccepted
+  design decision, an escalation or stop point, a release pull request or a
+  `hold` label) merges only after a person has approved its current head, by
+  the person or by an agent the person asked. [Merge timing](docs/engineering/git-workflow.md#merge-timing)
+  owns both definitions. Never enable auto-merge, never merge a release pull
+  request and never merge with failing or pending CI. `gh pr merge`, the
+  GitHub MCP `merge_pull_request` tool, the `gh api` and `curl` routes to a
+  pull request's `merge` endpoint and the `mergePullRequest` mutation are not
+  denied in [`.claude/settings.json`](.claude/settings.json); auto-merge
   (`enable_pr_auto_merge`, the `auto_merge` endpoints and the
-  `enablePullRequestAutoMerge` mutation) remains denied. Never merge on your own
-  initiative or before a person has approved the pull request. Two merge routes
-  run without a prompt, so a session in Auto mode can merge once a person has
-  asked and has approved the head: the GitHub MCP `merge_pull_request` tool,
-  and
-  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<approved head SHA>`.
+  `enablePullRequestAutoMerge` mutation) remains denied. Two merge routes run
+  without a prompt, so a session in Auto mode can merge: the GitHub MCP
+  `merge_pull_request` tool, and
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`.
   The allow rule for the second is
   `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)`. Its `*`
   matches any text, so a `PreToolUse` hook,
   [`scripts/claude/merge-command-hook.mjs`](scripts/claude/merge-command-hook.mjs),
   denies every command the rule could match that is not exactly that form,
-  with a 40-character head SHA and nothing after it but the end of the command
-  or a shell operator. The hook reads the command text, so it also denies a
+  with a 40-character head SHA, nothing before it but the start of the command
+  or `&&`, `||`, `;` or a newline (so no wrapper such as `xargs` or `timeout`
+  and no pipe into it), and nothing after it but the end of the command or a
+  shell operator; a person runs any other merge form. The same hook denies a
+  `merge_pull_request` call unless it names owner `PathableAI-org`, repo
+  `styles` and `merge_method: squash`. That tool takes no head SHA, so it
+  cannot pin the head a person approved: for a pull request that needs a
+  person, use the `gh api` form, which can. A hook's deny is
+  used because it is the decision the documentation says wins over an allow
+  rule. The hook reads the command text, so it also denies a
   shell command that only quotes a non-exact form; edit such text with the
   `Edit` tool. Its tests run with `pnpm test:tooling`. Day-to-day git work
   (`add`, `commit`, `checkout`, `switch`, `merge`, `pull`, `stash`, `tag` and
