@@ -11,18 +11,37 @@ variants:
       - value: internal
         description: A link within the application
         styles: none
+        react:
+          prop: destination
+          value: internal
       - value: external
         description: A link to another website, with an icon and hidden label
         styles: pathable-link--external
+        react:
+          prop: destination
+          value: external
   - axis: background
     default: light
     values:
       - value: light
         description: A link on a light surface
         styles: none
+        react:
+          prop: background
+          value: light
       - value: alt
         description: 'An external link on a dark background, with `pathable-link--external`'
         styles: pathable-link--alt
+        react:
+          prop: background
+          value: alt
+react:
+  export: Link
+  props:
+    - name: children
+      description: The link text.
+    - name: ref
+      description: A ref to the anchor element.
 guarantees:
   - id: link-colour
     claim: 'A link, visited or not, is underlined and takes the colour Tech Teal, #015a76.'
@@ -63,11 +82,15 @@ Links on a dark container belong on `pathable-dark-background`.
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -82,13 +105,35 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add the external modifier to `pathable-link` for a link to another website. The
 alt modifier belongs on an external link on a dark background.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Set `destination="external"` for a link to another website. Set
+`background="alt"` for an external link on a dark background; the types refuse
+`background="alt"` without `destination="external"`.
+
+<!-- /package -->
+
 <!-- variants -->
+
+<!-- package: styles -->
 
 A visited link needs no class. Combine the alt modifier with the external
 modifier.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A visited link needs no class.
+
+<!-- /package -->
 
 The link and visited colour is Tech Teal, #015a76, named on
 [tokens-color.md](tokens-color.md). The focus outline is Bright Blue Brooks, #4899e8,
@@ -96,6 +141,8 @@ or the surface's focus ring colour on a surface. The hover and pressed
 colours are fixed when the package is built.
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-link`: on an `<a>` with a real `href`, inside a sentence or a list
   item.
@@ -106,6 +153,25 @@ colours are fixed when the package is built.
   enough contrast on a dark background; see `alt-external`.
 - On a dark container, put the link inside `pathable-dark-background`.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- Link renders an `<a>` with `pathable-link`. Pass a real `href`, and put it
+  inside a sentence or a list item.
+- `destination="external"` adds the icon and the hidden label. Pair it with
+  `rel="noreferrer"`. Add `target="_blank"` only when the link must open a new
+  tab; the hidden label then says so. Link generates no text and sets no
+  `rel` or `target`.
+- `background="alt"`, with `destination="external"`, gives the external icon
+  enough contrast on a dark background; see `alt-external`.
+- On a dark container, put the link inside an element with
+  `className="pathable-dark-background"`.
+- Other anchor attributes and `className` pass through; `className` is added
+  after the component classes.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
@@ -115,6 +181,8 @@ the markup and they are not in the page language.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - Whether the link leaves the site, and so whether to add the external modifier.
 - Link text that makes sense out of context, and unique text or a hidden suffix
   when several links on a page would otherwise share a name.
@@ -123,3 +191,18 @@ the markup and they are not in the page language.
   needed.
 - A translated hidden label on pages that are not in English, since the
   stylesheet's labels are English.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Whether the link leaves the site, and so whether to set `destination="external"`.
+- Link text that makes sense out of context, and unique text or a hidden suffix
+  when several links on a page would otherwise share a name.
+- A real `href` on every link; use a button for an action.
+- `rel="noreferrer"` on external links, and `target="_blank"` only where it is
+  needed.
+- A translated hidden label on pages that are not in English, since the
+  stylesheet's labels are English.
+
+<!-- /package -->

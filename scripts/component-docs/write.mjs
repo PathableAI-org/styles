@@ -214,7 +214,7 @@ export function renderReactEntryPoint({
     .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
     .map((page) => ({
       slug: page.slug,
-      name: page.data.name,
+      export: page.data.react?.export ?? page.data.name,
       summary: page.data.summary,
     }))
   try {

@@ -55,8 +55,8 @@ an error, and either of them left in the styles output is too:
   `packages/react/package.json`, in key order, each as `` `name` `range` ``,
   joined with commas and a last "and".
 - `{{react-component-pages}}` (a paragraph on its own) becomes one
-  `- [Name](references/components/<slug>.md): summary` line for each covered
-  page, sorted by name, or a sentence saying no component has a page.
+  ``- [`Export`](references/components/<slug>.md): summary`` line for each covered
+  page, sorted by export, or a sentence saying no component has a page.
 
 The React checks are `pnpm check:agent-guidance`, which checks the guidance in
 the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which

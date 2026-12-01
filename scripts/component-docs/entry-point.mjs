@@ -46,10 +46,12 @@ const formatPages = (componentPages) =>
   componentPages.length === 0
     ? 'No component has a page in this version.'
     : [...componentPages]
-        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .sort((a, b) =>
+          a.export < b.export ? -1 : a.export > b.export ? 1 : 0,
+        )
         .map(
-          ({ slug, name, summary }) =>
-            `- [${name}](references/components/${slug}.md): ${summary}`,
+          ({ slug, export: exportName, summary }) =>
+            `- [\`${exportName}\`](references/components/${slug}.md): ${summary}`,
         )
         .join('\n')
 
@@ -82,7 +84,7 @@ function tokenProblems(text, target) {
  * package's blocks, under generated front matter. Throws ComponentDocsError
  * for a placeholder that takes an example, for a token problem, or when the
  * target has no entry point. The react target requires
- * `facts = { peerDependencies, componentPages: [{ slug, name, summary }] }`
+ * `facts = { peerDependencies, componentPages: [{ slug, export, summary }] }`
  * and replaces its two tokens; the styles target takes no facts.
  */
 export function renderEntryPoint(markdown, target, facts) {

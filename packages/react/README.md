@@ -356,7 +356,11 @@ function App() {
 
       <Link href="/sessions/42">Open coaching session</Link>
 
-      <Link href="https://external.example.com" presentation="external">
+      <Link
+        href="https://external.example.com"
+        destination="external"
+        rel="noreferrer"
+      >
         External resource
       </Link>
 
@@ -638,18 +642,6 @@ Header's mobile navigation uses the USWDS JavaScript distributed by `@pathableai
 ```tsx
 import '@pathableai/styles/js'
 ```
-
-> **Navigation policy**: The `external` Link presentation changes only the visual treatment (adds `pathable-link--external`). Consumers remain responsible for `href`, `target`, `rel`, download behavior, and any routing logic.
-
-### Link Props
-
-| Prop         | Type                      | Default     | Description                                                                         |
-| ------------ | ------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| presentation | `'default' \| 'external'` | `'default'` | Selects an implemented Link treatment. Unsupported values fall back to `'default'`. |
-| children     | `React.ReactNode`         | —           | Consumer-supplied link content. Preserved unchanged inside the anchor.              |
-| className    | `string`                  | —           | Additional root class names. Appended without replacing `pathable-link`.            |
-
-Any other valid anchor attributes (e.g., `href`, `target`, `rel`, `aria-*`, `data-*`, event handlers) are forwarded to the root `<a>` element.
 
 ### Tag Props
 
@@ -1710,6 +1702,7 @@ the component catalog.
 | Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
 | ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
+| `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`             | `css/dark-background.css`, `css/link.css`                                     |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                | none                                                                          |
 | `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
@@ -1742,6 +1735,10 @@ The `TextInput` component is the pilot.
   `@pathableai/styles/css/<module>.css`. A component and its parts import
   exactly the CSS modules their rendered markup needs, plus the modules the
   styles CSS manifest says those require.
+- When a component's examples sit in a styles-only container class that has no
+  React component, such as `pathable-dark-background`, the component imports
+  that container's CSS module too, so its examples render styled and the CSS
+  coverage check passes.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

@@ -27,3 +27,4 @@ export type { SurfaceElevation } from './internal/resolvers/surface.js'
 // Export official components
 export { TextInput } from './components/TextInput/index.js'
 export { Icon } from './components/Icon/index.js'
+export { Link } from './components/Link/index.js'

@@ -40,6 +40,32 @@ const build = (html) =>
   renderClassNamePage({ prose, stylesPages, pages, rendered: example(html) })
 
 describe('class index', () => {
+  it('does not credit a class the example applies through className', () => {
+    const out = renderClassNamePage({
+      prose,
+      stylesPages,
+      pages,
+      rendered: new Map([
+        [
+          'button',
+          [
+            {
+              where: 'button/default.jsx',
+              html: '<div class="pathable-button--big"><a class="pathable-button"></a></div>',
+              source:
+                '<div className="pathable-button--big mt-2"><Button /></div>',
+            },
+          ],
+        ],
+      ]),
+    })
+    assert.match(
+      out,
+      /`pathable-button--big` \| The application applies it through `className`/u,
+    )
+    assert.match(out, /`pathable-button` \| \[`Button`\]/u)
+  })
+
   it('reads class names from text and attributes', () => {
     assert.deepEqual(
       [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],
@@ -84,7 +110,7 @@ describe('class index', () => {
     const page = build('<button class="pathable-button">x</button>')
     assert.match(
       page,
-      /\| `pathable-button` \| \[Button\]\(components\/button\.md\)/u,
+      /\| `pathable-button` \| \[`Button`\]\(components\/button\.md\)/u,
     )
     assert.match(
       page,
@@ -94,7 +120,7 @@ describe('class index', () => {
       '<button class="pathable-button pathable-button--big">x</button>',
     )
     assert.notEqual(changed, page)
-    assert.match(changed, /\| `pathable-button--big` \| \[Button\]/u)
+    assert.match(changed, /\| `pathable-button--big` \| \[`Button`\]/u)
   })
 
   it('indexes every documented class with its styles path', () => {
