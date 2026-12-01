@@ -178,8 +178,10 @@ sprite is served from as `sprite`. `sprite` defaults to
 `/assets/img/sprite.svg`. The application still serves the file.
 
 ```jsx
-<Icon name="check_circle" />
-<Icon name="warning" label="Overdue" sprite="/static/sprite.svg" />
+<>
+  <Icon name="check_circle" />
+  <Icon name="warning" label="Overdue" sprite="/static/sprite.svg" />
+</>
 ```
 
 Without a `label`, the icon is decorative and hidden from assistive
@@ -226,8 +228,8 @@ that does not fill its own view box looks smaller.
 
 - Accessibility. Pass `label` for an icon that carries meaning on its own, and
   leave it out for a decorative icon beside text that says the same thing.
-  Icon owns `aria-hidden`, `focusable`, `role`, the `<title>` and
-  `aria-labelledby`; do not pass them.
+  Icon owns `aria-hidden`, `aria-label`, `focusable`, `role`, the `<title>`
+  and `aria-labelledby`; do not pass them.
 - The colour contrast of the icon against its background, which is that of
   the text colour it inherits.
 - Serving the sprite file, and the URL it is served from.

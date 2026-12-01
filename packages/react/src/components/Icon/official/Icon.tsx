@@ -76,6 +76,7 @@ export function Icon({
           : `pathable-icon--${size}`,
         className,
       )}
+      aria-label={undefined}
       aria-hidden={labelled ? undefined : true}
       aria-labelledby={labelled ? titleId : undefined}
       focusable="false"
