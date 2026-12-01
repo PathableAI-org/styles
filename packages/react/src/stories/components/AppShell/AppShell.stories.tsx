@@ -3,11 +3,10 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { AppShell, BottomNavItem } from '../../../components/AppShell/AppShell'
 import { AppShellNavItem } from '../../../components/AppShell/AppShellNavItem'
-import { Icon } from '../../../components/Icon/Icon'
 
 /*
  * Filled artwork from the USWDS icon set (`@uswds/uswds/dist/img/usa-icons`):
- * `home`, `people`, `calendar_today` and `assessment`. `Icon` always applies
+ * `home`, `people`, `calendar_today` and `assessment`. The icon markup always applies
  * `.pathable-icon`, which paints with `fill: currentColor`, so stroke-only
  * artwork would render as solid shapes. The bottom navigation sizes each icon
  * through its own rules, so the stories pass no size or paint attributes.
@@ -36,7 +35,16 @@ function ReportsGlyph() {
 }
 
 function iconNode(glyph: React.ReactNode) {
-  return <Icon>{glyph}</Icon>
+  return (
+    <svg
+      className="pathable-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {glyph}
+    </svg>
+  )
 }
 
 const NAV_ITEMS = [

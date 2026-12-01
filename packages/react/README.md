@@ -119,7 +119,6 @@ import {
   Fieldset,
   Header,
   Hint,
-  Icon,
   IconButton,
   IconTile,
   Input,
@@ -332,9 +331,14 @@ function App() {
       </ButtonGroup>
 
       <IconButton appearance="subtle" aria-label="Close participant panel">
-        <Icon>
+        <svg
+          className="pathable-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
           <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-        </Icon>
+        </svg>
       </IconButton>
 
       <Search
@@ -786,40 +790,6 @@ Use concise `text` that identifies what is loading. The root defaults to `aria-l
 | disabled  | `boolean`                                                                                                                                                                             | —           | Whether the button is disabled |
 | className | `string`                                                                                                                                                                              | —           | Additional CSS class names     |
 
-### Icon Props
-
-`Icon` is a thin native SVG wrapper that applies `pathable-icon` to consumer-provided artwork. It does not provide artwork, a named icon registry, size variants, interactions, tooltips, or application-specific meaning.
-
-| Prop        | Type                          | Default       | Description                                                                                         |
-| ----------- | ----------------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| children    | `React.ReactNode`             | —             | Consumer-provided SVG shapes such as `path`, `circle`, or `g`.                                      |
-| viewBox     | `string`                      | `'0 0 24 24'` | Native SVG coordinate system.                                                                       |
-| aria-hidden | `boolean`                     | `true`        | Excludes decorative icons from the accessibility tree. Explicitly set `false` for meaningful icons. |
-| focusable   | `'auto' \| 'true' \| 'false'` | `'false'`     | Prevents a non-interactive icon from becoming an extra keyboard stop.                               |
-| className   | `string`                      | —             | Additional class names appended after `pathable-icon`.                                              |
-
-All other native SVG attributes, including `style`, `role`, `aria-*`, `data-*`, and event handlers, are forwarded to the `<svg>` element. `width`, `height`, and `fill` are forwarded too, but `pathable-icon` overrides them; see [Icon Sizing and Fill](#icon-sizing-and-fill).
-
-#### Icon Sizing and Fill
-
-`pathable-icon` is `1em` square and paints with `fill: currentColor`. These CSS rules override the SVG `width`, `height`, and `fill` attributes, so passing those attributes has no visible effect.
-
-- Size an icon through `font-size`, on the icon or a parent. `1.5rem` renders a 24px icon.
-- Set its color through `color`.
-- Use filled artwork, such as the USWDS icon set. `fill="none"` on the `Icon` itself is overridden, so stroke-only artwork that relies on it renders as solid shapes.
-
-```tsx
-<Icon style={{ fontSize: '1.5rem' }}>
-  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-</Icon>
-```
-
-`IconButton` and `IconTile` size the icon inside them through their own rules.
-
-#### Icon Accessibility
-
-Icons are decorative by default. When an icon communicates information that is not available in adjacent text, set `aria-hidden={false}`, `role="img"`, and provide an accessible name with `aria-label` or `aria-labelledby`. Icon is not interactive; place it inside a labelled Button or IconButton when it represents an action.
-
 ### IconButton Props
 
 `IconButton` is an icon-only native button for compact actions such as closing a panel, opening a menu, or saving a record. It applies the existing `pathable-icon-button` visual contract and does not require separate CSS or JavaScript imports.
@@ -847,9 +817,14 @@ Every IconButton requires an accessible name through `aria-label` or `aria-label
 ```tsx
 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
   <IconTile status="success" aria-hidden="true">
-    <Icon>
+    <svg
+      className="pathable-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-    </Icon>
+    </svg>
   </IconTile>
   <span>Training record verified</span>
 </span>
@@ -1734,6 +1709,7 @@ the component catalog.
 
 | Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
 | ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                | none                                                                          |
 | `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
@@ -1756,6 +1732,9 @@ The `TextInput` component is the pilot.
 - Give each page one public export in `src/components/<Name>/`, re-exported
   from `src/index.ts`. The component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. `useId` is allowed.
+- When an official component replaces a legacy component, delete the legacy
+  component, its legacy-only stories and its legacy README section in the same
+  change. Legacy stories that used it keep working without it.
 - Keep internal parts, such as the form group, label, hint and error message
   in `src/internal/form-field/`, out of the public exports. A part may be
   built ahead of the component that will use it; the inventory lists it as not
