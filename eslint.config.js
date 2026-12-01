@@ -86,6 +86,17 @@ export default defineConfig([
     },
   },
 
+  // Table's scrollable container must render tabindex="0" on a <div>: the
+  // fixture fixtures/table/scrollable.html and the scrollable-focus guarantee
+  // in components/table.md require it, so a keyboard user can scroll it.
+  // Approved by a person for this file only (#792).
+  {
+    files: ['packages/react/src/components/Table/Table.tsx'],
+    rules: {
+      'jsx-a11y/no-noninteractive-tabindex': 'off',
+    },
+  },
+
   // Story files
   {
     files: ['**/*.stories.{ts,tsx,js,jsx}'],
