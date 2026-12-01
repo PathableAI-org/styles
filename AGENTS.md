@@ -159,7 +159,8 @@ Some of these rules are enforced for Claude Code by
 - An agent may merge its own **routine** pull request once every local review
   round is clean and every CI check on the head it merges has passed, with
   none pending. A pull request that **needs a person** (High tier, a guardrail
-  path, a package entry point, a rule every component follows, an unaccepted
+  path, a check, lint or test script or anything such a script runs other
+  than the tests themselves, a package entry point, a rule every component follows, an unaccepted
   design decision, an escalation or stop point, a release pull request or a
   `hold` label) merges only after a person has approved its current head, by
   the person or by an agent the person asked. [Merge timing](docs/engineering/git-workflow.md#merge-timing)
