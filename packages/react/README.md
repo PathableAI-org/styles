@@ -1732,14 +1732,17 @@ the component catalog.
 
 <!-- react-inventory:start -->
 
-| Component               | Visibility | Realises or used by                                              | CSS it imports                                                                |
-| ----------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `TextInput`             | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
-| `ThemeProvider`         | public     | no component page                                                | none                                                                          |
-| `FormFieldErrorMessage` | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
-| `FormFieldGroup`        | internal   | used by `TextInput`                                              | `css/form-group.css`                                                          |
-| `FormFieldHint`         | internal   | used by `TextInput`                                              | `css/hint.css`                                                                |
-| `FormFieldLabel`        | internal   | used by `TextInput`                                              | `css/label.css`                                                               |
+| Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
+| ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
+| `ThemeProvider`           | public     | no component page                                                | none                                                                          |
+| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
+| `FormFieldFieldset`       | internal   | not yet used by a public component                               | `css/fieldset.css`                                                            |
+| `FormFieldGroup`          | internal   | used by `TextInput`                                              | `css/form-group.css`                                                          |
+| `FormFieldHint`           | internal   | used by `TextInput`                                              | `css/hint.css`                                                                |
+| `FormFieldLabel`          | internal   | used by `TextInput`                                              | `css/label.css`                                                               |
+| `FormFieldLegend`         | internal   | not yet used by a public component                               | `css/legend.css`                                                              |
+| `FormFieldRequiredMarker` | internal   | not yet used by a public component                               | `css/hint.css`                                                                |
 
 <!-- react-inventory:end -->
 
@@ -1754,8 +1757,9 @@ The `TextInput` component is the pilot.
   from `src/index.ts`. The component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. `useId` is allowed.
 - Keep internal parts, such as the form group, label, hint and error message
-  in `src/internal/form-field/`, out of the public exports. Build a part only
-  when a component uses it. Each part imports its own per-component
+  in `src/internal/form-field/`, out of the public exports. A part may be
+  built ahead of the component that will use it; the inventory lists it as not
+  yet used by a public component. Each part imports its own per-component
   `@pathableai/styles/css/<module>.css`. A component and its parts import
   exactly the CSS modules their rendered markup needs, plus the modules the
   styles CSS manifest says those require.
