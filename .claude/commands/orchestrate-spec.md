@@ -64,18 +64,19 @@ For the next child in the order:
    Link them in the pull request body.
    Follow docs/engineering/orchestration.md through to a pull request.
 
-   Merging: this session's person asks you to merge your own pull request once
-   a person has approved it, as the repository rules require for every pull
-   request (AGENTS.md, Enforced agent guardrails). Approval is an approving
-   review by a person on the pull request, or the person's own answer
-   approving it, relayed to you word for word by this session, and it holds
-   only for the head commit it was given on. When you ask for approval, name
-   the head SHA. Before merging, confirm the head SHA is unchanged since the
-   approval and check GitHub for that review on it, or quote the relayed
-   answer in your report. After any push since the approval, ask again.
-   This replaces only the orchestrate skill's hand-off step: never merge
-   before that approval, never enable auto-merge, and never merge a release
-   pull request.
+   Merging: merge your own pull request as the orchestrate skill's merge
+   step and Merge timing in docs/engineering/git-workflow.md set. A routine
+   pull request you merge yourself once review is clean and every CI check
+   on the head has passed. One that needs a person you merge only once a
+   person has approved it. Approval is an approving review by a person on
+   the pull request, or the person's own answer approving it, relayed to you
+   word for word by this session, and it holds only for the head commit it
+   was given on. When you ask for approval, name the head SHA. Before
+   merging, confirm the head SHA is unchanged since the approval and check
+   GitHub for that review on it, or quote the relayed answer in your report.
+   After any push since the approval, ask again. Never merge with failing or
+   pending CI, never enable auto-merge, and never merge a release pull
+   request.
 
    Use send_message to session <this session's ID> for:
    - anything only a person can decide: an orchestration stop point, an

@@ -10,6 +10,7 @@
 
 - Risk tier: High / Standard / Light <!-- and add the matching risk:high, risk:standard or risk:light label -->
 - Triggers that matched, or why none applies:
+- Merge: routine / needs a person, and the item that matched <!-- See "Merge timing" in docs/engineering/git-workflow.md. -->
 - Issue: <!-- Closes <url-or-#n> only if this pull request satisfies the issue; otherwise Contributes to <url-or-#n>. -->
 
 ## Change

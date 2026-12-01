@@ -41,7 +41,9 @@
       "Bash(pnpm --filter @pathableai/react build)",
       "Bash(gh pr ready)",
       "Bash(gh pr ready:*)",
-      "Bash(gh api *pulls/*/ccr/ready_for_review*)"
+      "Bash(gh api *pulls/*/ccr/ready_for_review*)",
+      "Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)",
+      "mcp__github__merge_pull_request"
     ],
     "ask": [
       "Edit(**/eslint.config.js)",
@@ -118,6 +120,21 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.mjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__github__merge_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.mjs\"",
             "timeout": 10
           }
         ]
