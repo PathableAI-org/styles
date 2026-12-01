@@ -219,6 +219,8 @@ is expected behaviour.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The label, with `for` matching the input's `id`, on every input. A
   placeholder is not a label.
 - The `type`, `name`, `autocomplete` and `inputmode` that suit the value.
@@ -236,3 +238,31 @@ is expected behaviour.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The `label` on every field. TextInput renders the label and points its `for`
+  at the control's `id`. A placeholder is not a label.
+- An `id`, only when something else must link to the field. Otherwise
+  TextInput generates one. An `id` you pass must be unique on the page.
+- The `type`, `name`, `autoComplete` and `inputMode` that suit the value.
+- The hint and error text, through `hint` and `error`. TextInput lists their
+  ids in `aria-describedby` and sets `aria-invalid="true"` in the error state.
+  Do not pass `aria-describedby` or `aria-invalid` yourself: TextInput owns
+  them.
+- Announcing an error that appears after the page loads, for example by
+  inserting the message into a live region.
+- A text cue for success: the success state requires a `hint`, which is the
+  visible success message. Write it to say what passed.
+- Choosing a `width` that suits the expected value.
+- At least 1.25 rem of space to the left of a TextInput with `state="error"`,
+  from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root font
+  size). TextInput wraps an error field in a `pathable-form-group--error`
+  group, which there moves 1.25 rem to the left so that its dark red bar hangs
+  outside the field's left edge, as in USWDS, and a container with less left
+  padding or margin clips the bar. Set the gutter in rem, not px, so it grows
+  with the reader's font size.
+
+<!-- /package -->
