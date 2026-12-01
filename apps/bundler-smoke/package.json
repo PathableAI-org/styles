@@ -1,0 +1,16 @@
+{
+  "name": "@pathable/bundler-smoke",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test smoke.test.mjs"
+  },
+  "devDependencies": {
+    "css-loader": "^7.1.2",
+    "mini-css-extract-plugin": "^2.9.2",
+    "postcss": "^8.5.33",
+    "vite": "^8.3.8",
+    "webpack": "^5.99.0"
+  }
+}

@@ -9,6 +9,8 @@ This documentation describes how this project tests components.
 - [HTML fixtures](fixtures.md) describes the canonical per-state HTML in
   `fixtures/`, the checks that validate it, and the React examples
   paired with it.
+- [Bundler smoke builds](bundler-smoke.md) describes the Vite and webpack
+  builds of the packed packages and the CSS they must emit.
 
 ## The testing model
 
