@@ -137,6 +137,21 @@ describe('Pagination', () => {
     expect(container.textContent).toContain('Next page')
   })
 
+  it('falls back to the default for an explicitly undefined text key', () => {
+    const { container } = render(
+      <Pagination
+        aria-label="P"
+        currentPage={1}
+        totalPages={3}
+        pageHref={pageHref}
+        text={{ next: undefined }}
+      />,
+    )
+    expect(
+      container.querySelector('.pathable-pagination__next-page')?.textContent,
+    ).toBe('Next page')
+  })
+
   it('merges className and forwards ref and attributes', () => {
     const ref = createRef<HTMLElement>()
     const { container } = render(

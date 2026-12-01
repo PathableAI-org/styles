@@ -107,7 +107,13 @@ export function Pagination({
     )
   }
 
-  const labels = { ...defaultText, ...text }
+  const labels: PaginationText = {
+    previous: text?.previous ?? defaultText.previous,
+    next: text?.next ?? defaultText.next,
+    arrowSuffix: text?.arrowSuffix ?? defaultText.arrowSuffix,
+    lastPageSuffix: text?.lastPageSuffix ?? defaultText.lastPageSuffix,
+    overflow: text?.overflow ?? defaultText.overflow,
+  }
   const hasNext = totalPages === undefined || currentPage < totalPages
 
   const arrow = (kind: 'previous' | 'next', page: number): ReactNode => {

@@ -102,12 +102,23 @@ whose last page is not known.
 
 <!-- package: react -->
 
-Each state is one use of the component. The component chooses the links and
-overflow marks from `currentPage` and `totalPages`: all pages when
-`totalPages` is seven or fewer; otherwise the first and last page, the pages
-beside the current page and an overflow mark for each gap, with five pages
-and one overflow mark at either end. Leave `totalPages` out for the unbounded
-state.
+Each state is one use of the component. The component chooses the items from
+`currentPage` and `totalPages`:
+
+- Bounded, `totalPages` of seven or fewer: every page.
+- Bounded, `currentPage` of 4 or less: pages 1 to 5, an overflow mark and the
+  last page.
+- Bounded, `currentPage` of `totalPages` − 3 or more: page 1, an overflow mark
+  and the last five pages.
+- Bounded, otherwise: page 1, an overflow mark, the pages either side of the
+  current page and the current page, an overflow mark and the last page.
+- Unbounded (`totalPages` left out): page 1, then the pages from
+  `currentPage` − 1 to `currentPage` + 2, with an overflow mark between them
+  when two or more pages are skipped (the skipped page itself when exactly one
+  is), then a trailing overflow mark.
+- The previous link shows when `currentPage` is more than 1. The next link
+  shows when `currentPage` is less than `totalPages`, and always when
+  unbounded.
 
 <!-- /package -->
 
