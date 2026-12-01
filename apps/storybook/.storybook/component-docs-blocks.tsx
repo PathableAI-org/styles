@@ -5,8 +5,10 @@
  * CodeTabs shows a fixture story's HTML verbatim. It comes from the story's
  * `parameters.componentDocs`, not from Storybook's generated snippet, so the
  * code shown is exactly what the tests check. The preview above it is the
- * fixture rendered with styles.css. The Storybook documents HTML and CSS
- * only; it shows no React.
+ * fixture rendered with styles.css. When the story also carries a React
+ * example (`componentDocs.react`), it is shown after the HTML, each under a
+ * label, as plain Source blocks: no tabs or switch, and React is never
+ * rendered live.
  *
  * PackageNote marks content that applies to one package only.
  */
@@ -15,7 +17,7 @@ import React from 'react'
 import type { ReactNode } from 'react'
 import { Source, useOf } from '@storybook/addon-docs/blocks'
 
-type Sources = { html: string }
+type Sources = { html: string; react?: string }
 
 export function CodeTabs({ of }: { of: unknown }) {
   const resolved = useOf(of as Parameters<typeof useOf>[0], ['story'])
@@ -26,11 +28,24 @@ export function CodeTabs({ of }: { of: unknown }) {
       `CodeTabs: story ${resolved.story.id} has no parameters.componentDocs`,
     )
   }
-  return <Source code={sources.html} language="html" dark />
+  if (sources.react === undefined) {
+    return <Source code={sources.html} language="html" dark />
+  }
+  return (
+    <>
+      <p style={labelStyle}>HTML</p>
+      <Source code={sources.html} language="html" dark />
+      <p style={labelStyle}>React (@pathableai/react)</p>
+      <Source code={sources.react} language="jsx" dark />
+    </>
+  )
 }
+
+const labelStyle = { fontWeight: 700, margin: '1rem 0 0.25rem' }
 
 const packageLabels = {
   styles: 'HTML and CSS (@pathableai/styles) only',
+  react: 'React (@pathableai/react) only',
 }
 
 export function PackageNote({

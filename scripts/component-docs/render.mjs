@@ -16,10 +16,12 @@
  * have a React page, for links between pages), `guarantees` (the shared React
  * Guarantees block, inserted at the end of the page's `## Guarantees`
  * section) and `stylesPage` (the shared section appended at the end, with
- * `{{slug}}` replaced). Storybook is documentation
- * for the HTML and CSS only: it shows every state with its HTML, skips the
- * React package's blocks and examples, and hides the story file that backs
- * the previews from the sidebar. `titles` (Storybook target only, optional)
+ * `{{slug}}` replaced). Storybook shows every state with its HTML under the
+ * live preview and, when the folder has React examples, the state's React
+ * example verbatim after it (`componentDocs.react`), and shows the page's
+ * React-only blocks labelled as such. Without React examples it documents the
+ * HTML and CSS only and skips the React blocks. It hides the story file that
+ * backs the previews from the sidebar. `titles` (Storybook target only, optional)
  * maps the slug of every page that has a Storybook page to its title, so a
  * link to another page can be rewritten to its docs route (rewritePageLinks).
  * `cssFiles` (styles target) lists the CSS module file names the page needs,
@@ -154,13 +156,15 @@ function resolveStates(item, slug, sources, problems) {
 /**
  * Every placeholder the target shows resolves, or ComponentDocsError lists
  * what does not. Each target skips the other package's blocks, which it does
- * not show; Storybook shows the styles blocks only.
+ * not show; Storybook shows the styles blocks, and the React blocks when the
+ * folder has React examples.
  */
 function resolveAll(segments, slug, target, sources) {
   const problems = []
   const resolved = new Map()
   const shows = (block) =>
-    block.name === (target === 'storybook' ? 'styles' : target)
+    block.name === (target === 'storybook' ? 'styles' : target) ||
+    (target === 'storybook' && block.name === 'react' && !!sources.examples)
   const visit = (items) => {
     for (const item of items) {
       if (item.type === 'package' && shows(item)) visit(item.segments)
@@ -170,6 +174,15 @@ function resolveAll(segments, slug, target, sources) {
     }
   }
   visit(segments)
+  if (target === 'storybook' && sources.examples) {
+    problems.push(
+      ...checkReactCoverage(
+        `fixtures/${slug}`,
+        [...sources.fixtures.keys()].map((state) => `${state}.html`),
+        [...sources.examples.keys()].map((state) => `${state}.jsx`),
+      ),
+    )
+  }
   if (target === 'react') {
     if (!sources.examples) {
       problems.push(
@@ -713,6 +726,9 @@ function renderStories(page, sources) {
       '  parameters: {',
       '    componentDocs: {',
       `      html: ${literal(fixture.html)},`,
+      ...(sources.examples
+        ? [`      react: ${literal(sources.examples.get(state))},`]
+        : []),
       '    },',
       '  },',
       '}',
@@ -818,8 +834,12 @@ function renderMdx(page, name, sources) {
     items.flatMap((item) => {
       if (item.type === 'markdown') return markdown(item.text)
       if (item.type === 'package') {
-        // Storybook documents HTML and CSS only, so it skips React blocks.
-        if (item.name !== 'styles') return []
+        // React blocks are shown only on a page whose folder has React examples.
+        if (
+          item.name !== 'styles' &&
+          !(item.name === 'react' && sources.examples)
+        )
+          return []
         return [
           `<PackageNote name=${literal(item.name)}>`,
           ...blocks(item.segments),

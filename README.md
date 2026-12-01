@@ -23,8 +23,9 @@ Both published packages are versioned independently with
 | [`apps/storybook-react`](apps/storybook-react/) | `@pathableai/react` components       | 6007       |
 
 The styles Storybook shows the generated component pages, built from
-`components/` and `fixtures/`; it has no hand-written stories, no `Fixtures`
-section and no React content. It is deployed to GitHub Pages from `main`. The
+`components/` and `fixtures/`; it has no hand-written stories, and no `Fixtures`
+section. Where a component has React examples, its pages show them verbatim
+after the HTML, without rendering React. It is deployed to GitHub Pages from `main`. The
 React Storybook runs locally only and is not part of the deployed docs.
 
 ## Getting started

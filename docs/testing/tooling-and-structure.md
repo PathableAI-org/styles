@@ -13,7 +13,9 @@ tests, and accessibility checks for both the styles and React packages.
 
 The styles Storybook shows the generated component pages and fixture stories,
 written from `components/` and `fixtures/` by `scripts/component-docs`; it has
-no hand-written stories. React story conventions are defined in
+no hand-written stories. Where a fixture folder has React examples, the pages
+also show each state's React example verbatim after its HTML (code only, never
+rendered). React story conventions are defined in
 [`packages/react/STORYBOOK_STANDARD.md`](../../packages/react/STORYBOOK_STANDARD.md).
 The repository-level `AGENTS.md` also contains the required story checklist.
 
