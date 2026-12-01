@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// Claude Code PreToolUse hook for Bash and for the GitHub MCP
+// `merge_pull_request` tool.
+//
+// `.claude/settings.json` allows two merge routes without a permission prompt.
+//
+// Bash: the REST merge of one of this repository's pull requests
+// (MERGE_ALLOW_RULE). A `*` in a permission rule matches any characters,
+// spaces included, so that rule on its own would also match other `gh api`
+// writes, such as `.../pulls/1/reviews/2/dismissals -f message=/merge x`. This
+// hook narrows it: every `gh api -X PUT` call on this repository's pull
+// requests in the command that the rule could match must be exactly
+// MERGE_COMMAND, with a 40-character head SHA. Only the start of the command or
+// `&&`, `||`, `;` or a newline may come before it, so no wrapper such as
+// `xargs` or `timeout` and no pipe can add arguments; only the end of the
+// command or a shell operator may come after it.
+//
+// MCP: the tool call must name owner PathableAI-org, repo styles and
+// merge_method squash. The tool takes no head SHA, so this route cannot pin
+// the head a person approved.
+//
+// The hook denies anything else (a hook's deny wins over an allow rule) and
+// tells the agent the exact form; a person runs anything else.
+// See docs/engineering/git-workflow.md#merge-timing.
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+/** The allow rule in `.claude/settings.json` that this hook narrows. */
+export const MERGE_ALLOW_RULE =
+  'Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)'
+
+/** The only command form the allow rule may let through. */
+export const MERGE_COMMAND =
+  'gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>'
+
+const PREFIX = 'gh api -X PUT repos/PathableAI-org/styles/pulls/'
+const ARGS = String.raw`(?: -f merge_method=squash -f sha=[0-9a-f]{40}| -f sha=[0-9a-f]{40} -f merge_method=squash)`
+// Both are matched against the text from PREFIX onwards. LOOSE covers every
+// command the allow rule could match, whatever the letter case. In STRICT,
+// after the arguments only trailing spaces, then the end of the command or a
+// shell operator, may follow.
+const LOOSE = new RegExp(
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/.*/merge `,
+  'is',
+)
+const STRICT = new RegExp(
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*(?:$|[;&|\n])`,
+)
+// Matched against the text before PREFIX: empty, or ending in `&&`, `||`, `;`
+// or a newline that no backslash escapes (a line continuation would join the
+// call to a wrapper on the line before), then spaces.
+const STARTS = /(?:^|&&|\|\||;|(?<!\\)\n)[ \t]*$/
+
+/** The GitHub MCP merge tool that this hook narrows. */
+export const MCP_MERGE_TOOL = 'mcp__github__merge_pull_request'
+
+/**
+ * The reason to deny a GitHub MCP merge call, or `undefined` when it names
+ * this repository and a squash merge.
+ * @param {Record<string, unknown> | undefined} input
+ * @returns {string | undefined}
+ */
+export function mcpMergeDenial(input) {
+  const owner = String(input?.owner ?? '').toLowerCase()
+  const repo = String(input?.repo ?? '').toLowerCase()
+  if (
+    owner === 'pathableai-org' &&
+    repo === 'styles' &&
+    input?.merge_method === 'squash'
+  )
+    return undefined
+  return `${MCP_MERGE_TOOL} is allowed without a prompt only with owner PathableAI-org, repo styles and merge_method squash. Use those, or ask a person to merge.`
+}
+
+/**
+ * The reason to deny a Bash command, or `undefined` when every
+ * `gh api -X PUT` call in it that the allow rule could match is the exact merge
+ * form.
+ * @param {string} command
+ * @returns {string | undefined}
+ */
+export function mergeCommandDenial(command) {
+  const text = String(command ?? '')
+  const lower = text.toLowerCase()
+  const prefix = PREFIX.toLowerCase()
+  for (
+    let at = lower.indexOf(prefix);
+    at !== -1;
+    at = lower.indexOf(prefix, at + 1)
+  ) {
+    const rest = text.slice(at)
+    if (
+      LOOSE.test(rest) &&
+      (!STRICT.test(rest) || !STARTS.test(text.slice(0, at)))
+    ) {
+      return [
+        `This \`gh api -X PUT\` call on a pull request is not the exact merge form that ${MERGE_ALLOW_RULE} in .claude/settings.json allows:`,
+        `  ${MERGE_COMMAND}`,
+        'with the 40-character head SHA, nothing before it but the start of the command, `&&`, `||`, `;` or an unescaped newline, and nothing after it. Use that form, or ask a person to run any other.',
+      ].join('\n')
+    }
+  }
+  return undefined
+}
+
+/**
+ * The hook's stdout for a PreToolUse payload, or `undefined` to leave the
+ * decision to the permission rules.
+ * @param {{ tool_name?: string, tool_input?: { command?: unknown } }} payload
+ */
+export function hookOutput(payload) {
+  let reason
+  if (payload?.tool_name === 'Bash')
+    reason = mergeCommandDenial(payload?.tool_input?.command)
+  else if (payload?.tool_name === MCP_MERGE_TOOL)
+    reason = mcpMergeDenial(payload?.tool_input)
+  if (reason === undefined) return undefined
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  }
+}
+
+function main() {
+  let payload
+  try {
+    payload = JSON.parse(readFileSync(0, 'utf8'))
+  } catch {
+    // Unreadable input: leave the decision to the permission rules.
+    return
+  }
+  const output = hookOutput(payload)
+  if (output) process.stdout.write(`${JSON.stringify(output)}\n`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()
