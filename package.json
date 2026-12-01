@@ -27,6 +27,8 @@
     "test:storybook-react-server": "node scripts/check-react-server-compatibility.mjs",
     "test:storybook-react-server:strict": "node scripts/check-react-server-compatibility.mjs --strict",
     "check:agent-guidance": "node scripts/check-agent-guidance.mjs && node --test scripts/check-agent-guidance.test.mjs",
+    "inventory:react": "node scripts/react-inventory.mjs",
+    "check:react-inventory": "node scripts/react-inventory.mjs --check",
     "test:tooling": "node --test scripts/claude/no-suppressions-hook.test.mjs \"scripts/tests/*.test.mjs\"",
     "changeset": "changeset",
     "changeset:status": "changeset status",

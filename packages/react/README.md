@@ -1723,6 +1723,26 @@ pnpm --filter @pathable/storybook-react storybook
 pnpm --filter @pathable/storybook storybook
 ```
 
+### Component inventory
+
+This table is generated from the React source and the component pages' front
+matter. Regenerate it with `pnpm inventory:react`; `pnpm check:react-inventory`
+fails when it is stale. A row with no component page is a public export outside
+the component catalog.
+
+<!-- react-inventory:start -->
+
+| Component               | Visibility | Realises or used by                                              | CSS it imports                                                                |
+| ----------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `TextInput`             | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
+| `ThemeProvider`         | public     | no component page                                                | none                                                                          |
+| `FormFieldErrorMessage` | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
+| `FormFieldGroup`        | internal   | used by `TextInput`                                              | `css/form-group.css`                                                          |
+| `FormFieldHint`         | internal   | used by `TextInput`                                              | `css/hint.css`                                                                |
+| `FormFieldLabel`        | internal   | used by `TextInput`                                              | `css/label.css`                                                               |
+
+<!-- react-inventory:end -->
+
 ### Adding an official React component
 
 Follow these rules when you add a React component for an official component.
@@ -1749,6 +1769,8 @@ The `TextInput` component is the pilot.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
+- Regenerate the component inventory with `pnpm inventory:react`.
+  `pnpm check:react-inventory` fails until you do.
 - Record the change with a changeset, as the
   [changeset skill on GitHub](https://github.com/PathableAI-org/styles/blob/main/.agents/skills/changeset/SKILL.md)
   describes.
