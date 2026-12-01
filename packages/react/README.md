@@ -185,41 +185,8 @@ function App() {
       <Pagination
         aria-label="Participant result pages"
         currentPage={3}
-        previous={{ href: '/participants?page=2' }}
-        items={[
-          {
-            key: 'page-1',
-            type: 'page',
-            page: 1,
-            href: '/participants?page=1',
-          },
-          {
-            key: 'page-2',
-            type: 'page',
-            page: 2,
-            href: '/participants?page=2',
-          },
-          {
-            key: 'page-3',
-            type: 'page',
-            page: 3,
-            href: '/participants?page=3',
-          },
-          {
-            key: 'page-4',
-            type: 'page',
-            page: 4,
-            href: '/participants?page=4',
-          },
-          { key: 'overflow', type: 'overflow' },
-          {
-            key: 'page-10',
-            type: 'page',
-            page: 10,
-            href: '/participants?page=10',
-          },
-        ]}
-        next={{ href: '/participants?page=4' }}
+        totalPages={10}
+        pageHref={(page) => `/participants?page=${page}`}
       />
 
       <SideNavigation
@@ -873,26 +840,6 @@ Each `HeaderNavItem` requires a stable `id`, `content`, `href`, and accepts opti
 #### Header Accessibility And JavaScript
 
 Import `@pathableai/styles/js` once at the application boundary to enable USWDS mobile menu opening, overlay visibility, focus movement to the close button, Escape handling, and focus restoration. The wrapper deliberately has no `open` prop or internal open state, preventing competing React and USWDS state owners. Without JavaScript, the semantic header, labeled navigation landmark, brand link, and navigation links remain in the DOM as native elements.
-
-### Pagination Props
-
-`Pagination` renders a consumer-supplied page window as native links inside a semantic navigation landmark. The component does not calculate which pages to show, change `currentPage`, intercept navigation, or integrate with a router.
-
-| Prop        | Type                        | Default  | Description                                                                        |
-| ----------- | --------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| items       | `readonly PaginationItem[]` | required | Ordered page and overflow records supplied by the consumer.                        |
-| currentPage | `number`                    | required | Consumer-owned page number. The matching page link receives `aria-current="page"`. |
-| previous    | `PaginationLink`            | —        | Optional previous-page native link. Omit it when there is no previous destination. |
-| next        | `PaginationLink`            | —        | Optional next-page native link. Omit it when there is no next destination.         |
-| className   | `string`                    | —        | Additional root class names appended without replacing `pathable-pagination`.      |
-
-Any other standard navigation attributes, including `aria-label`, `aria-labelledby`, `id`, `data-*`, and event handlers, are forwarded to the root `<nav>` element.
-
-`PaginationItem` is a discriminated union. Page records require `key`, `type: 'page'`, `page`, and `href`, plus optional native anchor `attributes`. Overflow records contain only `key` and `type: 'overflow'`; they render as a non-interactive ellipsis. `PaginationLink` requires `href` and accepts an optional accessible `label` and native anchor `attributes`. Anchor destinations, targets, relations, download behavior, and event handlers remain consumer-owned.
-
-#### Pagination Accessibility
-
-Give each Pagination landmark a concise accessible name. Supply `currentPage` from application state; if it does not match a page record, Pagination renders no false current marker. Previous, next, and page destinations are native anchors and retain browser keyboard and navigation behavior. Overflow is presentational and cannot receive focus or activation.
 
 ### DatePicker Props
 
@@ -1617,6 +1564,7 @@ the component catalog.
 | `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
+| `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                       |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
@@ -1701,6 +1649,11 @@ The `TextInput` component is the pilot.
 - When a page asks the consumer to keep classes and text in step with one
   state, such as which step is current, the component derives them from one
   prop, as `StepIndicator` does from `steps` and `currentStep`.
+- When a page asks the consumer to choose which page links and overflow marks
+  to show, the component computes the window and documents the rule on its
+  page, as `Pagination` does, and takes a function that builds each link
+  (`pageHref`) rather than a list. Language text the examples show gets
+  defaults from the examples, overridable by an optional `text` prop.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.

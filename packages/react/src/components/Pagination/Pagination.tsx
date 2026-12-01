@@ -1,165 +1,196 @@
-import type {
-  AnchorHTMLAttributes,
-  HTMLAttributes,
-  Key,
-  ReactElement,
-} from 'react'
+import type { HTMLAttributes, ReactNode, Ref } from 'react'
+import '@pathableai/styles/css/pagination.css'
+import '@pathableai/styles/css/sr-only.css'
+import { Icon } from '../Icon/index.js'
+import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
-export type PaginationAnchorAttributes = Omit<
-  AnchorHTMLAttributes<HTMLAnchorElement>,
-  'aria-current' | 'children' | 'href'
->
-
-export type PaginationPageItem = {
-  readonly key: Key
-  readonly type: 'page'
-  readonly page: number
-  readonly href: string
-  readonly attributes?: PaginationAnchorAttributes
+/** The language-dependent text, with English defaults from the page's examples. */
+export type PaginationText = {
+  /** The visible word of the previous link. Default "Previous". */
+  previous: string
+  /** The visible word of the next link. Default "Next". */
+  next: string
+  /** The hidden text after "Previous" and "Next". Default " page". */
+  arrowSuffix: string
+  /** The hidden text after the last page's number. Default ", last page". */
+  lastPageSuffix: string
+  /** The hidden text of an overflow mark. */
+  overflow: string
 }
 
-export type PaginationOverflowItem = {
-  readonly key: Key
-  readonly type: 'overflow'
+const defaultText: PaginationText = {
+  previous: 'Previous',
+  next: 'Next',
+  arrowSuffix: ' page',
+  lastPageSuffix: ', last page',
+  overflow: 'ellipsis indicating non-visible pages',
 }
 
-export type PaginationItem = PaginationPageItem | PaginationOverflowItem
-
-export type PaginationLink = {
-  readonly href: string
-  readonly label?: string
-  readonly attributes?: PaginationAnchorAttributes
-}
-
-export interface PaginationProps extends Omit<
+export type PaginationProps = Omit<
   HTMLAttributes<HTMLElement>,
-  'children'
-> {
-  readonly items: readonly PaginationItem[]
-  readonly currentPage: number
-  readonly previous?: PaginationLink
-  readonly next?: PaginationLink
+  'children' | 'aria-label'
+> & {
+  /** The name of the landmark, such as "Participant list pages". */
+  'aria-label': string
+  /** The one-based number of the current page. */
+  currentPage: number
+  /** The number of pages. Leave it out when the last page is not known. */
+  totalPages?: number
+  /** Builds the destination of a page. */
+  pageHref: (page: number) => string
+  /** Overrides of the default English text. */
+  text?: Partial<PaginationText>
+  /** The URL the icon sprite is served from, passed to `Icon`. */
+  sprite?: string
+  ref?: Ref<HTMLElement>
 }
 
-const ROOT_CLASS = 'pathable-pagination'
-const LIST_CLASS = 'pathable-pagination__list'
-const ITEM_CLASS = 'pathable-pagination__item'
-const LINK_CLASS = 'pathable-pagination__link'
-const ARROW_CLASS = 'pathable-pagination__arrow'
-const OVERFLOW_CLASS = 'pathable-pagination__overflow'
-const CURRENT_CLASS = 'usa-current'
+type Entry = number | 'overflow'
 
-const ARROW_PATH = {
-  previous: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
-  next: 'M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z',
-} as const
-
-const ARROW_LABEL = {
-  previous: 'Previous page',
-  next: 'Next page',
-} as const
-
-type PaginationDirection = keyof typeof ARROW_PATH
-
-function PaginationArrow({
-  direction,
-  link,
-}: {
-  readonly direction: PaginationDirection
-  readonly link: PaginationLink
-}): ReactElement {
-  const { className, ...anchorAttributes } = link.attributes ?? {}
-  const label =
-    link.label ?? link.attributes?.['aria-label'] ?? ARROW_LABEL[direction]
-  const linkClassName = [LINK_CLASS, className].filter(Boolean).join(' ')
-
-  return (
-    <li className={`${ITEM_CLASS} ${ARROW_CLASS}`}>
-      <a
-        {...anchorAttributes}
-        className={linkClassName}
-        href={link.href}
-        aria-label={label}
-      >
-        <svg
-          className="pathable-icon"
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d={ARROW_PATH[direction]} />
-        </svg>
-        <span className="pathable-sr-only">{label}</span>
-      </a>
-    </li>
-  )
+function range(from: number, to: number): number[] {
+  const pages: number[] = []
+  for (let page = from; page <= to; page += 1) pages.push(page)
+  return pages
 }
 
+function entries(current: number, total: number | undefined): Entry[] {
+  if (total !== undefined) {
+    if (total <= 7) return range(1, total)
+    if (current <= 4) return [...range(1, 5), 'overflow', total]
+    if (current >= total - 3) return [1, 'overflow', ...range(total - 4, total)]
+    return [1, 'overflow', current - 1, current, current + 1, 'overflow', total]
+  }
+  const start = Math.max(1, current - 1)
+  const result: Entry[] = []
+  if (start > 1) {
+    result.push(1)
+    if (start - 1 >= 3) result.push('overflow')
+    else if (start === 3) result.push(2)
+  }
+  result.push(...range(start, current + 2), 'overflow')
+  return result
+}
+
+function isWhole(value: number): boolean {
+  return Number.isInteger(value) && value >= 1
+}
+
+/**
+ * A row of page links computed from `currentPage`, `totalPages` and
+ * `pageHref`. Other `<nav>` attributes pass through.
+ *
+ * @throws {RangeError} When `currentPage` or `totalPages` is not a whole
+ * number from 1, or `currentPage` is greater than `totalPages`.
+ */
 export function Pagination({
-  items,
   currentPage,
-  previous,
-  next,
+  totalPages,
+  pageHref,
+  text,
+  sprite,
   className,
-  ...rest
-}: PaginationProps): ReactElement {
-  const rootClassName = [ROOT_CLASS, className].filter(Boolean).join(' ')
+  ...attributes
+}: PaginationProps) {
+  if (!isWhole(currentPage)) {
+    throw new RangeError(
+      `Pagination currentPage must be a whole number from 1, received ${currentPage}.`,
+    )
+  }
+  if (totalPages !== undefined && !isWhole(totalPages)) {
+    throw new RangeError(
+      `Pagination totalPages must be a whole number from 1, received ${totalPages}.`,
+    )
+  }
+  if (totalPages !== undefined && currentPage > totalPages) {
+    throw new RangeError(
+      `Pagination currentPage ${currentPage} is greater than totalPages ${totalPages}.`,
+    )
+  }
+
+  const labels: PaginationText = {
+    previous: text?.previous ?? defaultText.previous,
+    next: text?.next ?? defaultText.next,
+    arrowSuffix: text?.arrowSuffix ?? defaultText.arrowSuffix,
+    lastPageSuffix: text?.lastPageSuffix ?? defaultText.lastPageSuffix,
+    overflow: text?.overflow ?? defaultText.overflow,
+  }
+  const hasNext = totalPages === undefined || currentPage < totalPages
+
+  const arrow = (kind: 'previous' | 'next', page: number): ReactNode => {
+    const label = (
+      <span className="pathable-pagination__link-text">
+        {labels[kind]}
+        <span className="pathable-sr-only">{labels.arrowSuffix}</span>
+      </span>
+    )
+    const icon = (
+      <Icon
+        name={kind === 'previous' ? 'navigate_before' : 'navigate_next'}
+        sprite={sprite}
+      />
+    )
+    return (
+      <li className="pathable-pagination__item pathable-pagination__arrow">
+        <a
+          href={pageHref(page)}
+          className={`pathable-pagination__link pathable-pagination__${kind}-page`}
+        >
+          {kind === 'previous' ? (
+            <>
+              {icon}
+              {label}
+            </>
+          ) : (
+            <>
+              {label}
+              {icon}
+            </>
+          )}
+        </a>
+      </li>
+    )
+  }
 
   return (
-    <nav className={rootClassName} {...rest}>
-      <ul className={LIST_CLASS}>
-        {previous ? (
-          <PaginationArrow direction="previous" link={previous} />
-        ) : null}
-        {items.map((item) => {
-          switch (item.type) {
-            case 'page': {
-              const { className: linkClassName, ...anchorAttributes } =
-                item.attributes ?? {}
-              const isCurrent = item.page === currentPage
-              const classes = [
-                LINK_CLASS,
-                isCurrent ? CURRENT_CLASS : '',
-                linkClassName,
-              ]
-                .filter(Boolean)
-                .join(' ')
-              const label =
-                item.attributes?.['aria-label'] ?? `Page ${item.page}`
-
-              return (
-                <li key={item.key} className={ITEM_CLASS}>
-                  <a
-                    {...anchorAttributes}
-                    className={classes}
-                    href={item.href}
-                    aria-label={label}
-                    aria-current={isCurrent ? 'page' : undefined}
-                  >
-                    {item.page}
-                  </a>
-                </li>
-              )
-            }
-            case 'overflow':
-              return (
-                <li
-                  key={item.key}
-                  className={`${ITEM_CLASS} ${OVERFLOW_CLASS}`}
-                >
-                  <span aria-hidden="true">…</span>
-                  <span className="pathable-sr-only">Additional pages</span>
-                </li>
-              )
-            default: {
-              const exhaustiveItem: never = item
-              return exhaustiveItem
-            }
-          }
-        })}
-        {next ? <PaginationArrow direction="next" link={next} /> : null}
+    <nav
+      {...attributes}
+      className={mergeClasses('pathable-pagination', className)}
+    >
+      <ul className="pathable-pagination__list">
+        {currentPage > 1 ? arrow('previous', currentPage - 1) : null}
+        {entries(currentPage, totalPages).map((entry, index) =>
+          entry === 'overflow' ? (
+            <li
+              key={`overflow-${index}`}
+              className="pathable-pagination__item pathable-pagination__overflow"
+            >
+              <span aria-hidden="true">…</span>{' '}
+              <span className="pathable-sr-only">{labels.overflow}</span>
+            </li>
+          ) : (
+            <li
+              key={entry}
+              className="pathable-pagination__item pathable-pagination__page-no"
+            >
+              <a
+                href={pageHref(entry)}
+                className={mergeClasses(
+                  'pathable-pagination__button',
+                  entry === currentPage ? 'pathable-current' : undefined,
+                )}
+                aria-current={entry === currentPage ? 'page' : undefined}
+              >
+                {entry}
+                {entry === totalPages ? (
+                  <span className="pathable-sr-only">
+                    {labels.lastPageSuffix}
+                  </span>
+                ) : null}
+              </a>
+            </li>
+          ),
+        )}
+        {hasNext ? arrow('next', currentPage + 1) : null}
       </ul>
     </nav>
   )

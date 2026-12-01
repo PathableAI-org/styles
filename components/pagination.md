@@ -5,6 +5,23 @@ kind: static
 summary: A row of page links for moving through a long result set, with the current page marked and previous and next links on wider screens.
 styles-class: pathable-pagination
 variants: []
+react:
+  export: Pagination
+  props:
+    - name: aria-label
+      description: 'The name of the landmark, in the page''s language, such as "Participant list pages". Required; two pagination landmarks on one page need different labels.'
+    - name: currentPage
+      description: 'The one-based number of the current page. Throws a RangeError when it is not a whole number from 1, or is greater than `totalPages`.'
+    - name: totalPages
+      description: 'The number of pages. Leave it out when the last page is not known: the unbounded state. Throws a RangeError when it is not a whole number from 1.'
+    - name: pageHref
+      description: 'A function that returns the destination of a page number.'
+    - name: text
+      description: 'Optional overrides of the English text: `previous`, `next`, `arrowSuffix` (hidden, after both), `lastPageSuffix` and `overflow`.'
+    - name: sprite
+      description: "The URL the arrow icons' sprite is served from, passed to `Icon`."
+    - name: ref
+      description: 'A ref to the nav element.'
 guarantees:
   - id: row-layout
     claim: The list is a centred row with no list markers or left padding that wraps onto further centred rows, 8 px apart, when it does not fit its container, and each list item is 40 px tall and at least 40 px wide with 4 px of margin on each side.
@@ -50,11 +67,21 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -62,12 +89,43 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 ## States
 
+<!-- package: styles -->
+
 Each state is complete markup for one point in a result set. Copy the one
 closest to what you need. Which links and overflow marks appear is the
 application's choice; these follow the usual pattern: all pages when there are
 seven or fewer, otherwise the first and last page, the pages beside the current
 page and an overflow mark for each gap. The unbounded state is for a result set
 whose last page is not known.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Each state is one use of the component. The component chooses the items from
+`currentPage` and `totalPages`, using the first of these rules that applies:
+
+1. `totalPages` of seven or fewer: every page.
+2. `totalPages` of eight or more and `currentPage` of 4 or less: pages 1 to 5,
+   an overflow mark and the last page.
+3. `totalPages` of eight or more and `currentPage` of `totalPages` − 3 or
+   more: page 1, an overflow mark and the last five pages.
+4. `totalPages` of eight or more otherwise: page 1, an overflow mark, the
+   current page and the page either side of it, an overflow mark and the last
+   page.
+5. `totalPages` left out (unbounded): the pages from the larger of 1 and
+   `currentPage` − 1 to `currentPage` + 2, then an overflow mark. When that
+   run starts after page 1, page 1 comes first, followed by an overflow mark
+   when two or more pages lie between them, or by page 2 when only page 2
+   does.
+
+Separately from the page items:
+
+- The previous link shows when `currentPage` is more than 1. The next link
+  shows when `currentPage` is less than `totalPages`, and always when
+  unbounded.
+
+<!-- /package -->
 
 <!-- examples -->
 
@@ -77,6 +135,8 @@ The pagination has no modifier classes. The first page, the last page and an
 unbounded result set differ in which items the markup holds, not in classes.
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-pagination`: the `<nav>`. Give it an `aria-label` that names what
   is being paged, such as `Participant list pages`.
@@ -118,6 +178,20 @@ unbounded result set differ in which items the markup holds, not in classes.
   `<use href="/assets/img/sprite.svg#navigate_before">` or `#navigate_next`.
 - The 640 px breakpoint follows the viewport, not the container.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- The component renders the `<nav>`, the list, the items, the page buttons,
+  the arrows, the overflow marks and the arrow icons with the classes of the
+  fixtures. It marks the current page with `pathable-current` and
+  `aria-current="page"`, adds the hidden last-page text and the hidden " page"
+  after "Previous" and "Next", and shows the previous and next links only when
+  there is a page to go to.
+- The 640 px breakpoint follows the viewport, not the container.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. The
@@ -125,6 +199,8 @@ pixel figures assume a 16 px root font size, and the breakpoint follows the
 viewport.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - Which page is current, how many pages there are and where each link goes.
 - The current page's mark: the `pathable-current` class and
@@ -141,3 +217,17 @@ viewport.
   state.
 - Focus after a page change: move it to the start of the new results when the
   page does not reload.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Which page is current, how many pages there are (`totalPages`, or none for
+  the unbounded state) and where each link goes (`pageHref`).
+- The label of the `<nav>` (`aria-label`), in the page's language. Two
+  pagination landmarks on one page need different labels.
+- The text in the page's language, through `text`, when it is not English.
+- Focus after a page change: move it to the start of the new results when the
+  page does not reload.
+
+<!-- /package -->
