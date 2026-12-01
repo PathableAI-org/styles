@@ -35,6 +35,7 @@ jobs:
       react_parity: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_parity == 'true' }}
       agent_guidance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.agent_guidance == 'true' }}
       bundler_smoke: ${{ github.event_name != 'pull_request' || steps.filter.outputs.bundler_smoke == 'true' }}
+      react_inventory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_inventory == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -166,6 +167,17 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
+            # The React source and component pages the inventory is read
+            # from, the README it is written into, and its generator.
+            react_inventory:
+              - 'packages/react/src/**'
+              - 'packages/react/README.md'
+              - 'components/**'
+              - 'scripts/react-inventory.mjs'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
 
@@ -392,6 +404,20 @@ jobs:
       - name: Bundler smoke check tests
         run: pnpm --filter @pathable/bundler-smoke test
 
+  # Regenerates the React component inventory from the React source and the
+  # component pages' front matter, and fails when the committed table in the
+  # React README differs. It reads the source statically, so needs no build.
+  react-inventory:
+    needs: changes
+    if: needs.changes.outputs.react_inventory == 'true'
+    name: React component inventory
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: React component inventory check
+        run: pnpm check:react-inventory
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -406,6 +432,7 @@ jobs:
       - react-parity
       - agent-guidance
       - bundler-smoke
+      - react-inventory
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
