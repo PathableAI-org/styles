@@ -120,6 +120,9 @@ describe('bundler smoke check', () => {
       reactTarball,
       stylesTarball: planted,
     })
-    assert.ok(mentions(failures, 'webpack text-input'), failures.join('\n'))
+    assert.ok(
+      mentions(failures, 'webpack text-input: input.css is missing'),
+      failures.join('\n'),
+    )
   })
 })

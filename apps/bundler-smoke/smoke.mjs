@@ -85,7 +85,12 @@ async function createApp({ reactTarball, stylesTarball }) {
     join(app, 'pnpm-workspace.yaml'),
     `packages: []\noverrides:\n  '@pathableai/styles': ${JSON.stringify(`file:${stylesTarball}`)}\n`,
   )
-  run('pnpm', ['install', '--ignore-scripts', '--prefer-offline'], app)
+  try {
+    run('pnpm', ['install', '--ignore-scripts', '--prefer-offline'], app)
+  } catch (error) {
+    await rm(app, { recursive: true, force: true })
+    throw error
+  }
   return app
 }
 
