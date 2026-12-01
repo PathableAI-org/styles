@@ -37,6 +37,12 @@ describe('ProcessListProps types', () => {
     }>().not.toExtend<ProcessListProps>()
   })
 
+  it('rejects the ol numbering attributes the stylesheet ignores', () => {
+    expectTypeOf<ProcessListProps>().not.toHaveProperty('start')
+    expectTypeOf<ProcessListProps>().not.toHaveProperty('reversed')
+    expectTypeOf<ProcessListProps>().not.toHaveProperty('type')
+  })
+
   it('rejects children', () => {
     expectTypeOf<ProcessListProps>().not.toHaveProperty('children')
   })

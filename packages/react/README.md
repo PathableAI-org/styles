@@ -1719,6 +1719,13 @@ The `TextInput` component is the pilot.
 - Declare `react.export` and `react.props`, with descriptions, on the page. Add
   a `react: { prop, value }` binding to every variant value. The props check in
   the React build compares them with the built types.
+- A component that renders a heading the page leaves to the page outline takes
+  a required `headingLevel` prop of the levels the page allows, with no
+  default. Allow `'p'` only where the page allows a title that is not a
+  heading, as Process list does.
+- Markup the component renders itself takes utilities through per-part class
+  props named `<part>ClassName`, such as an item's `className` and
+  `headingClassName`. Never add layout or style props.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.

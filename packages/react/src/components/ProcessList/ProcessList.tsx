@@ -19,7 +19,7 @@ export type ProcessListItem = {
 
 export type ProcessListProps = Omit<
   OlHTMLAttributes<HTMLOListElement>,
-  'children'
+  'children' | 'start' | 'reversed' | 'type'
 > & {
   /** The steps, top step first. At least one. */
   items: readonly [ProcessListItem, ...ProcessListItem[]]
@@ -30,7 +30,8 @@ export type ProcessListProps = Omit<
 
 /**
  * A numbered sequence of steps joined by a vertical line. Other `<ol>`
- * attributes pass through.
+ * attributes pass through, except `start`, `reversed` and `type`: the
+ * stylesheet draws the numbers, always from 1.
  */
 export function ProcessList({
   items,

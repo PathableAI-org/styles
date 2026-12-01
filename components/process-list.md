@@ -99,10 +99,6 @@ in what goes inside each item:
 - Custom size: type and spacing utilities on the heading, the description and
   the item make the steps larger, as in the custom-size example.
 
-The heading typeface is Fredoka at weight 400 (normal). The marker ring, the
-numeral and the heading are PathAble Blue (`#00365c`), and the connector line is
-its lightest grade (`#e6ebef`).
-
 <!-- /package -->
 
 <!-- package: react -->
@@ -121,11 +117,11 @@ and `headingLevel`:
   and on the description's elements make the steps larger, as in the
   custom-size example.
 
+<!-- /package -->
+
 The heading typeface is Fredoka at weight 400 (normal). The marker ring, the
 numeral and the heading are PathAble Blue (`#00365c`), and the connector line is
 its lightest grade (`#e6ebef`).
-
-<!-- /package -->
 
 ## Composition
 
@@ -156,14 +152,18 @@ its lightest grade (`#e6ebef`).
   that is not a heading. The size is the same either way.
 - Pass the step's description as `description`, in ordinary elements such as a
   `<p>` or a `<ul>`. Leave it out for a title-only step. A `<ul>` inside an
-  item gets disc bullets and 0.25rem between its items.
+  item gets disc bullets and 0.25rem between its items. The first and last
+  child of an item have no outer margin.
 - Put type and spacing utilities on the item with `className`, on the heading
   with `headingClassName`, and on the description's own elements.
 - The numbers, the circles and the line are drawn by the stylesheet; do not
   add numbers to the headings.
 - The list's text is Nunito at 1rem (the sm size) with a line height of 1.6; the marker
   numbers are 1.5rem.
-- Other `<ol>` attributes and `className` pass through; `className` is added
+- The markers are placed against the list's left edge. Do not add left padding
+  to the list with `className`, or the markers and the line come apart.
+- Other `<ol>` attributes and `className` pass through, except `start`,
+  `reversed` and `type`, which the numbering ignores; `className` is added
   after the component class.
 
 <!-- /package -->
