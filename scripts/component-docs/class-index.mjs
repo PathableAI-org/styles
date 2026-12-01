@@ -48,6 +48,20 @@ export function renderedClasses(html) {
   return found
 }
 
+/**
+ * The `pathable-*` classes an example's own JSX source applies through
+ * `className` string literals: application markup, not component output.
+ */
+export function authoredClasses(source = '') {
+  const found = new Set()
+  for (const [, , value] of source.matchAll(/className=(["'])([^"']*)\1/gu)) {
+    for (const name of value.split(/\s+/u)) {
+      if (/^pathable-[a-z0-9_-]+$/u.test(name)) found.add(name)
+    }
+  }
+  return found
+}
+
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 /** Groups rendered examples (`where` is `<folder>/<file>`) by folder. */
@@ -67,7 +81,7 @@ export function groupByFolder(examples) {
  * - `stylesPages`: Map of file name to the rendered styles page text;
  * - `pages`: the source pages ({ file, slug, data });
  * - `rendered`: Map of folder (page slug) to the rendered markup of each of its
- *   examples, as [{ where, html }].
+ *   examples, as [{ where, html, source? }], `source` being the example's JSX.
  * Utility patterns come from each `kind: utility` page's `classes`, listed in
  * a second table at `<!-- utility-index -->`.
  * Throws ComponentDocsError for a missing placeholder, a rendered class no
@@ -113,7 +127,8 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
   for (const [folder, examples] of rendered) {
     const exportName = pages.find((page) => page.slug === folder)?.data?.react
       ?.export
-    for (const { where, html } of examples) {
+    for (const { where, html, source } of examples) {
+      const authored = authoredClasses(source)
       for (const name of renderedClasses(html)) {
         if (!documentedIn.has(name)) {
           problems.push(
@@ -121,6 +136,7 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
           )
           continue
         }
+        if (authored.has(name)) continue
         if (!exportName) {
           problems.push(
             `${where}: components/${folder}.md declares no react.export`,
@@ -200,6 +216,11 @@ export async function buildClassNamePage({ pages, coverage }) {
     throw new ComponentDocsError(
       empty.map((folder) => `${folder}: no React example rendered`),
     )
+  }
+  for (const examples of rendered.values()) {
+    for (const example of examples) {
+      example.source = readFileSync(join(fixturesDir, example.where), 'utf8')
+    }
   }
   return renderClassNamePage({
     prose: readFileSync(join(reactSourcesDir, CLASS_NAME_PAGE), 'utf8'),

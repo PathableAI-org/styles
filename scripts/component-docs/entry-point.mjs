@@ -46,10 +46,12 @@ const formatPages = (componentPages) =>
   componentPages.length === 0
     ? 'No component has a page in this version.'
     : [...componentPages]
-        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+        .sort((a, b) =>
+          a.export < b.export ? -1 : a.export > b.export ? 1 : 0,
+        )
         .map(
-          ({ slug, name, summary }) =>
-            `- [\`${name}\`](references/components/${slug}.md): ${summary}`,
+          ({ slug, export: exportName, summary }) =>
+            `- [\`${exportName}\`](references/components/${slug}.md): ${summary}`,
         )
         .join('\n')
 

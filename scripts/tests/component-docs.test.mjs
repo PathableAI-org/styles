@@ -1410,17 +1410,17 @@ describe('component docs: consumer entry point', () => {
       )
     })
 
-    it('lists the covered pages sorted by name, or says there is none', () => {
+    it('lists the covered pages sorted by export, or says there is none', () => {
       const out = render(
         tokens,
         facts(peers, [
-          { slug: 'text-input', name: 'Text input', summary: 'A field.' },
-          { slug: 'button', name: 'Button', summary: 'An action.' },
+          { slug: 'text-input', export: 'TextInput', summary: 'A field.' },
+          { slug: 'button', export: 'Button', summary: 'An action.' },
         ]),
       )
       assert.ok(
         out.includes(
-          '- [`Button`](references/components/button.md): An action.\n- [`Text input`](references/components/text-input.md): A field.\n',
+          '- [`Button`](references/components/button.md): An action.\n- [`TextInput`](references/components/text-input.md): A field.\n',
         ),
       )
       assert.ok(
@@ -1474,7 +1474,7 @@ describe('component docs: consumer entry point', () => {
       const out = renderEntryPoint(real, 'react', {
         peerDependencies,
         componentPages: [
-          { slug: 'text-input', name: 'Text input', summary: 'A field.' },
+          { slug: 'text-input', export: 'TextInput', summary: 'A field.' },
         ],
       })
       const statement = Object.entries(peerDependencies)

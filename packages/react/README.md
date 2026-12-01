@@ -356,7 +356,11 @@ function App() {
 
       <Link href="/sessions/42">Open coaching session</Link>
 
-      <Link href="https://external.example.com" destination="external">
+      <Link
+        href="https://external.example.com"
+        destination="external"
+        rel="noreferrer"
+      >
         External resource
       </Link>
 
@@ -1733,8 +1737,8 @@ The `TextInput` component is the pilot.
   styles CSS manifest says those require.
 - When a component's examples sit in a styles-only container class that has no
   React component, such as `pathable-dark-background`, the component imports
-  that container's CSS module too. The CSS coverage check then passes and the
-  application need not import it.
+  that container's CSS module too, so its examples render styled and the CSS
+  coverage check passes.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

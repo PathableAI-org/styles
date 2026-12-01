@@ -40,6 +40,32 @@ const build = (html) =>
   renderClassNamePage({ prose, stylesPages, pages, rendered: example(html) })
 
 describe('class index', () => {
+  it('does not credit a class the example applies through className', () => {
+    const out = renderClassNamePage({
+      prose,
+      stylesPages,
+      pages,
+      rendered: new Map([
+        [
+          'button',
+          [
+            {
+              where: 'button/default.jsx',
+              html: '<div class="pathable-button--big"><a class="pathable-button"></a></div>',
+              source:
+                '<div className="pathable-button--big mt-2"><Button /></div>',
+            },
+          ],
+        ],
+      ]),
+    })
+    assert.match(
+      out,
+      /`pathable-button--big` \| The application applies it through `className`/u,
+    )
+    assert.match(out, /`pathable-button` \| \[`Button`\]/u)
+  })
+
   it('reads class names from text and attributes', () => {
     assert.deepEqual(
       [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],
