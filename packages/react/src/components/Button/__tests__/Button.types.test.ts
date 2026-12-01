@@ -1,0 +1,36 @@
+import { describe, expectTypeOf, it } from 'vitest'
+import type { ButtonProps } from '../Button'
+
+describe('ButtonProps types', () => {
+  it('rejects the inverse surface without the outline variant', () => {
+    expectTypeOf<{ surface: 'inverse' }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: 'secondary'
+      surface: 'inverse'
+    }>().not.toExtend<ButtonProps>()
+  })
+
+  it('rejects each button-only attribute with href', () => {
+    expectTypeOf<{ href: string; type: 'button' }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; disabled: true }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; form: string }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; name: string }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; value: string }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{
+      href: string
+      formAction: string
+    }>().not.toExtend<ButtonProps>()
+  })
+
+  it('accepts valid combinations', () => {
+    expectTypeOf<{ type: 'submit' }>().toExtend<ButtonProps>()
+    expectTypeOf<{ disabled: true; name: string }>().toExtend<ButtonProps>()
+    expectTypeOf<{ variant: 'outline' }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: 'outline'
+      surface: 'inverse'
+      size: 'big'
+    }>().toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; target: '_blank' }>().toExtend<ButtonProps>()
+  })
+})

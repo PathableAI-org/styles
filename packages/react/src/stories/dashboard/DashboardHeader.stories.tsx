@@ -100,8 +100,10 @@ export const Default: Story = {
       }
       actions={
         <>
-          <Button variant="outline">Export</Button>
-          <Button>Add Program</Button>
+          <Button type="button" variant="outline">
+            Export
+          </Button>
+          <Button type="button">Add Program</Button>
         </>
       }
     />
@@ -140,10 +142,16 @@ export const ManyActions: Story = {
       description="Comprehensive quarterly report covering program outcomes, participant demographics, and performance against targets."
       actions={
         <>
-          <Button variant="outline">Preview</Button>
-          <Button variant="outline">Share</Button>
-          <Button variant="outline">Download</Button>
-          <Button>Publish</Button>
+          <Button type="button" variant="outline">
+            Preview
+          </Button>
+          <Button type="button" variant="outline">
+            Share
+          </Button>
+          <Button type="button" variant="outline">
+            Download
+          </Button>
+          <Button type="button">Publish</Button>
         </>
       }
     />
@@ -160,7 +168,11 @@ export const Compact: Story = {
     <DashboardHeader
       {...args}
       compact
-      actions={<Button variant="outline">Edit</Button>}
+      actions={
+        <Button type="button" variant="outline">
+          Edit
+        </Button>
+      }
     />
   ),
 }
@@ -177,8 +189,10 @@ export const Stacked: Story = {
       stacked
       actions={
         <>
-          <Button variant="outline">Export</Button>
-          <Button>Add Program</Button>
+          <Button type="button" variant="outline">
+            Export
+          </Button>
+          <Button type="button">Add Program</Button>
         </>
       }
     />
@@ -202,7 +216,7 @@ export const LongTitle: Story = {
           <span>Employment Pathways</span>
         </>
       }
-      actions={<Button>Edit</Button>}
+      actions={<Button type="button">Edit</Button>}
     />
   ),
 }
@@ -222,8 +236,10 @@ export const Mobile: Story = {
       }
       actions={
         <>
-          <Button variant="outline">Export</Button>
-          <Button>Add</Button>
+          <Button type="button" variant="outline">
+            Export
+          </Button>
+          <Button type="button">Add</Button>
         </>
       }
     />
@@ -247,7 +263,7 @@ export const StructureAndRegions: Story = {
           <span>Programs</span>
         </>
       }
-      actions={<Button>Add Program</Button>}
+      actions={<Button type="button">Add Program</Button>}
     />
   ),
   play: async ({ canvasElement, step }) => {
@@ -288,7 +304,11 @@ export const ActionKeyboardActivation: Story = {
   render: (args: DashboardHeaderProps) => (
     <DashboardHeader
       {...args}
-      actions={<Button onClick={actionClick}>Add Program</Button>}
+      actions={
+        <Button type="button" onClick={actionClick}>
+          Add Program
+        </Button>
+      }
     />
   ),
   play: async ({ canvasElement, step }) => {
@@ -321,7 +341,7 @@ export const ModifierClasses: Story = {
       title="Program Summary"
       compact
       stacked
-      actions={<Button>Edit</Button>}
+      actions={<Button type="button">Edit</Button>}
     />
   ),
   play: async ({ canvasElement, step }) => {

@@ -154,7 +154,7 @@ const FocusControls = ({ label, id }: { label: string; id: string }) => (
     className="pathable-stack pathable-stack--gap-sm"
     style={{ padding: '1rem 1.25rem' }}
   >
-    <Button>Save on {label}</Button>
+    <Button type="button">Save on {label}</Button>
     <Label htmlFor={id}>Note on {label}</Label>
     <Input id={id} type="text" />
   </div>

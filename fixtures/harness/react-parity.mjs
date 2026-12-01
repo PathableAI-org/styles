@@ -122,8 +122,10 @@ function compareExample(where, element, fixtureHtml) {
   }
   try {
     compareToFixture(
-      render(createElement(Fragment, null, element, element)),
-      uniquifyIds(fixtureHtml, 'a') + uniquifyIds(fixtureHtml, 'b'),
+      // Whitespace separates the two copies on both sides, as between two
+      // examples on a page, so an inline root's text stays comparable.
+      render(createElement(Fragment, null, element, ' ', element)),
+      `${uniquifyIds(fixtureHtml, 'a')}\n${uniquifyIds(fixtureHtml, 'b')}`,
     )
   } catch (error) {
     errors.push(`${where} (rendered twice in one tree): ${error.message}`)

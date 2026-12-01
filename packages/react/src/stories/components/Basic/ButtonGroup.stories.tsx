@@ -34,9 +34,13 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Primary</Button>
-      <Button variant="secondary">Secondary</Button>
-      <Button variant="outline">Outline</Button>
+      <Button type="button">Primary</Button>
+      <Button type="button" variant="secondary">
+        Secondary
+      </Button>
+      <Button type="button" variant="outline">
+        Outline
+      </Button>
     </ButtonGroup>
   ),
 }
@@ -48,9 +52,13 @@ export const Playground: Story = {
 export const Default: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Primary</Button>
-      <Button variant="secondary">Secondary</Button>
-      <Button variant="outline">Outline</Button>
+      <Button type="button">Primary</Button>
+      <Button type="button" variant="secondary">
+        Secondary
+      </Button>
+      <Button type="button" variant="outline">
+        Outline
+      </Button>
     </ButtonGroup>
   ),
 }
@@ -58,7 +66,7 @@ export const Default: Story = {
 export const SingleButton: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Submit</Button>
+      <Button type="button">Submit</Button>
     </ButtonGroup>
   ),
 }
@@ -66,8 +74,8 @@ export const SingleButton: Story = {
 export const WithDisabled: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Save</Button>
-      <Button variant="secondary" disabled>
+      <Button type="button">Save</Button>
+      <Button type="button" variant="secondary" disabled>
         Cancel
       </Button>
     </ButtonGroup>
@@ -77,9 +85,9 @@ export const WithDisabled: Story = {
 export const MixedVariants: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="save">Save</Button>
-      <Button variant="continue">Continue</Button>
-      <Button variant="destructive">Delete</Button>
+      <Button type="button">Save</Button>
+      <Button type="button">Continue</Button>
+      <Button type="button">Delete</Button>
     </ButtonGroup>
   ),
 }
@@ -91,8 +99,10 @@ export const MixedVariants: Story = {
 export const Narrow: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Save</Button>
-      <Button variant="secondary">Cancel</Button>
+      <Button type="button">Save</Button>
+      <Button type="button" variant="secondary">
+        Cancel
+      </Button>
     </ButtonGroup>
   ),
   parameters: {
@@ -105,9 +115,9 @@ export const Narrow: Story = {
 export const NarrowMultiButton: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="save">Save</Button>
-      <Button variant="continue">Continue</Button>
-      <Button variant="destructive">Delete</Button>
+      <Button type="button">Save</Button>
+      <Button type="button">Continue</Button>
+      <Button type="button">Delete</Button>
     </ButtonGroup>
   ),
   parameters: {
@@ -126,8 +136,10 @@ export const NarrowMultiButton: Story = {
 export const AccessibilityCheck: Story = {
   render: () => (
     <ButtonGroup>
-      <Button variant="primary">Save</Button>
-      <Button variant="secondary">Cancel</Button>
+      <Button type="button">Save</Button>
+      <Button type="button" variant="secondary">
+        Cancel
+      </Button>
     </ButtonGroup>
   ),
   play: async ({ canvasElement, step }) => {
@@ -179,8 +191,10 @@ export const FormFooter: Story = {
         />
       </div>
       <ButtonGroup>
-        <Button variant="primary">Save Changes</Button>
-        <Button variant="secondary">Cancel</Button>
+        <Button type="button">Save Changes</Button>
+        <Button type="button" variant="secondary">
+          Cancel
+        </Button>
       </ButtonGroup>
     </div>
   ),

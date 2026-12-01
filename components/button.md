@@ -11,42 +11,84 @@ variants:
       - value: default
         description: The main action on a page.
         styles: none
+        react:
+          prop: variant
+          value: default
       - value: secondary
         description: A supporting action in the secondary colour.
         styles: pathable-button--secondary
+        react:
+          prop: variant
+          value: secondary
       - value: accent-cool
         description: A tertiary action in Bright Blue Brooks.
         styles: pathable-button--accent-cool
+        react:
+          prop: variant
+          value: accent-cool
       - value: accent-warm
         description: An attention-drawing action in Lived-In Lime.
         styles: pathable-button--accent-warm
+        react:
+          prop: variant
+          value: accent-warm
       - value: base
         description: A neutral action on the page background colour.
         styles: pathable-button--base
+        react:
+          prop: variant
+          value: base
       - value: outline
         description: 'A quieter action beside a filled one, such as "Cancel".'
         styles: pathable-button--outline
+        react:
+          prop: variant
+          value: outline
       - value: unstyled
         description: An action that reads as a link but must be a button.
         styles: pathable-button--unstyled
+        react:
+          prop: variant
+          value: unstyled
   - axis: size
     default: default
     values:
       - value: default
         description: The standard size.
         styles: none
+        react:
+          prop: size
+          value: default
       - value: big
         description: A larger button for a lone call to action.
         styles: pathable-button--big
+        react:
+          prop: size
+          value: big
   - axis: surface
     default: default
     values:
       - value: default
         description: A button on a light surface.
         styles: none
+        react:
+          prop: surface
+          value: default
       - value: inverse
         description: 'An outline button on a dark surface, with `pathable-button--outline`.'
         styles: pathable-button--inverse
+        react:
+          prop: surface
+          value: inverse
+react:
+  export: Button
+  props:
+    - name: children
+      description: The label of the button, and an optional icon after it.
+    - name: href
+      description: 'The destination. With it, Button renders an `<a>` with the same classes; `type`, `disabled`, `name`, `value` and the other button-only attributes are refused.'
+    - name: ref
+      description: A ref to the button element, or to the anchor element when `href` is given.
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right and no margin elsewhere.
