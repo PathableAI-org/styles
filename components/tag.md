@@ -139,6 +139,8 @@ around it.
 - The trailing margin spaces tags that sit side by side. It is removed when the
   tag is the only `<span>` among its siblings, and a tag next to another
   `<span>` keeps it.
+- Other span attributes and `className` pass through; `className` is added
+  after the component classes.
 
 <!-- /package -->
 
