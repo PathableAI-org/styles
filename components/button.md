@@ -139,11 +139,23 @@ accessible name and no behaviour of its own.
 
 Use something else when:
 
+<!-- package: styles -->
+
 - the action is a plain link inside a sentence or a list: use a link;
 - a set of related buttons needs a shared row that stacks on a phone: put them in
   a `pathable-button-group`;
 - the control chooses between values or toggles a setting: use a form control
   such as a checkbox or radio.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- the action is a plain link inside a sentence or a list: use a link;
+- the control chooses between values or toggles a setting: use a form control
+  such as a checkbox or radio.
+
+<!-- /package -->
 
 ## Example
 
@@ -243,8 +255,7 @@ pixel figures on this page assume a 16 px root font size.
 - The touch-target height and the width classes are set on `pathable-button`.
 - Each button has a 0.5rem margin on its right. Two buttons side by side are
   0.5rem apart with no other markup; the last button in a row leaves 0.5rem
-  beyond it. Use a `pathable-button-group` to lay several buttons out, so the
-  row stacks on a phone and wraps when it runs out of room.
+  beyond it.
 - Set the width with a width class in `className`, such as `width-full` or
   `width-auto`. It beats the full-width rule that applies below 30em.
 - An inverse outline button needs a dark surface behind it, such as

@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { ButtonProps, ButtonVariant } from '../Button'
+import type { ButtonProps, ButtonSurface, ButtonVariant } from '../Button'
 
 describe('ButtonProps types', () => {
   it('rejects the inverse surface without the outline variant', () => {
@@ -45,6 +45,23 @@ describe('ButtonProps types', () => {
     }>().toExtend<ButtonProps>()
     expectTypeOf<{
       variant: ButtonVariant
+      href: string
+    }>().toExtend<ButtonProps>()
+  })
+
+  it('accepts a non-literal surface on an outline button', () => {
+    expectTypeOf<{
+      variant: 'outline'
+      surface: ButtonSurface
+    }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: 'outline'
+      surface: ButtonSurface
+      type: 'button'
+    }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: 'outline'
+      surface: ButtonSurface
       href: string
     }>().toExtend<ButtonProps>()
   })

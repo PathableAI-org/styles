@@ -33,7 +33,7 @@ type ButtonVariantProps =
   | {
       variant: 'outline'
       /** `inverse` is for an outline button on a dark surface. */
-      surface: 'inverse'
+      surface?: ButtonSurface
     }
 
 type ButtonCommonProps = ButtonVariantProps & {
