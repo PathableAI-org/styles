@@ -303,7 +303,14 @@ scope review subagent and, when the classifier requires one, a
   when a person has asked it to, and only after a person has approved the
   current head; never on its own initiative. `gh pr merge`, the GitHub MCP
   `merge_pull_request` tool and the `gh api` and `curl` routes to a pull
-  request's `merge` endpoint are allowed for that. Auto-merge stays denied in
+  request's `merge` endpoint are allowed for that. The MCP tool and
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<approved head SHA>`
+  run without a permission prompt, so a session in Auto mode can merge once a
+  person has asked. `sha` is the head the person approved, so GitHub refuses
+  the merge if the branch has moved since. A hook denies any other command the
+  allow rule could match
+  ([Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)).
+  Auto-merge stays denied in
   `.claude/settings.json`: the `auto_merge` endpoints, the GitHub MCP
   `enable_pr_auto_merge` tool and the `enablePullRequestAutoMerge` mutation.
 - A person may add the `hold` label to mark a pull request not to merge yet.

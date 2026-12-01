@@ -162,7 +162,20 @@ Some of these rules are enforced for Claude Code by
   longer denied in [`.claude/settings.json`](.claude/settings.json). Auto-merge
   (`enable_pr_auto_merge`, the `auto_merge` endpoints and the
   `enablePullRequestAutoMerge` mutation) remains denied. Never merge on your own
-  initiative or before a person has approved the pull request. Day-to-day git work
+  initiative or before a person has approved the pull request. Two merge routes
+  run without a prompt, so a session in Auto mode can merge once a person has
+  asked and has approved the head: the GitHub MCP `merge_pull_request` tool,
+  and
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<approved head SHA>`.
+  The allow rule for the second is
+  `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)`. Its `*`
+  matches any text, so a `PreToolUse` hook,
+  [`scripts/claude/merge-command-hook.mjs`](scripts/claude/merge-command-hook.mjs),
+  denies every command the rule could match that is not exactly that form,
+  with a 40-character head SHA and nothing after it but the end of the command
+  or a shell operator. The hook reads the command text, so it also denies a
+  shell command that only quotes a non-exact form; edit such text with the
+  `Edit` tool. Its tests run with `pnpm test:tooling`. Day-to-day git work
   (`add`, `commit`, `checkout`, `switch`, `merge`, `pull`, `stash`, `tag` and
   non-force `push`), read-only git and `gh` commands and the check scripts
   below run without a prompt. Force pushes and `--no-verify` remain denied.
