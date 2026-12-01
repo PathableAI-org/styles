@@ -1734,6 +1734,7 @@ the component catalog.
 
 | Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
 | ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                | none                                                                          |
 | `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
@@ -1756,6 +1757,9 @@ The `TextInput` component is the pilot.
 - Give each page one public export in `src/components/<Name>/`, re-exported
   from `src/index.ts`. The component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. `useId` is allowed.
+- When a legacy component already occupies `src/components/<Name>/`, put the
+  official component in `src/components/<Name>/official/` and leave the legacy
+  files untouched. Deleting the legacy component moves the official one up.
 - Keep internal parts, such as the form group, label, hint and error message
   in `src/internal/form-field/`, out of the public exports. A part may be
   built ahead of the component that will use it; the inventory lists it as not

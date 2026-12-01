@@ -11,27 +11,64 @@ variants:
       - value: default
         description: 1em square, the font size around it
         styles: none
+        react:
+          prop: size
+          value: default
       - value: size-3
         description: 24 px square
         styles: pathable-icon--size-3
+        react:
+          prop: size
+          value: size-3
       - value: size-4
         description: 32 px square
         styles: pathable-icon--size-4
+        react:
+          prop: size
+          value: size-4
       - value: size-5
         description: 40 px square
         styles: pathable-icon--size-5
+        react:
+          prop: size
+          value: size-5
       - value: size-6
         description: 48 px square
         styles: pathable-icon--size-6
+        react:
+          prop: size
+          value: size-6
       - value: size-7
         description: 56 px square
         styles: pathable-icon--size-7
+        react:
+          prop: size
+          value: size-7
       - value: size-8
         description: 64 px square
         styles: pathable-icon--size-8
+        react:
+          prop: size
+          value: size-8
       - value: size-9
         description: 72 px square
         styles: pathable-icon--size-9
+        react:
+          prop: size
+          value: size-9
+react:
+  export: Icon
+  props:
+    - name: name
+      description: The name of the sprite symbol, the part of the reference after the hash.
+    - name: sprite
+      description: The URL the sprite is served from; /assets/img/sprite.svg when omitted. The application serves the file.
+    - name: label
+      description: The accessible name of an icon that carries meaning on its own. Leave it out for a decorative icon.
+    - name: id
+      description: The SVG's ID; none when omitted. The title's ID derives from it.
+    - name: ref
+      description: A ref to the SVG element.
 guarantees:
   - id: em-size
     claim: The icon is 1em square, the font size of the icon element, whatever width and height attributes the SVG carries.
@@ -64,11 +101,15 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -102,6 +143,8 @@ the `#` in the `<use>` reference, such as `#check_circle`, `#schedule`,
 serves, and the `href` is the URL it is served from, such as
 `/assets/img/sprite.svg`.
 
+<!-- package: styles -->
+
 A decorative icon, beside text that says the same thing, is hidden from
 assistive technology:
 
@@ -126,6 +169,25 @@ An icon that carries meaning on its own has a `<title>` and is named by
 </svg>
 ```
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Pass the symbol's name as `name`, such as `check_circle`, and the URL the
+sprite is served from as `sprite`. `sprite` defaults to
+`/assets/img/sprite.svg`. The application still serves the file.
+
+```jsx
+<Icon name="check_circle" />
+<Icon name="warning" label="Overdue" sprite="/static/sprite.svg" />
+```
+
+Without a `label`, the icon is decorative and hidden from assistive
+technology. With a `label`, Icon adds a `<title>` with that text and names the
+SVG with `aria-labelledby`.
+
+<!-- /package -->
+
 ## Composition
 
 - Put the class on the `<svg>` itself, with one `<use>` inside it that
@@ -147,6 +209,8 @@ that does not fill its own view box looks smaller.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - Accessibility. For a decorative icon beside text that says the same thing,
   set `aria-hidden="true"` and `focusable="false"`. For an icon that carries
   meaning on its own, give the SVG `role="img"`, a `<title>` with an `id`, and
@@ -155,3 +219,18 @@ that does not fill its own view box looks smaller.
   the text colour it inherits.
 - Serving the sprite file, and the URL it is served from.
 - Layout around the icon: spacing and alignment with text.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Accessibility. Pass `label` for an icon that carries meaning on its own, and
+  leave it out for a decorative icon beside text that says the same thing.
+  Icon owns `aria-hidden`, `focusable`, `role`, the `<title>` and
+  `aria-labelledby`; do not pass them.
+- The colour contrast of the icon against its background, which is that of
+  the text colour it inherits.
+- Serving the sprite file, and the URL it is served from.
+- Layout around the icon: spacing and alignment with text.
+
+<!-- /package -->
