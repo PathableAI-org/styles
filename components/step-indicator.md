@@ -11,30 +11,64 @@ variants:
       - value: default
         description: Bars only, with the label under each bar.
         styles: none
+        react:
+          prop: counters
+          value: default
       - value: counters
         description: A numbered circle on each bar, so the step order reads without the labels.
         styles: pathable-step-indicator--counters
+        react:
+          prop: counters
+          value: counters
       - value: counters-sm
         description: The same with smaller circles, for dense layouts.
         styles: pathable-step-indicator--counters-sm
+        react:
+          prop: counters
+          value: counters-sm
   - axis: align
     default: default
     values:
       - value: default
         description: Labels and bars start at the left of each segment.
         styles: none
+        react:
+          prop: align
+          value: default
       - value: center
         description: 'Circles and labels centred on each segment; use with a counters modifier.'
         styles: pathable-step-indicator--center
+        react:
+          prop: align
+          value: center
   - axis: labels
     default: default
     values:
       - value: default
         description: A visible label under each bar from 40em.
         styles: none
+        react:
+          prop: labels
+          value: default
       - value: no-labels
         description: Bars and the heading only, for a short process whose steps need no names.
         styles: pathable-step-indicator--no-labels
+        react:
+          prop: labels
+          value: no-labels
+react:
+  export: StepIndicator
+  props:
+    - name: steps
+      description: The steps in order, as `{ label }` objects. At least one. The current step's label is also the heading text.
+    - name: currentStep
+      description: The one-based number of the current step. Throws a RangeError when it is not a whole number from 1 to the number of steps.
+    - name: headingLevel
+      description: The heading level, 2 to 6, chosen for the page outline. Required.
+    - name: statusText
+      description: 'The text in the page''s language: `step` (the hidden word before the number), `completed`, `notCompleted` and `totalSteps(total)` (the text after the number, such as "of 4"). Required.'
+    - name: ref
+      description: A ref to the div element.
 guarantees:
   - id: equal-segments
     claim: Segments share the row's width equally, each at most 15rem wide, with a 1 px margin on either side.
@@ -79,11 +113,21 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -108,6 +152,8 @@ The Nunito font is used throughout. The bar and label colours are PathAble Blue
 `#919191` for the upcoming bar and `#565c65` for the upcoming label text.
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-step-indicator` is the block, a `<div>`. It sets the body font at
   1rem with a line height of 1.2, a white background and a 2rem bottom
@@ -142,6 +188,32 @@ The Nunito font is used throughout. The bar and label colours are PathAble Blue
 - Interactive steps, such as links to earlier steps or a button that moves on,
   are not part of this component.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- StepIndicator renders the block `<div>`, the `<ol>` of segments, one `<li>`
+  and segment label per step, and the header with the heading.
+- Set `currentStep` to the one-based number of the current step. Earlier
+  steps get `pathable-step-indicator__segment--complete` and a hidden
+  `statusText.completed`; later steps get hidden `statusText.notCompleted`;
+  the current step gets `pathable-step-indicator__segment--current` and
+  `aria-current="step"`.
+- The heading is an `<h2>` to `<h6>` set by `headingLevel`. It holds the
+  hidden `statusText.step`, the current step's number, `statusText.totalSteps`
+  and the current step's label as its text.
+- `counters` sets `--counters` or `--counters-sm`, `align="center"` sets
+  `--center` (only with a counters value; the types refuse it otherwise) and
+  `labels="no-labels"` sets `--no-labels`. The numbers in the circles are
+  drawn by the stylesheet, so the labels carry no number.
+- With `labels="no-labels"` the component puts `aria-hidden="true"` on the
+  `<ol>` and leaves `aria-current` off, so the heading carries the state.
+- Other div attributes and `className` pass through to the block `<div>`.
+- Interactive steps, such as links to earlier steps or a button that moves on,
+  are not part of this component.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
@@ -150,6 +222,8 @@ Because segments stop at 15rem, a short process in a wide container leaves the
 row's right-hand part empty.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - Accessibility. Below 40em the labels are `display: none`, so they are hidden
   from assistive technology as well as from sight. Always include the heading
@@ -165,3 +239,19 @@ row's right-hand part empty.
   steps or work out which is current.
 - The heading level, and the label text and its length.
 - Layout around the block, including space above it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Accessibility. Below 40em the labels are `display: none`, so they are hidden
+  from assistive technology as well as from sight. The component always
+  renders the heading with the current step's number and name. Give
+  `statusText` in the page's language, because the bars carry the state in
+  colour only.
+- Which step is current: `currentStep` must move with the process, and it
+  throws a RangeError when it is out of range.
+- The heading level (`headingLevel`), and the label text and its length.
+- Layout around the block, including space above it.
+
+<!-- /package -->

@@ -1585,18 +1585,17 @@ Keep focus inside the dialog while open; Escape and the close control call `onCl
 
 ### Communication Components
 
-| Component     | Description                                                                                                                                                          | Props                                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Accordion     | Expandable disclosure panels with single or multiple selection. Supports controlled/uncontrolled expanded state and disabled items.                                  | `items`, `expandedIds`, `defaultExpandedIds`, `allowMultiple`, `onExpandedChange`                                        |
-| Alert         | Status messages with info, success, warning, error, and emergency severity levels. Optional slim variant.                                                            | `status`, `slim`, `heading`, `children`, `role`                                                                          |
-| Banner        | Official site banner with disclosure toggle. Controlled/uncontrolled expanded state.                                                                                 | `summary`, `children`, `expanded`, `defaultExpanded`, `onExpandedChange`                                                 |
-| Modal         | Portal dialog with dual-class open shell (`wrapper → overlay → dialog`), focus trap, Escape close, scroll lock, and optional `closeOnBackdropClick` (default false). | `open`, `onClose`, `closeOnBackdropClick`, `title`, `description`, `children`, `footer`, `closeLabel`, `initialFocusRef` |
-| Toast         | Transient feedback notification with five variants, optional action, and optional dismiss control.                                                                   | `variant`, `message`, `icon`, `action`, `dismissible`, `dismissLabel`, `role`                                            |
-| ToastRegion   | Fixed stacking container for one or more Toast instances.                                                                                                            | `children`, `className`                                                                                                  |
-| Loading       | Inline CSS-only loading indicator with optional status text and a large page-level treatment.                                                                        | `size`, `text`, `role`, `aria-live`                                                                                      |
-| SiteAlert     | Site-wide notifications. Supports default, info, and emergency statuses. Optional slim variant.                                                                      | `status`, `slim`, `heading`, `children`, `role`                                                                          |
-| StepIndicator | Multi-step progress indicator with derived completed/current states. One-based current step validation.                                                              | `steps`, `currentStep`, `heading`                                                                                        |
-| SummaryBox    | Key information callout box with optional heading.                                                                                                                   | `heading`, `children`                                                                                                    |
+| Component   | Description                                                                                                                                                          | Props                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Accordion   | Expandable disclosure panels with single or multiple selection. Supports controlled/uncontrolled expanded state and disabled items.                                  | `items`, `expandedIds`, `defaultExpandedIds`, `allowMultiple`, `onExpandedChange`                                        |
+| Alert       | Status messages with info, success, warning, error, and emergency severity levels. Optional slim variant.                                                            | `status`, `slim`, `heading`, `children`, `role`                                                                          |
+| Banner      | Official site banner with disclosure toggle. Controlled/uncontrolled expanded state.                                                                                 | `summary`, `children`, `expanded`, `defaultExpanded`, `onExpandedChange`                                                 |
+| Modal       | Portal dialog with dual-class open shell (`wrapper → overlay → dialog`), focus trap, Escape close, scroll lock, and optional `closeOnBackdropClick` (default false). | `open`, `onClose`, `closeOnBackdropClick`, `title`, `description`, `children`, `footer`, `closeLabel`, `initialFocusRef` |
+| Toast       | Transient feedback notification with five variants, optional action, and optional dismiss control.                                                                   | `variant`, `message`, `icon`, `action`, `dismissible`, `dismissLabel`, `role`                                            |
+| ToastRegion | Fixed stacking container for one or more Toast instances.                                                                                                            | `children`, `className`                                                                                                  |
+| Loading     | Inline CSS-only loading indicator with optional status text and a large page-level treatment.                                                                        | `size`, `text`, `role`, `aria-live`                                                                                      |
+| SiteAlert   | Site-wide notifications. Supports default, info, and emergency statuses. Optional slim variant.                                                                      | `status`, `slim`, `heading`, `children`, `role`                                                                          |
+| SummaryBox  | Key information callout box with optional heading.                                                                                                                   | `heading`, `children`                                                                                                    |
 
 ## Guidance
 
@@ -1652,6 +1651,7 @@ the component catalog.
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
+| `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
 | `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                         | `css/paragraph.css`, `css/tag.css`                                            |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                          |
@@ -1716,6 +1716,9 @@ The `TextInput` component is the pilot.
 - When a page asks the consumer to repeat a class along a path, such as
   `pathable-current` on the section links of the current page, the component
   derives it from one flag on the item.
+- When a page asks the consumer to keep classes and text in step with one
+  state, such as which step is current, the component derives them from one
+  prop, as `StepIndicator` does from `steps` and `currentStep`.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.
