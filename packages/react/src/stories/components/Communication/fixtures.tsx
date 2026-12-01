@@ -41,48 +41,6 @@ export const ACCORDION_ITEMS = [
   },
 ]
 
-export const PROCESS_ITEMS = [
-  {
-    id: 'research',
-    heading: 'Research',
-    body: (
-      <p>
-        Conduct initial research to understand user needs and project
-        requirements.
-      </p>
-    ),
-  },
-  {
-    id: 'design',
-    heading: 'Design',
-    body: <p>Create wireframes and prototypes based on research findings.</p>,
-  },
-  {
-    id: 'develop',
-    heading: 'Develop',
-    body: (
-      <p>
-        Build the solution following design specifications and accessibility
-        guidelines.
-      </p>
-    ),
-  },
-  {
-    id: 'test',
-    heading: 'Test',
-    body: (
-      <p>
-        Validate the implementation through user testing and quality assurance.
-      </p>
-    ),
-  },
-  {
-    id: 'launch',
-    heading: 'Launch',
-    body: <p>Deploy the solution and monitor for any issues.</p>,
-  },
-]
-
 export const STEPS = [
   { id: 'create-account', label: 'Create Account' },
   { id: 'verify-identity', label: 'Verify Identity' },

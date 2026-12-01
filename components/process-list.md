@@ -5,6 +5,15 @@ kind: static
 summary: A numbered sequence of steps, each with a circled number and a heading, joined by a vertical line.
 styles-class: pathable-process-list
 variants: []
+react:
+  export: ProcessList
+  props:
+    - name: items
+      description: The steps, top step first, at least one. Each is `{ heading, description?, className?, headingClassName? }`; `description` is the content after the heading and is omitted for a title-only step, and the two class names take utilities for the item and the heading.
+    - name: headingLevel
+      description: The heading level of every step title, `2` to `6`, or `'p'` for a title that is not a heading. Required; choose the level that fits the page outline.
+    - name: ref
+      description: A ref to the ol element.
 guarantees:
   - id: numbered-marker
     claim: Each item shows its position in the list, starting at 1, as a number centred in a white circle 2.5rem across overall, including its 0.25rem PathAble Blue border.
@@ -46,11 +55,21 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -65,6 +84,8 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 `pathable-process-list` has no modifier classes. The states above differ only
 in what goes inside each item:
 
@@ -78,11 +99,33 @@ in what goes inside each item:
 - Custom size: type and spacing utilities on the heading, the description and
   the item make the steps larger, as in the custom-size example.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+`ProcessList` has no variant props. The states above differ only in the items
+and `headingLevel`:
+
+- With description text: pass a `description` of a `<p>`, a `<ul>` or both.
+- Without description text: pass only a `heading`. Use `headingLevel="p"` for
+  a title that is not a heading, with type utilities in `headingClassName`,
+  and keep the bottom padding in `className` so steps are spaced the same way.
+- Heading level: `2`, `3`, `4` and so on look the same, because the class
+  sets the size. Use a real heading level where the steps should be listed by
+  heading navigation.
+- Custom size: type and spacing utilities in `headingClassName`, in `className`
+  and on the description's elements make the steps larger, as in the
+  custom-size example.
+
+<!-- /package -->
+
 The heading typeface is Fredoka at weight 400 (normal). The marker ring, the
 numeral and the heading are PathAble Blue (`#00365c`), and the connector line is
 its lightest grade (`#e6ebef`).
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-process-list__item` goes on each `<li>`. The number, the circle and
   the line are drawn on the item; an `<li>` without the class gets none of
@@ -98,6 +141,33 @@ its lightest grade (`#e6ebef`).
 - The list's text is Nunito at 1rem (the sm size) with a line height of 1.6; the marker
   numbers are 1.5rem.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- ProcessList renders the `<ol>` and one `<li>` per item, in order, with the
+  heading element at the top of each.
+- Set `headingLevel` to the level that fits the page outline. It applies to
+  every step. `2` to `6` render a real heading; `'p'` renders a `<p>` title
+  that is not a heading. The size is the same either way.
+- Pass the step's description as `description`, in ordinary elements such as a
+  `<p>` or a `<ul>`. Leave it out for a title-only step. A `<ul>` inside an
+  item gets disc bullets and 0.25rem between its items. The first and last
+  child of an item have no outer margin.
+- Put type and spacing utilities on the item with `className`, on the heading
+  with `headingClassName`, and on the description's own elements.
+- The numbers, the circles and the line are drawn by the stylesheet; do not
+  add numbers to the headings.
+- The list's text is Nunito at 1rem (the sm size) with a line height of 1.6; the marker
+  numbers are 1.5rem.
+- The markers are placed against the list's left edge. Do not add left padding
+  to the list with `className`, or the markers and the line come apart.
+- Other `<ol>` attributes and `className` pass through, except `start`,
+  `reversed` and `type`, which the numbering ignores; `className` is added
+  after the component class.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. The
@@ -108,9 +178,24 @@ Regular typeface. The pixel figures on this page assume a 16 px root font size.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - Accessibility. Keep the `<ol>`: the drawn numbers are decoration, and the
   list semantics are what tell a screen reader how many steps there are and
   which one it is reading. Do not repeat the number in the heading text.
 - Heading levels that fit the page outline.
 - Keeping each step short; a step that needs a form belongs on its own page.
 - Layout around the list: its width and the space above and below it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Accessibility. The drawn numbers are decoration, and the list
+  semantics are what tell a screen reader how many steps there are and which
+  one it is reading. Do not repeat the number in the heading text.
+- The heading level: `headingLevel`, a level that fits the page outline.
+- Keeping each step short; a step that needs a form belongs on its own page.
+- Layout around the list: its width and the space above and below it.
+
+<!-- /package -->

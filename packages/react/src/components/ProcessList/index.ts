@@ -1,2 +1,1 @@
-export { ProcessList } from './ProcessList'
-export type { ProcessItem } from './ProcessList'
+export { ProcessList } from './ProcessList.js'
