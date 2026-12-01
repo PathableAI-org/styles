@@ -196,14 +196,27 @@ describe('group parts match the Checkbox, Radio buttons, Memorable date and Form
     const fixture = fixtureIn(
       'memorable-date/error.html',
       '.pathable-form-group',
-    ).cloneNode(true) as Element
-    fixture.querySelector('.pathable-memorable-date')!.replaceChildren()
+    )
     const id = 'memorable-date-error'
-    const d = fieldDescription({
-      id,
-      hint: 'h',
-      error: 'e',
-    })
+    const d = fieldDescription({ id, hint: 'h', error: 'e' })
+    const described = {
+      'aria-invalid': d['aria-invalid'],
+      'aria-describedby': d['aria-describedby'],
+    }
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ]
     const html = (
       <FormFieldGroup error>
         <FormFieldFieldset>
@@ -214,20 +227,60 @@ describe('group parts match the Checkbox, Radio buttons, Memorable date and Form
           <FormFieldErrorMessage id={d.errorId!}>
             Enter a start date that is today or later.
           </FormFieldErrorMessage>
-          <div
-            className="pathable-memorable-date"
-            data-described={d['aria-describedby']}
-          />
+          <div className="pathable-memorable-date">
+            <div className="pathable-form-group pathable-form-group--month pathable-form-group--select">
+              <FormFieldLabel htmlFor={`${id}-month`}>Month</FormFieldLabel>
+              <select
+                className="pathable-select pathable-input--error"
+                id={`${id}-month`}
+                name="start_date_month"
+                defaultValue="1"
+                {...described}
+              >
+                <option value="">- Select -</option>
+                {months.map((month, index) => (
+                  <option key={month} value={index + 1}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pathable-form-group pathable-form-group--day">
+              <FormFieldLabel htmlFor={`${id}-day`}>Day</FormFieldLabel>
+              <input
+                className="pathable-input pathable-input--error"
+                type="text"
+                id={`${id}-day`}
+                name="start_date_day"
+                maxLength={2}
+                pattern="[0-9]*"
+                inputMode="numeric"
+                defaultValue="19"
+                {...described}
+              />
+            </div>
+            <div className="pathable-form-group pathable-form-group--year">
+              <FormFieldLabel htmlFor={`${id}-year`}>Year</FormFieldLabel>
+              <input
+                className="pathable-input pathable-input--error"
+                type="text"
+                id={`${id}-year`}
+                name="start_date_year"
+                minLength={4}
+                maxLength={4}
+                pattern="[0-9]*"
+                inputMode="numeric"
+                defaultValue="2025"
+                {...described}
+              />
+            </div>
+          </div>
         </FormFieldFieldset>
       </FormFieldGroup>
     )
-    const actual = rendered(html) as {
-      children: { children: { attrs: Record<string, string> }[] }[]
-    }
-    const control = actual.children[0].children.at(-1)!
-    expect(control.attrs['data-described']).toBe(`${id}-hint ${id}-error`)
-    delete control.attrs['data-described']
-    expect(normaliseIds(actual)).toEqual(normaliseIds(describeNode(fixture)))
+    expect(normaliseIds(rendered(html))).toEqual(
+      normaliseIds(describeNode(fixture)),
+    )
   })
 })
 
