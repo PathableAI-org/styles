@@ -94,6 +94,36 @@ describe('react inventory', () => {
     ])
   })
 
+  it('lists an unreached internal part that imports styles CSS', async () => {
+    const root = makeRoot()
+    write(
+      root,
+      'packages/react/src/internal/form-field/fieldset.tsx',
+      "import '@pathableai/styles/css/fieldset.css'\nexport const FormFieldFieldset = () => ''\n",
+    )
+    write(
+      root,
+      'packages/react/src/internal/legacy/DatePickerCalendar.tsx',
+      'export const DatePickerCalendar = () => 1\n',
+    )
+    const { rows } = await collectInventory(root)
+    assert.deepEqual(
+      rows.filter((row) => row.realises.startsWith('not yet')),
+      [
+        {
+          name: 'FormFieldFieldset',
+          visibility: 'internal',
+          realises: 'not yet used by a public component',
+          css: ['css/fieldset.css'],
+        },
+      ],
+    )
+    assert.equal(
+      rows.some((row) => row.name === 'DatePickerCalendar'),
+      false,
+    )
+  })
+
   it('fails the check until regenerated, then passes', async () => {
     const root = makeRoot()
     assert.equal((await run(root, { check: true })).ok, false)

@@ -19,6 +19,8 @@ function isPresent(value: ReactNode | undefined): boolean {
   )
 }
 
+// Serves a group too: pass the group's id, and every control in the group
+// takes the returned aria-describedby and aria-invalid.
 export function fieldDescription({
   id,
   hint,

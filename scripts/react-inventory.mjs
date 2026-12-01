@@ -11,13 +11,21 @@
  * each public component (a PascalCase value export of src/index.ts; one
  * defined outside src/components/ has no component page) and each internal
  * component part (a PascalCase value export of a src/internal/ module reached
- * from a public component), with the
+ * from a public component, or one that no public component reaches but whose
+ * module imports @pathableai/styles CSS, listed as not yet used by a public
+ * component; a part built ahead of its component), with the
  * component page and fixture folder it realises or the public components that
  * use it, and the @pathableai/styles CSS files its own module imports. The
  * table sits between the react-inventory markers; the rest of the README is
  * hand-written. Discovery errors exit 1 in both modes.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -234,6 +242,20 @@ export const collectInventory = async (root) => {
       }
     }
   }
+  const reached = new Set([...parts.keys()].map((key) => key.split('#')[0]))
+  for (const file of internalModules(internalDir)) {
+    const css = cssImports(file)
+    if (reached.has(file) || css.length === 0) continue
+    for (const part of ownValueExports(file)) {
+      if (!/^[A-Z][A-Za-z0-9]*$/.test(part)) continue
+      rows.push({
+        name: part,
+        visibility: 'internal',
+        realises: 'not yet used by a public component',
+        css,
+      })
+    }
+  }
   for (const part of parts.values()) {
     rows.push({
       name: part.name,
@@ -248,6 +270,16 @@ export const collectInventory = async (root) => {
   const order = (row) => `${row.visibility === 'public' ? 0 : 1}${row.name}`
   rows.sort((a, b) => order(a).localeCompare(order(b)))
   return { rows, errors }
+}
+
+/** Every TypeScript module under a directory, recursively. */
+function internalModules(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { recursive: true })
+    .map((entry) => join(dir, entry))
+    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|d)\.tsx?$/.test(file))
+    .filter((file) => statSync(file).isFile() && !file.includes('__tests__'))
+    .sort()
 }
 
 /** Names `index.ts` exports through `export { Name } from` (value only). */

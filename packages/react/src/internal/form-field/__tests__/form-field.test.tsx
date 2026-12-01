@@ -8,10 +8,14 @@ import { FormFieldErrorMessage } from '../error-message'
 import { FormFieldGroup } from '../form-group'
 import { FormFieldHint } from '../hint'
 import { FormFieldLabel } from '../label'
+import { FormFieldFieldset } from '../fieldset'
+import { FormFieldLegend } from '../legend'
+import { FormFieldRequiredMarker } from '../required-marker'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fieldDir = resolve(here, '..')
-const fixtureDir = resolve(here, '../../../../../../fixtures/text-input')
+const fixturesRoot = resolve(here, '../../../../../../fixtures')
+const fixtureDir = resolve(fixturesRoot, 'text-input')
 
 function parse(html: string): Element {
   const template = document.createElement('template')
@@ -29,6 +33,45 @@ function fixtureElement(name: string, selector?: string): Element {
     : template.content.firstElementChild
   if (!found) throw new Error(`no element in ${name}`)
   return found
+}
+
+function fixtureIn(path: string, selector: string): Element {
+  const template = document.createElement('template')
+  template.innerHTML = readFileSync(resolve(fixturesRoot, path), 'utf8')
+  const found = template.content.querySelector(selector)
+  if (!found) throw new Error(`no ${selector} in ${path}`)
+  return found
+}
+
+/** Renames id, for and aria-describedby values by order of first appearance. */
+function normaliseIds(tree: unknown): unknown {
+  const names = new Map<string, string>()
+  const rename = (value: string) =>
+    value
+      .split(/\s+/)
+      .map((id) => {
+        if (!names.has(id)) names.set(id, `id-${names.size + 1}`)
+        return names.get(id)
+      })
+      .join(' ')
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') return node
+    const { tag, attrs, children } = node as {
+      tag: string
+      attrs: Record<string, string>
+      children: unknown[]
+    }
+    const renamed = Object.fromEntries(
+      Object.entries(attrs).map(([name, value]) => [
+        name,
+        ['id', 'for', 'aria-describedby'].includes(name)
+          ? rename(value)
+          : value,
+      ]),
+    )
+    return { tag, attrs: renamed, children: children.map(walk) }
+  }
+  return walk(tree)
 }
 
 function describeNode(node: Element): unknown {
@@ -113,6 +156,81 @@ describe('form-field parts match the Text input fixtures', () => {
   })
 })
 
+describe('group parts match the Checkbox, Radio buttons, Memorable date and Form fixtures', () => {
+  it.each(['checkbox', 'radio'])('renders the %s fieldset shell', (name) => {
+    const fixture = fixtureIn(`${name}/default.html`, 'fieldset')
+    const legend = fixture.querySelector('legend')!
+    const shell = fixture.cloneNode(true) as Element
+    shell.querySelectorAll('.pathable-' + name).forEach((n) => n.remove())
+    expect(
+      rendered(
+        <FormFieldFieldset>
+          <FormFieldLegend>{legend.textContent!.trim()}</FormFieldLegend>
+        </FormFieldFieldset>,
+      ),
+    ).toEqual(describeNode(shell))
+  })
+
+  it('renders a required label with the marker', () => {
+    const fixture = fixtureIn('form/default.html', 'label.pathable-label')
+    const id = fixture.getAttribute('for')!
+    expect(
+      rendered(
+        <FormFieldLabel htmlFor={id}>
+          Participant name <FormFieldRequiredMarker />
+        </FormFieldLabel>,
+      ),
+    ).toEqual(describeNode(fixture))
+  })
+
+  it('renders the required marker in the form note', () => {
+    expect(rendered(<FormFieldRequiredMarker />)).toEqual(
+      describeNode(fixtureIn('form/default.html', 'p abbr')),
+    )
+    expect(rendered(<FormFieldRequiredMarker />)).toEqual(
+      describeNode(fixtureIn('form/error.html', 'abbr')),
+    )
+  })
+
+  it('renders the memorable date error fragment', () => {
+    const fixture = fixtureIn(
+      'memorable-date/error.html',
+      '.pathable-form-group',
+    ).cloneNode(true) as Element
+    fixture.querySelector('.pathable-memorable-date')!.replaceChildren()
+    const id = 'memorable-date-error'
+    const d = fieldDescription({
+      id,
+      hint: 'h',
+      error: 'e',
+    })
+    const html = (
+      <FormFieldGroup error>
+        <FormFieldFieldset>
+          <FormFieldLegend>Program start date</FormFieldLegend>
+          <FormFieldHint id={d.hintId!}>
+            For example: January 19 2026
+          </FormFieldHint>
+          <FormFieldErrorMessage id={d.errorId!}>
+            Enter a start date that is today or later.
+          </FormFieldErrorMessage>
+          <div
+            className="pathable-memorable-date"
+            data-described={d['aria-describedby']}
+          />
+        </FormFieldFieldset>
+      </FormFieldGroup>
+    )
+    const actual = rendered(html) as {
+      children: { children: { attrs: Record<string, string> }[] }[]
+    }
+    const control = actual.children[0].children.at(-1)!
+    expect(control.attrs['data-described']).toBe(`${id}-hint ${id}-error`)
+    delete control.attrs['data-described']
+    expect(normaliseIds(actual)).toEqual(normaliseIds(describeNode(fixture)))
+  })
+})
+
 describe('fieldDescription', () => {
   it('describes a hint', () => {
     const id = 'text-input-with-hint-case-number'
@@ -158,6 +276,9 @@ describe('form-field sources', () => {
     'label.tsx': 'label.css',
     'hint.tsx': 'hint.css',
     'error-message.tsx': 'error-message.css',
+    'fieldset.tsx': 'fieldset.css',
+    'legend.tsx': 'legend.css',
+    'required-marker.tsx': 'hint.css',
   }
 
   it.each(Object.entries(parts))('%s imports only its own CSS', (file, css) => {
@@ -193,6 +314,9 @@ describe('form-field sources', () => {
       'FormFieldLabel',
       'FormFieldHint',
       'FormFieldErrorMessage',
+      'FormFieldFieldset',
+      'FormFieldLegend',
+      'FormFieldRequiredMarker',
       'fieldDescription',
     ]) {
       expect(entry).not.toContain(name)
