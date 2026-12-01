@@ -1,32 +1,69 @@
-import { HTMLAttributes, ReactNode } from 'react'
+import type { OlHTMLAttributes, ReactNode, Ref } from 'react'
+import '@pathableai/styles/css/process-list.css'
+import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
-interface ProcessItem {
-  id: string
+/** The heading level of each step title; `p` is a title that is not a heading. */
+export type ProcessListHeadingLevel = 2 | 3 | 4 | 5 | 6 | 'p'
+
+/** One step of the list. */
+export type ProcessListItem = {
+  /** The step's title text. The stylesheet draws the number; do not add it. */
   heading: ReactNode
-  body: ReactNode
+  /** The content after the heading. Omit it for a title-only step. */
+  description?: ReactNode
+  /** Utility classes on the `<li>`. */
+  className?: string
+  /** Utility classes on the heading element. */
+  headingClassName?: string
 }
 
-interface ProcessListProps extends HTMLAttributes<HTMLOListElement> {
-  items: ProcessItem[]
+export type ProcessListProps = Omit<
+  OlHTMLAttributes<HTMLOListElement>,
+  'children'
+> & {
+  /** The steps, top step first. At least one. */
+  items: readonly [ProcessListItem, ...ProcessListItem[]]
+  /** The heading level of every step title, chosen for the page outline. */
+  headingLevel: ProcessListHeadingLevel
+  ref?: Ref<HTMLOListElement>
 }
 
+/**
+ * A numbered sequence of steps joined by a vertical line. Other `<ol>`
+ * attributes pass through.
+ */
 export function ProcessList({
   items,
-  className = '',
-  ...rest
+  headingLevel,
+  className,
+  ...attributes
 }: ProcessListProps) {
-  const classes = ['pathable-process-list', className].filter(Boolean).join(' ')
+  const Heading = headingLevel === 'p' ? 'p' : (`h${headingLevel}` as const)
 
   return (
-    <ol className={classes} {...rest}>
-      {items.map((item) => (
-        <li key={item.id} className="pathable-process-list__item">
-          <h4 className="pathable-process-list__heading">{item.heading}</h4>
-          {item.body}
+    <ol
+      {...attributes}
+      className={mergeClasses('pathable-process-list', className)}
+    >
+      {items.map((item, index) => (
+        <li
+          key={index}
+          className={mergeClasses(
+            'pathable-process-list__item',
+            item.className,
+          )}
+        >
+          <Heading
+            className={mergeClasses(
+              'pathable-process-list__heading',
+              item.headingClassName,
+            )}
+          >
+            {item.heading}
+          </Heading>
+          {item.description}
         </li>
       ))}
     </ol>
   )
 }
-
-export type { ProcessItem }

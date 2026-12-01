@@ -1618,7 +1618,6 @@ Keep focus inside the dialog while open; Escape and the close control call `onCl
 | Toast         | Transient feedback notification with five variants, optional action, and optional dismiss control.                                                                   | `variant`, `message`, `icon`, `action`, `dismissible`, `dismissLabel`, `role`                                            |
 | ToastRegion   | Fixed stacking container for one or more Toast instances.                                                                                                            | `children`, `className`                                                                                                  |
 | Loading       | Inline CSS-only loading indicator with optional status text and a large page-level treatment.                                                                        | `size`, `text`, `role`, `aria-live`                                                                                      |
-| ProcessList   | Ordered list of process steps with headings and body content.                                                                                                        | `items` (array of `{id, heading, body}`)                                                                                 |
 | SiteAlert     | Site-wide notifications. Supports default, info, and emergency statuses. Optional slim variant.                                                                      | `status`, `slim`, `heading`, `children`, `role`                                                                          |
 | StepIndicator | Multi-step progress indicator with derived completed/current states. One-based current step validation.                                                              | `steps`, `currentStep`, `heading`                                                                                        |
 | SummaryBox    | Key information callout box with optional heading.                                                                                                                   | `heading`, `children`                                                                                                    |
@@ -1670,21 +1669,22 @@ the component catalog.
 
 <!-- react-inventory:start -->
 
-| Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
-| ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/` | `css/breadcrumb.css`, `css/pagination.css`                                    |
-| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
-| `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`             | `css/dark-background.css`, `css/link.css`                                     |
-| `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`               | `css/paragraph.css`, `css/tag.css`                                            |
-| `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
-| `ThemeProvider`           | public     | no component page                                                | none                                                                          |
-| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
-| `FormFieldFieldset`       | internal   | not yet used by a public component                               | `css/fieldset.css`                                                            |
-| `FormFieldGroup`          | internal   | used by `TextInput`                                              | `css/form-group.css`                                                          |
-| `FormFieldHint`           | internal   | used by `TextInput`                                              | `css/hint.css`                                                                |
-| `FormFieldLabel`          | internal   | used by `TextInput`                                              | `css/label.css`                                                               |
-| `FormFieldLegend`         | internal   | not yet used by a public component                               | `css/legend.css`                                                              |
-| `FormFieldRequiredMarker` | internal   | not yet used by a public component                               | `css/hint.css`                                                                |
+| Component                 | Visibility | Realises or used by                                                  | CSS it imports                                                                |
+| ------------------------- | ---------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`     | `css/breadcrumb.css`, `css/pagination.css`                                    |
+| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                 | `css/icon.css`                                                                |
+| `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                 | `css/dark-background.css`, `css/link.css`                                     |
+| `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/` | `css/process-list.css`                                                        |
+| `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                   | `css/paragraph.css`, `css/tag.css`                                            |
+| `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`     | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
+| `ThemeProvider`           | public     | no component page                                                    | none                                                                          |
+| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                                  | `css/error-message.css`                                                       |
+| `FormFieldFieldset`       | internal   | not yet used by a public component                                   | `css/fieldset.css`                                                            |
+| `FormFieldGroup`          | internal   | used by `TextInput`                                                  | `css/form-group.css`                                                          |
+| `FormFieldHint`           | internal   | used by `TextInput`                                                  | `css/hint.css`                                                                |
+| `FormFieldLabel`          | internal   | used by `TextInput`                                                  | `css/label.css`                                                               |
+| `FormFieldLegend`         | internal   | not yet used by a public component                                   | `css/legend.css`                                                              |
+| `FormFieldRequiredMarker` | internal   | not yet used by a public component                                   | `css/hint.css`                                                                |
 
 <!-- react-inventory:end -->
 
