@@ -26,14 +26,14 @@ export type ButtonSurface = 'default' | 'inverse'
 type ButtonVariantProps =
   | {
       /** The colour style. The default is the main action. */
-      variant?: Exclude<ButtonVariant, 'outline'>
+      variant?: ButtonVariant
       /** The inverse surface applies only to an outline button. */
       surface?: 'default'
     }
   | {
       variant: 'outline'
       /** `inverse` is for an outline button on a dark surface. */
-      surface?: ButtonSurface
+      surface: 'inverse'
     }
 
 type ButtonCommonProps = ButtonVariantProps & {

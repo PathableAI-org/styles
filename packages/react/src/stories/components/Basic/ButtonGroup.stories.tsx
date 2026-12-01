@@ -86,8 +86,12 @@ export const MixedVariants: Story = {
   render: () => (
     <ButtonGroup>
       <Button type="button">Save</Button>
-      <Button type="button">Continue</Button>
-      <Button type="button">Delete</Button>
+      <Button type="button" variant="secondary">
+        Continue
+      </Button>
+      <Button type="button" variant="outline">
+        Delete
+      </Button>
     </ButtonGroup>
   ),
 }
@@ -116,8 +120,12 @@ export const NarrowMultiButton: Story = {
   render: () => (
     <ButtonGroup>
       <Button type="button">Save</Button>
-      <Button type="button">Continue</Button>
-      <Button type="button">Delete</Button>
+      <Button type="button" variant="secondary">
+        Continue
+      </Button>
+      <Button type="button" variant="outline">
+        Delete
+      </Button>
     </ButtonGroup>
   ),
   parameters: {

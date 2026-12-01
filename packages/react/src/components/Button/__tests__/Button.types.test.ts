@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { ButtonProps } from '../Button'
+import type { ButtonProps, ButtonVariant } from '../Button'
 
 describe('ButtonProps types', () => {
   it('rejects the inverse surface without the outline variant', () => {
@@ -32,5 +32,27 @@ describe('ButtonProps types', () => {
       size: 'big'
     }>().toExtend<ButtonProps>()
     expectTypeOf<{ href: string; target: '_blank' }>().toExtend<ButtonProps>()
+  })
+
+  it('accepts a non-literal variant with or without type and href', () => {
+    expectTypeOf<{ variant: ButtonVariant }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: 'outline' | 'secondary'
+    }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: ButtonVariant
+      type: 'button'
+    }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      variant: ButtonVariant
+      href: string
+    }>().toExtend<ButtonProps>()
+  })
+
+  it('still rejects inverse for a non-literal variant', () => {
+    expectTypeOf<{
+      variant: ButtonVariant
+      surface: 'inverse'
+    }>().not.toExtend<ButtonProps>()
   })
 })
