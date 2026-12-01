@@ -1725,7 +1725,9 @@ The `TextInput` component is the pilot.
   heading, as Process list does.
 - Markup the component renders itself takes utilities through per-part class
   props named `<part>ClassName`, such as an item's `className` and
-  `headingClassName`. Never add layout or style props.
+  `headingClassName`. Never add layout or style props that stand in for
+  utility classes. Variant props bound to the page's modifier classes are
+  separate and allowed.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
