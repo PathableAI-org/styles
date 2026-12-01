@@ -5,6 +5,15 @@ kind: static
 summary: A vertical list of links to the pages in a section, with the current page marked and sub-pages nested below their parent.
 styles-class: pathable-sidenav
 variants: []
+react:
+  export: SideNavigation
+  props:
+    - name: aria-label
+      description: The name of the navigation landmark, in the page's language. Required.
+    - name: items
+      description: The top-level links as `{ href, label, current?, items? }` objects. At least one. `items` nests the next level, up to three levels.
+    - name: ref
+      description: A ref to the nav element.
 guarantees:
   - id: list
     claim: The list has no bullets, margin or padding, and a 1 px light grey border below the last item.
@@ -55,6 +64,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -68,10 +83,23 @@ closest to what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 The side navigation has no modifier classes: there is one look. Depth is set
 by nesting, not by a class.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+The side navigation has no variant props: there is one look. Depth is set by
+nesting `items`, not by a prop.
+
+<!-- /package -->
+
 ## Composition
+
+<!-- package: styles -->
 
 - `nav[aria-label]`: the landmark. Use a name that differs from the site's
   other navigation landmarks.
@@ -85,6 +113,22 @@ by nesting, not by a class.
 - `aria-current="page"`: on the one link for the page the person is on.
 - The links are plain `<a>` elements with no element classes.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- SideNavigation renders the `<nav>`, the top-level `<ul>`, one `<li>` per
+  item at every level and a nested `<ul>` inside the `<li>` of an item that
+  has `items`, after its link.
+- Nesting stops at three levels; the types reject a fourth.
+- Set `current` on the item for the page the person is on. Its link gets
+  `pathable-current` and `aria-current="page"`, and the link of each parent
+  section of it gets `pathable-current`, which shows the path to it.
+- The links are plain `<a>` elements with no element classes.
+- Other nav attributes and `className` pass through to the `<nav>`.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -95,6 +139,8 @@ assume a 16 px root font size.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The `aria-label` of the `<nav>`, and keeping it unique among the page's
   navigation landmarks.
 - Which link is current: the `pathable-current` class and `aria-current` must
@@ -103,3 +149,17 @@ assume a 16 px root font size.
 - Keeping the list short and the nesting to three levels at most.
 - Placing the navigation beside or above the page content and its behaviour at
   narrow widths.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The required `aria-label` of the `<nav>`, and keeping it unique among the
+  page's navigation landmarks.
+- Which item is current: `current` must move with the page.
+- Link targets, and link text that makes sense out of context.
+- Keeping the list short and the nesting to three levels at most.
+- Placing the navigation beside or above the page content and its behaviour at
+  narrow widths.
+
+<!-- /package -->

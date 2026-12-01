@@ -145,7 +145,7 @@ import {
   Table,
   Tag,
   Select,
-  Sidenav,
+  SideNavigation,
   Toast,
   ToastRegion,
   Textarea,
@@ -222,25 +222,20 @@ function App() {
         next={{ href: '/participants?page=4' }}
       />
 
-      <Sidenav
+      <SideNavigation
         aria-label="Participant navigation"
-        currentId="all-participants"
         items={[
-          { id: 'overview', content: 'Overview', href: '/participants' },
+          { href: '/participants', label: 'Overview' },
           {
-            id: 'participants',
-            content: 'Participants',
-            children: [
+            href: '/participants/list',
+            label: 'Participants',
+            items: [
               {
-                id: 'all-participants',
-                content: 'All participants',
                 href: '/participants/all',
+                label: 'All participants',
+                current: true,
               },
-              {
-                id: 'add-participant',
-                content: 'Add participant',
-                href: '/participants/new',
-              },
+              { href: '/participants/new', label: 'Add participant' },
             ],
           },
         ]}
@@ -917,25 +912,6 @@ Any other standard navigation attributes, including `aria-label`, `aria-labelled
 #### Pagination Accessibility
 
 Give each Pagination landmark a concise accessible name. Supply `currentPage` from application state; if it does not match a page record, Pagination renders no false current marker. Previous, next, and page destinations are native anchors and retain browser keyboard and navigation behavior. Overflow is presentational and cannot receive focus or activation.
-
-### Sidenav Props
-
-`Sidenav` renders persistent application or section navigation as an `<aside>` containing recursive lists and native anchors. The application derives `currentId` from its routing state; Sidenav does not intercept navigation or own active or expansion state.
-
-| Prop         | Type                     | Default | Description                                                                        |
-| ------------ | ------------------------ | ------- | ---------------------------------------------------------------------------------- |
-| items        | `readonly SidenavItem[]` | —       | Immutable recursive destination and section records.                               |
-| currentId    | `string`                 | —       | Stable item ID to receive `pathable-current` and `aria-current="page"`.            |
-| className    | `string`                 | —       | Additional root class names appended after `pathable-sidenav`.                     |
-| `aria-label` | `string`                 | —       | Accessible name for the side-navigation landmark. `aria-labelledby` is also valid. |
-
-Each `SidenavItem` requires a stable `id` and `content`. An optional `href` renders a native anchor; without one, content remains text and is not exposed as a fake link. Optional recursive `children` render a nested `pathable-sidenav__sublist`. Records may provide `className` and `attributes` for the list item, `linkClassName` and `linkAttributes` for its anchor, and `listClassName` and `listAttributes` for its child list.
-
-`currentId` is matched depth-first. An omitted or unknown ID marks no item current. If malformed data repeats an ID, only the first match receives current-page semantics, preserving the single-current contract.
-
-#### Sidenav Accessibility
-
-Give every Sidenav an accessible name with `aria-label` or `aria-labelledby`. Keep destination labels concise and use stable, unique item IDs. Derive `currentId` from the router without duplicating route state inside the wrapper. Native anchors preserve browser navigation and keyboard order; section labels without `href` remain non-interactive text.
 
 ### Table Props
 
@@ -1669,22 +1645,23 @@ the component catalog.
 
 <!-- react-inventory:start -->
 
-| Component                 | Visibility | Realises or used by                                                  | CSS it imports                                                                |
-| ------------------------- | ---------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`     | `css/breadcrumb.css`, `css/pagination.css`                                    |
-| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                 | `css/icon.css`                                                                |
-| `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                 | `css/dark-background.css`, `css/link.css`                                     |
-| `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/` | `css/process-list.css`                                                        |
-| `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                   | `css/paragraph.css`, `css/tag.css`                                            |
-| `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`     | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
-| `ThemeProvider`           | public     | no component page                                                    | none                                                                          |
-| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                                  | `css/error-message.css`                                                       |
-| `FormFieldFieldset`       | internal   | not yet used by a public component                                   | `css/fieldset.css`                                                            |
-| `FormFieldGroup`          | internal   | used by `TextInput`                                                  | `css/form-group.css`                                                          |
-| `FormFieldHint`           | internal   | used by `TextInput`                                                  | `css/hint.css`                                                                |
-| `FormFieldLabel`          | internal   | used by `TextInput`                                                  | `css/label.css`                                                               |
-| `FormFieldLegend`         | internal   | not yet used by a public component                                   | `css/legend.css`                                                              |
-| `FormFieldRequiredMarker` | internal   | not yet used by a public component                                   | `css/hint.css`                                                                |
+| Component                 | Visibility | Realises or used by                                                        | CSS it imports                                                                |
+| ------------------------- | ---------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
+| `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
+| `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
+| `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
+| `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
+| `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                         | `css/paragraph.css`, `css/tag.css`                                            |
+| `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
+| `ThemeProvider`           | public     | no component page                                                          | none                                                                          |
+| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                                        | `css/error-message.css`                                                       |
+| `FormFieldFieldset`       | internal   | not yet used by a public component                                         | `css/fieldset.css`                                                            |
+| `FormFieldGroup`          | internal   | used by `TextInput`                                                        | `css/form-group.css`                                                          |
+| `FormFieldHint`           | internal   | used by `TextInput`                                                        | `css/hint.css`                                                                |
+| `FormFieldLabel`          | internal   | used by `TextInput`                                                        | `css/label.css`                                                               |
+| `FormFieldLegend`         | internal   | not yet used by a public component                                         | `css/legend.css`                                                              |
+| `FormFieldRequiredMarker` | internal   | not yet used by a public component                                         | `css/hint.css`                                                                |
 
 <!-- react-inventory:end -->
 
@@ -1736,6 +1713,9 @@ The `TextInput` component is the pilot.
 - Record the change with a changeset, as the
   [changeset skill on GitHub](https://github.com/PathableAI-org/styles/blob/main/.agents/skills/changeset/SKILL.md)
   describes.
+- When a page asks the consumer to repeat a class along a path, such as
+  `pathable-current` on the section links of the current page, the component
+  derives it from one flag on the item.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.
