@@ -310,17 +310,13 @@ function App() {
       </Card>
 
       <Button>Click Me</Button>
-      <Button variant="primary" size="big">
-        Primary
-      </Button>
+      <Button size="big">Primary</Button>
       <Button variant="outline">Outline</Button>
-      <Button variant="destructive" disabled>
-        Disabled
-      </Button>
+      <Button disabled>Disabled</Button>
 
       <ButtonGroup>
-        <Button variant="save">Save</Button>
-        <Button variant="continue">Continue</Button>
+        <Button>Save</Button>
+        <Button variant="secondary">Continue</Button>
       </ButtonGroup>
 
       <IconButton appearance="subtle" aria-label="Close participant panel">
@@ -749,16 +745,6 @@ Any other standard `<div>` attributes, including `id`, `aria-label`, `data-*`, a
 #### Loading Accessibility
 
 Use concise `text` that identifies what is loading. The root defaults to `aria-live="polite"`; use a consumer-provided `role="status"` and accessible `aria-label` when rendering spinner-only loading. Consumers remain responsible for showing and replacing the indicator, choosing announcement timing, and providing any page-level loading status required by the application.
-
-### Button Props
-
-| Prop      | Type                                                                                                                                                                                  | Default     | Description                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------ |
-| variant   | `'primary' \| 'secondary' \| 'accent-cool' \| 'accent-warm' \| 'outline' \| 'inverse' \| 'base' \| 'unstyled' \| 'save' \| 'continue' \| 'review' \| 'destructive' \| 'low-emphasis'` | `'primary'` | Visual variant of the button   |
-| size      | `'default' \| 'big'`                                                                                                                                                                  | `'default'` | Size variant of the button     |
-| children  | `React.ReactNode`                                                                                                                                                                     | —           | Button content                 |
-| disabled  | `boolean`                                                                                                                                                                             | —           | Whether the button is disabled |
-| className | `string`                                                                                                                                                                              | —           | Additional CSS class names     |
 
 ### IconButton Props
 
@@ -1628,6 +1614,7 @@ the component catalog.
 | Component                 | Visibility | Realises or used by                                                        | CSS it imports                                                                |
 | ------------------------- | ---------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
+| `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
@@ -1690,6 +1677,12 @@ The `TextInput` component is the pilot.
 - When a variant prop takes the name of a native attribute of the element the
   component renders, such as `border` on `<table>`, omit that native attribute
   from the props so the two cannot be confused.
+- When a page's variant axis is named for a prop the element already has, such
+  as Button's `style` axis, give the React prop another name (`variant`) and
+  keep the native prop, rather than omitting it.
+- A component that renders a link when given `href`, such as Button, types its
+  props as a union whose link branch refuses the attributes only a button has
+  (`type`, `disabled`, `form*`, `name`, `value` and the popover attributes).
 - When the page puts a styles-only wrapper around the component's element,
   such as Table's scrollable container, render it from a boolean prop with the
   wrapper's fixed attributes, such as `tabindex="0"`. `className`, `ref` and

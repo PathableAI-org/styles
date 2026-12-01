@@ -90,7 +90,7 @@ const meta = {
     icon: ERROR_ICON,
     heading: 'Unable to load data',
     body: 'The data for this section could not be retrieved. Please try again.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
 } satisfies Meta<typeof PageError>
@@ -107,7 +107,7 @@ export const Compact: Story = {
     icon: ERROR_ICON,
     heading: 'Unable to load data',
     body: 'The data for this section could not be retrieved. Please try again.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
 }
@@ -119,7 +119,7 @@ export const FullPage: Story = {
     icon: ERROR_ICON,
     heading: 'Something went wrong',
     body: 'We encountered an unexpected error loading this page. Please try again or return home.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
 }
@@ -155,7 +155,7 @@ export const WithoutIcon: Story = {
     icon: undefined,
     heading: 'Unable to load records',
     body: 'Try again or return to the records overview.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
 }
@@ -244,7 +244,11 @@ export const RetryInteraction: Story = {
       icon={ERROR_ICON}
       heading="Unable to save changes"
       body="The update did not complete. Try again."
-      retry={<Button onClick={retryClick}>Try again</Button>}
+      retry={
+        <Button type="button" onClick={retryClick}>
+          Try again
+        </Button>
+      }
     />
   ),
   play: async ({ canvasElement }) => {
@@ -268,7 +272,7 @@ export const LongContent: Story = {
     heading:
       'The participant employment coaching progress report could not be loaded',
     body: 'We could not retrieve the report because the service did not respond. Check your connection, try again, or return to the participant dashboard to continue working with other records.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
 }
@@ -280,7 +284,7 @@ export const Narrow: Story = {
     icon: ERROR_ICON,
     heading: 'Something went wrong',
     body: 'Try again or return home.',
-    retry: <Button>Try again</Button>,
+    retry: <Button type="button">Try again</Button>,
     nav: undefined,
   },
   parameters: {

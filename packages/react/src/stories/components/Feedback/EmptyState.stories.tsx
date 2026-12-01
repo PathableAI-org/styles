@@ -132,7 +132,7 @@ export const SetupRequired: Story = {
     icon: SETUP_ICON,
     heading: 'Setup required',
     body: 'Complete the initial setup to start using this feature.',
-    action: <Button variant="primary">Begin setup</Button>,
+    action: <Button type="button">Begin setup</Button>,
   },
 }
 
@@ -249,7 +249,11 @@ export const ActionInteraction: Story = {
       icon={DATA_ICON}
       heading="No saved plans"
       body="Create a plan to track the participant's next steps."
-      action={<Button onClick={actionClick}>Create a plan</Button>}
+      action={
+        <Button type="button" onClick={actionClick}>
+          Create a plan
+        </Button>
+      }
     />
   ),
   play: async ({ canvasElement }) => {

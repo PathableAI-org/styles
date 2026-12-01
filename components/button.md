@@ -11,42 +11,84 @@ variants:
       - value: default
         description: The main action on a page.
         styles: none
+        react:
+          prop: variant
+          value: default
       - value: secondary
         description: A supporting action in the secondary colour.
         styles: pathable-button--secondary
+        react:
+          prop: variant
+          value: secondary
       - value: accent-cool
         description: A tertiary action in Bright Blue Brooks.
         styles: pathable-button--accent-cool
+        react:
+          prop: variant
+          value: accent-cool
       - value: accent-warm
         description: An attention-drawing action in Lived-In Lime.
         styles: pathable-button--accent-warm
+        react:
+          prop: variant
+          value: accent-warm
       - value: base
         description: A neutral action on the page background colour.
         styles: pathable-button--base
+        react:
+          prop: variant
+          value: base
       - value: outline
         description: 'A quieter action beside a filled one, such as "Cancel".'
         styles: pathable-button--outline
+        react:
+          prop: variant
+          value: outline
       - value: unstyled
         description: An action that reads as a link but must be a button.
         styles: pathable-button--unstyled
+        react:
+          prop: variant
+          value: unstyled
   - axis: size
     default: default
     values:
       - value: default
         description: The standard size.
         styles: none
+        react:
+          prop: size
+          value: default
       - value: big
         description: A larger button for a lone call to action.
         styles: pathable-button--big
+        react:
+          prop: size
+          value: big
   - axis: surface
     default: default
     values:
       - value: default
         description: A button on a light surface.
         styles: none
+        react:
+          prop: surface
+          value: default
       - value: inverse
         description: 'An outline button on a dark surface, with `pathable-button--outline`.'
         styles: pathable-button--inverse
+        react:
+          prop: surface
+          value: inverse
+react:
+  export: Button
+  props:
+    - name: children
+      description: The label of the button, and an optional icon after it.
+    - name: href
+      description: 'The destination. With it, Button renders an `<a>` with the same classes; `type`, `disabled`, `name`, `value` and the other button-only attributes are refused.'
+    - name: ref
+      description: A ref to the button element, or to the anchor element when `href` is given.
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right and no margin elsewhere.
@@ -97,13 +139,27 @@ accessible name and no behaviour of its own.
 
 Use something else when:
 
+<!-- package: styles -->
+
 - the action is a plain link inside a sentence or a list: use a link;
 - a set of related buttons needs a shared row that stacks on a phone: put them in
   a `pathable-button-group`;
 - the control chooses between values or toggles a setting: use a form control
   such as a checkbox or radio.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- the action is a plain link inside a sentence or a list: use a link;
+- the control chooses between values or toggles a setting: use a form control
+  such as a checkbox or radio.
+
+<!-- /package -->
+
 ## Example
+
+<!-- package: styles -->
 
 Load the stylesheet once in the application; no JavaScript is needed:
 
@@ -111,15 +167,35 @@ Load the stylesheet once in the application; no JavaScript is needed:
 @import '@pathableai/styles';
 ```
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Button brings in its own CSS; import the component and render it.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
 
 ## Variants
 
+<!-- package: styles -->
+
 The modifiers are independent of each other, apart from the ones noted below.
 Use `pathable-button` on every button and add at most one modifier from the
 style axis.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The modifiers are independent of each other, apart from the ones noted below.
+Set at most one value on each of `variant`, `size` and `surface`.
+`surface="inverse"` needs `variant="outline"`, which the types enforce.
+
+<!-- /package -->
 
 <!-- variants -->
 
@@ -143,6 +219,8 @@ pixel figures on this page assume a 16 px root font size.
 
 ## Composition
 
+<!-- package: styles -->
+
 - Put the class on a `<button>` for an action, and on an `<a href>` only when
   the control goes to another page. A link has no `type`, no `disabled` and no
   Space-key activation of its own: Enter follows the link and Space scrolls the
@@ -162,11 +240,37 @@ pixel figures on this page assume a 16 px root font size.
   `bg-primary`; its colours are chosen for that backing.
 - Where a button starts slow work, the application shows progress.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- Button renders a `<button>` for an action. Pass `href` only when the control
+  goes to another page; Button then renders an `<a>`. A link has no `type`, no
+  `disabled` and no Space-key activation of its own, and the types refuse them
+  with `href`: Enter follows the link and Space scrolls the page. Keyboard
+  behaviour that a browser gives a `<button>` is not part of this component.
+- Put the label in `children`. An icon goes after the label as the public
+  `Icon`, which hides itself from assistive technology; the button puts 0.5rem
+  between them and centres the pair.
+- The touch-target height and the width classes are set on `pathable-button`.
+- Each button has a 0.5rem margin on its right. Two buttons side by side are
+  0.5rem apart with no other markup; the last button in a row leaves 0.5rem
+  beyond it.
+- Set the width with a width class in `className`, such as `width-full` or
+  `width-auto`. It beats the full-width rule that applies below 30em.
+- An inverse outline button needs a dark surface behind it, such as
+  `bg-primary`; its colours are chosen for that backing.
+- Where a button starts slow work, the application shows progress.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The element and the label. Choose `<button>` for an action and `<a>` for a
   destination, and write a label that says what happens: "Submit intake", not
@@ -184,3 +288,26 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
 - Colour is not the only cue. An action that deletes or cannot be undone needs
   words that say so.
 - The dark surface behind an inverse button, and a focus ring that shows on it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The element and the label. Omit `href` for an action and pass it for a
+  destination, and write a label that says what happens: "Submit intake", not
+  "Submit".
+- The type. Give every button that does not submit a form `type="button"`; a
+  button with no type inside a form submits it.
+- Unique accessible names. When a label repeats in a list, put the context in
+  the visible label, such as "View intake assessment". Do not replace the
+  visible label with `aria-label`.
+- Disabling. `disabled` removes a button from the tab order, and
+  `aria-disabled="true"` keeps it focusable but only changes how it looks: the
+  application has to stop the action itself.
+- Icons. An `Icon` without a label is hidden from assistive technology. A
+  Button that has only an icon needs an accessible name.
+- Colour is not the only cue. An action that deletes or cannot be undone needs
+  words that say so.
+- The dark surface behind an inverse button, and a focus ring that shows on it.
+
+<!-- /package -->

@@ -104,6 +104,15 @@ test('attribute and class order, comments and whitespace pass', async () => {
   assert.deepEqual(result.errors, [])
 })
 
+test('a single inline root passes once and twice in one tree', async () => {
+  // Fixture files end in a newline, as Prettier writes them.
+  const result = await run(
+    '<button type="button">Go</button>',
+    '<button type="button">Go</button>\n',
+  )
+  assert.deepEqual(result.errors, [])
+})
+
 test('an extra wrapper fails with a readable diff', async () => {
   const { errors } = await run('<div><p>Hi</p></div>', '<p>Hi</p>')
   assert.equal(errors.length, 2)

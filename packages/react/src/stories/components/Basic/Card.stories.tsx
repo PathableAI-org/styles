@@ -224,7 +224,11 @@ export const WorkflowWithStatus: Story = {
       title="Employment Progress Report: K. Smith"
       metadata="Generated: Jul 8, 2026 | Period: Q2 2026"
       status="Completed"
-      actions={<Button variant="secondary">Download report</Button>}
+      actions={
+        <Button type="button" variant="secondary">
+          Download report
+        </Button>
+      }
       tabIndex={0}
     >
       <p>
@@ -248,8 +252,10 @@ export const LongContent: Story = {
       status="In Progress"
       actions={
         <div className="pathable-button-group">
-          <Button variant="secondary">Download Report</Button>
-          <Button variant="primary">Schedule Review</Button>
+          <Button type="button" variant="secondary">
+            Download Report
+          </Button>
+          <Button type="button">Schedule Review</Button>
         </div>
       }
     >
@@ -291,7 +297,7 @@ export const NarrowWorkflow: Story = {
       title="Coaching Session"
       metadata="Today, 2:30 PM"
       status="Scheduled"
-      actions={<Button variant="primary">Join Session</Button>}
+      actions={<Button type="button">Join Session</Button>}
     >
       <p>Upcoming session with J. Doe. Focus: workplace communication.</p>
     </Card>
