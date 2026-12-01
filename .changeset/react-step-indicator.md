@@ -1,0 +1,5 @@
+---
+'@pathableai/react': minor
+---
+
+Adds the `StepIndicator` component: a horizontal progress bar for a multi-step process. Pass `steps` (at least one `{ label }`), `currentStep` (one-based; a `RangeError` when it is not a whole number from 1 to the number of steps), `headingLevel` (2 to 6) and `statusText` (the hidden "Step", "completed" and "not completed" text and the `totalSteps(total)` text, in the page's language). The component derives each segment's state class and `aria-current="step"`, the hidden status text, the heading's current-step number and the heading text, so you no longer keep them in step. Variant props `counters` (`counters`, `counters-sm`), `align` (`center`, only with a counters value) and `labels` (`no-labels`, which also sets `aria-hidden="true"` on the list) match the page. Other `<div>` attributes pass through, `className` is merged on the `<div>`, and `ref` goes to the `<div>`. It renders as a server component without client JavaScript and imports its own CSS. It replaces the legacy `StepIndicator` source, which was not exported.
