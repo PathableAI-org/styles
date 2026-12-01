@@ -11,9 +11,22 @@ variants:
       - value: default
         description: 0.88rem text, for most labels
         styles: none
+        react:
+          prop: size
+          value: default
       - value: big
         description: 1rem text, beside larger headings or text
         styles: pathable-tag--big
+        react:
+          prop: size
+          value: big
+react:
+  export: Tag
+  props:
+    - name: children
+      description: The tag text, one to three words in normal case.
+    - name: ref
+      description: A ref to the span element.
 guarantees:
   - id: font-size
     claim: The tag text is uppercase Nunito at 0.88rem (the 2xs size) by default and 1rem (the sm size) at big, which is 14.08 px and 16 px at a 16 px root font size.
@@ -50,11 +63,15 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -69,7 +86,17 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class to `pathable-tag`.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Set `size="big"` for a tag beside larger headings or text.
+
+<!-- /package -->
 
 <!-- variants -->
 
@@ -79,6 +106,8 @@ The tag sets no line height, so its height follows the line height of the text
 around it.
 
 ## Composition
+
+<!-- package: styles -->
 
 - Put plain text inside, one to three words. Do not put links, buttons or
   icons inside a tag.
@@ -93,6 +122,25 @@ around it.
   that is the only `<span>` among its siblings has no margin, and a tag next
   to another `<span>` keeps it.
 - The element has no element classes.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Tag renders a `<span>` with `pathable-tag`.
+- Put plain text inside, one to three words. Do not put links, buttons or
+  icons inside a tag.
+- The text is set in capitals by `text-transform`; write it in normal case in
+  the markup so assistive technology reads it as words, not letters.
+- The tag is an inline element: it flows with text and wraps with it. In a
+  flex row it becomes a block-level flex item: a long label wraps onto several
+  lines inside the tag's own box instead of breaking across lines with the
+  text around it. Give the row a gap instead of relying on the tag's margin.
+- The trailing margin spaces tags that sit side by side. It is removed when the
+  tag is the only `<span>` among its siblings, and a tag next to another
+  `<span>` keeps it.
+
+<!-- /package -->
 
 ## Guarantees
 

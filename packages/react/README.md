@@ -643,16 +643,6 @@ Header's mobile navigation uses the USWDS JavaScript distributed by `@pathableai
 import '@pathableai/styles/js'
 ```
 
-### Tag Props
-
-| Prop      | Type                 | Default     | Description                                                                   |
-| --------- | -------------------- | ----------- | ----------------------------------------------------------------------------- |
-| size      | `'default' \| 'big'` | `'default'` | Selects an implemented Tag size. Unsupported values fall back to `'default'`. |
-| children  | `React.ReactNode`    | —           | Consumer-supplied inline content. Preserved unchanged inside the span.        |
-| className | `string`             | —           | Additional root class names. Appended without replacing `pathable-tag`.       |
-
-The Tag is a non-interactive presentational inline label. Any other valid span attributes (e.g., `aria-*`, `data-*`, event handlers) are forwarded to the root `<span>` element.
-
 ### List Props
 
 | Prop         | Type                                       | Default       | Description                         |
@@ -1703,6 +1693,7 @@ the component catalog.
 | ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`             | `css/dark-background.css`, `css/link.css`                                     |
+| `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`               | `css/paragraph.css`, `css/tag.css`                                            |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                | none                                                                          |
 | `FormFieldErrorMessage`   | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
