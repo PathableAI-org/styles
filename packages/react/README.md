@@ -177,11 +177,9 @@ function App() {
       </main>
 
       <Breadcrumb
-        aria-label="Breadcrumbs"
-        items={[
-          { content: 'Home', href: '#home', key: 'home' },
-          { content: 'Participant resources', current: true, key: 'resources' },
-        ]}
+        aria-label="Breadcrumb"
+        links={[{ href: '#home', label: 'Home' }]}
+        current="Participant resources"
       />
 
       <Pagination
@@ -899,23 +897,6 @@ Each `HeaderNavItem` requires a stable `id`, `content`, `href`, and accepts opti
 #### Header Accessibility And JavaScript
 
 Import `@pathableai/styles/js` once at the application boundary to enable USWDS mobile menu opening, overlay visibility, focus movement to the close button, Escape handling, and focus restoration. The wrapper deliberately has no `open` prop or internal open state, preventing competing React and USWDS state owners. Without JavaScript, the semantic header, labeled navigation landmark, brand link, and navigation links remain in the DOM as native elements.
-
-### Breadcrumb Props
-
-`Breadcrumb` renders a semantic navigation landmark with a PathAble ordered list. It applies the nested PathAble classes for items and links so consumers only provide content, destinations, and current-page meaning.
-
-| Prop      | Type               | Default | Description                               |
-| --------- | ------------------ | ------- | ----------------------------------------- |
-| items     | `BreadcrumbItem[]` | `[]`    | Breadcrumb content and navigation records |
-| className | `string`           | —       | Additional CSS class names                |
-
-Each `BreadcrumbItem` supports `content`, optional `href`, optional `current`, optional `key`, `className`, `attributes` for native list-item attributes, `linkClassName`, and `linkAttributes` for native anchor attributes. Current items render as text with `aria-current="page"`; items without an `href` also render as text.
-
-Any other standard navigation attributes, including `aria-label`, `data-*`, and event handlers, are forwarded to the underlying `<nav>` element.
-
-#### Breadcrumb Accessibility
-
-Provide an accessible navigation name with `aria-label` or another accessible naming mechanism. Mark exactly one current page when the breadcrumb represents the current location. Keep labels concise and preserve a meaningful page heading separately.
 
 ### Pagination Props
 
@@ -1691,6 +1672,7 @@ the component catalog.
 
 | Component                 | Visibility | Realises or used by                                              | CSS it imports                                                                |
 | ------------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/` | `css/breadcrumb.css`, `css/pagination.css`                                    |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`             | `css/icon.css`                                                                |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`             | `css/dark-background.css`, `css/link.css`                                     |
 | `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`               | `css/paragraph.css`, `css/tag.css`                                            |

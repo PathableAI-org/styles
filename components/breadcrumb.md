@@ -11,9 +11,26 @@ variants:
       - value: default
         description: A trail wider than its container wraps onto further lines
         styles: none
+        react:
+          prop: overflow
+          value: default
       - value: truncate
         description: 'One line; a trail wider than its container ends in an ellipsis'
         styles: pathable-breadcrumb--truncate
+        react:
+          prop: overflow
+          value: truncate
+react:
+  export: Breadcrumb
+  props:
+    - name: aria-label
+      description: The name of the navigation landmark, in the page's language. Required.
+    - name: links
+      description: The ancestors of the current page as `{ href, label }` objects, top of the site first. At least one.
+    - name: current
+      description: The current page's name. It is the last item and is not a link.
+    - name: ref
+      description: A ref to the nav element.
 guarantees:
   - id: wrapping
     claim: From a viewport width of 480 px the trail wraps onto further lines when it is wider than its container, each item but the last is followed by a chevron separator, and lines are 1.5 times the font size apart.
@@ -50,11 +67,21 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -69,11 +96,24 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add the modifier class to `pathable-breadcrumb`.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Set `overflow="truncate"` to keep the trail on one line and end it in an
+ellipsis.
+
+<!-- /package -->
 
 <!-- variants -->
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-breadcrumb`: the `<nav>`. Give it an `aria-label` such as
   `Breadcrumb`.
@@ -96,6 +136,29 @@ aria-current="page">` and holds the current page's name in a `<span>`, not a
 - The trail has no behaviour of its own. It collapses with CSS only and needs
   no JavaScript.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- Breadcrumb renders the `<nav>`, the `<ol>` and one `<li>` per level, in
+  order from the top to the current page.
+- Pass at least one link and the current page's name. Below 480 px the
+  stylesheet shows only the parent link, the last of `links`, as a back link,
+  so the trail needs at least two items.
+- Each link renders as an `<a>` with its text in a `<span>`. The current page
+  renders as the last item with `aria-current="page"`, in a `<span>`, not a
+  link.
+- The separators and the back arrow are drawn by the stylesheet; do not add
+  icons or separator characters to the labels.
+- The 480 px breakpoint follows the viewport, not the trail's container, and
+  is set as 30em, which is 480 px at the browser's default 16 px font size.
+- The trail has no behaviour of its own. It collapses with CSS only and needs
+  no JavaScript.
+- Other nav attributes and `className` pass through; `className` is added
+  after the component classes.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -103,6 +166,8 @@ is expected behaviour. The full text of every item stays in the document, also
 when the truncate modifier cuts it off on screen.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The links: where each one goes and the text it shows. Use the page's
   title, not a generic word such as "Back".
@@ -113,3 +178,18 @@ when the truncate modifier cuts it off on screen.
   labels.
 - Marking the last item with `pathable-current` and `aria-current="page"`.
 - Space above and below the trail beyond its own padding.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The links: where each one goes and the text it shows. Use the page's
+  title, not a generic word such as "Back".
+- The hierarchy: which levels appear and in what order. Keep it the same
+  as the site's real structure.
+- The landmark label: the required `aria-label` that names the trail in the
+  page's language. Two navigation landmarks on one page need different
+  labels.
+- Space above and below the trail beyond its own padding.
+
+<!-- /package -->
