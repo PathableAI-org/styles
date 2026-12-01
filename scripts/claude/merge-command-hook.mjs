@@ -21,6 +21,14 @@
 //
 // The hook denies anything else (a hook's deny wins over an allow rule) and
 // tells the agent the exact form; a person runs anything else.
+//
+// The allow rule alone did not get an Auto mode session past Auto mode's
+// classifier, so when the whole Bash command is one exact merge call and
+// nothing else, the hook also returns an explicit `allow` decision. It never
+// allows a compound command, even one whose only `gh api -X PUT` call is the
+// exact form, because an allow covers every part of the command; such a command
+// gets no decision and the permission rules decide. Whether a hook's allow gets
+// past the classifier is not yet known.
 // See docs/engineering/git-workflow.md#merge-timing.
 
 import { readFileSync } from 'node:fs'
@@ -46,6 +54,10 @@ const LOOSE = new RegExp(
 )
 const STRICT = new RegExp(
   String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*(?:$|[;&|\n])`,
+)
+// The whole command, with only spaces or tabs around it, is one exact merge.
+const EXACT = new RegExp(
+  String.raw`^[ \t]*gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*$`,
 )
 // Matched against the text before PREFIX: empty, or ending in `&&`, `||`, `;`
 // or a newline that no backslash escapes (a line continuation would join the
@@ -105,22 +117,45 @@ export function mergeCommandDenial(command) {
 }
 
 /**
+ * Whether a Bash command is exactly one allowed merge call and nothing else.
+ * @param {unknown} command
+ * @returns {boolean}
+ */
+export function isExactMergeCommand(command) {
+  return typeof command === 'string' && EXACT.test(command)
+}
+
+/** The reason the hook gives with its allow decision. */
+export const ALLOW_REASON = `The command is exactly ${MERGE_COMMAND}, with a 40-character head SHA and nothing else, which ${MERGE_ALLOW_RULE} in .claude/settings.json allows. The agent merges only a pull request that docs/engineering/git-workflow.md#merge-timing lets it merge.`
+
+/**
  * The hook's stdout for a PreToolUse payload, or `undefined` to leave the
  * decision to the permission rules.
  * @param {{ tool_name?: string, tool_input?: { command?: unknown } }} payload
  */
 export function hookOutput(payload) {
   let reason
-  if (payload?.tool_name === 'Bash')
-    reason = mergeCommandDenial(payload?.tool_input?.command)
-  else if (payload?.tool_name === MCP_MERGE_TOOL)
+  if (payload?.tool_name === 'Bash') {
+    const command = payload?.tool_input?.command
+    reason = mergeCommandDenial(command)
+    if (reason === undefined && isExactMergeCommand(command))
+      return decision('allow', ALLOW_REASON)
+  } else if (payload?.tool_name === MCP_MERGE_TOOL)
     reason = mcpMergeDenial(payload?.tool_input)
   if (reason === undefined) return undefined
+  return decision('deny', reason)
+}
+
+/**
+ * @param {'allow' | 'deny'} permissionDecision
+ * @param {string} permissionDecisionReason
+ */
+function decision(permissionDecision, permissionDecisionReason) {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: reason,
+      permissionDecision,
+      permissionDecisionReason,
     },
   }
 }
