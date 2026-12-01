@@ -84,7 +84,7 @@ function tokenProblems(text, target) {
  * package's blocks, under generated front matter. Throws ComponentDocsError
  * for a placeholder that takes an example, for a token problem, or when the
  * target has no entry point. The react target requires
- * `facts = { peerDependencies, componentPages: [{ slug, name, summary }] }`
+ * `facts = { peerDependencies, componentPages: [{ slug, export, summary }] }`
  * and replaces its two tokens; the styles target takes no facts.
  */
 export function renderEntryPoint(markdown, target, facts) {
