@@ -68,8 +68,8 @@ afterEach(() => {
 })
 
 describe('react inventory', () => {
-  it('lists public components and the internal parts they reach', () => {
-    const { rows, errors } = collectInventory(makeRoot())
+  it('lists public components and the internal parts they reach', async () => {
+    const { rows, errors } = await collectInventory(makeRoot())
     assert.deepEqual(errors, [])
     assert.deepEqual(rows, [
       {
@@ -78,6 +78,12 @@ describe('react inventory', () => {
         realises:
           'page `components/text-input.md`, fixtures `fixtures/text-input/`',
         css: ['css/input.css'],
+      },
+      {
+        name: 'ThemeProvider',
+        visibility: 'public',
+        realises: 'no component page',
+        css: [],
       },
       {
         name: 'FormFieldLabel',
@@ -125,33 +131,39 @@ describe('react inventory', () => {
     assert.equal((await run(root, { check: true })).ok, false)
   })
 
-  it('errors on a public component with no page', () => {
+  it('lists a public export defined outside src/components as having no page', async () => {
+    const { rows } = await collectInventory(makeRoot())
+    assert.deepEqual(
+      rows.filter((row) => row.realises === 'no component page'),
+      [
+        {
+          name: 'ThemeProvider',
+          visibility: 'public',
+          realises: 'no component page',
+          css: [],
+        },
+      ],
+    )
+  })
+
+  it('errors on a public component with no page', async () => {
     const root = makeRoot()
     rmSync(join(root, 'components/text-input.md'))
-    const { errors } = collectInventory(root)
+    const { errors } = await collectInventory(root)
     assert.match(errors[0], /TextInput has no component page/)
   })
 
-  it('errors on a page export that is not public', () => {
+  it('does not error on a page export that is not public', async () => {
     const root = makeRoot()
     write(root, 'components/ghost.md', page('ghost', 'Ghost'))
-    const { errors } = collectInventory(root)
-    assert.match(errors[0], /Ghost, which src\/index.ts does not export/)
-  })
-
-  it('accepts a list of exports on one page', () => {
-    const root = makeRoot()
-    write(
-      root,
-      'components/text-input.md',
-      '---\nslug: text-input\nreact:\n  export:\n    - TextInput\n---\n',
-    )
-    assert.deepEqual(collectInventory(root).errors, [])
+    assert.deepEqual((await collectInventory(root)).errors, [])
   })
 
   it('keeps the real README inventory current', async () => {
     const result = await run(repoRoot, { check: true })
-    assert.deepEqual(result.messages.slice(0, 1).length, 1)
     assert.equal(result.ok, true, result.messages.join('\n'))
+    assert.deepEqual(result.messages, [
+      'The React component inventory is current.',
+    ])
   })
 })

@@ -8,21 +8,23 @@
  *
  * The inventory is read statically from the TypeScript source of
  * packages/react/src and from the front matter of components/*.md. It lists
- * each public component (a value export of src/index.ts defined under
- * src/components/) and each internal component part (a PascalCase value export
- * of a src/internal/ module reached from a public component), with the
+ * each public component (a PascalCase value export of src/index.ts; one
+ * defined outside src/components/ has no component page) and each internal
+ * component part (a PascalCase value export of a src/internal/ module reached
+ * from a public component), with the
  * component page and fixture folder it realises or the public components that
  * use it, and the @pathableai/styles CSS files its own module imports. The
  * table sits between the react-inventory markers; the rest of the README is
  * hand-written. Discovery errors exit 1 in both modes.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import prettier from 'prettier'
 import ts from 'typescript'
-import { parse as parseYaml } from 'yaml'
+
+import { readPages } from '../packages/styles/scripts/component-pages.mjs'
 
 export const START_MARKER = '<!-- react-inventory:start -->'
 export const END_MARKER = '<!-- react-inventory:end -->'
@@ -155,26 +157,19 @@ const reachable = (start) => {
 }
 
 /** Component pages by declared React export: Map(name -> slug). */
-const pageExports = (root, errors) => {
+const pageExports = async (root, errors) => {
   const exportsBySlug = new Map()
   const dir = join(root, 'components')
   if (!existsSync(dir)) return exportsBySlug
-  for (const entry of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
-    const match = /^---\n([\s\S]*?)\n---/.exec(
-      readFileSync(join(dir, entry), 'utf8'),
-    )
-    if (!match) continue
-    const data = parseYaml(match[1])
-    const declared = [data?.react?.export ?? []].flat()
-    const slug = data?.slug ?? entry.replace(/\.md$/, '')
-    for (const name of declared) {
-      if (exportsBySlug.has(name)) {
-        errors.push(
-          `Component pages ${exportsBySlug.get(name)} and ${slug} both declare react.export ${name}.`,
-        )
-      }
-      exportsBySlug.set(name, slug)
+  for (const { slug, data } of await readPages(dir)) {
+    const name = data.react?.export
+    if (typeof name !== 'string') continue
+    if (exportsBySlug.has(name)) {
+      errors.push(
+        `Component pages ${exportsBySlug.get(name)} and ${slug} both declare react.export ${name}.`,
+      )
     }
+    exportsBySlug.set(name, slug)
   }
   return exportsBySlug
 }
@@ -183,21 +178,21 @@ const pageExports = (root, errors) => {
  * Reads the inventory of a repository.
  *
  * @param {string} root Repository root directory.
- * @returns {{ rows: object[], errors: string[] }}
+ * @returns {Promise<{ rows: object[], errors: string[] }>}
  */
-export const collectInventory = (root) => {
+export const collectInventory = async (root) => {
   sourceFiles.clear()
   const errors = []
   const src = join(root, 'packages/react/src')
   const componentsDir = `${join(src, 'components')}/`
   const internalDir = `${join(src, 'internal')}/`
   const index = join(src, 'index.ts')
-  const pages = pageExports(root, errors)
+  const pages = await pageExports(root, errors)
 
   const publics = []
   for (const name of ownValueExports(index).concat(reExports(index))) {
     const file = definingModule(index, name)
-    if (file?.startsWith(componentsDir)) publics.push({ name, file })
+    if (file && /^[A-Z][A-Za-z0-9]*$/.test(name)) publics.push({ name, file })
   }
 
   const rows = []
@@ -211,10 +206,18 @@ export const collectInventory = (root) => {
         realises: `page \`components/${slug}.md\`, fixtures \`fixtures/${slug}/\``,
         css: cssImports(file),
       })
-    } else {
+    } else if (file.startsWith(componentsDir)) {
       errors.push(
         `Public component ${name} has no component page declaring react.export ${name}.`,
       )
+    }
+    if (!slug && !file.startsWith(componentsDir)) {
+      rows.push({
+        name,
+        visibility: 'public',
+        realises: 'no component page',
+        css: cssImports(file),
+      })
     }
     for (const dependency of reachable(file)) {
       if (!dependency.startsWith(internalDir)) continue
@@ -229,13 +232,6 @@ export const collectInventory = (root) => {
         entry.usedBy.add(name)
         parts.set(key, entry)
       }
-    }
-  }
-  for (const name of pages.keys()) {
-    if (!publics.some((component) => component.name === name)) {
-      errors.push(
-        `Component page declares react.export ${name}, which src/index.ts does not export as a public component.`,
-      )
     }
   }
   for (const part of parts.values()) {
@@ -296,7 +292,7 @@ export const renderTable = (rows) =>
 export const generateReadme = async (root) => {
   const file = join(root, README)
   const current = readFileSync(file, 'utf8')
-  const { rows, errors } = collectInventory(root)
+  const { rows, errors } = await collectInventory(root)
   const start = current.indexOf(START_MARKER)
   const end = current.indexOf(END_MARKER)
   if (start === -1 || end < start) {

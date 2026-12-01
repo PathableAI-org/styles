@@ -1727,13 +1727,15 @@ pnpm --filter @pathable/storybook storybook
 
 This table is generated from the React source and the component pages' front
 matter. Regenerate it with `pnpm inventory:react`; `pnpm check:react-inventory`
-fails when it is stale.
+fails when it is stale. A row with no component page is a public export outside
+the component catalog.
 
 <!-- react-inventory:start -->
 
 | Component               | Visibility | Realises or used by                                              | CSS it imports                                                                |
 | ----------------------- | ---------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `TextInput`             | public     | page `components/text-input.md`, fixtures `fixtures/text-input/` | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
+| `ThemeProvider`         | public     | no component page                                                | none                                                                          |
 | `FormFieldErrorMessage` | internal   | used by `TextInput`                                              | `css/error-message.css`                                                       |
 | `FormFieldGroup`        | internal   | used by `TextInput`                                              | `css/form-group.css`                                                          |
 | `FormFieldHint`         | internal   | used by `TextInput`                                              | `css/hint.css`                                                                |
