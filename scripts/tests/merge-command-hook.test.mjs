@@ -5,7 +5,9 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  ALLOW_REASON,
   hookOutput,
+  isExactMergeCommand,
   MCP_MERGE_TOOL,
   mcpMergeDenial,
   MERGE_ALLOW_RULE,
@@ -163,9 +165,67 @@ void describe('merge allow rule', () => {
     )
   })
 
-  void it('prints a deny decision only when it denies', () => {
-    assert.equal(
+  void it('allows only a command that is exactly one merge call', () => {
+    const decide = (command) =>
+      hookOutput({ tool_name: 'Bash', tool_input: { command } })
+        ?.hookSpecificOutput.permissionDecision
+    for (const command of [
+      MERGE,
+      `${MERGE} `,
+      `  ${MERGE}\t`,
+      `gh api -X PUT repos/PathableAI-org/styles/pulls/7/merge -f sha=${SHA} -f merge_method=squash`,
+    ]) {
+      assert.ok(isExactMergeCommand(command), command)
+      assert.equal(decide(command), 'allow', command)
+    }
+    assert.deepEqual(
       hookOutput({ tool_name: 'Bash', tool_input: { command: MERGE } }),
+      {
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'allow',
+          permissionDecisionReason: ALLOW_REASON,
+        },
+      },
+    )
+    // An allow covers the whole command, so a compound command that holds an
+    // exact merge gets no decision and the permission rules decide.
+    for (const command of [
+      `${MERGE} && git fetch origin main`,
+      `${MERGE}; echo merged`,
+      `${MERGE} | jq .merged`,
+      `git fetch origin && ${MERGE}`,
+      `git fetch origin\n${MERGE}`,
+      `${MERGE}\n`,
+      `${MERGE} && rm -rf node_modules`,
+      'gh api repos/PathableAI-org/styles/pulls/1042',
+      'git status',
+    ]) {
+      assert.equal(isExactMergeCommand(command), false, command)
+      assert.equal(decide(command), undefined, command)
+    }
+    for (const command of [
+      `${MERGE} -f commit_title=x`,
+      `timeout 30 ${MERGE}`,
+      `${MERGE} && gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash`,
+      `gh api -X PUT repos/pathableai-org/styles/pulls/1/merge -f merge_method=squash -f sha=${SHA}`,
+    ]) {
+      assert.equal(isExactMergeCommand(command), false, command)
+      assert.equal(decide(command), 'deny', command)
+    }
+    assert.equal(isExactMergeCommand(undefined), false)
+    assert.equal(
+      hookOutput({ tool_name: 'Edit', tool_input: { command: MERGE } }),
+      undefined,
+    )
+  })
+
+  void it('prints a decision only when it allows or denies', () => {
+    assert.equal(
+      hookOutput({
+        tool_name: 'Bash',
+        tool_input: { command: `${MERGE} && git status` },
+      }),
       undefined,
     )
     assert.equal(
@@ -183,10 +243,22 @@ void describe('merge allow rule', () => {
     const { hookSpecificOutput } = JSON.parse(run.stdout)
     assert.equal(hookSpecificOutput.hookEventName, 'PreToolUse')
     assert.equal(hookSpecificOutput.permissionDecision, 'deny')
-    const quiet = spawnSync(process.execPath, [hookPath], {
+    const allowed = spawnSync(process.execPath, [hookPath], {
       input: JSON.stringify({
         tool_name: 'Bash',
         tool_input: { command: MERGE },
+      }),
+      encoding: 'utf8',
+    })
+    assert.equal(allowed.status, 0)
+    assert.equal(
+      JSON.parse(allowed.stdout).hookSpecificOutput.permissionDecision,
+      'allow',
+    )
+    const quiet = spawnSync(process.execPath, [hookPath], {
+      input: JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: { command: `${MERGE} && git status` },
       }),
       encoding: 'utf8',
     })

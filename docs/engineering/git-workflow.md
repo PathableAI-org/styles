@@ -351,10 +351,14 @@ scope review subagent and, when the classifier requires one, a
   request's `merge` endpoint are allowed for the merges above. The MCP tool
   and
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`
-  run without a permission prompt, so a session in Auto mode can merge. A hook
+  run without a permission prompt. A hook
   denies any other command the allow rule could match, and any MCP merge call
-  that is not a squash merge in this repository
+  that is not a squash merge in this repository, and returns an `allow`
+  decision for a command that is exactly that `gh api` form and nothing else
   ([Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)).
+  Auto mode's classifier refused that form under the allow rule alone; whether
+  the hook's allow gets past it is not yet known, so a session in Auto mode may
+  still need a person to merge.
   The MCP tool takes no head SHA, so it cannot pin the head: an agent merges
   with the `gh api` form, whose `sha` makes GitHub refuse a head that has
   moved.
