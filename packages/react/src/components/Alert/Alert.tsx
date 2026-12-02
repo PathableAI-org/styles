@@ -36,11 +36,6 @@ type AlertBaseProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   as?: AlertElement
   /** The message, rendered in a paragraph inside the body. */
   children: ReactNode
-  /**
-   * A list after the message, inside the body: pass a
-   * `<ul className="pathable-list">`. The application loads the list CSS.
-   */
-  list?: ReactNode
   /** Utility classes on the body. */
   bodyClassName?: string
   /** Utility classes on the paragraph that holds the message. */
@@ -81,7 +76,6 @@ export function Alert({
   bodyClassName,
   headingClassName,
   textClassName,
-  list,
   className,
   children,
   ...attributes
@@ -118,7 +112,6 @@ export function Alert({
       <p className={mergeClasses('pathable-alert__text', textClassName)}>
         {children}
       </p>
-      {list}
     </div>,
   )
 }

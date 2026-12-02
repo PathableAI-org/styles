@@ -80,8 +80,6 @@ react:
       description: The heading level, `2` to `6`. Required with a heading and not allowed without one; choose the level that fits the page outline.
     - name: children
       description: The message, rendered in a paragraph inside the body. Required.
-    - name: list
-      description: A list after the message, inside the body. Optional; pass a `<ul className="pathable-list">`.
     - name: bodyClassName
       description: Utility classes on the body.
     - name: headingClassName
@@ -277,9 +275,7 @@ soon". Colour and the icon are never the only cue.
   `headingLevel` with it, a level that fits the page outline.
 - `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
   Put a `Link` in it for a next step.
-- `list` is an optional list after the text, inside the body. Pass
-  `list={<ul className="pathable-list">…</ul>}`; the application loads the
-  list CSS.
+- A list after the text is not offered yet.
 - The status icon is drawn by the stylesheet next to the body; do not add an
   icon element. The `no-icon` alert has none.
 - Alerts that follow each other in one parent are 16 px apart.

@@ -47,15 +47,6 @@ describe('Alert', () => {
     },
   )
 
-  it('renders the list after the text inside the body', () => {
-    const { container } = render(
-      <Alert list={<ul className="pathable-list">…</ul>}>Fix these</Alert>,
-    )
-    const text = container.querySelector('.pathable-alert__text')
-    expect(text?.nextElementSibling?.tagName).toBe('UL')
-    expect(text?.parentElement?.className).toBe('pathable-alert__body')
-  })
-
   it('renders a section, merges class names and passes attributes and ref', () => {
     const ref = createRef<HTMLElement>()
     const { container } = render(
