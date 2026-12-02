@@ -27,11 +27,11 @@ export type SearchInputProps = Omit<
 
 export type SearchProps = Omit<
   FormHTMLAttributes<HTMLFormElement>,
-  'children' | 'role'
+  'children' | 'role' | 'name'
 > & {
   /** The text of the visually hidden label that names the field. */
   label: ReactNode
-  /** The field's `name`, which the server reads the query by. */
+  /** The field's `name` (not the form's), which the server reads the query by. */
   name: string
   /** The size. `big` is for a prominent search, `small` for a toolbar. */
   size?: SearchSize
@@ -39,6 +39,8 @@ export type SearchProps = Omit<
   submitText?: string
   /** The field's ID, used as given. Generated when left out. */
   inputId?: string
+  /** Merged after `pathable-input` on the field. */
+  inputClassName?: string
   /** Other native `<input>` attributes. */
   inputProps?: SearchInputProps
   /** The URL the icon sprite is served from, passed to `Icon`. */
@@ -57,13 +59,14 @@ export function Search({
   size = 'default',
   submitText = 'Search',
   inputId,
+  inputClassName,
   inputProps,
   sprite,
   className,
   ...attributes
 }: SearchProps) {
   const generatedId = useId()
-  const id = inputId ?? generatedId
+  const id = inputId || generatedId
   // The types refuse these; strip them for callers that bypass the types.
   const {
     id: _id,
@@ -107,7 +110,7 @@ export function Search({
       </label>{' '}
       <input
         {...input}
-        className="pathable-input"
+        className={mergeClasses('pathable-input', inputClassName)}
         id={id}
         type="search"
         name={name}

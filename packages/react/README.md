@@ -1647,6 +1647,21 @@ The `TextInput` component is the pilot.
   type-checks only with a `headingLevel`, so no title renders at a guessed
   level. A list with no titles needs no `headingLevel`; one passed anyway is
   unused. Mixed lists, where only some items have a title, are allowed.
+- When a page wraps the component in a semantic element whose name or language
+  the consumer owns, such as Search's `<section aria-label>`, the component
+  does not render it; the examples write it as plain JSX around the component.
+  This differs from the styles-only wrapper rule above.
+- When a component renders a fixed inner control, such as Search's input, the
+  root's native attributes go to the root, and the control takes `<part>Id`
+  (used as given; an empty or missing value falls back to a generated ID that
+  its label always references), `<part>ClassName` and `<part>Props` for its
+  other native attributes. `<part>Props` refuses in its types the attributes
+  the component owns (`id`, `type`, `className`, `children`,
+  `dangerouslySetInnerHTML` and any it binds to a prop), and the component
+  strips them at runtime.
+- A prop for the inner control that shares a native attribute name with the
+  root element, such as Search's `name`, omits that attribute from the root's
+  native props.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.

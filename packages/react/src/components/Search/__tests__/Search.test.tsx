@@ -1,12 +1,14 @@
 import React, { createRef } from 'react'
-import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { afterEach, describe, it, expect } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { Search } from '../Search'
 import type { SearchProps } from '../Search'
 
 function form(container: HTMLElement) {
   return container.querySelector('form') as HTMLFormElement
 }
+
+afterEach(cleanup)
 
 describe('Search', () => {
   it('renders the default markup', () => {
@@ -130,4 +132,37 @@ describe('Search', () => {
     expect(f.id).toBe('f')
     expect(ref.current).toBe(f)
   })
+
+  it('falls back to a generated ID for an empty inputId', () => {
+    const { container } = render(<Search label="L" name="q" inputId="" />)
+    const input = container.querySelector('input') as HTMLInputElement
+    expect(input.id).not.toBe('')
+    expect(container.querySelector('label')?.htmlFor).toBe(input.id)
+  })
+
+  it('merges inputClassName after pathable-input', () => {
+    const { container } = render(
+      <Search label="L" name="q" inputClassName="margin-0" />,
+    )
+    expect(container.querySelector('input')?.className).toBe(
+      'pathable-input margin-0',
+    )
+  })
+
+  it.each([
+    ['default', 'Search', 'Search participants'],
+    ['big', 'Search', 'Search participants'],
+    ['small', 'Search', 'Search participants'],
+    ['default', 'Buscar en recursos', 'Buscar recursos'],
+  ] as const)(
+    'exposes the search landmark, field and button names (%s, %s)',
+    (size, submitText, label) => {
+      render(
+        <Search label={label} name="q" size={size} submitText={submitText} />,
+      )
+      expect(screen.getByRole('search')).toBeTruthy()
+      expect(screen.getByRole('searchbox', { name: label })).toBeTruthy()
+      expect(screen.getByRole('button', { name: submitText })).toBeTruthy()
+    },
+  )
 })

@@ -16,6 +16,16 @@ describe('SearchProps types', () => {
     expectTypeOf<Omit<Base, 'name'>>().not.toExtend<SearchProps>()
   })
 
+  it('takes name as the required string name of the field', () => {
+    expectTypeOf<SearchProps['name']>().toEqualTypeOf<string>()
+  })
+
+  it('takes inputClassName as an optional string', () => {
+    expectTypeOf<SearchProps['inputClassName']>().toEqualTypeOf<
+      string | undefined
+    >()
+  })
+
   it('refuses an invalid size', () => {
     expectTypeOf<Base & { size: 'huge' }>().not.toExtend<SearchProps>()
   })

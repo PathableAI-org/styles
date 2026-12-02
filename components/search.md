@@ -15,8 +15,10 @@ react:
       description: 'The submit button''s text, in the page''s language. Default "Search". In the small size it is the button''s hidden name.'
     - name: inputId
       description: "The field's ID, used as given. Generated when left out; the label always points at it."
+    - name: inputClassName
+      description: 'Utility classes for the field, merged after `pathable-input`.'
     - name: inputProps
-      description: 'Other native `<input>` attributes. `id`, `type`, `name`, `className`, `children` and `dangerouslySetInnerHTML` are owned by the component and refused.'
+      description: 'Other native `<input>` attributes. `id`, `type`, `className`, `children` and `dangerouslySetInnerHTML` are owned by the component and refused; `name` and the class go through `name` and `inputClassName`.'
     - name: sprite
       description: "The URL the search icon's sprite is served from, passed to `Icon`."
     - name: ref
@@ -168,8 +170,6 @@ Add at most one size modifier to `pathable-search`.
   the `long-label` example; the button is as wide as its text from 480 px.
 - The search field is a `pathable-input`, so it is at most 30rem wide and
   takes the remaining width of the row.
-- Use `type="search"` only inside a `pathable-search`; elsewhere use
-  `type="text"` with `inputmode="search"`.
 - At a viewport 639.84 px wide or narrower, or on a coarse pointer, the field
   and the button grow to 44 px tall so that they are easy to tap.
 
@@ -202,9 +202,10 @@ viewport.
 <!-- package: react -->
 
 - The landmark name: an `aria-label` on the wrapping `<section>` that says
-  what is searched, and the `lang` attribute when the text is not in the
-  page's language.
-- `label`, `name` and `submitText`, in the page's language.
+  what is searched, that differs from any other search landmark on the page,
+  and the `lang` attribute when the text is not in the page's language.
+- `label` and `submitText`, in the page's language, and `name`, the field's
+  form name the server reads.
 - The form's `action` and `method`, and what the server does with the query.
 - Not using `Search` for filters or for a form with other fields.
 - Search results, suggestions and the empty-results message.
