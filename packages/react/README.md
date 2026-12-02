@@ -1563,6 +1563,7 @@ the component catalog.
 | `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
 | `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
+| `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                           |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
 | `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                       |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
@@ -1654,6 +1655,10 @@ The `TextInput` component is the pilot.
   page, as `Pagination` does, and takes a function that builds each link
   (`pageHref`) rather than a list. Language text the examples show gets
   defaults from the examples, overridable by an optional `text` prop.
+- When only some lists have item titles, such as `IconList`, a title
+  type-checks only with a `headingLevel`, so no title renders at a guessed
+  level. A list with no titles needs no `headingLevel`; one passed anyway is
+  unused. Mixed lists, where only some items have a title, are allowed.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.
