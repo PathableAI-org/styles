@@ -297,18 +297,18 @@ function App() {
         </svg>
       </IconButton>
 
-      <Search
-        size="big"
-        label="Search participant resources"
-        buttonLabel="Search resources"
-        action="/resources"
-        method="get"
-        inputProps={{
-          id: 'participant-resource-search',
-          name: 'query',
-          placeholder: 'Search coaching resources',
-        }}
-      />
+      <section aria-label="Participant resource search">
+        <Search
+          size="big"
+          label="Search participant resources"
+          name="query"
+          submitText="Search resources"
+          action="/resources"
+          method="get"
+          inputId="participant-resource-search"
+          inputProps={{ placeholder: 'Search coaching resources' }}
+        />
+      </section>
 
       <Link href="/sessions/42">Open coaching session</Link>
 
@@ -1044,27 +1044,6 @@ Any other standard input attributes, including `id`, `name`, `placeholder`, `min
 
 Provide a visible associated `<label>` or an appropriate ARIA label. When Input is composed directly with PathAble Label, Hint, or ErrorMessage inside a FormGroup, FormGroup supplies missing IDs and associations. Wire standalone or custom-wrapped compositions explicitly. Use `value` with `onChange` for controlled fields and `defaultValue` for uncontrolled fields.
 
-### Search Props
-
-`Search` renders a native search landmark with an associated search input and submit button. It applies the existing `pathable-search` contract and uses the package's `Input` and `Button` primitives. The search icon is a fixed decorative SVG and does not depend on the public Icon wrapper.
-
-| Prop        | Type                     | Default     | Description                                                                                  |
-| ----------- | ------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
-| size        | `'default' \| 'big'`     | `'default'` | Selects the icon-button treatment or the big treatment with a visible button label.          |
-| label       | `React.ReactNode`        | required    | Accessible label associated with the native search input.                                    |
-| buttonLabel | `React.ReactNode`        | `'Search'`  | Accessible submit action label; visually hidden at the default size and visible in big mode. |
-| inputProps  | `SearchInputProps`       | `{}`        | Native search input attributes other than `type`, which is always `search`.                  |
-| className   | `string`                 | —           | Additional class names appended after the PathAble search classes.                           |
-| onSubmit    | `React.FormEventHandler` | —           | Native form submit handler; the wrapper does not prevent default submission.                 |
-
-Any other standard form attributes, including `id`, `action`, `method`, `target`, `aria-*`, `data-*`, and event handlers, are forwarded to the root `<form role="search">`. `inputProps` forwards native input attributes such as `name`, `placeholder`, `value`, `defaultValue`, `onChange`, `disabled`, `required`, `aria-*`, and `data-*`.
-
-#### Search Accessibility
-
-Use a specific `label` that describes what content is searched. The wrapper associates that label with the searchbox, hides the decorative SVG from assistive technology, and keeps `buttonLabel` available as the submit button's accessible name in both sizes. Big mode shows that label at wider viewports and follows the owning responsive search contract by collapsing to the named icon button on small viewports. The input and button retain native keyboard and submission behavior: Enter in the searchbox or activation of the submit button submits the form once.
-
-Search does not own the query, results, validation, request, or keyboard routing. Use controlled input attributes when the application owns the query, or native `defaultValue` for an uncontrolled field. A disabled search input remains disabled according to native behavior; disable or remove the submit action at the application level only when that action is also unavailable.
-
 ### Form Props
 
 `Form` wraps a native `<form>` with the `pathable-form` class and forwards standard form attributes. Use it for short, linear forms that benefit from the USWDS form measure. Use `FormStack` instead for wider multi-field or multi-section layouts.
@@ -1562,6 +1541,7 @@ the component catalog.
 | `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                       |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
 | `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                              |
+| `Search`                  | public     | page `components/search.md`, fixtures `fixtures/search/`                   | `css/input.css`, `css/search.css`, `css/shared-input.css`, `css/sr-only.css`  |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
 | `Table`                   | public     | page `components/table.md`, fixtures `fixtures/table/`                     | `css/table.css`                                                               |
@@ -1667,6 +1647,21 @@ The `TextInput` component is the pilot.
   type-checks only with a `headingLevel`, so no title renders at a guessed
   level. A list with no titles needs no `headingLevel`; one passed anyway is
   unused. Mixed lists, where only some items have a title, are allowed.
+- When a page wraps the component in a semantic element whose name or language
+  the consumer owns, such as Search's `<section aria-label>`, the component
+  does not render it; the examples write it as plain JSX around the component.
+  This differs from the styles-only wrapper rule above.
+- When a component renders a fixed inner control, such as Search's input, the
+  root's native attributes go to the root, and the control takes `<part>Id`
+  (used as given; an empty or missing value falls back to a generated ID that
+  its label always references), `<part>ClassName` and `<part>Props` for its
+  other native attributes. `<part>Props` refuses in its types the attributes
+  the component owns (`id`, `type`, `className`, `children`,
+  `dangerouslySetInnerHTML` and any it binds to a prop), and the component
+  strips them at runtime.
+- A prop for the inner control that shares a native attribute name with the
+  root element, such as Search's `name`, omits that attribute from the root's
+  native props.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.

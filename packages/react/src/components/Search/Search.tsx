@@ -1,70 +1,132 @@
 import { useId } from 'react'
-import type { FormHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type {
+  FormHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  Ref,
+} from 'react'
+import '@pathableai/styles/css/search.css'
+import '@pathableai/styles/css/input.css'
+import '@pathableai/styles/css/shared-input.css'
+import '@pathableai/styles/css/sr-only.css'
+import { Button } from '../Button/index.js'
+import { Icon } from '../Icon/index.js'
+import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
-import { Button } from '../Button/Button'
-import { Input } from '../Input/Input'
+/** The size axis of the Search component page. */
+export type SearchSize = 'default' | 'big' | 'small'
 
-export type SearchSize = 'default' | 'big'
+/** Attributes of the `<input>` that Search owns, so the types refuse them. */
+type OwnedInputAttributes =
+  'id' | 'type' | 'name' | 'className' | 'children' | 'dangerouslySetInnerHTML'
 
 export type SearchInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  'children' | 'id' | 'type' | 'width' | 'maxWidth'
-> & {
-  readonly id?: string
-}
+  OwnedInputAttributes
+>
 
-export interface SearchProps extends Omit<
+export type SearchProps = Omit<
   FormHTMLAttributes<HTMLFormElement>,
-  'children' | 'role'
-> {
-  readonly size?: SearchSize
-  readonly label: ReactNode
-  readonly buttonLabel?: ReactNode
-  readonly inputProps?: SearchInputProps
+  'children' | 'role' | 'name'
+> & {
+  /** The text of the visually hidden label that names the field. */
+  label: ReactNode
+  /** The field's `name` (not the form's), which the server reads the query by. */
+  name: string
+  /** The size. `big` is for a prominent search, `small` for a toolbar. */
+  size?: SearchSize
+  /** The submit button's text. Default "Search". */
+  submitText?: string
+  /** The field's ID, used as given. Generated when left out. */
+  inputId?: string
+  /** Merged after `pathable-input` on the field. */
+  inputClassName?: string
+  /** Other native `<input>` attributes. */
+  inputProps?: SearchInputProps
+  /** The URL the icon sprite is served from, passed to `Icon`. */
+  sprite?: string
+  ref?: Ref<HTMLFormElement>
 }
 
-const ROOT_CLASS = 'pathable-search'
-const BIG_CLASS = 'pathable-search--big'
-const SCREEN_READER_ONLY_CLASS = 'pathable-sr-only'
-const SUBMIT_TEXT_CLASS = 'usa-search__submit-text'
-
+/**
+ * A search form: a visually hidden label, a search field and a submit button
+ * in one row. The consumer wraps it in a `<section aria-label>`. Other
+ * `<form>` attributes pass through.
+ */
 export function Search({
-  size = 'default',
   label,
-  buttonLabel = 'Search',
-  inputProps = {},
+  name,
+  size = 'default',
+  submitText = 'Search',
+  inputId,
+  inputClassName,
+  inputProps,
+  sprite,
   className,
-  ...formProps
+  ...attributes
 }: SearchProps) {
-  const generatedInputId = useId()
-  const { id = generatedInputId, ...nativeInputProps } = inputProps
-  const rootClassName = [ROOT_CLASS, size === 'big' ? BIG_CLASS : '', className]
-    .filter(Boolean)
-    .join(' ')
+  const generatedId = useId()
+  const id = inputId || generatedId
+  // The types refuse these; strip them for callers that bypass the types.
+  const {
+    id: _id,
+    type: _type,
+    name: _name,
+    className: _className,
+    children: _children,
+    dangerouslySetInnerHTML: _html,
+    ...input
+  } = (inputProps ?? {}) as SearchInputProps & Record<string, unknown>
+  const {
+    role: _role,
+    children: _formChildren,
+    ...form
+  } = attributes as typeof attributes & {
+    role?: unknown
+    children?: unknown
+  }
+
+  const icon = (
+    <Icon
+      name="search"
+      className="pathable-search__submit-icon"
+      sprite={sprite}
+    />
+  )
 
   return (
-    <form className={rootClassName} role="search" {...formProps}>
-      <label className={SCREEN_READER_ONLY_CLASS} htmlFor={id}>
+    <form
+      {...form}
+      className={mergeClasses(
+        'pathable-search',
+        size === 'big' ? 'pathable-search--big' : undefined,
+        size === 'small' ? 'pathable-search--small' : undefined,
+        className,
+      )}
+      role="search"
+    >
+      <label className="pathable-sr-only" htmlFor={id}>
         {label}
-      </label>
-      <Input id={id} type="search" {...nativeInputProps} />
+      </label>{' '}
+      <input
+        {...input}
+        className={mergeClasses('pathable-input', inputClassName)}
+        id={id}
+        type="search"
+        name={name}
+      />
       <Button type="submit">
-        <svg
-          className="pathable-icon"
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-        </svg>
-        {size === 'big' ? (
-          <span className={SUBMIT_TEXT_CLASS} aria-hidden="true">
-            {buttonLabel}
-          </span>
-        ) : null}
-        <span className={SCREEN_READER_ONLY_CLASS}>{buttonLabel}</span>
+        {size === 'small' ? (
+          <>
+            {icon}
+            <span className="pathable-sr-only">{submitText}</span>
+          </>
+        ) : (
+          <>
+            <span className="pathable-search__submit-text">{submitText}</span>
+            {icon}
+          </>
+        )}
       </Button>
     </form>
   )
