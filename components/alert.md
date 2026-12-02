@@ -12,36 +12,82 @@ variants:
       - value: info
         description: Helpful context or a schedule change
         styles: none
+        react:
+          prop: status
+          value: info
       - value: success
         description: A confirmed change or a finished task
         styles: pathable-alert--success
+        react:
+          prop: status
+          value: success
       - value: warning
         description: Something that needs attention soon
         styles: pathable-alert--warning
+        react:
+          prop: status
+          value: warning
       - value: error
         description: A failed action or a problem that blocks the reader
         styles: pathable-alert--error
+        react:
+          prop: status
+          value: error
       - value: emergency
         description: Urgent news that affects service
         styles: pathable-alert--emergency
+        react:
+          prop: status
+          value: emergency
   - axis: size
     default: default
     values:
       - value: default
         description: 16 px vertical padding and a 32 px icon
         styles: none
+        react:
+          prop: size
+          value: default
       - value: slim
         description: 8 px vertical padding and a 24 px icon, for one-line messages
         styles: pathable-alert--slim
+        react:
+          prop: size
+          value: slim
   - axis: icon
     default: default
     values:
       - value: default
         description: The status icon shows
         styles: none
+        react:
+          prop: icon
+          value: default
       - value: no-icon
         description: The icon is hidden and the text uses the full width
         styles: pathable-alert--no-icon
+        react:
+          prop: icon
+          value: no-icon
+react:
+  export: Alert
+  props:
+    - name: as
+      description: The element the alert renders as, `div` or `section`. Defaults to `div`, which carries no sectioning semantics; use `section` with an `aria-label` for a named region.
+    - name: heading
+      description: The heading above the message. Optional; give `headingLevel` with it.
+    - name: headingLevel
+      description: The heading level, `2` to `6`. Required with a heading and not allowed without one; choose the level that fits the page outline.
+    - name: children
+      description: The message, rendered in a paragraph inside the body. Required.
+    - name: bodyClassName
+      description: Utility classes on the body.
+    - name: headingClassName
+      description: Utility classes on the heading. Only with a heading.
+    - name: textClassName
+      description: Utility classes on the paragraph that holds the message.
+    - name: ref
+      description: A ref to the root element.
 guarantees:
   - id: surface-and-bar
     claim: An alert has a status surface and an 8 px bar on its left edge in the status colour, and fills the width of its container.
@@ -75,12 +121,26 @@ guarantees:
 
 # Alert
 
+<!-- package: styles -->
+
 A block-level message with a coloured left bar, an optional status icon, an
 optional heading and a short text, for information that belongs to the content
 around it. Put the class on a `<div>`, or a `<section>` for a named region,
 that holds one `pathable-alert__body`. It adds no role, no live region and no
 dismiss control; the role comes from how the alert is announced, as set out
 under Announcing an alert.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A block-level message with a coloured left bar, an optional status icon, an
+optional heading and a short text, for information that belongs to the content
+around it. `Alert` renders a `<div>`, or a `<section>` with `as="section"` for a
+named region, around one body. It adds no role, no live region and no dismiss
+control; pass `role` as set out under Announcing an alert.
+
+<!-- /package -->
 
 ## When to use
 
@@ -109,6 +169,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: info -->
@@ -122,13 +188,36 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class from each axis to `pathable-alert`.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Pass at most one value of each of the `status`, `size` and `icon` props; each
+adds its modifier class.
+
+<!-- /package -->
+
 <!-- variants -->
+
+<!-- package: styles -->
 
 An alert with no status modifier is the info alert, as the default-status
 example shows; the other info examples also carry `pathable-alert--info`,
 which gives the same look. An alert with no heading needs no modifier: leave the heading out.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+An alert with no `status` is the info alert, as the default-status example
+shows; `status="info"` adds `pathable-alert--info`, which gives the same look.
+An alert with no heading needs no prop: leave `heading` and `headingLevel` out.
+
+<!-- /package -->
 
 - Success: Intelligent Jade, #1cae96, with #001a33 text.
 - Warning: Amber, #f5a623, with #001a33 text.
@@ -161,6 +250,8 @@ soon". Colour and the icon are never the only cue.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-alert__body`: required, the only child of `pathable-alert`. It
   carries the padding, the icon and the indent of its children.
 - `pathable-alert__heading`: optional, a heading element such as an `<h3>`
@@ -175,12 +266,32 @@ soon". Colour and the icon are never the only cue.
 - An alert can sit inside `pathable-dark-background`. It keeps its own
   surface, text and link colours there.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `Alert` always renders `pathable-alert__body`, the only child of the alert.
+- `heading` is optional and renders a heading element inside the body; give
+  `headingLevel` with it, a level that fits the page outline.
+- `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
+  Put a `Link` in it for a next step.
+- A list after the text is not offered yet.
+- The status icon is drawn by the stylesheet next to the body; do not add an
+  icon element. The `no-icon` alert has none.
+- Alerts that follow each other in one parent are 16 px apart.
+- An alert can sit inside the `pathable-dark-background` container. It keeps its own
+  surface, text and link colours there.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The role, as set out under Announcing an alert. Do not put a live role on
   every alert: use `role="alert"` only for urgent news.
@@ -191,3 +302,19 @@ is expected behaviour.
 - Serving the status icons at the path the stylesheet expects.
 - Not putting personal details in an alert that is announced or shown to
   people who should not see them.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The role, as set out under Announcing an alert. Do not put a live role on
+  every alert: use `role="alert"` only for urgent news.
+- The `headingLevel`, and whether there is a `heading` at all.
+- The words. Say what happened and what to do; status is never carried by the
+  colour or icon alone.
+- Showing and removing the alert, and any dismiss control.
+- Serving the status icons at the path the stylesheet expects.
+- Not putting personal details in an alert that is announced or shown to
+  people who should not see them.
+
+<!-- /package -->
