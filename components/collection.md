@@ -187,8 +187,10 @@ has no colour of its own: it takes the item's text colour.
   `<span>`. An item's `content` may start with an `Icon`.
 - Put utilities on the item with `className`, and on its parts with
   `thumbnailClassName`, `dateClassName`, `bodyClassName`, `headingClassName`
-  and `descriptionClassName`, and on a meta list with its `className`. Other `<ul>` attributes and `className` pass
-  through, except `role`; `className` is added after the component classes.
+  and `descriptionClassName`, and on a meta list with its `className`. Other
+  `<ul>` attributes and `className` pass through, except `role` and
+  `dangerouslySetInnerHTML`, which are not accepted; `className` is added after
+  the component classes.
 - JavaScript is not part of this component: it does not sort, filter or page
   the items.
 - The list's text is Nunito at 1rem (the sm size) with a line height of 1.6.

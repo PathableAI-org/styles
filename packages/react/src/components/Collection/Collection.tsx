@@ -126,7 +126,8 @@ function isEmpty(node: ReactNode) {
 /**
  * A list of items, each with an optional thumbnail or calendar date, a
  * heading, a description and meta lists. It renders `role="list"` itself;
- * `role` is not accepted. Other `<ul>` attributes and `ref` pass through;
+ * `role` and `dangerouslySetInnerHTML` are not accepted. Other `<ul>`
+ * attributes and `ref` pass through;
  * `className` is added after the component classes.
  */
 export function Collection({
