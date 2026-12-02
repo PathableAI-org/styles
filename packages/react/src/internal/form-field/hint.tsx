@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '@pathableai/styles/css/shared-form-control.css'
 import '@pathableai/styles/css/hint.css'
 
 export interface FormFieldHintProps {

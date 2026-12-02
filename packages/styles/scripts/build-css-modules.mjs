@@ -1,7 +1,17 @@
 /**
  * Writes dist/css/: base.css, utilities.css, one <name>.css per component
- * wrapper, the two shared USWDS modules (shared-input and shared-alert) and manifest.json, which lists each module's owned
- * `pathable-*` classes and the modules it requires.
+ * wrapper, the shared modules (shared-input and shared-alert, USWDS rules
+ * several wrappers use, and shared-form-control and shared-form-control-box,
+ * rules moved out of a wrapper that style other modules' markup) and
+ * manifest.json, which lists each module's owned `pathable-*` classes and the
+ * modules it requires.
+ *
+ * A wrapper holding rules whose selector lists style other modules' markup
+ * gives those modules a false dependency on it (the USWDS placeholder rules
+ * land in the first segment that loads them, button). Those rules move to a
+ * shared module per exact span, named in SHARED_SPAN_NAMES, which each module
+ * styled by them requires. Order within the wrapper's position is kept, so
+ * the concatenated modules still equal the bundle's components rules.
  *
  * The modules are slices of dist/styles.css. The components layer is compiled
  * once with marker modules between the statements of pathable-all.scss, its
@@ -301,21 +311,156 @@ export function deriveRequires(modules, owners, utilityClasses) {
 }
 
 /**
+ * Shared modules for rules a wrapper holds only because USWDS emitted them in
+ * the first segment that loaded a placeholder. Keyed by the sorted span.
+ */
+export const SHARED_SPAN_NAMES = new Map([
+  [
+    'checkbox,fieldset,hint,input,input-prefix-suffix,radio,range,select,textarea',
+    'shared-form-control',
+  ],
+  [
+    'input,input-prefix-suffix,range,select,textarea',
+    'shared-form-control-box',
+  ],
+])
+
+/**
+ * The modules a top-level node styles: the union of `soleOwnersIn` over its
+ * rules (an at-rule's nested rules included). Empty when it names no
+ * component markup.
+ */
+export function nodeSpan(node, owners, utilityClasses) {
+  if (node.type === 'comment') return new Set()
+  return soleOwnersIn(node.toString(), owners, utilityClasses)
+}
+
+const nodesCss = (nodes) =>
+  nodes
+    .map((node) => node.clone())
+    .reduce((root, node) => root.append(node), postcss.root())
+    .toString()
+    .trim()
+
+/**
+ * Moves rules that style other modules' markup out of the wrapper holding
+ * them. `segments` is `[{ id, css }]` in manifest order. A module M depends
+ * falsely on wrapper H when some node of H spans M while another node of H
+ * has a non-empty span without M. Each node whose span holds such an M moves
+ * to a shared module named for its exact span (`SHARED_SPAN_NAMES`), placed
+ * at H's position in run order. Throws on an unnamed span, on two
+ * non-adjacent runs for one destination within one segment, and when H would
+ * be left empty. The same span extracted from two wrappers yields two modules
+ * of one name, which this function does not detect; `planModules` throws on
+ * that.
+ * `shared-*` segments are untouched. Nodes with an empty span follow the node
+ * before them (the first follows the node after it).
+ */
+export function extractSharedRules(segments, owners, utilityClasses) {
+  const result = []
+  for (const segment of segments) {
+    if (segment.id.startsWith('shared-')) {
+      result.push(segment)
+      continue
+    }
+    const nodes = postcss.parse(segment.css).nodes
+    const spans = nodes.map((node) => nodeSpan(node, owners, utilityClasses))
+    const falseM = new Set()
+    for (const span of spans) {
+      for (const m of span) {
+        if (
+          m !== segment.id &&
+          spans.some((other) => other.size > 0 && !other.has(m))
+        )
+          falseM.add(m)
+      }
+    }
+    if (falseM.size === 0) {
+      result.push(segment)
+      continue
+    }
+    const destinations = spans.map((span) =>
+      [...span].some((m) => falseM.has(m))
+        ? sharedNameFor(segment.id, span)
+        : null,
+    )
+    const resolved = destinations.map((dest, i) => {
+      if (dest !== null || spans[i].size > 0) return dest ?? segment.id
+      return null
+    })
+    for (let i = 0; i < resolved.length; i++) {
+      if (resolved[i] !== null) continue
+      let j = i - 1
+      while (j >= 0 && resolved[j] === null) j--
+      if (j >= 0) resolved[i] = resolved[j]
+      else {
+        j = i + 1
+        while (j < resolved.length && resolved[j] === null) j++
+        resolved[i] = resolved[j] ?? segment.id
+      }
+    }
+    const runs = []
+    resolved.forEach((dest, i) => {
+      if (runs.at(-1)?.id === dest) runs.at(-1).nodes.push(nodes[i])
+      else runs.push({ id: dest, nodes: [nodes[i]] })
+    })
+    const ids = runs.map(({ id }) => id)
+    const repeated = ids.find((id, i) => ids.indexOf(id) !== i)
+    if (repeated) {
+      throw new Error(
+        `segment ${segment.id} has non-adjacent runs for ${repeated}; the bundle's cascade order could not be kept`,
+      )
+    }
+    if (!ids.includes(segment.id)) {
+      throw new Error(`segment ${segment.id} would be left empty`)
+    }
+    for (const run of runs) {
+      result.push({ id: run.id, css: nodesCss(run.nodes) })
+    }
+  }
+  return result
+}
+
+function sharedNameFor(holder, span) {
+  const key = [...span].sort().join(',')
+  const name = SHARED_SPAN_NAMES.get(key)
+  if (!name) {
+    throw new Error(
+      `segment ${holder} holds a rule for {${key}} that has no shared module name; add it to SHARED_SPAN_NAMES`,
+    )
+  }
+  return name
+}
+
+/**
  * Builds the module list in manifest order. `segments` is `[{ id, css }]`;
  * `baseCss` and `utilitiesCss` are the bundle's layer contents.
  */
-export function planModules({ segments, baseCss, utilitiesCss }) {
+export function planModules({ segments: rawSegments, baseCss, utilitiesCss }) {
   const utilityClasses = new Set(
     [...readUtilityClasses(utilitiesCss)].filter((name) =>
       name.startsWith('pathable-'),
     ),
   )
-  const components = segments.map(({ id, css }) => ({
+  const rawComponents = rawSegments.map(({ id, css }) => ({
     name: id,
     css,
     classes: pathableClasses(css),
   }))
-  const owners = assignOwners(components, utilityClasses)
+  const owners = assignOwners(rawComponents, utilityClasses)
+  const components = extractSharedRules(
+    rawSegments,
+    owners,
+    utilityClasses,
+  ).map(({ id, css }) => ({ name: id, css, classes: pathableClasses(css) }))
+  const duplicate = components.find(
+    ({ name }, i) => components.findIndex((c) => c.name === name) !== i,
+  )
+  if (duplicate) {
+    throw new Error(
+      `two modules would be named ${duplicate.name}; one file would overwrite the other`,
+    )
+  }
   const modules = [
     { name: 'base', css: baseCss, pathable: new Set() },
     ...components.map(({ name, css, classes }) => ({
@@ -439,13 +584,6 @@ function compileComponents(allScss) {
   }).css
 }
 
-const nodesCss = (nodes) =>
-  nodes
-    .map((node) => node.clone())
-    .reduce((root, node) => root.append(node), postcss.root())
-    .toString()
-    .trim()
-
 /** Runs the build. */
 export function build() {
   const dist = join(packageRoot, 'dist')
@@ -474,6 +612,13 @@ export function build() {
     utilitiesCss: nodesCss(layerChildren(bundle, 'pathable.utilities')),
   })
   assertCoverage(modules, pathableClasses(bundleCss))
+  // The first assertion ran before the split; check the planned modules too.
+  assertSegmentsMatchBundle(
+    modules
+      .filter(({ name }) => name !== 'base' && name !== 'utilities')
+      .map(({ css }) => ({ nodes: postcss.parse(css).nodes })),
+    bundleComponents,
+  )
 
   // img/ and fonts/ are copied after this script; check the images
   // against their USWDS source. Fonts are generated by copy-fonts and are

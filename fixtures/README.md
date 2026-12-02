@@ -185,7 +185,9 @@ compiles: `build-css-modules.mjs` compiles the components layer once, splits
 it at the statements of `pathable-all.scss` and checks the slices equal the
 bundle's rules. There is one module per wrapper, plus `shared-input` and
 `shared-alert` for the USWDS rules several wrappers extend (`icon` holds the
-USWDS icon rules), `base` and `utilities`. A module page loads modules in
+USWDS icon rules), `shared-form-control` and `shared-form-control-box` for the
+form-control rules USWDS emits first in `button` that style other modules'
+markup, `base` and `utilities`. A module page loads modules in
 manifest order, each with the modules it requires, so it holds a subset of the
 bundle's rules in bundle order.
 

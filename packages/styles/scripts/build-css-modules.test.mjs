@@ -8,8 +8,10 @@ import {
   assertCoverage,
   assignOwners,
   deriveRequires,
+  extractSharedRules,
   moduleFile,
   pathableClasses,
+  planModules,
   resolveEmptySegments,
   rewriteAssetUrls,
   segmentIds,
@@ -219,5 +221,106 @@ test('rewriteAssetUrls goes one level up', () => {
       'a{b:url("../img/x.svg")}c{d:url(../fonts/y)}e{f:url("")}',
     ),
     'a{b:url("../../img/x.svg")}c{d:url(../../fonts/y)}e{f:url("")}',
+  )
+})
+
+const BOX = ['input', 'input-prefix-suffix', 'range', 'select', 'textarea']
+const CONTROL = ['checkbox', 'fieldset', 'hint', 'radio', ...BOX].sort()
+const classOf = (name) => `pathable-${name}`
+const listOf = (names) => names.map((n) => `.${classOf(n)}`).join(',')
+const ownersOf = (names) => new Map(names.map((n) => [classOf(n), n]))
+const ALL_OWNERS = ownersOf([...CONTROL, 'button', 'sr-only', 'search'])
+const seg = (id, css) => ({ id, css })
+const ids = (segments) => segments.map(({ id }) => id)
+
+test('extractSharedRules moves a holder list to named shared modules in run order', () => {
+  const out = extractSharedRules(
+    [
+      seg(
+        'button',
+        `${listOf(CONTROL)}{a:b}${listOf(BOX)}{c:d}.pathable-button{e:f}`,
+      ),
+      seg('hint', '.pathable-hint{a:b}'),
+    ],
+    ALL_OWNERS,
+    new Set(),
+  )
+  assert.deepEqual(ids(out), [
+    'shared-form-control',
+    'shared-form-control-box',
+    'button',
+    'hint',
+  ])
+  assert.equal(out[0].css, `${listOf(CONTROL)}{a:b}`)
+  assert.equal(out[2].css, '.pathable-button{e:f}')
+})
+
+test('extractSharedRules keeps a list whose every rule spans the dependent', () => {
+  const css =
+    '.pathable-sr-only,.pathable-search{a:b}.pathable-sr-only,.pathable-search{c:d}'
+  const segments = [seg('sr-only', css), seg('search', '.pathable-search{a:b}')]
+  assert.deepEqual(
+    extractSharedRules(segments, ALL_OWNERS, new Set()),
+    segments,
+  )
+})
+
+test('extractSharedRules leaves shared-* segments untouched', () => {
+  const segments = [
+    seg('shared-input', `${listOf(BOX)}{a:b}.pathable-hint{c:d}`),
+  ]
+  assert.deepEqual(
+    extractSharedRules(segments, ALL_OWNERS, new Set()),
+    segments,
+  )
+})
+
+test('extractSharedRules throws for an unnamed span', () => {
+  assert.throws(
+    () =>
+      extractSharedRules(
+        [
+          seg(
+            'button',
+            '.pathable-hint,.pathable-radio{a:b}.pathable-button{c:d}',
+          ),
+        ],
+        ALL_OWNERS,
+        new Set(),
+      ),
+    /button.*hint,radio/u,
+  )
+})
+
+test('extractSharedRules throws for non-adjacent runs', () => {
+  assert.throws(
+    () =>
+      extractSharedRules(
+        [
+          seg(
+            'button',
+            `${listOf(BOX)}{a:b}.pathable-button{c:d}${listOf(BOX)}{e:f}`,
+          ),
+        ],
+        ALL_OWNERS,
+        new Set(),
+      ),
+    /non-adjacent/u,
+  )
+})
+
+test('planModules throws when one span is extracted from two wrappers', () => {
+  assert.throws(
+    () =>
+      planModules({
+        segments: [
+          ...BOX.map((name) => seg(name, `.${classOf(name)}{a:b}`)),
+          seg('button', `${listOf(BOX)}{a:b}.pathable-button{c:d}`),
+          seg('search', `${listOf(BOX)}{a:b}.pathable-search{c:d}`),
+        ],
+        baseCss: '',
+        utilitiesCss: '',
+      }),
+    /shared-form-control-box/u,
   )
 })
