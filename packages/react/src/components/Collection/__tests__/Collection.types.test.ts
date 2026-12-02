@@ -38,6 +38,12 @@ describe('CollectionProps types', () => {
     expectTypeOf<CollectionProps>().not.toHaveProperty('role')
   })
 
+  it('rejects dangerouslySetInnerHTML', () => {
+    expectTypeOf<CollectionProps>().not.toHaveProperty(
+      'dangerouslySetInnerHTML',
+    )
+  })
+
   it('rejects a thumbnail height', () => {
     expectTypeOf<
       Omit<Base, 'items'> & {

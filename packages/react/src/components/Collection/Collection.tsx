@@ -90,7 +90,11 @@ export type CollectionItem = CollectionItemBase &
 
 type CollectionBaseProps = Omit<
   HTMLAttributes<HTMLUListElement>,
-  'children' | 'role' | 'aria-label' | 'aria-labelledby'
+  | 'children'
+  | 'role'
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'dangerouslySetInnerHTML'
 > & {
   /** The items, top first. At least one. */
   items: readonly [CollectionItem, ...CollectionItem[]]
@@ -133,10 +137,9 @@ export function Collection({
   ...attributes
 }: CollectionProps) {
   const Heading = `h${headingLevel}` as const
-  // `role` is owned by the component; drop it for plain-JS or spread callers.
-  const { role: _role, ...rest } = attributes as typeof attributes & {
-    role?: unknown
-  }
+  // The types refuse this; strip it for callers that bypass the types.
+  const { dangerouslySetInnerHTML: _html, ...rest } =
+    attributes as typeof attributes & Record<string, unknown>
 
   return (
     <ul
