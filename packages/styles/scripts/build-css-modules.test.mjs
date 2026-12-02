@@ -11,6 +11,7 @@ import {
   extractSharedRules,
   moduleFile,
   pathableClasses,
+  planModules,
   resolveEmptySegments,
   rewriteAssetUrls,
   segmentIds,
@@ -305,5 +306,21 @@ test('extractSharedRules throws for non-adjacent runs', () => {
         new Set(),
       ),
     /non-adjacent/u,
+  )
+})
+
+test('planModules throws when one span is extracted from two wrappers', () => {
+  assert.throws(
+    () =>
+      planModules({
+        segments: [
+          ...BOX.map((name) => seg(name, `.${classOf(name)}{a:b}`)),
+          seg('button', `${listOf(BOX)}{a:b}.pathable-button{c:d}`),
+          seg('search', `${listOf(BOX)}{a:b}.pathable-search{c:d}`),
+        ],
+        baseCss: '',
+        utilitiesCss: '',
+      }),
+    /shared-form-control-box/u,
   )
 })

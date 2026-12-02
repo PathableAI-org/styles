@@ -5,14 +5,14 @@ import type {
   ReactNode,
   Ref,
 } from 'react'
-import '@pathableai/styles/css/search.css'
-import '@pathableai/styles/css/input.css'
-import '@pathableai/styles/css/shared-form-control.css'
-import '@pathableai/styles/css/shared-form-control-box.css'
-import '@pathableai/styles/css/shared-input.css'
-import '@pathableai/styles/css/sr-only.css'
 import { Button } from '../Button/index.js'
 import { Icon } from '../Icon/index.js'
+import '@pathableai/styles/css/shared-form-control.css'
+import '@pathableai/styles/css/shared-form-control-box.css'
+import '@pathableai/styles/css/sr-only.css'
+import '@pathableai/styles/css/shared-input.css'
+import '@pathableai/styles/css/input.css'
+import '@pathableai/styles/css/search.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The size axis of the Search component page. */
