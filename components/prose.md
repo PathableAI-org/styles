@@ -5,6 +5,15 @@ kind: static
 summary: A container that styles the plain headings, paragraphs, lists and tables inside it, for long-form text that carries no classes of its own.
 styles-class: pathable-prose
 variants: []
+react:
+  export: Prose
+  props:
+    - name: as
+      description: The element the container renders as, `article`, `section` or `div`. Defaults to `div`, which carries no sectioning semantics; choose the one that fits the content.
+    - name: children
+      description: The content, written as plain headings, paragraphs, lists and tables that are direct children.
+    - name: ref
+      description: A ref to the container element.
 guarantees:
   - id: base-type
     claim: The container sets the body typeface, Nunito, at 1rem (the sm size) with a line height of 1.6 for the text inside it.
@@ -47,11 +56,21 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
+
+<!-- package: react -->
+
+The component imports its own stylesheet, and the one for `pathable-intro`; no JavaScript is needed.
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -74,6 +93,8 @@ spacing are relative to the container's font size.
 
 ## Composition
 
+<!-- package: styles -->
+
 - Write plain elements as direct children: `<h1>` to `<h6>`, `<p>`, `<ul>`,
   `<ol>` and `<table>`. They take the container's rules without a class.
 - An introduction paragraph can carry `pathable-intro`.
@@ -91,6 +112,34 @@ spacing are relative to the container's font size.
   spacing.
 - Keep headings in order, with one `<h1>` for the page.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- Write plain elements as direct children: `<h1>` to `<h6>`, `<p>`, `<ul>`,
+  `<ol>` and `<table>`. They take the container's rules without a class.
+- An introduction paragraph can carry `pathable-intro`: write
+  `<p className="pathable-intro">`. `Prose` imports the CSS for it.
+- `Prose` renders one element around its children. Choose it with `as`:
+  `article`, `section` or `div`, which is the default. Native attributes and
+  `className` pass through; `className` is added after the component class.
+- Write the elements as direct children of `Prose`: wrapping one in a `<div>`
+  removes its styling. A link inside the text is a `Link`.
+- A list placed directly in the container takes the prose list rules, not
+  only the `pathable-list` rules. `pathable-card-group`,
+  `pathable-collection` and a `ProcessList` placed in a container are
+  affected: their own list and card spacing is kept, as their `inside-prose`
+  guarantees state. An unstyled `pathable-list` (`pathable-list--unstyled`)
+  keeps no markers, indent, outer margin or item width limit, as the list's
+  `inside-prose` guarantee states.
+- Give a table a `<caption>`, a `<thead>` and a `<tbody>`, and `scope` on its
+  header cells. A `Table` keeps its own styling.
+- Nest lists inside the `<li>` they belong to. Each level keeps the prose list
+  spacing.
+- Keep headings in order, with one `<h1>` for the page.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
@@ -100,9 +149,26 @@ so the container can be as wide as its parent.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The heading levels and their order, and a single `<h1>` per page.
 - Writing real lists, headings and tables rather than styled `<div>`s.
 - A caption and `scope` attributes on tables, and keeping them short enough to
   read at the widths you support.
 - The width of the container and the space around it.
 - The wording of the content, in plain language.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The heading levels and their order, and a single `<h1>` per page.
+- Writing real lists, headings and tables rather than styled `<div>`s.
+- A caption and `scope` attributes on tables, and keeping them short enough to
+  read at the widths you support.
+- The width of the container and the space around it.
+- The wording of the content, in plain language.
+- Choosing the element with `as`: `article` for content that stands alone,
+  `section` for a part of a page, `div` when neither fits.
+
+<!-- /package -->
