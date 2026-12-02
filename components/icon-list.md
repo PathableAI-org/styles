@@ -28,7 +28,7 @@ react:
     - name: items
       description: The items, top first, at least one. Each is `{ icon, content, title?, className?, iconClassName?, contentClassName?, titleClassName? }`; `icon` is the name of a sprite symbol, `content` is the text beside it, and the class names take utilities for the item, the icon wrapper, the content and the title.
     - name: headingLevel
-      description: The heading level of every item title, `2` to `6`. Required when any item has a title; not allowed when none does; choose the level that fits the page outline.
+      description: The heading level of every item title, `2` to `6`. Required when any item has a title, and unused when none does; choose the level that fits the page outline.
     - name: sprite
       description: The URL the sprite is served from, passed to every icon. Defaults to the Icon default.
     - name: ref

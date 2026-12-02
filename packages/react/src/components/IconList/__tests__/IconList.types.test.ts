@@ -41,6 +41,12 @@ describe('IconListProps types', () => {
     >().toExtend<IconListProps>()
   })
 
+  it('accepts an unused heading level on a list without titles', () => {
+    expectTypeOf<
+      Name & { items: readonly [Plain]; headingLevel: 3 }
+    >().toExtend<IconListProps>()
+  })
+
   it('rejects an unknown heading level', () => {
     expectTypeOf<
       Name & { items: readonly [Titled]; headingLevel: 1 }

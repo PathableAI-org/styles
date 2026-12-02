@@ -110,7 +110,10 @@ export function IconList({
               item.contentClassName,
             )}
           >
-            {item.title === undefined ? null : (
+            {item.title === undefined ||
+            item.title === null ||
+            item.title === false ||
+            item.title === '' ? null : (
               <Heading
                 className={mergeClasses(
                   'pathable-icon-list__title',
