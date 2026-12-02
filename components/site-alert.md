@@ -266,27 +266,34 @@ is expected behaviour.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The landmark name. The `aria-label` on the section is required; set it to
   "Site alert" or a more specific name, and keep it unique when more than one
   site alert is on the page.
 - Placing the banner below the header, above the page content, and on every
   page that needs it.
-
-<!-- package: styles -->
-
 - The role, as set out under Urgency.
 - The heading level.
+- Removing the banner when it no longer applies, and any dismiss control or
+  memory of it; no script ships with this component.
+- Serving the status icons at the path the stylesheet expects.
+- The words. Say what is affected, when it ends and what to do now.
 
 <!-- /package -->
 
 <!-- package: react -->
 
+- The landmark name. The `aria-label` on the section is required; set it to
+  "Site alert" or a more specific name, and keep it unique when more than one
+  site alert is on the page.
+- Placing the banner below the header, above the page content, and on every
+  page that needs it.
 - The role, as set out under Urgency; pass it as `role`.
 - The `headingLevel`.
-
-<!-- /package -->
-
 - Removing the banner when it no longer applies, and any dismiss control or
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
 - The words. Say what is affected, when it ends and what to do now.
+
+<!-- /package -->
