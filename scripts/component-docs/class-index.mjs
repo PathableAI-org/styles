@@ -125,8 +125,16 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
 
   const renderedBy = new Map()
   for (const [folder, examples] of rendered) {
-    const exportName = pages.find((page) => page.slug === folder)?.data?.react
-      ?.export
+    const declared = pages.find((page) => page.slug === folder)?.data?.react
+    const exportName = declared?.export
+    const extraOf = (name) =>
+      (Array.isArray(declared?.['additional-exports'])
+        ? declared['additional-exports']
+        : []
+      ).find(
+        (extra) =>
+          Array.isArray(extra?.classes) && extra.classes.includes(name),
+      )?.export
     for (const { where, html, source } of examples) {
       const authored = authoredClasses(source)
       for (const name of renderedClasses(html)) {
@@ -144,7 +152,7 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
           continue
         }
         if (!renderedBy.has(name)) renderedBy.set(name, new Map())
-        renderedBy.get(name).set(exportName, folder)
+        renderedBy.get(name).set(extraOf(name) ?? exportName, folder)
       }
     }
   }

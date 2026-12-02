@@ -154,7 +154,9 @@ export declare function WidgetGroup(props: { items: string; children?: never }):
 `,
     )
     const extra = (props) => ({
-      'additional-exports': [{ export: 'WidgetGroup', props }],
+      'additional-exports': [
+        { export: 'WidgetGroup', classes: ['pathable-widget-group'], props },
+      ],
     })
     const items = [{ name: 'items', description: 'x' }]
 
@@ -164,7 +166,7 @@ export declare function WidgetGroup(props: { items: string; children?: never }):
 
     it('fails an exported prop the additional export does not declare', () => {
       assert.deepEqual(problems(withGroup, page(extra([]))), [
-        'components/widget.md: `WidgetGroup` exports prop `items`, which the page does not declare: add it to react.props, or bind it to a variant value',
+        'components/widget.md: `WidgetGroup` exports prop `items`, which the page does not declare: add it to the props of react.additional-exports[0]',
       ])
     })
 

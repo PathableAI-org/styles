@@ -1570,7 +1570,7 @@ The `TextInput` component is the pilot.
   the React build compares them with the built types.
 - A group export whose markup appears in the component's own examples, such as
   `CardGroup` around `Card`, is declared on the same page under
-  `react.additional-exports` (each an `export` and its `props`, with no variant
+  `react.additional-exports` (each an `export`, the `classes` it renders and its `props`, with no variant
   bindings), delivered with its component and re-exported from `src/index.ts`.
   The props check, the generated Props section and the inventory treat it like
   the main export.

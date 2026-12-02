@@ -212,10 +212,13 @@ export function renderReactEntryPoint({
 }) {
   const componentPages = pages
     .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
-    .map((page) => ({
-      slug: page.slug,
-      export: page.data.react?.export ?? page.data.name,
-    }))
+    .flatMap((page) => [
+      { slug: page.slug, export: page.data.react?.export ?? page.data.name },
+      ...(page.data.react?.['additional-exports'] ?? []).map((extra) => ({
+        slug: page.slug,
+        export: extra.export,
+      })),
+    ])
   try {
     return renderEntryPoint(entryPoint, 'react', {
       peerDependencies: manifest.peerDependencies ?? {},

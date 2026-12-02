@@ -125,7 +125,7 @@ test('a hoisted image preload with a matching img is dropped', async () => {
 
 test('a preload link with no matching img is kept and fails', async () => {
   const { errors } = await run(
-    '<link rel="preload" as="image" href="/a.jpg" />',
+    '<><link rel="preload" as="image" href="/a.jpg" /><p>Hi</p></>',
     '<p>Hi</p>',
   )
   assert.ok(errors.length > 0)

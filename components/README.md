@@ -135,8 +135,10 @@ them. The sections, in order:
   axis default included. Values of one axis bind one prop, and a declared
   prop is never also a variant's prop. Quote a value YAML would not read as a
   string. A page may declare further exports in an optional
-  `react.additional-exports` list, each an `export` and `props` of the same
-  shape, such as `CardGroup` beside `Card`; variant bindings bind only the main
+  `react.additional-exports` list, each an `export`, its `classes` (the
+  `pathable-*` classes it renders, such as `pathable-card-group`, which the
+  `className` page credits to it rather than to the main export) and `props`
+  of the same shape, such as `CardGroup` beside `Card`; variant bindings bind only the main
   `export`, and no export name repeats on the page. An uncovered page may
   declare `react`; the checker reads only its
   shape. The installed styles page does not show the declarations: its front

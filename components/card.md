@@ -85,6 +85,8 @@ react:
       description: A ref to the list item.
   additional-exports:
     - export: CardGroup
+      classes:
+        - pathable-card-group
       props:
         - name: children
           description: The cards. Each `Card` is already a list item.

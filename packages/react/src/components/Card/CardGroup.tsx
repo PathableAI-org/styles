@@ -37,13 +37,11 @@ export function CardGroup({
   children,
   ...attributes
 }: CardGroupProps) {
-  // `role` is owned by the component; drop it for plain-JS or spread callers.
-  const { role: _role, ...rest } = attributes as typeof attributes & {
-    role?: unknown
-  }
+  // The fixed role is written after the spread, so a `role` passed by a
+  // plain-JS or spread caller never reaches the DOM.
   return (
     <ul
-      {...rest}
+      {...attributes}
       role="list"
       className={mergeClasses('pathable-card-group', className)}
     >

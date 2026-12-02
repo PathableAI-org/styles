@@ -906,7 +906,7 @@ describe('component docs: react declarations', () => {
       /react\.export must be/u,
     )
     assert.match(
-      failure({ react: { export: 'a b', props: [] } }),
+      failure({ react: { export: 'a b', classes: ['pathable-x'], props: [] } }),
       /react\.export must be/u,
     )
     assert.match(
@@ -914,7 +914,11 @@ describe('component docs: react declarations', () => {
       /react\.props must be a list/u,
     )
     assert.deepEqual(
-      problems(() => renderReact({ react: { export: 'Widget', props: [] } })),
+      problems(() =>
+        renderReact({
+          react: { export: 'Widget', classes: ['pathable-x'], props: [] },
+        }),
+      ),
       [],
     )
   })
@@ -979,6 +983,7 @@ describe('component docs: react declarations', () => {
   it('renders each additional export after the main export, without variant rows', () => {
     const extra = {
       export: 'WidgetGroup',
+      classes: ['pathable-widget-group'],
       props: [{ name: 'items', description: 'The items.' }],
     }
     const output = renderReact({
@@ -1002,25 +1007,36 @@ describe('component docs: react declarations', () => {
     )
     assert.match(
       failure(additional(['WidgetGroup'])),
-      /additional-exports item 1 must be an object/u,
+      /react\.additional-exports\[0\] must be an object/u,
     )
     assert.match(
-      failure(additional([{ export: 'a b', props: [] }])),
-      /react\.additional-exports\.export must be/u,
+      failure(
+        additional([{ export: 'a b', classes: ['pathable-x'], props: [] }]),
+      ),
+      /react\.additional-exports\[0\]\.export must be/u,
     )
     assert.match(
-      failure(additional([{ export: 'WidgetGroup' }])),
-      /react\.additional-exports\.props must be a list/u,
-    )
-    assert.match(
-      failure(additional([{ export: 'WidgetGroup', props: [{ name: 'a' }] }])),
-      /react\.additional-exports prop "a" has no description/u,
+      failure(additional([{ export: 'WidgetGroup', classes: ['pathable-x'] }])),
+      /react\.additional-exports\[0\]\.props must be a list/u,
     )
     assert.match(
       failure(
         additional([
           {
             export: 'WidgetGroup',
+            classes: ['pathable-x'],
+            props: [{ name: 'a' }],
+          },
+        ]),
+      ),
+      /react\.additional-exports\[0\] prop "a" has no description/u,
+    )
+    assert.match(
+      failure(
+        additional([
+          {
+            export: 'WidgetGroup',
+            classes: ['pathable-x'],
             props: [
               { name: 'a', description: 'x' },
               { name: 'a', description: 'y' },
@@ -1028,15 +1044,27 @@ describe('component docs: react declarations', () => {
           },
         ]),
       ),
-      /react\.additional-exports prop "a" is declared twice/u,
+      /react\.additional-exports\[0\] prop "a" is declared twice/u,
     )
+    for (const classes of [undefined, [], ['x'], 'pathable-x']) {
+      assert.match(
+        failure(additional([{ export: 'WidgetGroup', classes, props: [] }])),
+        /react\.additional-exports\[0\]\.classes must be a non-empty list/u,
+      )
+    }
     assert.match(
-      failure(additional([{ export: 'Widget', props: [] }])),
+      failure(
+        additional([{ export: 'Widget', classes: ['pathable-x'], props: [] }]),
+      ),
       /the export "Widget" is declared twice on the page/u,
     )
     assert.deepEqual(
       problems(() =>
-        renderReact(additional([{ export: 'WidgetGroup', props: [] }])),
+        renderReact(
+          additional([
+            { export: 'WidgetGroup', classes: ['pathable-x'], props: [] },
+          ]),
+        ),
       ),
       [],
     )
@@ -1222,7 +1250,7 @@ describe('component docs: css-files placeholder', () => {
   const data = {
     name: 'Widget',
     kind: 'static',
-    react: { export: 'Widget', props: [] },
+    react: { export: 'Widget', classes: ['pathable-x'], props: [] },
   }
   const staticPage = (body) => pageWith(body, data)
   const body = '# Widget\n\nIntro.\n\n<!-- css-files -->\n\n## End\n'
@@ -1540,8 +1568,16 @@ describe('component docs: consumer entry point', () => {
     it('renders react under 8 KiB with the real peer ranges', () => {
       const out = renderEntryPoint(real, 'react', {
         peerDependencies,
-        componentPages: [{ slug: 'text-input', export: 'TextInput' }],
+        componentPages: [
+          { slug: 'card', export: 'CardGroup' },
+          { slug: 'card', export: 'Card' },
+          { slug: 'text-input', export: 'TextInput' },
+        ],
       })
+      assert.match(
+        out,
+        /- \[`Card`\]\(references\/components\/card\.md\)\n- \[`CardGroup`\]\(references\/components\/card\.md\)\n/u,
+      )
       const statement = Object.entries(peerDependencies)
         .map(([name, range]) => `\`${name}\` \`${range}\``)
         .join(' and ')

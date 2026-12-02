@@ -49,8 +49,9 @@
  * immediately before the page's `## Variants` heading. The props check
  * (react-props.mjs) compares the declarations with the built types.
  * An optional `react.additional-exports` list declares further exports of the
- * page (each `{ export, props }`, no variant bindings), shown after the main
- * export's table.
+ * page (each `{ export, classes, props }`, no variant bindings; `classes` lists
+ * the pathable-* classes it renders, which the class index credits to it),
+ * shown after the main export's table.
  * The styles target does not show them: it removes the top-level `react` front
  * matter key and every `react` key inside a variant value (stripReactDeclarations),
  * line by line, so the rest of the front matter stays byte for byte, and the
@@ -352,7 +353,7 @@ export function reactDeclarationProblems(page, required) {
   const declared = data?.react
   const props = []
   /** Checks one export's `export` and `props`; `label` names the field in messages. */
-  const checkExport = (entry, label, names) => {
+  const checkExport = (entry, label, names, classes = false) => {
     if (!hasText(entry.export) || !IDENTIFIER.test(entry.export.trim())) {
       problems.push(
         `${slug}: ${label}.export must be the name of the export, an identifier`,
@@ -363,6 +364,19 @@ export function reactDeclarationProblems(page, required) {
       )
     } else {
       exportNames.add(entry.export.trim())
+    }
+    if (
+      classes &&
+      (!Array.isArray(entry.classes) ||
+        entry.classes.length === 0 ||
+        !entry.classes.every(
+          (name) =>
+            typeof name === 'string' && /^pathable-[a-z0-9_-]+$/u.test(name),
+        ))
+    ) {
+      problems.push(
+        `${slug}: ${label}.classes must be a non-empty list of the pathable-* classes the export renders`,
+      )
     }
     if (!Array.isArray(entry.props)) {
       problems.push(`${slug}: ${label}.props must be a list (it may be empty)`)
@@ -406,7 +420,7 @@ export function reactDeclarationProblems(page, required) {
     if (additional !== undefined) {
       if (!Array.isArray(additional)) {
         problems.push(
-          `${slug}: react.additional-exports must be a list of exports, each with "export" and "props"`,
+          `${slug}: react.additional-exports must be a list of exports, each with "export", "classes" and "props"`,
         )
       } else {
         additional.forEach((entry, index) => {
@@ -416,11 +430,11 @@ export function reactDeclarationProblems(page, required) {
             Array.isArray(entry)
           ) {
             problems.push(
-              `${slug}: react.additional-exports item ${index + 1} must be an object with "export" and "props"`,
+              `${slug}: react.additional-exports[${index}] must be an object with "export", "classes" and "props"`,
             )
             return
           }
-          checkExport(entry, 'react.additional-exports', [])
+          checkExport(entry, `react.additional-exports[${index}]`, [], true)
         })
       }
     }

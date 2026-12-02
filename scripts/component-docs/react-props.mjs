@@ -154,6 +154,7 @@ function checkExport(
   checker,
   moduleSymbol,
   entry,
+  label = 'react',
 ) {
   const { exportName, props, bindings } = declarationOf(
     page,
@@ -182,7 +183,11 @@ function checkExport(
   for (const name of exported.keys()) {
     if (!props.includes(name) && !bindings.has(name)) {
       problems.push(
-        `${where}\`${exportName}\` exports prop \`${name}\`, which the page does not declare: add it to react.props, or bind it to a variant value`,
+        `${where}\`${exportName}\` exports prop \`${name}\`, which the page does not declare: ${
+          withBindings
+            ? 'add it to react.props, or bind it to a variant value'
+            : `add it to the props of ${label}`
+        }`,
       )
     }
   }
@@ -224,7 +229,7 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
       moduleSymbol,
       entry,
     ),
-    ...list(page.data.react['additional-exports']).map((extra) =>
+    ...list(page.data.react['additional-exports']).map((extra, index) =>
       checkExport(
         page,
         extra ?? {},
@@ -233,6 +238,7 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
         checker,
         moduleSymbol,
         entry,
+        `react.additional-exports[${index}]`,
       ),
     ),
   ].flat()
