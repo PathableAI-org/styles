@@ -1568,8 +1568,8 @@ The `TextInput` component is the pilot.
   them as `never` (`Omit` alone does not refuse hyphenated JSX attribute
   names), and the component strips them at runtime, so plain JavaScript and
   spread props cannot set them. An `id` prop is used as given. Letting an
-  application add its own descriptions is a separate, additive feature
-  (#1020), not an override.
+  application add its own descriptions is not supported; it would be a
+  separate, additive feature, not an override.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

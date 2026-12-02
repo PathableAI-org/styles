@@ -14,16 +14,16 @@ describe('TextInput owned attributes', () => {
   afterEach(cleanup)
 
   it('never carries a passed aria-describedby or aria-invalid on the input', () => {
-    const { container } = render(
+    const { getByRole } = render(
       <TextInput {...untyped({ label: 'Name', ...owned })} />,
     )
-    const input = container.querySelector('input')
-    expect(input?.hasAttribute('aria-describedby')).toBe(false)
-    expect(input?.hasAttribute('aria-invalid')).toBe(false)
+    const input = getByRole('textbox', { name: 'Name' })
+    expect(input.hasAttribute('aria-describedby')).toBe(false)
+    expect(input.hasAttribute('aria-invalid')).toBe(false)
   })
 
   it('keeps its own computed values on the input', () => {
-    const { container } = render(
+    const { getByRole } = render(
       <TextInput
         {...untyped({
           label: 'Name',
@@ -35,18 +35,18 @@ describe('TextInput owned attributes', () => {
         })}
       />,
     )
-    const input = container.querySelector('input')
-    expect(input?.getAttribute('aria-invalid')).toBe('true')
-    expect(input?.getAttribute('aria-describedby')).toBe('name-hint name-error')
+    const input = getByRole('textbox', { name: 'Name' })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe('name-hint name-error')
   })
 
   it('never carries passed values on the textarea, with or without a hint', () => {
     const bare = render(
       <TextInput {...untyped({ label: 'Note', multiline: true, ...owned })} />,
     )
-    const textarea = bare.container.querySelector('textarea')
-    expect(textarea?.hasAttribute('aria-describedby')).toBe(false)
-    expect(textarea?.hasAttribute('aria-invalid')).toBe(false)
+    const textarea = bare.getByRole('textbox', { name: 'Note' })
+    expect(textarea.hasAttribute('aria-describedby')).toBe(false)
+    expect(textarea.hasAttribute('aria-invalid')).toBe(false)
     bare.unmount()
 
     const hinted = render(
@@ -60,13 +60,13 @@ describe('TextInput owned attributes', () => {
         })}
       />,
     )
-    const hintedArea = hinted.container.querySelector('textarea')
-    expect(hintedArea?.getAttribute('aria-describedby')).toBe('note-hint')
-    expect(hintedArea?.hasAttribute('aria-invalid')).toBe(false)
+    const hintedArea = hinted.getByRole('textbox', { name: 'Note' })
+    expect(hintedArea.getAttribute('aria-describedby')).toBe('note-hint')
+    expect(hintedArea.hasAttribute('aria-invalid')).toBe(false)
   })
 
   it('uses a passed id as given', () => {
-    const { container } = render(<TextInput label="Name" id="given" />)
-    expect(container.querySelector('input')?.id).toBe('given')
+    const { getByRole } = render(<TextInput label="Name" id="given" />)
+    expect(getByRole('textbox', { name: 'Name' }).id).toBe('given')
   })
 })
