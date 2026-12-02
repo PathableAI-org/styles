@@ -1562,6 +1562,14 @@ The `TextInput` component is the pilot.
   `role="list"` on an unstyled list, the component renders that role from the
   variant prop, refuses `role` in its props types and strips it at runtime, and
   requires in its types for that variant the name the page asks for.
+- Attributes a component generates or wires itself are not props. For a field
+  component these are the label `for`, `aria-describedby`, `aria-invalid` and
+  any other ARIA relationship that follows from its props. The types declare
+  them as `never` (`Omit` alone does not refuse hyphenated JSX attribute
+  names), and the component strips them at runtime, so plain JavaScript and
+  spread props cannot set them. An `id` prop is used as given. Letting an
+  application add its own descriptions is not supported; it would be a
+  separate, additive feature, not an override.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

@@ -55,6 +55,10 @@ interface TextInputFieldProps {
   /** Helper text, shown between the label and the control. */
   hint?: ReactNode
   children?: never
+  /** Owned by TextInput: wired from the hint and error. Passing it is refused. */
+  'aria-describedby'?: never
+  /** Owned by TextInput: set from the error state. Passing it is refused. */
+  'aria-invalid'?: never
 }
 
 /** A field with no validation result to show. */
@@ -147,6 +151,8 @@ export function TextInput(props: TextInputProps) {
       error: _error,
       width: _width,
       multiline: _multiline,
+      'aria-describedby': _ariaDescribedBy,
+      'aria-invalid': _ariaInvalid,
       className,
       ...attributes
     } = props
@@ -167,6 +173,8 @@ export function TextInput(props: TextInputProps) {
       error: _error,
       width,
       multiline: _multiline,
+      'aria-describedby': _ariaDescribedBy,
+      'aria-invalid': _ariaInvalid,
       className,
       type = 'text',
       ...attributes
