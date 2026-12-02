@@ -83,6 +83,14 @@ export default defineConfig([
     rules: {
       ...reactHooks.configs.recommended.rules,
       ...jsxA11y.configs?.recommended?.rules,
+      // Official lists such as Icon list render role="list" on a list that
+      // has list-style: none, because Safari and VoiceOver drop list
+      // semantics without it; their fixtures and component pages require it.
+      // Keeps the rule's default nav exception. Approved by a person (#795).
+      'jsx-a11y/no-redundant-roles': [
+        'error',
+        { nav: ['navigation'], ul: ['list'], ol: ['list'] },
+      ],
     },
   },
 
