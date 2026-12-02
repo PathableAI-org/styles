@@ -160,6 +160,11 @@ For each example it:
    copy is compiled with them, and the literal references to them, suffixed
    `-a` or `-b`; IDs a component renders stay checked.
 
+React 19's static render hoists a `<link rel="preload" as="image">` to the
+start of the markup for any `<img>` with a string `src`. The check drops that
+link when the markup holds an `<img>` with exactly that `src`; a preload link
+with no matching image stays and fails the comparison.
+
 A mismatch prints both normalised markups and a line diff (`-` fixture,
 `+` rendered). CSS that the built package imports is recorded instead of
 failing, and the check prints the list; `recordedCssImports()` exposes it for

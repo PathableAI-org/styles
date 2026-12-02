@@ -16,7 +16,9 @@
  * every union constituent of that type that are declared in the package's
  * own built declarations (the directory of the types entry, so attributes
  * inherited from `@types/react` are not public) and whose non-nullable type
- * is not `never` (`children?: never` is not a prop). The check fails on:
+ * is not `never` (`children?: never` is not a prop). Each export in
+ * `react.additional-exports` is checked the same way, with no variant
+ * bindings. The check fails on:
  *   - a declared prop, or a variant's React prop, that is not public;
  *   - a public prop that is neither declared nor a variant's React prop;
  *   - a variant's React prop whose type has a non-literal constituent;
@@ -39,11 +41,14 @@ import { ComponentDocsError } from './segments.mjs'
 
 const list = (value) => (Array.isArray(value) ? value : [])
 
-/** The declared React side of a page: its export, props and bindings. */
-function declarationOf(page) {
-  const props = list(page.data.react.props).map((prop) => prop?.name)
+/**
+ * The declared React side of an export: its name, props and bindings. Variant
+ * bindings belong to the page's main export only.
+ */
+function declarationOf(page, declared, withBindings) {
+  const props = list(declared.props).map((prop) => prop?.name)
   const bindings = new Map()
-  for (const axis of list(page.data.variants)) {
+  for (const axis of withBindings ? list(page.data.variants) : []) {
     for (const entry of list(axis?.values)) {
       const { prop, value } = entry?.react ?? {}
       if (typeof prop !== 'string' || typeof value !== 'string') continue
@@ -51,7 +56,7 @@ function declarationOf(page) {
       bindings.get(prop).add(value)
     }
   }
-  return { exportName: page.data.react.export, props, bindings }
+  return { exportName: declared.export, props, bindings }
 }
 
 /**
@@ -141,8 +146,21 @@ function propsTypeOf(checker, moduleSymbol, sourceFile, exportName) {
   }
 }
 
-function checkPage(page, program, checker, moduleSymbol, entry) {
-  const { exportName, props, bindings } = declarationOf(page)
+function checkExport(
+  page,
+  declared,
+  withBindings,
+  program,
+  checker,
+  moduleSymbol,
+  entry,
+  label = 'react',
+) {
+  const { exportName, props, bindings } = declarationOf(
+    page,
+    declared,
+    withBindings,
+  )
   const sourceFile = program.getSourceFile(entry)
   const where = `components/${page.file}: `
   const result = propsTypeOf(checker, moduleSymbol, sourceFile, exportName)
@@ -165,7 +183,11 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
   for (const name of exported.keys()) {
     if (!props.includes(name) && !bindings.has(name)) {
       problems.push(
-        `${where}\`${exportName}\` exports prop \`${name}\`, which the page does not declare: add it to react.props, or bind it to a variant value`,
+        `${where}\`${exportName}\` exports prop \`${name}\`, which the page does not declare: ${
+          withBindings
+            ? 'add it to react.props, or bind it to a variant value'
+            : `add it to the props of ${label}`
+        }`,
       )
     }
   }
@@ -193,6 +215,33 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
     }
   }
   return problems
+}
+
+/** Checks the main export of a page and each of its additional exports. */
+function checkPage(page, program, checker, moduleSymbol, entry) {
+  return [
+    checkExport(
+      page,
+      page.data.react,
+      true,
+      program,
+      checker,
+      moduleSymbol,
+      entry,
+    ),
+    ...list(page.data.react['additional-exports']).map((extra, index) =>
+      checkExport(
+        page,
+        extra ?? {},
+        false,
+        program,
+        checker,
+        moduleSymbol,
+        entry,
+        `react.additional-exports[${index}]`,
+      ),
+    ),
+  ].flat()
 }
 
 /** Throws ComponentDocsError when a covered page and the built types differ. */

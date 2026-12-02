@@ -107,6 +107,7 @@ import {
   Button,
   ButtonGroup,
   Card,
+  CardGroup,
   DatePicker,
   DateRangePicker,
   ComboBox,
@@ -208,13 +209,16 @@ function App() {
         ]}
       />
 
-      <Card
-        title="Upcoming coaching session"
-        footer={<a href="/sessions/42">Open session</a>}
-        className="dashboard-card"
-      >
-        <p>Review the participant notes and prepare the next action plan.</p>
-      </Card>
+      <CardGroup aria-label="Coaching">
+        <Card
+          heading="Upcoming coaching session"
+          headingLevel={3}
+          footer={<Button href="/sessions/42">Open session</Button>}
+          className="dashboard-card"
+        >
+          <p>Review the participant notes and prepare the next action plan.</p>
+        </Card>
+      </CardGroup>
 
       <EmptyState
         variant="no-results"
@@ -257,24 +261,15 @@ function App() {
 
       <Loading text="Loading participant records..." />
 
-      <Card
-        presentation="media"
-        title="Resource spotlight"
-        media={<img src="/resource.jpg" alt="Resource preview" />}
-      >
-        <p>Share a helpful resource with the participant.</p>
-      </Card>
-
-      <Card
-        presentation="workflow"
-        title="Employment progress report"
-        metadata="Generated today"
-        status="Completed"
-        actions={<Button variant="secondary">Download report</Button>}
-        tabIndex={0}
-      >
-        <p>All employment goal milestones have been met this period.</p>
-      </Card>
+      <CardGroup aria-label="Resources">
+        <Card
+          heading="Resource spotlight"
+          headingLevel={3}
+          media={<img src="/resource.jpg" alt="Resource preview" />}
+        >
+          <p>Share a helpful resource with the participant.</p>
+        </Card>
+      </CardGroup>
 
       <Button>Click Me</Button>
       <Button size="big">Primary</Button>
@@ -603,20 +598,6 @@ Any other standard `<div>` attributes, including `id`, `aria-*`, `data-*`, and e
 #### MediaBlock Accessibility
 
 Provide meaningful `alt` text for informative images and `alt=""` for decorative images. Supply semantic title content, such as the heading level appropriate to the surrounding page, because MediaBlock intentionally does not create an implicit heading. Keep interactive media and body content responsible for their own native keyboard and accessible-name behavior.
-
-### Card Props
-
-| Prop         | Type                                                          | Default  | Description                         |
-| ------------ | ------------------------------------------------------------- | -------- | ----------------------------------- |
-| children     | `React.ReactNode`                                             | —        | Main card body content              |
-| title        | `React.ReactNode`                                             | —        | Card heading content                |
-| footer       | `React.ReactNode`                                             | —        | Footer region content               |
-| media        | `React.ReactNode`                                             | —        | Media region content                |
-| presentation | `'base' \| 'media' \| 'flag' \| 'header-first' \| 'workflow'` | `'base'` | Existing Pathable card presentation |
-| metadata     | `React.ReactNode`                                             | —        | Workflow metadata content           |
-| status       | `React.ReactNode`                                             | —        | Workflow status content             |
-| actions      | `React.ReactNode`                                             | —        | Workflow action content             |
-| className    | `string`                                                      | —        | Additional root element class names |
 
 ### EmptyState Props
 
@@ -1485,7 +1466,10 @@ catalog.
 
 ```tsx
 // Direct className usage when no semantic prop exists:
-<Card className="pathable-margin-y-4 pathable-border-2" />
+<CardGroup
+  aria-label="Services"
+  className="pathable-margin-y-4 pathable-border-2"
+/>
 ```
 
 Semantic props and `className` compose together. When both are used, the consumer `className` appears last in the class attribute, giving it the final say via CSS cascade.
@@ -1516,6 +1500,8 @@ the component catalog.
 | `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
 | `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
 | `ButtonGroup`             | public     | page `components/button-group.md`, fixtures `fixtures/button-group/`       | `css/button-group.css`                                                        |
+| `Card`                    | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`, `css/sr-only.css`                                             |
+| `CardGroup`               | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`                                                                |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                           |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
@@ -1582,6 +1568,12 @@ The `TextInput` component is the pilot.
 - Declare `react.export` and `react.props`, with descriptions, on the page. Add
   a `react: { prop, value }` binding to every variant value. The props check in
   the React build compares them with the built types.
+- A group export whose markup appears in the component's own examples, such as
+  `CardGroup` around `Card`, is declared on the same page under
+  `react.additional-exports` (each an `export`, the `classes` it renders and its `props`, with no variant
+  bindings), delivered with its component and re-exported from `src/index.ts`.
+  The props check, the generated Props section and the inventory treat it like
+  the main export.
 - A component that renders a heading the page leaves to the page outline takes
   a required `headingLevel` prop of the levels the page allows, with no
   default. Allow `'p'` only where the page allows a title that is not a

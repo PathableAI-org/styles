@@ -11,27 +11,91 @@ variants:
       - value: default
         description: Parts stacked in one column, with any image across the top
         styles: none
+        react:
+          prop: layout
+          value: default
       - value: flag
         description: The image in a 15rem column beside the text, from a 40em viewport and a card at least 30rem wide
         styles: pathable-card--flag
+        react:
+          prop: layout
+          value: flag
   - axis: header
     default: default
     values:
       - value: default
         description: The image first, above the heading
         styles: none
+        react:
+          prop: header
+          value: default
       - value: header-first
         description: The heading first, above the image
         styles: pathable-card--header-first
+        react:
+          prop: header
+          value: header-first
   - axis: media-side
     default: default
     values:
       - value: default
         description: The flag image on the left
         styles: none
+        react:
+          prop: mediaSide
+          value: default
       - value: media-right
         description: The flag image on the right
         styles: pathable-card--media-right
+        react:
+          prop: mediaSide
+          value: media-right
+react:
+  export: Card
+  props:
+    - name: heading
+      description: The heading, rendered in the header. Required; give `headingLevel` with it.
+    - name: headingLevel
+      description: The heading level, `2` to `6`. Required, with no default; choose the level that fits the page outline.
+    - name: media
+      description: The image, such as `<img src="..." alt="" />`, rendered in the media box between the header and the body. Optional.
+    - name: mediaPlacement
+      description: Where the image sits, `default` (across the card), `inset` (inside the card padding) or `exdent` (over the container border). Only with `media`.
+    - name: exdentParts
+      description: Adds the exdent modifier to the header, body and footer, so each part extends over the container border.
+    - name: children
+      description: The body content, such as one paragraph.
+    - name: footer
+      description: The action, such as a `Button`, rendered in the footer. Omitted, the card has no footer.
+    - name: containerClassName
+      description: Utility classes on the container.
+    - name: headerClassName
+      description: Utility classes on the header.
+    - name: headingClassName
+      description: Utility classes on the heading.
+    - name: mediaClassName
+      description: Utility classes on the media. Only with `media`.
+    - name: imgClassName
+      description: Utility classes on the image box. Only with `media`.
+    - name: bodyClassName
+      description: Utility classes on the body.
+    - name: footerClassName
+      description: Utility classes on the footer.
+    - name: ref
+      description: A ref to the list item.
+  additional-exports:
+    - export: CardGroup
+      classes:
+        - pathable-card-group
+      props:
+        - name: children
+          description: The cards. Each `Card` is already a list item.
+        - name: aria-label
+          description: The name of the list. Required unless `aria-labelledby` is set.
+        - name: aria-labelledby
+          description: The id of the element that names the list. Required unless `aria-label` is set.
+        - name: ref
+          description: A ref to the list element.
 guarantees:
   - id: group
     claim: The card group is a list with no bullets, margin or padding, and its cards are its direct list items.
@@ -67,11 +131,25 @@ guarantees:
 
 # Card
 
+<!-- package: styles -->
+
 A bordered box with a heading, an optional image, a body and a footer action,
 for one item such as a service, an appointment or an event. Put
 `pathable-card` on an `<li>` of a `<ul class="pathable-card-group">`, with one
 `pathable-card__container` inside it. The card adds no role: the box you see
 is the container, and the card itself only sets spacing.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A bordered box with a heading, an optional image, a body and a footer action,
+for one item such as a service, an appointment or an event. `Card` renders an
+`<li>` with one container inside it, and goes in a `CardGroup`, which renders
+the `<ul>` that holds the cards. The card adds no role: the box you see is the
+container, and the card itself only sets spacing.
+
+<!-- /package -->
 
 ## When to use
 
@@ -98,6 +176,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The components import their own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -111,9 +195,21 @@ to what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class from each axis to `pathable-card`.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Pass at most one value of each of the `layout`, `header` and `mediaSide` props;
+each adds its modifier class.
+
+<!-- /package -->
 <!-- variants -->
+
+<!-- package: styles -->
 
 The media-side modifier is for a flag card. The media and the parts also take
 element modifiers, set on the element and not on the card:
@@ -122,9 +218,23 @@ element modifiers, set on the element and not on the card:
 `pathable-card__header--exdent`, `pathable-card__body--exdent` and
 `pathable-card__footer--exdent` (the part over the container border).
 
+<!-- /package -->
+
+<!-- package: react -->
+
+The `mediaSide` prop is for a flag card: `media-right` type-checks only with
+`layout="flag"`. The media and the parts also take element modifiers, set with
+props on the card and not as variants: `mediaPlacement` (`inset`, the image
+inside the card padding, or `exdent`, the image over the container border) and
+`exdentParts` (the header, body and footer over the container border).
+
+<!-- /package -->
+
 The pixel figures on this page assume a 16 px root font size.
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-card-group`: a `<ul>` that holds the cards. A card is always one
   of its `<li>` items, including a single card.
@@ -162,12 +272,55 @@ The pixel figures on this page assume a 16 px root font size.
   utilities on a card group placed directly in `pathable-prose`; and max-width
   and margin-bottom utilities on a card in that group.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `CardGroup`: the `<ul>` that holds the cards. It renders `role="list"` and
+  requires `aria-label` or `aria-labelledby`. A card is always one of its
+  items, including a single card.
+- `Card`: the outer block, rendered as the `<li>`, with one container inside
+  it. Native list item attributes, `ref` and `className` go to the `<li>`.
+- `heading` and `headingLevel`: the heading in the header, which comes first
+  in the markup. Pick the level that fits the page outline.
+- `media`: an image, usually `<img src="..." alt="" />`, rendered in the media
+  box. Whatever its place in the markup, the media is shown first, above the
+  other parts, unless the card has `header="header-first"`. The component
+  writes it between the header and the body.
+- `children`: the body, usually one paragraph.
+- `footer`: the action, such as a `Button` with an `href` or a `Link`. A card
+  has one primary action.
+- To lay several cards out, put them in one `CardGroup`, as in the list state.
+- Cards in a card group fill its width, one per row, unless a width or column
+  class sets another width. Use column classes, such as `tablet:grid-col-6`,
+  to lay cards out in a row.
+- A flag or media-right card needs room for its 15rem column beside the text.
+  It stacks like a card with media when it is narrower than 30rem, even from a
+  40em viewport.
+- From a 40em viewport, a flag card whose width comes from its content, such
+  as one with `width-auto` or in a shrink-to-fit parent, is 30rem wide, or the
+  viewport width if that is less. As a flex or grid item it shrinks to the space
+  available and stacks below 30rem. A width or max-width class still sets
+  another width.
+- From a 40em viewport, a flag card is an unnamed inline-size query container.
+  Container queries and `cqi` or `cqw` units written inside it resolve against
+  the card.
+- Some utilities do not apply: a margin-right utility on a lone button in a
+  card footer; side padding, left margin and max-width utilities on a button
+  directly in an exdent part; margin-top, margin-bottom and padding-left
+  utilities on a card group placed directly in `pathable-prose`; and max-width
+  and margin-bottom utilities on a card in that group.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
 is the contract of the component.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - Accessibility. Give an image `alt=""` when the heading already names the
   item, and a real `alt` only when the image adds information. Give a card's
@@ -181,3 +334,22 @@ is the contract of the component.
 - Any action that needs JavaScript, such as a card that opens a dialog. This
   component only styles the markup.
 - The destination of the action and how a click is handled.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Accessibility. Give an image `alt=""` when the heading already names the
+  item, and a real `alt` only when the image adds information. Give a card's
+  action text that is unique on the page, for example by adding the item's
+  name in a `pathable-sr-only` span after the visible label.
+- Heading levels that fit the page outline.
+- The image files, and the aspect ratios they are cut to. Cards in one row
+  look even when their images share one ratio.
+- Names for lists of cards: pass `aria-label` or `aria-labelledby` to
+  `CardGroup`, which renders the `list` role itself.
+- Any action that needs JavaScript, such as a card that opens a dialog. This
+  component only styles the markup.
+- The destination of the action and how a click is handled.
+
+<!-- /package -->

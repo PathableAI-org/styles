@@ -914,7 +914,11 @@ describe('component docs: react declarations', () => {
       /react\.props must be a list/u,
     )
     assert.deepEqual(
-      problems(() => renderReact({ react: { export: 'Widget', props: [] } })),
+      problems(() =>
+        renderReact({
+          react: { export: 'Widget', props: [] },
+        }),
+      ),
       [],
     )
   })
@@ -973,6 +977,96 @@ describe('component docs: react declarations', () => {
     assert.match(
       failure({ variants: withBinding({ prop: 'tone', value: 'plain' }) }),
       /variant "tone=loud" binds the React value "plain", which "tone=plain" binds too/u,
+    )
+  })
+
+  it('renders each additional export after the main export, without variant rows', () => {
+    const extra = {
+      export: 'WidgetGroup',
+      classes: ['pathable-widget-group'],
+      props: [{ name: 'items', description: 'The items.' }],
+    }
+    const output = renderReact({
+      react: { ...declaration, 'additional-exports': [extra] },
+    })
+    const props = output.slice(output.indexOf('## Props'))
+    assert.match(
+      props,
+      /`Widget` from `@pathableai\/react`\.[\s\S]*\| `tone` [\s\S]*`WidgetGroup` from `@pathableai\/react`\.\n\n\| Prop \| Values \| Description \|\n\| --- \| --- \| --- \|\n\| `items` \| — \| The items\. \|/u,
+    )
+    assert.equal(props.split('| `tone` ').length, 2)
+  })
+
+  it('fails a malformed additional export, a duplicate prop or a repeated export name', () => {
+    const additional = (list) => ({
+      react: { ...declaration, 'additional-exports': list },
+    })
+    assert.match(
+      failure(additional('WidgetGroup')),
+      /react\.additional-exports must be a list/u,
+    )
+    assert.match(
+      failure(additional(['WidgetGroup'])),
+      /react\.additional-exports\[0\] must be an object/u,
+    )
+    assert.match(
+      failure(
+        additional([{ export: 'a b', classes: ['pathable-x'], props: [] }]),
+      ),
+      /react\.additional-exports\[0\]\.export must be/u,
+    )
+    assert.match(
+      failure(additional([{ export: 'WidgetGroup', classes: ['pathable-x'] }])),
+      /react\.additional-exports\[0\]\.props must be a list/u,
+    )
+    assert.match(
+      failure(
+        additional([
+          {
+            export: 'WidgetGroup',
+            classes: ['pathable-x'],
+            props: [{ name: 'a' }],
+          },
+        ]),
+      ),
+      /react\.additional-exports\[0\] prop "a" has no description/u,
+    )
+    assert.match(
+      failure(
+        additional([
+          {
+            export: 'WidgetGroup',
+            classes: ['pathable-x'],
+            props: [
+              { name: 'a', description: 'x' },
+              { name: 'a', description: 'y' },
+            ],
+          },
+        ]),
+      ),
+      /react\.additional-exports\[0\] prop "a" is declared twice/u,
+    )
+    for (const classes of [undefined, [], ['x'], 'pathable-x']) {
+      assert.match(
+        failure(additional([{ export: 'WidgetGroup', classes, props: [] }])),
+        /react\.additional-exports\[0\]\.classes must be a non-empty list/u,
+      )
+    }
+    assert.match(
+      failure(
+        additional([{ export: 'Widget', classes: ['pathable-x'], props: [] }]),
+      ),
+      /the export "Widget" is declared twice on the page/u,
+    )
+    assert.deepEqual(
+      problems(() =>
+        renderReact(
+          additional([
+            { export: 'WidgetGroup', classes: ['pathable-x'], props: [] },
+          ]),
+        ),
+      ),
+      [],
     )
   })
 
@@ -1474,8 +1568,16 @@ describe('component docs: consumer entry point', () => {
     it('renders react under 8 KiB with the real peer ranges', () => {
       const out = renderEntryPoint(real, 'react', {
         peerDependencies,
-        componentPages: [{ slug: 'text-input', export: 'TextInput' }],
+        componentPages: [
+          { slug: 'card', export: 'CardGroup' },
+          { slug: 'card', export: 'Card' },
+          { slug: 'text-input', export: 'TextInput' },
+        ],
       })
+      assert.match(
+        out,
+        /- \[`Card`\]\(references\/components\/card\.md\)\n- \[`CardGroup`\]\(references\/components\/card\.md\)\n/u,
+      )
       const statement = Object.entries(peerDependencies)
         .map(([name, range]) => `\`${name}\` \`${range}\``)
         .join(' and ')

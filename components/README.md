@@ -134,7 +134,13 @@ them. The sections, in order:
   `react: { prop, value }`, the React prop and value that select it, the
   axis default included. Values of one axis bind one prop, and a declared
   prop is never also a variant's prop. Quote a value YAML would not read as a
-  string. An uncovered page may declare `react`; the checker reads only its
+  string. A page may declare further exports in an optional
+  `react.additional-exports` list, each an `export`, its `classes` (the
+  `pathable-*` classes it renders, such as `pathable-card-group`, which the
+  `className` page credits to it rather than to the main export) and `props`
+  of the same shape, such as `CardGroup` beside `Card`; variant bindings bind only the main
+  `export`, and no export name repeats on the page. An uncovered page may
+  declare `react`; the checker reads only its
   shape. The installed styles page does not show the declarations: its front
   matter has no `react` key, top level or in a variant value, and is otherwise
   unchanged. Write `react` in block form, and not first in a list item, so the
@@ -428,7 +434,9 @@ declarations with the built type declarations of `@pathableai/react` and
 fails on a declared export, prop or value the types do not export, and on a
 public prop or value the page does not declare or bind. Inherited HTML
 attributes and `never` props are not public props. It does nothing when no
-covered page declares `react`.
+covered page declares `react`. Each additional export is checked the same
+way, with no variant bindings, and the Props section lists it after the main
+export's table with its own line and props table.
 
 The React-only text is shared by every React page and lives in
 `components/react/`, a subfolder, so it is not a component page:

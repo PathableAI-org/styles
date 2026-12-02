@@ -189,6 +189,53 @@ describe('react inventory', () => {
     assert.deepEqual((await collectInventory(root)).errors, [])
   })
 
+  it('lists an additional export of a page as realising that page', async () => {
+    const root = makeRoot()
+    write(
+      root,
+      'packages/react/src/index.ts',
+      `${readFileSync(join(root, 'packages/react/src/index.ts'), 'utf8')}export { TextInputGroup } from './components/TextInput/index.js'\n`,
+    )
+    write(
+      root,
+      'packages/react/src/components/TextInput/index.ts',
+      "export { TextInput } from './TextInput.js'\nexport { TextInputGroup } from './TextInputGroup.js'\n",
+    )
+    write(
+      root,
+      'packages/react/src/components/TextInput/TextInputGroup.tsx',
+      "import '@pathableai/styles/css/input-group.css'\nexport const TextInputGroup = () => 1\n",
+    )
+    write(
+      root,
+      'components/text-input.md',
+      '---\nname: text-input\nslug: text-input\nreact:\n  export: TextInput\n  additional-exports:\n    - export: TextInputGroup\n      props: []\n---\n\nBody\n',
+    )
+    const { rows, errors } = await collectInventory(root)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(
+      rows.find((row) => row.name === 'TextInputGroup'),
+      {
+        name: 'TextInputGroup',
+        visibility: 'public',
+        realises:
+          'page `components/text-input.md`, fixtures `fixtures/text-input/`',
+        css: ['css/input-group.css'],
+      },
+    )
+  })
+
+  it('errors when two pages declare the same export, additional or not', async () => {
+    const root = makeRoot()
+    write(
+      root,
+      'components/other.md',
+      '---\nname: other\nslug: other\nreact:\n  export: Other\n  additional-exports:\n    - export: TextInput\n      props: []\n---\n\nBody\n',
+    )
+    const { errors } = await collectInventory(root)
+    assert.match(errors[0], /both declare the React export TextInput/)
+  })
+
   it('keeps the real README inventory current', async () => {
     const result = await run(repoRoot, { check: true })
     assert.equal(result.ok, true, result.messages.join('\n'))

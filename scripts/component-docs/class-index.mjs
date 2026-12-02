@@ -125,8 +125,16 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
 
   const renderedBy = new Map()
   for (const [folder, examples] of rendered) {
-    const exportName = pages.find((page) => page.slug === folder)?.data?.react
-      ?.export
+    const declared = pages.find((page) => page.slug === folder)?.data?.react
+    const exportName = declared?.export
+    const extraOf = (name) =>
+      (Array.isArray(declared?.['additional-exports'])
+        ? declared['additional-exports']
+        : []
+      ).find(
+        (extra) =>
+          Array.isArray(extra?.classes) && extra.classes.includes(name),
+      )?.export
     for (const { where, html, source } of examples) {
       const authored = authoredClasses(source)
       for (const name of renderedClasses(html)) {
@@ -144,9 +152,26 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
           continue
         }
         if (!renderedBy.has(name)) renderedBy.set(name, new Map())
-        renderedBy.get(name).set(exportName, folder)
+        renderedBy.get(name).set(extraOf(name) ?? exportName, folder)
       }
     }
+  }
+  for (const [folder, examples] of rendered) {
+    const extras = pages.find((page) => page.slug === folder)?.data?.react?.[
+      'additional-exports'
+    ]
+    const seen = new Set(
+      examples.flatMap(({ html }) => [...renderedClasses(html)]),
+    )
+    ;(Array.isArray(extras) ? extras : []).forEach((extra, index) => {
+      for (const name of Array.isArray(extra?.classes) ? extra.classes : []) {
+        if (!seen.has(name)) {
+          problems.push(
+            `${folder}: react.additional-exports[${index}].classes lists \`${name}\`, which no example renders`,
+          )
+        }
+      }
+    })
   }
   if (problems.length > 0) throw new ComponentDocsError(problems)
 

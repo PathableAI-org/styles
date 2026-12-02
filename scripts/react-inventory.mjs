@@ -170,14 +170,18 @@ const pageExports = async (root, errors) => {
   const dir = join(root, 'components')
   if (!existsSync(dir)) return exportsBySlug
   for (const { slug, data } of await readPages(dir)) {
-    const name = data.react?.export
-    if (typeof name !== 'string') continue
-    if (exportsBySlug.has(name)) {
-      errors.push(
-        `Component pages ${exportsBySlug.get(name)} and ${slug} both declare react.export ${name}.`,
-      )
+    const additional = Array.isArray(data.react?.['additional-exports'])
+      ? data.react['additional-exports'].map((entry) => entry?.export)
+      : []
+    for (const name of [data.react?.export, ...additional]) {
+      if (typeof name !== 'string') continue
+      if (exportsBySlug.has(name)) {
+        errors.push(
+          `Component pages ${exportsBySlug.get(name)} and ${slug} both declare the React export ${name} (react.export or react.additional-exports).`,
+        )
+      }
+      exportsBySlug.set(name, slug)
     }
-    exportsBySlug.set(name, slug)
   }
   return exportsBySlug
 }
@@ -216,7 +220,7 @@ export const collectInventory = async (root) => {
       })
     } else if (file.startsWith(componentsDir)) {
       errors.push(
-        `Public component ${name} has no component page declaring react.export ${name}.`,
+        `Public component ${name} has no component page declaring the React export ${name} (react.export or react.additional-exports).`,
       )
     }
     if (!slug && !file.startsWith(componentsDir)) {

@@ -48,6 +48,10 @@
  * section (the export, the declared props and one row per bound variant axis)
  * immediately before the page's `## Variants` heading. The props check
  * (react-props.mjs) compares the declarations with the built types.
+ * An optional `react.additional-exports` list declares further exports of the
+ * page (each `{ export, classes, props }`, no variant bindings; `classes` lists
+ * the pathable-* classes it renders, which the class index credits to it),
+ * shown after the main export's table.
  * The styles target does not show them: it removes the top-level `react` front
  * matter key and every `react` key inside a variant value (stripReactDeclarations),
  * line by line, so the rest of the front matter stays byte for byte, and the
@@ -348,6 +352,54 @@ export function reactDeclarationProblems(page, required) {
   const problems = []
   const declared = data?.react
   const props = []
+  /** Checks one export's `export` and `props`; `label` names the field in messages. */
+  const checkExport = (entry, label, names, classes = false) => {
+    if (!hasText(entry.export) || !IDENTIFIER.test(entry.export.trim())) {
+      problems.push(
+        `${slug}: ${label}.export must be the name of the export, an identifier`,
+      )
+    } else if (exportNames.has(entry.export.trim())) {
+      problems.push(
+        `${slug}: the export "${entry.export.trim()}" is declared twice on the page`,
+      )
+    } else {
+      exportNames.add(entry.export.trim())
+    }
+    if (
+      classes &&
+      (!Array.isArray(entry.classes) ||
+        entry.classes.length === 0 ||
+        !entry.classes.every(
+          (name) =>
+            typeof name === 'string' && /^pathable-[a-z0-9_-]+$/u.test(name),
+        ))
+    ) {
+      problems.push(
+        `${slug}: ${label}.classes must be a non-empty list of the pathable-* classes the export renders`,
+      )
+    }
+    if (!Array.isArray(entry.props)) {
+      problems.push(`${slug}: ${label}.props must be a list (it may be empty)`)
+      return
+    }
+    const seen = new Set()
+    for (const prop of entry.props) {
+      const name = prop?.name
+      if (!hasText(name)) {
+        problems.push(`${slug}: every ${label} prop needs a non-empty "name"`)
+        continue
+      }
+      if (!hasText(prop.description)) {
+        problems.push(`${slug}: ${label} prop "${name}" has no description`)
+      }
+      if (seen.has(name)) {
+        problems.push(`${slug}: ${label} prop "${name}" is declared twice`)
+      }
+      seen.add(name)
+      names.push(name)
+    }
+  }
+  const exportNames = new Set()
   if (declared === undefined) {
     if (required) {
       problems.push(
@@ -363,29 +415,27 @@ export function reactDeclarationProblems(page, required) {
       `${slug}: "react" must be an object with "export" and "props"`,
     )
   } else {
-    if (!hasText(declared.export) || !IDENTIFIER.test(declared.export.trim())) {
-      problems.push(
-        `${slug}: react.export must be the name of the export, an identifier`,
-      )
-    }
-    if (!Array.isArray(declared.props)) {
-      problems.push(`${slug}: react.props must be a list (it may be empty)`)
-    } else {
-      const seen = new Set()
-      for (const prop of declared.props) {
-        const name = prop?.name
-        if (!hasText(name)) {
-          problems.push(`${slug}: every react prop needs a non-empty "name"`)
-          continue
-        }
-        if (!hasText(prop.description)) {
-          problems.push(`${slug}: react prop "${name}" has no description`)
-        }
-        if (seen.has(name)) {
-          problems.push(`${slug}: react prop "${name}" is declared twice`)
-        }
-        seen.add(name)
-        props.push(name)
+    checkExport(declared, 'react', props)
+    const additional = declared['additional-exports']
+    if (additional !== undefined) {
+      if (!Array.isArray(additional)) {
+        problems.push(
+          `${slug}: react.additional-exports must be a list of exports, each with "export", "classes" and "props"`,
+        )
+      } else {
+        additional.forEach((entry, index) => {
+          if (
+            entry === null ||
+            typeof entry !== 'object' ||
+            Array.isArray(entry)
+          ) {
+            problems.push(
+              `${slug}: react.additional-exports[${index}] must be an object with "export", "classes" and "props"`,
+            )
+            return
+          }
+          checkExport(entry, `react.additional-exports[${index}]`, [], true)
+        })
       }
     }
   }
@@ -425,29 +475,44 @@ export function reactDeclarationProblems(page, required) {
   return problems
 }
 
+/** One export's props table; `variantRows` adds a row per bound variant axis. */
+function propsTable(props, variantRows) {
+  const rows = [
+    ...props.map(
+      (prop) =>
+        `| \`${prop.name.trim()}\` | — | ${escapeCell(plain(prop.description))} |`,
+    ),
+    ...variantRows,
+  ]
+  return [
+    '| Prop | Values | Description |',
+    '| --- | --- | --- |',
+    ...rows,
+  ].join('\n')
+}
+
 /** The generated `## Props` section of a covered static page. */
 function propsSection(page) {
   const { export: name, props } = page.data.react
-  const rows = props.map(
-    (prop) =>
-      `| \`${prop.name.trim()}\` | — | ${escapeCell(plain(prop.description))} |`,
-  )
+  const variantRows = []
   for (const axis of variantAxes(page)) {
     const bound = axis.values.filter((entry) => entry.react)
     if (bound.length === 0) continue
     const values = bound.map((entry) => `\`'${entry.react.value}'\``).join(', ')
     const fallback = bound.find((entry) => entry.value === axis.default)
     const initial = fallback ? ` (default \`'${fallback.react.value}'\`)` : ''
-    rows.push(
+    variantRows.push(
       `| \`${bound[0].react.prop}\` | ${escapeCell(`${values}${initial}`)} | The \`${axis.axis}\` variant; see Variants. |`,
     )
   }
   return [
     '## Props',
     `\`${name.trim()}\` from \`@pathableai/react\`.`,
-    ['| Prop | Values | Description |', '| --- | --- | --- |', ...rows].join(
-      '\n',
-    ),
+    propsTable(props, variantRows),
+    ...(page.data.react['additional-exports'] ?? []).flatMap((extra) => [
+      `\`${extra.export.trim()}\` from \`@pathableai/react\`.`,
+      propsTable(extra.props, []),
+    ]),
   ].join('\n\n')
 }
 
