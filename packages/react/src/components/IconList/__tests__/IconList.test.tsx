@@ -4,7 +4,7 @@ import { IconList } from '../IconList'
 
 describe('IconList', () => {
   it('renders a heading only for an item with title text', () => {
-    const { container } = render(
+    const { queryAllByRole } = render(
       <IconList
         aria-label="Steps"
         headingLevel={3}
@@ -17,8 +17,9 @@ describe('IconList', () => {
         ]}
       />,
     )
-    const headings = container.querySelectorAll('h3.pathable-icon-list__title')
+    const headings = queryAllByRole('heading')
     expect(headings).toHaveLength(1)
+    expect(headings[0].tagName).toBe('H3')
     expect(headings[0].textContent).toBe('Bring documents.')
   })
 })
