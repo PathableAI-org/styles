@@ -26,13 +26,22 @@ describe('ListProps types', () => {
   })
 
   it('refuses role for every marker and element', () => {
-    expectTypeOf<
-      Extract<ListProps, { marker?: 'default' }>
-    >().not.toHaveProperty('role')
-    expectTypeOf<
-      Extract<ListProps, { marker: 'unstyled' }>
-    >().not.toHaveProperty('role')
-    expectTypeOf<Extract<ListProps, { as: 'ol' }>>().not.toHaveProperty('role')
+    // Each assertion isolates one member of the props union, because
+    // `not.toHaveProperty` on a union only sees the keys every member shares.
+    type Ul = Exclude<ListProps, { as: 'ol' }>
+    type Ol = Extract<ListProps, { as: 'ol' }>
+    expectTypeOf<Extract<Ul, { marker?: 'default' }>>().not.toHaveProperty(
+      'role',
+    )
+    expectTypeOf<Extract<Ul, { marker: 'unstyled' }>>().not.toHaveProperty(
+      'role',
+    )
+    expectTypeOf<Extract<Ol, { marker?: 'default' }>>().not.toHaveProperty(
+      'role',
+    )
+    expectTypeOf<Extract<Ol, { marker: 'unstyled' }>>().not.toHaveProperty(
+      'role',
+    )
   })
 
   it('accepts the native ol attributes only with as="ol"', () => {

@@ -219,9 +219,9 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
  * checkReactParity, plus:
  * - `precheck(folder, file)`: an error message that skips the example;
  * - `visit({ where, folder, file, element, loadCopy })`: more errors for an
- *   example that rendered, or a promise of them. `loadCopy(suffix)` returns
- *   the example's copy with its own IDs suffixed `-<suffix>`
- *   (a render failure is always recorded as `<where>: cannot render: …`).
+ *   example that rendered, or a promise of them (a render failure is always
+ *   recorded as `<where>: cannot render: …`). `loadCopy(suffix)` returns the
+ *   example's copy with its own IDs suffixed `-<suffix>`.
  * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
  * `{ where, imports, html }` for each example that rendered.
  */
