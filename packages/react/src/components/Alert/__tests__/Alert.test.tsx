@@ -1,9 +1,11 @@
 import { createRef } from 'react'
-import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { afterEach, describe, it, expect } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { Alert } from '../Alert'
 
 describe('Alert', () => {
+  afterEach(cleanup)
+
   it('renders a div with body and text and no modifier by default', () => {
     const { container } = render(<Alert>Saved</Alert>)
     expect(container.innerHTML).toBe(
@@ -23,14 +25,35 @@ describe('Alert', () => {
   })
 
   it('renders the heading at the given level before the text', () => {
-    const { container } = render(
+    render(
       <Alert heading="Warning: due" headingLevel={4} headingClassName="x">
         Soon
       </Alert>,
     )
-    const heading = container.querySelector('h4')
-    expect(heading?.className).toBe('pathable-alert__heading x')
-    expect(heading?.nextElementSibling?.tagName).toBe('P')
+    const heading = screen.getByRole('heading', { level: 4 })
+    expect(heading.className).toBe('pathable-alert__heading x')
+    expect(heading.nextElementSibling?.tagName).toBe('P')
+  })
+
+  it.each([undefined, null, false, ''])(
+    'renders no heading for the empty heading %j',
+    (heading) => {
+      render(
+        <Alert heading={heading} headingLevel={3}>
+          Soon
+        </Alert>,
+      )
+      expect(screen.queryByRole('heading')).toBeNull()
+    },
+  )
+
+  it('renders the list after the text inside the body', () => {
+    const { container } = render(
+      <Alert list={<ul className="pathable-list">…</ul>}>Fix these</Alert>,
+    )
+    const text = container.querySelector('.pathable-alert__text')
+    expect(text?.nextElementSibling?.tagName).toBe('UL')
+    expect(text?.parentElement?.className).toBe('pathable-alert__body')
   })
 
   it('renders a section, merges class names and passes attributes and ref', () => {
