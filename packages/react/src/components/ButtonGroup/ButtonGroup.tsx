@@ -1,4 +1,4 @@
-import { Children } from 'react'
+import { Children, isValidElement } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import '@pathableai/styles/css/button-group.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
@@ -40,7 +40,10 @@ export function ButtonGroup({
       )}
     >
       {Children.toArray(children).map((child, index) => (
-        <li key={index} className="pathable-button-group__item">
+        <li
+          key={isValidElement(child) ? child.key : index}
+          className="pathable-button-group__item"
+        >
           {child}
         </li>
       ))}

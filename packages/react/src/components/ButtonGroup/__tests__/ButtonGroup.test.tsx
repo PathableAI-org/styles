@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { ButtonGroup } from '../ButtonGroup'
 
 function setup(element: React.ReactElement) {
@@ -64,5 +64,25 @@ describe('ButtonGroup', () => {
       </ButtonGroup>,
     )
     expect(el?.children.length).toBe(1)
+  })
+
+  it('keeps a button mounted and focused when a sibling appears before it', () => {
+    const group = (show: boolean) => (
+      <ButtonGroup>
+        {show && <button type="button">Undo</button>}
+        <button type="button">Save</button>
+      </ButtonGroup>
+    )
+    const { rerender } = render(group(false))
+    const save = screen.getByRole('button', { name: 'Save' })
+    save.focus()
+    expect(document.activeElement).toBe(save)
+
+    rerender(group(true))
+
+    const after = screen.getByRole('button', { name: 'Save' })
+    expect(after).toBe(save)
+    expect(document.body.contains(save)).toBe(true)
+    expect(document.activeElement).toBe(save)
   })
 })

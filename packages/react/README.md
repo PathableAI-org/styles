@@ -1657,9 +1657,12 @@ The `TextInput` component is the pilot.
   page, as `Pagination` does, and takes a function that builds each link
   (`pageHref`) rather than a list. Language text the examples show gets
   defaults from the examples, overridable by an optional `text` prop.
-- A component whose page wraps each consumer item in a fixed element, such as
-  Button group's `<li class="pathable-button-group__item">`, takes the items
-  as `children` and wraps each child itself; a fragment counts as one item.
+- A component whose page wraps each item the consumer supplies in a fixed
+  element, where the item is a complete public component and the component
+  adds no structure of its own inside the wrapper, such as each `Button` in
+  Button group's `<li class="pathable-button-group__item">`, takes the items as
+  `children`, wraps each child in the fixed element keyed by the child's key,
+  and counts a fragment as one item.
 - When only some lists have item titles, such as `IconList`, a title
   type-checks only with a `headingLevel`, so no title renders at a guessed
   level. A list with no titles needs no `headingLevel`; one passed anyway is
