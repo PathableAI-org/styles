@@ -814,13 +814,6 @@ Supported root `<div>` attributes are forwarded except `children` and `onChange`
 
 Give every multi-option SegmentedControl an accessible name with `aria-label` or `aria-labelledby`. Single mode with multiple options renders a radiogroup whose radio buttons expose `aria-checked`; when `onValueChange` is provided, Arrow keys wrap through enabled options, move focus, and request the corresponding controlled value. Multi mode with multiple options renders a named group of native toggle buttons with `aria-pressed`; when `onValuesChange` is provided, Tab follows the normal button order, and Space or Enter requests a toggle. Decorative option icons should be hidden from assistive technology.
 
-### ButtonGroup Props
-
-| Prop      | Type              | Description                |
-| --------- | ----------------- | -------------------------- |
-| children  | `React.ReactNode` | Button group content       |
-| className | `string`          | Additional CSS class names |
-
 ### Header Props
 
 `Header` renders the one-level basic USWDS header hierarchy and mobile overlay with both `pathable-*` runtime classes and the required `usa-*` styling compatibility classes. It does not support dropdowns or megamenus, own mobile-menu state, or import the USWDS JavaScript bundle.
@@ -1562,6 +1555,7 @@ the component catalog.
 | `Alert`                   | public     | page `components/alert.md`, fixtures `fixtures/alert/`                     | `css/alert.css`, `css/dark-background.css`, `css/shared-alert.css`            |
 | `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
 | `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
+| `ButtonGroup`             | public     | page `components/button-group.md`, fixtures `fixtures/button-group/`       | `css/button-group.css`                                                        |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                           |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
@@ -1663,6 +1657,9 @@ The `TextInput` component is the pilot.
   page, as `Pagination` does, and takes a function that builds each link
   (`pageHref`) rather than a list. Language text the examples show gets
   defaults from the examples, overridable by an optional `text` prop.
+- A component whose page wraps each consumer item in a fixed element, such as
+  Button group's `<li class="pathable-button-group__item">`, takes the items
+  as `children` and wraps each child itself; a fragment counts as one item.
 - When only some lists have item titles, such as `IconList`, a title
   type-checks only with a `headingLevel`, so no title renders at a guessed
   level. A list with no titles needs no `headingLevel`; one passed anyway is
