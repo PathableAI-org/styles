@@ -43,6 +43,27 @@ describe('TextInputProps types', () => {
     }>().toExtend<TextInputProps>()
   })
 
+  it('refuses the attributes TextInput owns', () => {
+    expectTypeOf<{
+      label: string
+      'aria-describedby': string
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      'aria-invalid': boolean | 'true'
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      multiline: true
+      'aria-describedby': string
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      multiline: true
+      'aria-invalid': boolean | 'true'
+    }>().not.toExtend<TextInputProps>()
+  })
+
   it('has the documented width and state unions', () => {
     expectTypeOf<TextInputWidth>().toEqualTypeOf<
       | 'default'

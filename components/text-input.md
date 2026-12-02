@@ -251,7 +251,7 @@ is expected behaviour.
 - The hint and error text, through `hint` and `error`. TextInput lists their
   ids in `aria-describedby` and sets `aria-invalid="true"` in the error state.
   Do not pass `aria-describedby` or `aria-invalid` yourself: TextInput owns
-  them.
+  them, its types refuse them, and it drops any value passed anyway.
 - Announcing an error that appears after the page loads, for example by
   inserting the message into a live region.
 - A text cue for success: the success state requires a `hint`, which is the
