@@ -127,14 +127,13 @@ spacing are relative to the container's font size.
   removes its styling. A link inside the text is a `Link`.
 - A list placed directly in the container takes the prose list rules, not
   only the `pathable-list` rules. `pathable-card-group`,
-  `pathable-collection` and `pathable-process-list` placed in a container are
+  `pathable-collection` and a `ProcessList` placed in a container are
   affected: their own list and card spacing is kept, as their `inside-prose`
   guarantees state. An unstyled `pathable-list` (`pathable-list--unstyled`)
   keeps no markers, indent, outer margin or item width limit, as the list's
   `inside-prose` guarantee states.
 - Give a table a `<caption>`, a `<thead>` and a `<tbody>`, and `scope` on its
-  header cells. A table with `pathable-table` classes keeps those classes' own
-  styling.
+  header cells. A `Table` keeps its own styling.
 - Nest lists inside the `<li>` they belong to. Each level keeps the prose list
   spacing.
 - Keep headings in order, with one `<h1>` for the page.
