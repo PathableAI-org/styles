@@ -4,6 +4,23 @@ slug: search
 kind: static
 summary: A site or section search form that joins a text field and a submit button in one row, in a default, big or small size.
 styles-class: pathable-search
+react:
+  export: Search
+  props:
+    - name: label
+      description: "The text of the visually hidden label that names the field, in the page's language. Required."
+    - name: name
+      description: "The field's `name`, which the server reads the query by. Required."
+    - name: submitText
+      description: 'The submit button''s text, in the page''s language. Default "Search". In the small size it is the button''s hidden name.'
+    - name: inputId
+      description: "The field's ID, used as given. Generated when left out; the label always points at it."
+    - name: inputProps
+      description: 'Other native `<input>` attributes. `id`, `type`, `name`, `className`, `children` and `dangerouslySetInnerHTML` are owned by the component and refused.'
+    - name: sprite
+      description: "The URL the search icon's sprite is served from, passed to `Icon`."
+    - name: ref
+      description: 'A ref to the form element.'
 variants:
   - axis: size
     default: default
@@ -11,12 +28,21 @@ variants:
       - value: big
         description: 'A prominent search; 48 px tall controls from 480 px wide, visible submit text'
         styles: pathable-search--big
+        react:
+          prop: size
+          value: big
       - value: default
         description: 'A search in a page or panel; 32 px tall controls, visible submit text'
         styles: none
+        react:
+          prop: size
+          value: default
       - value: small
         description: 'A compact search for a toolbar or header; an icon-only submit button'
         styles: pathable-search--small
+        react:
+          prop: size
+          value: small
 guarantees:
   - id: row-layout
     claim: A pathable-search form that has role="search" lays its children out in one flex row, so the field and the button sit side by side.
@@ -71,6 +97,13 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed. Wrap it in
+your own `<section aria-label>`, as the examples do.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -89,6 +122,8 @@ Add at most one size modifier to `pathable-search`.
 <!-- variants -->
 
 ## Composition
+
+<!-- package: styles -->
 
 - `<section aria-label>`: the wrapper that names the search region, such as
   "Participant search".
@@ -115,6 +150,31 @@ Add at most one size modifier to `pathable-search`.
 - At a viewport 639.84 px wide or narrower, or on a coarse pointer, the field
   and the button grow to 44 px tall so that they are easy to tap.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `<section aria-label>`: the wrapper that names the search region, such as
+  "Participant search". You write it around `Search`; the component does not
+  render it.
+- The component renders the `<form class="pathable-search" role="search">`
+  with the size modifier, the hidden label wired to the field's ID (`inputId`
+  when you pass it, a generated ID otherwise), the `pathable-input` search
+  field and the submit button with its icon.
+- The default and big sizes show the submit text in
+  `pathable-search__submit-text` before the icon. The small size shows the
+  icon, then the text in a hidden `pathable-sr-only` span.
+- The submit text is the visible label and may be longer or translated, as in
+  the `long-label` example; the button is as wide as its text from 480 px.
+- The search field is a `pathable-input`, so it is at most 30rem wide and
+  takes the remaining width of the row.
+- Use `type="search"` only inside a `pathable-search`; elsewhere use
+  `type="text"` with `inputmode="search"`.
+- At a viewport 639.84 px wide or narrower, or on a coarse pointer, the field
+  and the button grow to 44 px tall so that they are easy to tap.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. The
@@ -122,6 +182,8 @@ pixel figures assume a 16 px root font size, and the breakpoints follow the
 viewport.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The landmark name: an `aria-label` on the wrapping `<section>` that says
   what is searched, such as "Participant search", and that differs from any
@@ -134,3 +196,17 @@ viewport.
   server does with the query.
 - Not using `pathable-search` for filters or for a form with other fields.
 - Search results, suggestions and the empty-results message.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The landmark name: an `aria-label` on the wrapping `<section>` that says
+  what is searched, and the `lang` attribute when the text is not in the
+  page's language.
+- `label`, `name` and `submitText`, in the page's language.
+- The form's `action` and `method`, and what the server does with the query.
+- Not using `Search` for filters or for a form with other fields.
+- Search results, suggestions and the empty-results message.
+
+<!-- /package -->
