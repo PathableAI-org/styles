@@ -10,7 +10,10 @@
  * through the built package's `exports`, from the fixtures package. The
  * example is rendered to static markup and compared with the fixture
  * (compare.mjs), once, and twice in one tree, where IDs must stay unique and
- * every ID, label and ARIA reference must resolve inside its own copy.
+ * every ID, label and ARIA reference must resolve inside its own copy. IDs the
+ * example writes itself as string-literal `id` attributes are the consumer's
+ * choice: the two copies are compiled with them (and the literal references to
+ * them) suffixed `-a` and `-b`; IDs a component renders stay checked.
  *
  * CSS the built package imports is recorded, not loaded: see
  * recordedCssImports(). With no React examples the check passes; with
@@ -33,7 +36,12 @@ import { Fragment, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
-import { compareToFixture, uniquifyIds } from './compare.mjs'
+import {
+  FRAGMENT_ATTRIBUTES,
+  ID_REFERENCE_ATTRIBUTES,
+  compareToFixture,
+  uniquifyIds,
+} from './compare.mjs'
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 import {
   fixtureFiles,
@@ -112,8 +120,80 @@ function render(element) {
   return renderToStaticMarkup(element)
 }
 
+/** The HTML name of a JSX attribute: `htmlFor` is `for`, others lower-case. */
+function htmlAttributeName(name) {
+  return name === 'htmlFor' ? 'for' : name.toLowerCase()
+}
+
+/**
+ * The example source with every ID it writes itself (a string-literal `id`
+ * attribute) suffixed `-<suffix>`, and every token equal to one of them in a
+ * string-literal ID-reference attribute, and a `#<own id>` fragment in a
+ * fragment attribute such as `href`. References to other IDs stay as
+ * written, so a dangling reference still fails.
+ */
+export function suffixExampleIds(source, suffix) {
+  const file = ts.createSourceFile(
+    'example.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
+  const attributes = []
+  const visit = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer)
+    ) {
+      attributes.push({
+        name: node.name.getText(file),
+        literal: node.initializer,
+      })
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  const own = new Set(
+    attributes.filter((a) => a.name === 'id').map((a) => a.literal.text),
+  )
+  const edits = []
+  for (const { name, literal } of attributes) {
+    let value
+    if (name === 'id') {
+      value = `${literal.text}-${suffix}`
+    } else if (ID_REFERENCE_ATTRIBUTES.includes(htmlAttributeName(name))) {
+      value = literal.text
+        .split(/\s+/u)
+        .map((token) => (own.has(token) ? `${token}-${suffix}` : token))
+        .join(' ')
+    } else if (
+      FRAGMENT_ATTRIBUTES.includes(htmlAttributeName(name)) &&
+      literal.text.startsWith('#') &&
+      own.has(literal.text.slice(1))
+    ) {
+      value = `${literal.text}-${suffix}`
+    } else {
+      continue
+    }
+    const start = literal.getStart(file)
+    const quote = source[start]
+    edits.push({
+      start,
+      end: literal.getEnd(),
+      text: `${quote}${value}${quote}`,
+    })
+  }
+  let result = source
+  for (const { start, end, text } of edits.sort((x, y) => y.start - x.start)) {
+    result = result.slice(0, start) + text + result.slice(end)
+  }
+  return result
+}
+
 /** Parity errors for one compiled example, or an empty list. */
-function compareExample(where, element, fixtureHtml) {
+async function compareExample(where, element, fixtureHtml, loadCopy) {
   const errors = []
   try {
     compareToFixture(render(element), fixtureHtml)
@@ -121,10 +201,11 @@ function compareExample(where, element, fixtureHtml) {
     errors.push(`${where}: ${error.message}`)
   }
   try {
+    const [a, b] = await Promise.all([loadCopy('a'), loadCopy('b')])
     compareToFixture(
       // Whitespace separates the two copies on both sides, as between two
       // examples on a page, so an inline root's text stays comparable.
-      render(createElement(Fragment, null, element, ' ', element)),
+      render(createElement(Fragment, null, a, ' ', b)),
       `${uniquifyIds(fixtureHtml, 'a')}\n${uniquifyIds(fixtureHtml, 'b')}`,
     )
   } catch (error) {
@@ -137,8 +218,10 @@ function compareExample(where, element, fixtureHtml) {
  * Compiles and renders the React examples of the folders. Options are those of
  * checkReactParity, plus:
  * - `precheck(folder, file)`: an error message that skips the example;
- * - `visit({ where, folder, file, element })`: more errors for an example that rendered
- *   (a render failure is always recorded as `<where>: cannot render: …`).
+ * - `visit({ where, folder, file, element, loadCopy })`: more errors for an
+ *   example that rendered, or a promise of them (a render failure is always
+ *   recorded as `<where>: cannot render: …`). `loadCopy(suffix)` returns the
+ *   example's copy with its own IDs suffixed `-<suffix>`.
  * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
  * `{ where, imports, html }` for each example that rendered.
  */
@@ -214,7 +297,19 @@ export async function renderReactExamples(
         imports: [...new Set(parseReactExample(source).imports)],
         html,
       })
-      errors.push(...(visit?.({ where, folder, file, element }) ?? []))
+      const loadCopy = async (suffix) => {
+        const copy = compileReactExample(suffixExampleIds(source, suffix))
+        if (!copy.code) throw new Error(copy.errors.join('; '))
+        const copyPath = join(
+          dir,
+          `${folder}--${file.replace(/\.jsx$/u, '')}-${suffix}.mjs`,
+        )
+        writeFileSync(copyPath, copy.code)
+        return (await import(pathToFileURL(copyPath).href)).default
+      }
+      errors.push(
+        ...((await visit?.({ where, folder, file, element, loadCopy })) ?? []),
+      )
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -250,7 +345,7 @@ export function checkReactParity(
         ? undefined
         : `no matching ${htmlFile} fixture beside it`
     },
-    visit: ({ where, folder, file, element }) =>
+    visit: ({ where, folder, file, element, loadCopy }) =>
       compareExample(
         where,
         element,
@@ -258,6 +353,7 @@ export function checkReactParity(
           join(root, folder, file.replace(/\.jsx$/u, '.html')),
           'utf8',
         ),
+        loadCopy,
       ),
   })
 }

@@ -155,7 +155,10 @@ For each example it:
    a `style` attribute fails) and reader-visible text do;
 4. renders it twice in one tree and compares that with two copies of the
    fixture whose IDs are suffixed: IDs must stay unique, and every ID, label
-   and ARIA reference must resolve inside its own copy.
+   and ARIA reference must resolve inside its own copy. IDs the example writes
+   itself as string-literal `id` attributes are the consumer's choice, so each
+   copy is compiled with them, and the literal references to them, suffixed
+   `-a` or `-b`; IDs a component renders stay checked.
 
 A mismatch prints both normalised markups and a line diff (`-` fixture,
 `+` rendered). CSS that the built package imports is recorded instead of

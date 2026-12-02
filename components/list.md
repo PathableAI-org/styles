@@ -11,9 +11,28 @@ variants:
       - value: default
         description: The browser's bullets or numbers, a 3ch indent and spacing around the list
         styles: none
+        react:
+          prop: marker
+          value: default
       - value: unstyled
         description: No markers, no indent and no outer margin, for items that read as separate lines
         styles: pathable-list--unstyled
+        react:
+          prop: marker
+          value: unstyled
+react:
+  export: List
+  props:
+    - name: as
+      description: The element the list renders as, `ul` or `ol`. Defaults to `ul`.
+    - name: children
+      description: The `<li>` items, as application content.
+    - name: aria-label
+      description: The name of the list. Required with `marker="unstyled"` unless `aria-labelledby` is set.
+    - name: aria-labelledby
+      description: The id of the element that names the list. Required with `marker="unstyled"` unless `aria-label` is set.
+    - name: ref
+      description: A ref to the list element.
 guarantees:
   - id: block-spacing
     claim: The list has a top and bottom margin of 1em, and a list that is the last child of its parent has no bottom margin.
@@ -53,11 +72,15 @@ Use something else when:
 
 ## Example
 
+<!-- package: styles -->
+
 Load the stylesheet once in the application; no JavaScript is needed:
 
 ```css
 @import '@pathableai/styles';
 ```
+
+<!-- /package -->
 
 <!-- css-files -->
 
@@ -72,9 +95,21 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class to `pathable-list`. The same class works on
 `<ul>` and `<ol>`; the element decides whether items are bulleted or numbered,
 so bulleted and numbered lists are not variants.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Set at most one value on the `marker` prop. Set `as` to `ul` or `ol`; the
+element decides whether items are bulleted or numbered, so bulleted and
+numbered lists are not variants.
+
+<!-- /package -->
 
 <!-- variants -->
 
@@ -100,6 +135,8 @@ as wide as its container.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - Choosing `<ol>` when order matters and `<ul>` when it does not; screen
   readers announce the list type and the number of items.
 - Keeping each item short, and writing items in parallel form.
@@ -108,3 +145,17 @@ as wide as its container.
   name (`aria-label` or `aria-labelledby`), as the states here do.
 - Layout around the list: the width of its container and the spacing between
   the list and the content around it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Choosing `as="ol"` when order matters and `as="ul"` when it does not; screen
+  readers announce the list type and the number of items.
+- Keeping each item short, and writing items in parallel form.
+- The name of an unstyled list: the component renders `role="list"` itself and
+  requires `aria-label` or `aria-labelledby`; it does not accept `role`.
+- Layout around the list: the width of its container and the spacing between
+  the list and the content around it.
+
+<!-- /package -->

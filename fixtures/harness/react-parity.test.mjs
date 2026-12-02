@@ -16,6 +16,7 @@ import {
   checkReactParity,
   recordedCssImports,
   renderReactExamples,
+  suffixExampleIds,
 } from './react-parity.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-parity-'))
@@ -54,6 +55,9 @@ function makePackage(moduleDir, { css = false } = {}) {
     `${css ? "import './style.css'\n" : ''}import { createElement, useId } from 'react'
 export function Box({ children }) {
   return createElement('div', { className: 'box' }, children)
+}
+export function FixedId() {
+  return createElement('p', { id: 'fixed' }, 'Hi')
 }
 export function Labelled({ title }) {
   const id = useId()
@@ -151,10 +155,35 @@ test('a dangling ID reference fails', async () => {
   assert.match(errors[0], /refers to an id that is not in the markup/u)
 })
 
-test('a literal ID fails when two instances share it', async () => {
-  const { errors } = await run('<p id="same">Hi</p>', '<p id="same">Hi</p>')
+test('a literal ID and its reference pass once and twice', async () => {
+  const html = '<section aria-labelledby="h"><h2 id="h">Title</h2></section>'
+  const result = await run(
+    '<section aria-labelledby="h"><h2 id="h">Title</h2></section>',
+    html,
+  )
+  assert.deepEqual(result.errors, [])
+})
+
+test('a literal reference to an ID the example does not write is kept', async () => {
+  const { errors } = await run(
+    '<p id="mine" aria-describedby="other">Hi</p>',
+    '<p id="mine" aria-describedby="other">Hi</p>',
+  )
+  assert.ok(errors.length > 0)
+  assert.match(errors[0], /refers to an id that is not in the markup/u)
+})
+
+test('an ID a component renders still fails when rendered twice', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const { errors } = await run(
+    `import { FixedId } from '@pathableai/react'
+<FixedId />`,
+    '<p id="fixed">Hi</p>',
+    { moduleDir, packageBuilt: undefined },
+  )
   assert.equal(errors.length, 1)
-  assert.match(errors[0], /rendered twice in one tree.*Duplicate id "same"/su)
+  assert.match(errors[0], /rendered twice in one tree.*Duplicate id "fixed"/su)
 })
 
 test('an example with format errors reports them and is not rendered', async () => {
@@ -270,4 +299,50 @@ test('CSS a package imports is recorded, not a failure', async () => {
   assert.equal(result.checked, 1)
   assert.ok(result.cssImports.some((url) => url.endsWith('/dist/style.css')))
   assert.deepEqual(result.cssImports, recordedCssImports())
+})
+
+test('suffixExampleIds suffixes a written id and the references to it', () => {
+  const out = suffixExampleIds(
+    '<><h2 id="h">T</h2><p aria-labelledby="h">x</p></>',
+    'a',
+  )
+  assert.match(out, /id="h-a"/u)
+  assert.match(out, /aria-labelledby="h-a"/u)
+})
+
+test('suffixExampleIds keeps a reference to an id the example does not write', () => {
+  const out = suffixExampleIds(
+    '<><p id="mine" aria-describedby="other">x</p></>',
+    'a',
+  )
+  assert.match(out, /id="mine-a"/u)
+  assert.match(out, /aria-describedby="other"/u)
+})
+
+test('suffixExampleIds suffixes each own token of a multi-token reference', () => {
+  const out = suffixExampleIds(
+    '<><i id="a1" /><i id="b1" /><p aria-labelledby="a1 other b1">x</p></>',
+    'z',
+  )
+  assert.match(out, /aria-labelledby="a1-z other b1-z"/u)
+})
+
+test('suffixExampleIds suffixes htmlFor, popoverTarget and a fragment href', () => {
+  const out = suffixExampleIds(
+    '<><input id="f" /><label htmlFor="f">L</label><div id="p" /><button popoverTarget="p">B</button><a href="#f">Go</a><a href="#elsewhere">No</a></>',
+    'b',
+  )
+  assert.match(out, /htmlFor="f-b"/u)
+  assert.match(out, /popoverTarget="p-b"/u)
+  assert.match(out, /href="#f-b"/u)
+  assert.match(out, /href="#elsewhere"/u)
+})
+
+test('suffixExampleIds keeps single quotes', () => {
+  const out = suffixExampleIds(
+    "<><i id='x' /><p aria-labelledby='x'>t</p></>",
+    'a',
+  )
+  assert.match(out, /id='x-a'/u)
+  assert.match(out, /aria-labelledby='x-a'/u)
 })
