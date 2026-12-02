@@ -594,17 +594,6 @@ Header's mobile navigation uses the USWDS JavaScript distributed by `@pathableai
 import '@pathableai/styles/js'
 ```
 
-### List Props
-
-| Prop         | Type                                       | Default       | Description                         |
-| ------------ | ------------------------------------------ | ------------- | ----------------------------------- |
-| presentation | `'unordered' \| 'ordered' \| 'unstyled'`   | `'unordered'` | Existing Pathable list presentation |
-| items        | `Array<React.ReactNode \| ListItemObject>` | —             | Ordered list item content           |
-| children     | `React.ReactNode`                          | —             | Consumer-composed list content      |
-| className    | `string`                                   | —             | Additional root element class names |
-
-`ListItemObject` supports `content`, optional `key`, optional `className`, and optional `attributes` for item-level `aria-*`, `data-*`, and standard list item attributes.
-
 ### MediaBlock Props
 
 `MediaBlock` composes consumer-owned media with optional supporting content using the existing PathAble media-block regions. It does not alter the media element, invent alt text, or choose a heading level.
@@ -1538,6 +1527,7 @@ the component catalog.
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                           |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
+| `List`                    | public     | page `components/list.md`, fixtures `fixtures/list/`                       | `css/list.css`                                                                |
 | `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                       |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
 | `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                              |
@@ -1589,6 +1579,10 @@ The `TextInput` component is the pilot.
   prop of the allowed elements with a semantics-free default such as `div`, so
   the component never guesses sectioning semantics. The examples pass the
   element their HTML fixture uses.
+- When a page asks the consumer to add a fixed role for one variant, such as
+  `role="list"` on an unstyled list, the component renders that role from the
+  variant prop, refuses `role` in its props types and strips it at runtime, and
+  requires in its types for that variant the name the page asks for.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

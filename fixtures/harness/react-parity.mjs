@@ -10,7 +10,10 @@
  * through the built package's `exports`, from the fixtures package. The
  * example is rendered to static markup and compared with the fixture
  * (compare.mjs), once, and twice in one tree, where IDs must stay unique and
- * every ID, label and ARIA reference must resolve inside its own copy.
+ * every ID, label and ARIA reference must resolve inside its own copy. IDs the
+ * example writes itself as string-literal `id` attributes are the consumer's
+ * choice: the two copies are compiled with them (and the literal references to
+ * them) suffixed `-a` and `-b`; IDs a component renders stay checked.
  *
  * CSS the built package imports is recorded, not loaded: see
  * recordedCssImports(). With no React examples the check passes; with
@@ -112,8 +115,83 @@ function render(element) {
   return renderToStaticMarkup(element)
 }
 
+const ID_REFERENCE_ATTRIBUTES = new Set([
+  'htmlFor',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-controls',
+  'aria-owns',
+  'aria-activedescendant',
+  'aria-details',
+  'aria-errormessage',
+  'aria-flowto',
+  'list',
+  'form',
+  'headers',
+])
+
+/**
+ * The example source with every ID it writes itself (a string-literal `id`
+ * attribute) suffixed `-<suffix>`, and every token equal to one of them in a
+ * string-literal ID-reference attribute. References to other IDs stay as
+ * written, so a dangling reference still fails.
+ */
+export function suffixExampleIds(source, suffix) {
+  const file = ts.createSourceFile(
+    'example.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  )
+  const attributes = []
+  const visit = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer)
+    ) {
+      attributes.push({
+        name: node.name.getText(file),
+        literal: node.initializer,
+      })
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  const own = new Set(
+    attributes.filter((a) => a.name === 'id').map((a) => a.literal.text),
+  )
+  const edits = []
+  for (const { name, literal } of attributes) {
+    let value
+    if (name === 'id') {
+      value = `${literal.text}-${suffix}`
+    } else if (ID_REFERENCE_ATTRIBUTES.has(name)) {
+      value = literal.text
+        .split(/\s+/u)
+        .map((token) => (own.has(token) ? `${token}-${suffix}` : token))
+        .join(' ')
+    } else {
+      continue
+    }
+    const start = literal.getStart(file)
+    const quote = source[start]
+    edits.push({
+      start,
+      end: literal.getEnd(),
+      text: `${quote}${value}${quote}`,
+    })
+  }
+  let result = source
+  for (const { start, end, text } of edits.sort((x, y) => y.start - x.start)) {
+    result = result.slice(0, start) + text + result.slice(end)
+  }
+  return result
+}
+
 /** Parity errors for one compiled example, or an empty list. */
-function compareExample(where, element, fixtureHtml) {
+async function compareExample(where, element, fixtureHtml, loadCopy) {
   const errors = []
   try {
     compareToFixture(render(element), fixtureHtml)
@@ -121,10 +199,11 @@ function compareExample(where, element, fixtureHtml) {
     errors.push(`${where}: ${error.message}`)
   }
   try {
+    const [a, b] = await Promise.all([loadCopy('a'), loadCopy('b')])
     compareToFixture(
       // Whitespace separates the two copies on both sides, as between two
       // examples on a page, so an inline root's text stays comparable.
-      render(createElement(Fragment, null, element, ' ', element)),
+      render(createElement(Fragment, null, a, ' ', b)),
       `${uniquifyIds(fixtureHtml, 'a')}\n${uniquifyIds(fixtureHtml, 'b')}`,
     )
   } catch (error) {
@@ -214,7 +293,19 @@ export async function renderReactExamples(
         imports: [...new Set(parseReactExample(source).imports)],
         html,
       })
-      errors.push(...(visit?.({ where, folder, file, element }) ?? []))
+      const loadCopy = async (suffix) => {
+        const copy = compileReactExample(suffixExampleIds(source, suffix))
+        if (!copy.code) throw new Error(copy.errors.join('; '))
+        const copyPath = join(
+          dir,
+          `${folder}--${file.replace(/\.jsx$/u, '')}-${suffix}.mjs`,
+        )
+        writeFileSync(copyPath, copy.code)
+        return (await import(pathToFileURL(copyPath).href)).default
+      }
+      errors.push(
+        ...((await visit?.({ where, folder, file, element, loadCopy })) ?? []),
+      )
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -250,7 +341,7 @@ export function checkReactParity(
         ? undefined
         : `no matching ${htmlFile} fixture beside it`
     },
-    visit: ({ where, folder, file, element }) =>
+    visit: ({ where, folder, file, element, loadCopy }) =>
       compareExample(
         where,
         element,
@@ -258,6 +349,7 @@ export function checkReactParity(
           join(root, folder, file.replace(/\.jsx$/u, '.html')),
           'utf8',
         ),
+        loadCopy,
       ),
   })
 }

@@ -55,6 +55,9 @@ function makePackage(moduleDir, { css = false } = {}) {
 export function Box({ children }) {
   return createElement('div', { className: 'box' }, children)
 }
+export function FixedId() {
+  return createElement('p', { id: 'fixed' }, 'Hi')
+}
 export function Labelled({ title }) {
   const id = useId()
   return createElement(
@@ -151,10 +154,35 @@ test('a dangling ID reference fails', async () => {
   assert.match(errors[0], /refers to an id that is not in the markup/u)
 })
 
-test('a literal ID fails when two instances share it', async () => {
-  const { errors } = await run('<p id="same">Hi</p>', '<p id="same">Hi</p>')
+test('a literal ID and its reference pass once and twice', async () => {
+  const html = '<section aria-labelledby="h"><h2 id="h">Title</h2></section>'
+  const result = await run(
+    '<section aria-labelledby="h"><h2 id="h">Title</h2></section>',
+    html,
+  )
+  assert.deepEqual(result.errors, [])
+})
+
+test('a literal reference to an ID the example does not write is kept', async () => {
+  const { errors } = await run(
+    '<p id="mine" aria-describedby="other">Hi</p>',
+    '<p id="mine" aria-describedby="other">Hi</p>',
+  )
+  assert.ok(errors.length > 0)
+  assert.match(errors[0], /refers to an id that is not in the markup/u)
+})
+
+test('an ID a component renders still fails when rendered twice', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const { errors } = await run(
+    `import { FixedId } from '@pathableai/react'
+<FixedId />`,
+    '<p id="fixed">Hi</p>',
+    { moduleDir, packageBuilt: undefined },
+  )
   assert.equal(errors.length, 1)
-  assert.match(errors[0], /rendered twice in one tree.*Duplicate id "same"/su)
+  assert.match(errors[0], /rendered twice in one tree.*Duplicate id "fixed"/su)
 })
 
 test('an example with format errors reports them and is not rendered', async () => {

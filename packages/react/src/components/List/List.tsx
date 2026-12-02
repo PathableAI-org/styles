@@ -1,101 +1,84 @@
-import { HTMLAttributes, isValidElement, ReactNode } from 'react'
+import { createElement } from 'react'
+import type { HTMLAttributes, ReactNode, Ref } from 'react'
+import '@pathableai/styles/css/list.css'
+import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
-type ListPresentation = 'unordered' | 'ordered' | 'unstyled'
+/** The elements the list can render as: bulleted or numbered. */
+export type ListElement = 'ul' | 'ol'
 
-interface ListItemObject {
-  content: ReactNode
-  key?: string | number
-  className?: string
-  attributes?: Record<string, unknown>
-}
+/** The marker axis of the List component page. */
+export type ListMarker = 'default' | 'unstyled'
 
-type ListItem = ReactNode | ListItemObject
-
-interface ListProps extends HTMLAttributes<
-  HTMLUListElement | HTMLOListElement
-> {
-  presentation?: ListPresentation
-  items?: ListItem[]
+type ListBaseProps = Omit<
+  HTMLAttributes<HTMLUListElement | HTMLOListElement>,
+  'children' | 'role' | 'aria-label' | 'aria-labelledby'
+> & {
+  /**
+   * The element the list renders as. `ol` for items where order matters.
+   * Defaults to `ul`.
+   */
+  as?: ListElement
+  /** The `<li>` items, as application content. */
   children?: ReactNode
+  ref?: Ref<HTMLUListElement | HTMLOListElement>
 }
 
-const PRESENTATION_CLASS: Record<ListPresentation, string> = {
-  unordered: '',
-  ordered: '',
-  unstyled: 'usa-list--unstyled',
+type ListDefaultProps = ListBaseProps & {
+  /** The browser's own bullets or numbers. */
+  marker?: 'default'
+  /** A name for the list. Optional with the default marker. */
+  'aria-label'?: string
+  /** The id of the element that names the list. */
+  'aria-labelledby'?: string
 }
 
-function resolvePresentation(presentation: string): ListPresentation {
-  return Object.prototype.hasOwnProperty.call(PRESENTATION_CLASS, presentation)
-    ? (presentation as ListPresentation)
-    : 'unordered'
-}
-
-function isListItemObject(item: unknown): item is ListItemObject {
-  return (
-    item !== null &&
-    typeof item === 'object' &&
-    !Array.isArray(item) &&
-    !isValidElement(item)
+type ListUnstyledProps = ListBaseProps & {
+  /** No markers, no indent and no outer margin. The list renders `role="list"`. */
+  marker: 'unstyled'
+} & (
+    | {
+        /** A name for the list. Required: this or `aria-labelledby`. */
+        'aria-label': string
+        'aria-labelledby'?: string
+      }
+    | {
+        /** The id of the element that names the list. */
+        'aria-labelledby': string
+        'aria-label'?: string
+      }
   )
-}
 
-function getItemKey(item: ListItem, index: number): string | number {
-  if (isListItemObject(item)) {
-    return item.key ?? index
-  }
-  return index
-}
+export type ListProps = ListDefaultProps | ListUnstyledProps
 
-function getItemContent(item: ListItem): ReactNode {
-  if (isListItemObject(item)) {
-    return item.content
-  }
-  return item
-}
-
-function getItemProps(item: ListItem): Record<string, unknown> {
-  if (isListItemObject(item)) {
-    const { className, attributes = {} } = item
-    return { ...attributes, className }
-  }
-  return {}
-}
-
+/**
+ * A plain bulleted or numbered list. With `marker="unstyled"` it renders
+ * `role="list"` itself so the list is still announced, and requires a name.
+ * `role` is not accepted. Native attributes and `ref` pass through;
+ * `className` is added after the component classes.
+ */
 export function List({
-  presentation = 'unordered',
-  items,
+  as = 'ul',
+  marker,
+  className,
   children,
-  className = '',
-  ...rest
+  ...attributes
 }: ListProps) {
-  const resolvedPresentation = resolvePresentation(presentation)
-  const Element = resolvedPresentation === 'ordered' ? 'ol' : 'ul'
-  const classes = [
-    'pathable-list',
-    PRESENTATION_CLASS[resolvedPresentation],
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  return (
-    <Element className={classes} {...rest}>
-      {hasItems(items) &&
-        items.map((item: ListItem, index: number) => {
-          const content = getItemContent(item)
-          const itemProps = getItemProps(item)
-          return (
-            <li key={getItemKey(item, index)} {...itemProps}>
-              {content}
-            </li>
-          )
-        })}
-      {children}
-    </Element>
+  const unstyled = marker === 'unstyled'
+  // `role` is owned by the component; drop it for plain-JS or spread callers.
+  const { role: _role, ...rest } = attributes as typeof attributes & {
+    role?: unknown
+  }
+  return createElement(
+    as === 'ol' ? 'ol' : 'ul',
+    {
+      ...rest,
+      ...(unstyled ? { role: 'list' } : {}),
+      className: mergeClasses(
+        'pathable-list',
+        unstyled ? 'pathable-list--unstyled' : undefined,
+        className,
+      ),
+    },
+    children,
   )
-}
-
-function hasItems<T>(items: T[] | undefined): items is T[] {
-  return Array.isArray(items) && items.length > 0
 }
