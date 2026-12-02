@@ -15,6 +15,11 @@
  * choice: the two copies are compiled with them (and the literal references to
  * them) suffixed `-a` and `-b`; IDs a component renders stay checked.
  *
+ * React's static render hoists a `<link rel="preload" as="image">` to the
+ * start of the markup for every `<img>` with a string `src`. That link is
+ * dropped when the markup holds an `<img>` with exactly that `src`; one with
+ * no matching image stays and fails the comparison.
+ *
  * CSS the built package imports is recorded, not loaded: see
  * recordedCssImports(). With no React examples the check passes; with
  * examples and no built package it fails naming the build.
@@ -116,8 +121,44 @@ export function compileReactExample(source) {
   return { code: outputText }
 }
 
+/** The value of an attribute in a start tag's text, or undefined. */
+function attributeOf(tag, name) {
+  const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`, 'u'))
+  return match?.[1]
+}
+
+/**
+ * React 19 hoists `<link rel="preload" as="image" href="X">` to the start of
+ * the static markup for every `<img>` with a string `src`. The link is not part
+ * of the component's markup, so it is dropped when the remaining markup holds
+ * an `<img>` whose `src` is exactly X. A preload link with no such image stays,
+ * so it still fails the comparison.
+ */
+function withoutHoistedImagePreloads(html) {
+  let rest = html
+  const kept = []
+  for (;;) {
+    const link = rest.match(/^<link\s[^>]*>/u)
+    if (!link) break
+    rest = rest.slice(link[0].length)
+    kept.push(link[0])
+  }
+  const images = [...rest.matchAll(/<img\s[^>]*>/gu)].map((match) =>
+    attributeOf(match[0], 'src'),
+  )
+  const preserved = kept.filter(
+    (tag) =>
+      !(
+        attributeOf(tag, 'rel') === 'preload' &&
+        attributeOf(tag, 'as') === 'image' &&
+        images.includes(attributeOf(tag, 'href'))
+      ),
+  )
+  return preserved.join('') + rest
+}
+
 function render(element) {
-  return renderToStaticMarkup(element)
+  return withoutHoistedImagePreloads(renderToStaticMarkup(element))
 }
 
 /** The HTML name of a JSX attribute: `htmlFor` is `for`, others lower-case. */

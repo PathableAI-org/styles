@@ -976,6 +976,72 @@ describe('component docs: react declarations', () => {
     )
   })
 
+  it('renders each additional export after the main export, without variant rows', () => {
+    const extra = {
+      export: 'WidgetGroup',
+      props: [{ name: 'items', description: 'The items.' }],
+    }
+    const output = renderReact({
+      react: { ...declaration, 'additional-exports': [extra] },
+    })
+    const props = output.slice(output.indexOf('## Props'))
+    assert.match(
+      props,
+      /`Widget` from `@pathableai\/react`\.[\s\S]*\| `tone` [\s\S]*`WidgetGroup` from `@pathableai\/react`\.\n\n\| Prop \| Values \| Description \|\n\| --- \| --- \| --- \|\n\| `items` \| — \| The items\. \|/u,
+    )
+    assert.equal(props.split('| `tone` ').length, 2)
+  })
+
+  it('fails a malformed additional export, a duplicate prop or a repeated export name', () => {
+    const additional = (list) => ({
+      react: { ...declaration, 'additional-exports': list },
+    })
+    assert.match(
+      failure(additional('WidgetGroup')),
+      /react\.additional-exports must be a list/u,
+    )
+    assert.match(
+      failure(additional(['WidgetGroup'])),
+      /additional-exports item 1 must be an object/u,
+    )
+    assert.match(
+      failure(additional([{ export: 'a b', props: [] }])),
+      /react\.additional-exports\.export must be/u,
+    )
+    assert.match(
+      failure(additional([{ export: 'WidgetGroup' }])),
+      /react\.additional-exports\.props must be a list/u,
+    )
+    assert.match(
+      failure(additional([{ export: 'WidgetGroup', props: [{ name: 'a' }] }])),
+      /react\.additional-exports prop "a" has no description/u,
+    )
+    assert.match(
+      failure(
+        additional([
+          {
+            export: 'WidgetGroup',
+            props: [
+              { name: 'a', description: 'x' },
+              { name: 'a', description: 'y' },
+            ],
+          },
+        ]),
+      ),
+      /react\.additional-exports prop "a" is declared twice/u,
+    )
+    assert.match(
+      failure(additional([{ export: 'Widget', props: [] }])),
+      /the export "Widget" is declared twice on the page/u,
+    )
+    assert.deepEqual(
+      problems(() =>
+        renderReact(additional([{ export: 'WidgetGroup', props: [] }])),
+      ),
+      [],
+    )
+  })
+
   it('leaves the styles and storybook tables without the React column', () => {
     const source = pageWith(`${body}\n<!-- css-files -->\n`, {
       name: 'Widget',

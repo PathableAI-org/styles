@@ -146,6 +146,46 @@ describe('react props check', () => {
     )
   })
 
+  describe('additional exports', () => {
+    const withGroup = fixturePackage(
+      'group',
+      `${MATCHING}
+export declare function WidgetGroup(props: { items: string; children?: never }): null
+`,
+    )
+    const extra = (props) => ({
+      'additional-exports': [{ export: 'WidgetGroup', props }],
+    })
+    const items = [{ name: 'items', description: 'x' }]
+
+    it('checks an additional export like the main one, without variants', () => {
+      assert.deepEqual(problems(withGroup, page(extra(items))), [])
+    })
+
+    it('fails an exported prop the additional export does not declare', () => {
+      assert.deepEqual(problems(withGroup, page(extra([]))), [
+        'components/widget.md: `WidgetGroup` exports prop `items`, which the page does not declare: add it to react.props, or bind it to a variant value',
+      ])
+    })
+
+    it('fails a declared prop the additional export does not export', () => {
+      assert.match(
+        problems(
+          withGroup,
+          page(extra([...items, { name: 'ghost', description: 'x' }])),
+        ).join('\n'),
+        /declares prop `ghost`, which `WidgetGroup` does not export/u,
+      )
+    })
+
+    it('fails an additional export the package does not export', () => {
+      assert.match(
+        problems(entry, page(extra(items))).join('\n'),
+        /declares export `WidgetGroup`/u,
+      )
+    })
+  })
+
   it('fails a missing export and an export with no call signature', () => {
     assert.match(
       problems(entry, page({ export: 'Missing' })).join('\n'),

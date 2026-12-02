@@ -117,6 +117,21 @@ test('a single inline root passes once and twice in one tree', async () => {
   assert.deepEqual(result.errors, [])
 })
 
+test('a hoisted image preload with a matching img is dropped', async () => {
+  const html = '<p><img src="/a.jpg" alt="" /></p>'
+  const once = await run(html, html)
+  assert.deepEqual(once.errors, [])
+})
+
+test('a preload link with no matching img is kept and fails', async () => {
+  const { errors } = await run(
+    '<link rel="preload" as="image" href="/a.jpg" />',
+    '<p>Hi</p>',
+  )
+  assert.ok(errors.length > 0)
+  assert.match(errors[0], /rendered markup differs/u)
+})
+
 test('an extra wrapper fails with a readable diff', async () => {
   const { errors } = await run('<div><p>Hi</p></div>', '<p>Hi</p>')
   assert.equal(errors.length, 2)

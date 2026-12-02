@@ -1,213 +1,186 @@
-import { HTMLAttributes, ReactNode } from 'react'
-import {
-  SizingProps,
-  SpacingProps,
-  widthClass,
-  maxWidthClass,
-  marginAllClass,
-  marginXClass,
-  marginYClass,
-  marginTopClass,
-  marginBottomClass,
-} from '../../internal/resolvers/index.js'
+import { createElement } from 'react'
+import type { LiHTMLAttributes, ReactNode, Ref } from 'react'
+import '@pathableai/styles/css/card.css'
+// The examples put a `pathable-sr-only` span in the footer action; it has no
+// React component.
+import '@pathableai/styles/css/sr-only.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
-type CardPresentation = 'base' | 'media' | 'flag' | 'header-first' | 'workflow'
+/** The layout axis of the Card component page. */
+export type CardLayout = 'default' | 'flag'
 
-interface CardProps
-  extends
-    Omit<HTMLAttributes<HTMLDivElement>, 'title'>,
-    SizingProps,
-    SpacingProps {
-  title?: ReactNode
+/** The header axis of the Card component page. */
+export type CardHeader = 'default' | 'header-first'
+
+/** The media-side axis of the Card component page. */
+export type CardMediaSide = 'default' | 'media-right'
+
+/** Where the image sits: across the card, inside its padding or over the border. */
+export type CardMediaPlacement = 'default' | 'inset' | 'exdent'
+
+/** The heading levels the heading can take. */
+export type CardHeadingLevel = 2 | 3 | 4 | 5 | 6
+
+type CardBaseProps = Omit<LiHTMLAttributes<HTMLLIElement>, 'children'> & {
+  /** The header axis: `header-first` keeps the heading above the image. */
+  header?: CardHeader
+  /** The heading, rendered in the header. */
+  heading: ReactNode
+  /** The heading level, chosen for the page outline. */
+  headingLevel: CardHeadingLevel
+  /** Adds the exdent modifier to the header, body and footer. */
+  exdentParts?: boolean
+  /** The body content, rendered inside the body. */
+  children?: ReactNode
+  /** The action, rendered in the footer. Omitted, there is no footer. */
   footer?: ReactNode
-  media?: ReactNode
-  presentation?: CardPresentation
-  metadata?: ReactNode
-  status?: ReactNode
-  actions?: ReactNode
+  /** Utility classes on the container. */
+  containerClassName?: string
+  /** Utility classes on the header. */
+  headerClassName?: string
+  /** Utility classes on the heading. */
+  headingClassName?: string
+  /** Utility classes on the body. */
+  bodyClassName?: string
+  /** Utility classes on the footer. */
+  footerClassName?: string
+  ref?: Ref<HTMLLIElement>
 }
 
-const PRESENTATION_CLASS: Record<CardPresentation, string> = {
-  base: '',
-  media: 'pathable-card--media',
-  flag: 'pathable-card--flag',
-  'header-first': 'pathable-card--header-first',
-  workflow: 'pathable-card--workflow',
-}
+type CardLayoutProps =
+  | {
+      /** The layout axis. Omitted, the parts stack in one column. */
+      layout?: 'default'
+      /** The media side applies to a flag card only. */
+      mediaSide?: 'default'
+    }
+  | {
+      /** A flag card puts the image in a column beside the text. */
+      layout: 'flag'
+      /** The side the flag image is on. */
+      mediaSide?: CardMediaSide
+    }
 
-function hasContent(value: unknown): boolean {
-  return value !== null && value !== undefined && value !== false
-}
+type CardMediaProps =
+  | {
+      media?: never
+      mediaPlacement?: never
+      mediaClassName?: never
+      imgClassName?: never
+    }
+  | {
+      /** The image, such as `<img src="..." alt="" />`. */
+      media: ReactNode
+      /** The image across the card, inside its padding or over the border. */
+      mediaPlacement?: CardMediaPlacement
+      /** Utility classes on the media. */
+      mediaClassName?: string
+      /** Utility classes on the image box. */
+      imgClassName?: string
+    }
 
-function resolvePresentation(
-  presentation: string,
-  {
-    media,
-    metadata,
-    status,
-    actions,
-  }: Pick<CardProps, 'media' | 'metadata' | 'status' | 'actions'>,
-): CardPresentation {
-  if (Object.prototype.hasOwnProperty.call(PRESENTATION_CLASS, presentation)) {
-    return presentation as CardPresentation
-  }
+export type CardProps = CardBaseProps & CardLayoutProps & CardMediaProps
 
-  if (hasContent(metadata) || hasContent(status) || hasContent(actions)) {
-    return 'workflow'
-  }
+const hasContent = (node: ReactNode) =>
+  node !== undefined && node !== null && node !== false && node !== ''
 
-  if (hasContent(media)) {
-    return 'media'
-  }
-
-  return 'base'
-}
-
-function CardTitle({
-  children,
-  workflow = false,
-}: {
-  children?: ReactNode
-  workflow?: boolean
-}) {
-  if (!hasContent(children)) {
-    return null
-  }
-
-  return workflow ? (
-    <h3 className="pathable-card__heading">{children}</h3>
-  ) : (
-    <h3 className="pathable-card__header">{children}</h3>
-  )
-}
-
-function CardMedia({ children }: { children?: ReactNode }) {
-  if (!hasContent(children)) {
-    return null
-  }
-
-  return <div className="pathable-card__media">{children}</div>
-}
-
-function CardBody({
-  children,
-  title,
-}: {
-  children?: ReactNode
-  title?: ReactNode
-}) {
-  if (!hasContent(children) && !hasContent(title)) {
-    return null
-  }
-
-  return (
-    <div className="pathable-card__body">
-      <CardTitle>{title}</CardTitle>
-      {children}
-    </div>
-  )
-}
-
-function CardFooter({ children }: { children?: ReactNode }) {
-  if (!hasContent(children)) {
-    return null
-  }
-
-  return <div className="pathable-card__footer">{children}</div>
-}
-
-function WorkflowCardBody({
-  children,
-  metadata,
-  actions,
-}: {
-  children?: ReactNode
-  metadata?: ReactNode
-  actions?: ReactNode
-}) {
-  if (!hasContent(children) && !hasContent(metadata) && !hasContent(actions)) {
-    return null
-  }
-
-  return (
-    <div className="pathable-card__body">
-      {children}
-      {hasContent(metadata) ? (
-        <div className="pathable-card__meta">{metadata}</div>
-      ) : null}
-      {hasContent(actions) ? (
-        <div className="pathable-card__action">{actions}</div>
-      ) : null}
-    </div>
-  )
-}
-
+/**
+ * One item of a card group, rendered as a list item that holds the bordered
+ * container with a header, an optional image, a body and an optional footer.
+ * Put it in a `CardGroup`. `ref` and native attributes go to the list item;
+ * `className` is added after the component classes.
+ */
 export function Card({
-  children,
-  className = '',
-  title,
-  footer,
+  layout,
+  header,
+  mediaSide,
+  heading,
+  headingLevel,
   media,
-  presentation = 'base',
-  metadata,
-  status,
-  actions,
-  width,
-  maxWidth,
-  margin,
-  marginX,
-  marginY,
-  marginTop,
-  marginBottom,
-  ...rest
+  mediaPlacement,
+  exdentParts,
+  footer,
+  containerClassName,
+  headerClassName,
+  headingClassName,
+  mediaClassName,
+  imgClassName,
+  bodyClassName,
+  footerClassName,
+  className,
+  children,
+  ...attributes
 }: CardProps) {
-  const resolvedPresentation = resolvePresentation(presentation, {
-    media,
-    metadata,
-    status,
-    actions,
-  })
-  const presentationClass = PRESENTATION_CLASS[resolvedPresentation]
-  const classes = mergeClasses(
-    'pathable-card',
-    presentationClass,
-    widthClass(width),
-    maxWidthClass(maxWidth),
-    marginAllClass(margin),
-    marginXClass(marginX),
-    marginYClass(marginY),
-    marginTopClass(marginTop),
-    marginBottomClass(marginBottom),
-    className,
-  )
-
-  if (resolvedPresentation === 'workflow') {
-    return (
-      <div className={classes} {...rest}>
-        <div className="pathable-card__container">
-          {hasContent(title) || hasContent(status) ? (
-            <div className="pathable-card__header">
-              <CardTitle workflow>{title}</CardTitle>
-              {hasContent(status) ? (
-                <span className="pathable-card__status">{status}</span>
-              ) : null}
-            </div>
-          ) : null}
-          <WorkflowCardBody metadata={metadata} actions={actions}>
-            {children}
-          </WorkflowCardBody>
-          <CardFooter>{footer}</CardFooter>
-        </div>
-      </div>
-    )
-  }
-
+  const exdent = (part: string) =>
+    exdentParts ? `pathable-card__${part}--exdent` : undefined
   return (
-    <div className={classes} {...rest}>
-      <CardMedia>{media}</CardMedia>
-      <CardBody title={title}>{children}</CardBody>
-      <CardFooter>{footer}</CardFooter>
-    </div>
+    <li
+      {...attributes}
+      className={mergeClasses(
+        'pathable-card',
+        layout === 'flag' ? 'pathable-card--flag' : undefined,
+        header === 'header-first' ? 'pathable-card--header-first' : undefined,
+        mediaSide === 'media-right' ? 'pathable-card--media-right' : undefined,
+        className,
+      )}
+    >
+      <div
+        className={mergeClasses('pathable-card__container', containerClassName)}
+      >
+        <div
+          className={mergeClasses(
+            'pathable-card__header',
+            exdent('header'),
+            headerClassName,
+          )}
+        >
+          {createElement(
+            `h${headingLevel}`,
+            {
+              className: mergeClasses(
+                'pathable-card__heading',
+                headingClassName,
+              ),
+            },
+            heading,
+          )}
+        </div>
+        {hasContent(media) ? (
+          <div
+            className={mergeClasses(
+              'pathable-card__media',
+              mediaPlacement === 'inset' || mediaPlacement === 'exdent'
+                ? `pathable-card__media--${mediaPlacement}`
+                : undefined,
+              mediaClassName,
+            )}
+          >
+            <div className={mergeClasses('pathable-card__img', imgClassName)}>
+              {media}
+            </div>
+          </div>
+        ) : null}
+        <div
+          className={mergeClasses(
+            'pathable-card__body',
+            exdent('body'),
+            bodyClassName,
+          )}
+        >
+          {children}
+        </div>
+        {hasContent(footer) ? (
+          <div
+            className={mergeClasses(
+              'pathable-card__footer',
+              exdent('footer'),
+              footerClassName,
+            )}
+          >
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </li>
   )
 }
