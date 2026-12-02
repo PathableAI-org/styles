@@ -11,9 +11,28 @@ variants:
       - value: default
         description: 1rem of margin and padding around each item
         styles: none
+        react:
+          prop: density
+          value: default
       - value: condensed
         description: 0.5rem of margin and padding around each item, for a list of headings
         styles: pathable-collection--condensed
+        react:
+          prop: density
+          value: condensed
+react:
+  export: Collection
+  props:
+    - name: items
+      description: The items, top first, at least one. Each is `{ heading, description?, meta?, thumbnail?, date?, className?, thumbnailClassName?, dateClassName?, bodyClassName?, headingClassName?, descriptionClassName? }`; a thumbnail is `{ src, alt }` plus native image attributes except `height`, a date is `{ dateTime, month, day }`, and an item takes a thumbnail or a date, not both. `meta` is a list of `{ label, items }`, each item `{ content, tag?, className? }`.
+    - name: headingLevel
+      description: The heading level of every item heading, `2` to `6`. Required, with no default; choose the level that fits the page outline.
+    - name: aria-label
+      description: The name of the list. Required unless `aria-labelledby` is given.
+    - name: aria-labelledby
+      description: The id of a visible heading that names the list. Required unless `aria-label` is given.
+    - name: ref
+      description: A ref to the ul element.
 guarantees:
   - id: item-rule
     claim: Every item, the first included, has a 1px solid top border in the current text colour, a top margin of 1rem and 1rem of padding between the border and the content, and every item but the last has a bottom margin of 1rem; the last item has none.
@@ -75,6 +94,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -88,7 +113,18 @@ what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class to `pathable-collection`.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Pass at most one value of the `density` prop; `condensed` adds the modifier
+class.
+
+<!-- /package -->
 
 <!-- variants -->
 
@@ -96,6 +132,8 @@ The heading typeface is Fredoka at weight 400 (normal). The rule between items
 has no colour of its own: it takes the item's text colour.
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-collection__item` goes on each `<li>`. It is a flex row, aligned to
   the top.
@@ -126,6 +164,37 @@ has no colour of its own: it takes the item's text colour.
   the items.
 - The list's text is Nunito at 1rem (the sm size) with a line height of 1.6.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `Collection` renders the `<ul>` with `role="list"` and one `<li>` per item,
+  in order. Every item has a body that holds the heading, the description and
+  the meta lists.
+- `heading` is application content, usually a `Link`; for a link to another
+  website, give it `destination="external"`. `headingLevel` sets the level of
+  every item heading.
+- `description` renders in a `<p>` after the heading, and not at all when it
+  is empty.
+- `thumbnail` renders an `<img>` first in the item. Its width is set by the
+  class; the types refuse `height` and the component removes it, because a
+  fixed height distorts the image below 40em.
+- `date` renders the calendar date block in place of a thumbnail: a `<time>`
+  with `dateTime`, holding the `month` and the `day`. An item takes a
+  thumbnail or a date, not both.
+- `meta` renders one named `<ul>` per list, after the description. Set `tag`
+  on a meta item to put `pathable-tag` on the same `<li>`, rather than a nested
+  `<span>`. An item's `content` may start with an `Icon`.
+- Put utilities on the item with `className`, and on its parts with
+  `thumbnailClassName`, `dateClassName`, `bodyClassName`, `headingClassName`
+  and `descriptionClassName`. Other `<ul>` attributes and `className` pass
+  through, except `role`; `className` is added after the component classes.
+- JavaScript is not part of this component: it does not sort, filter or page
+  the items.
+- The list's text is Nunito at 1rem (the sm size) with a line height of 1.6.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
@@ -137,6 +206,8 @@ The heading is set in the brand heading typeface, Fredoka, at weight 400
 (Regular), as the brand rules require.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - Accessibility. Give every thumbnail `alt` text that describes it, or
   `alt=""` when the heading already names the item. Make each heading link's
@@ -151,3 +222,23 @@ The heading is set in the brand heading typeface, Fredoka, at weight 400
 - Heading levels that fit the page outline.
 - The colour of the rules, by setting the item's text colour or border colour.
 - Layout around the collection: its width and the space above and below it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Accessibility. Give every thumbnail `alt` text that describes it, or
+  `alt=""` when the heading already names the item. Make each heading link's
+  text unique within the list, so a list of links is not a list of "Read
+  more". Give every meta list a `label`; it is required.
+- A name for the list, with `aria-label` or with `aria-labelledby` pointing at
+  a visible heading. The component sets `role="list"`.
+- Thumbnails of one shape. Give every thumbnail in a list the same width and
+  aspect ratio, or none at all, so the items line up. Set no `height`.
+- The destination. Pass `destination="external"` to a heading `Link` that
+  leaves the application.
+- The heading level, with `headingLevel`: a level that fits the page outline.
+- The colour of the rules, by setting the item's text colour or border colour.
+- Layout around the collection: its width and the space above and below it.
+
+<!-- /package -->
