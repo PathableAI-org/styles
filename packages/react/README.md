@@ -1499,6 +1499,7 @@ the component catalog.
 | `ButtonGroup`             | public     | page `components/button-group.md`, fixtures `fixtures/button-group/`       | `css/button-group.css`                                                        |
 | `Card`                    | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`, `css/sr-only.css`                                             |
 | `CardGroup`               | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`                                                                |
+| `Collection`              | public     | page `components/collection.md`, fixtures `fixtures/collection/`           | `css/collection.css`, `css/tag.css`                                           |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                           |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
@@ -1657,6 +1658,14 @@ The `TextInput` component is the pilot.
 - A prop for the inner control that shares a native attribute name with the
   root element, such as Search's `name`, omits that attribute from the root's
   native props.
+- When a page puts another public component's class on an element the outer
+  component renders, such as `pathable-tag` on a Collection meta `<li>`, the
+  outer component renders the class from a flag on the item and imports that
+  CSS, instead of composing the public component, whose element would change
+  the markup.
+- When a page forbids an attribute on markup the component renders, such as
+  `height` on a Collection thumbnail, the types refuse it and the component
+  strips it at runtime.
 - To tell which official components already have a React component, look in
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.
