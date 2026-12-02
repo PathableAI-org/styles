@@ -320,38 +320,30 @@ function App() {
         External resource
       </Link>
 
-      <List
-        items={[
-          'Review participant goals',
-          'Prepare coaching resources',
-          'Send follow-up notes',
-        ]}
-      />
+      <List>
+        <li>Review participant goals</li>
+        <li>Prepare coaching resources</li>
+        <li>Send follow-up notes</li>
+      </List>
+
+      <List as="ol">
+        <li>Complete intake notes</li>
+        <li>Schedule follow-up session</li>
+        <li>Send resource summary</li>
+      </List>
 
       <List
-        presentation="ordered"
-        items={[
-          'Complete intake notes',
-          'Schedule follow-up session',
-          'Send resource summary',
-        ]}
-      />
-
-      <List
-        presentation="unstyled"
+        marker="unstyled"
         className="dashboard-list"
         aria-label="Session actions"
-        items={[
-          {
-            content: <a href="/sessions/42">Open session notes</a>,
-            key: 'session-notes',
-          },
-          {
-            content: <strong>Confirm next appointment</strong>,
-            key: 'next-appointment',
-          },
-        ]}
-      />
+      >
+        <li>
+          <a href="/sessions/42">Open session notes</a>
+        </li>
+        <li>
+          <strong>Confirm next appointment</strong>
+        </li>
+      </List>
 
       <MediaBlock
         media={

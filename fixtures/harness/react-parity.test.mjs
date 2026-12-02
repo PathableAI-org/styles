@@ -16,6 +16,7 @@ import {
   checkReactParity,
   recordedCssImports,
   renderReactExamples,
+  suffixExampleIds,
 } from './react-parity.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-parity-'))
@@ -298,4 +299,50 @@ test('CSS a package imports is recorded, not a failure', async () => {
   assert.equal(result.checked, 1)
   assert.ok(result.cssImports.some((url) => url.endsWith('/dist/style.css')))
   assert.deepEqual(result.cssImports, recordedCssImports())
+})
+
+test('suffixExampleIds suffixes a written id and the references to it', () => {
+  const out = suffixExampleIds(
+    '<><h2 id="h">T</h2><p aria-labelledby="h">x</p></>',
+    'a',
+  )
+  assert.match(out, /id="h-a"/u)
+  assert.match(out, /aria-labelledby="h-a"/u)
+})
+
+test('suffixExampleIds keeps a reference to an id the example does not write', () => {
+  const out = suffixExampleIds(
+    '<><p id="mine" aria-describedby="other">x</p></>',
+    'a',
+  )
+  assert.match(out, /id="mine-a"/u)
+  assert.match(out, /aria-describedby="other"/u)
+})
+
+test('suffixExampleIds suffixes each own token of a multi-token reference', () => {
+  const out = suffixExampleIds(
+    '<><i id="a1" /><i id="b1" /><p aria-labelledby="a1 other b1">x</p></>',
+    'z',
+  )
+  assert.match(out, /aria-labelledby="a1-z other b1-z"/u)
+})
+
+test('suffixExampleIds suffixes htmlFor, popoverTarget and a fragment href', () => {
+  const out = suffixExampleIds(
+    '<><input id="f" /><label htmlFor="f">L</label><div id="p" /><button popoverTarget="p">B</button><a href="#f">Go</a><a href="#elsewhere">No</a></>',
+    'b',
+  )
+  assert.match(out, /htmlFor="f-b"/u)
+  assert.match(out, /popoverTarget="p-b"/u)
+  assert.match(out, /href="#f-b"/u)
+  assert.match(out, /href="#elsewhere"/u)
+})
+
+test('suffixExampleIds keeps single quotes', () => {
+  const out = suffixExampleIds(
+    "<><i id='x' /><p aria-labelledby='x'>t</p></>",
+    'a',
+  )
+  assert.match(out, /id='x-a'/u)
+  assert.match(out, /aria-labelledby='x-a'/u)
 })

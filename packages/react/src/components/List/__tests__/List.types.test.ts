@@ -25,10 +25,20 @@ describe('ListProps types', () => {
     expectTypeOf<{ marker: 'unstyled' }>().not.toExtend<ListProps>()
   })
 
-  it('refuses role for every marker', () => {
-    expectTypeOf<ListProps>().not.toHaveProperty('role')
+  it('refuses role for every marker and element', () => {
+    expectTypeOf<
+      Extract<ListProps, { marker?: 'default' }>
+    >().not.toHaveProperty('role')
     expectTypeOf<
       Extract<ListProps, { marker: 'unstyled' }>
     >().not.toHaveProperty('role')
+    expectTypeOf<Extract<ListProps, { as: 'ol' }>>().not.toHaveProperty('role')
+  })
+
+  it('accepts the native ol attributes only with as="ol"', () => {
+    expectTypeOf<{ as: 'ol'; start: 4 }>().toExtend<ListProps>()
+    expectTypeOf<{ as: 'ol'; reversed: true }>().toExtend<ListProps>()
+    expectTypeOf<{ start: 4 }>().not.toExtend<ListProps>()
+    expectTypeOf<{ as: 'ul'; start: 4 }>().not.toExtend<ListProps>()
   })
 })

@@ -36,7 +36,12 @@ import { Fragment, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
-import { compareToFixture, uniquifyIds } from './compare.mjs'
+import {
+  FRAGMENT_ATTRIBUTES,
+  ID_REFERENCE_ATTRIBUTES,
+  compareToFixture,
+  uniquifyIds,
+} from './compare.mjs'
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 import {
   fixtureFiles,
@@ -115,25 +120,16 @@ function render(element) {
   return renderToStaticMarkup(element)
 }
 
-const ID_REFERENCE_ATTRIBUTES = new Set([
-  'htmlFor',
-  'aria-labelledby',
-  'aria-describedby',
-  'aria-controls',
-  'aria-owns',
-  'aria-activedescendant',
-  'aria-details',
-  'aria-errormessage',
-  'aria-flowto',
-  'list',
-  'form',
-  'headers',
-])
+/** The HTML name of a JSX attribute: `htmlFor` is `for`, others lower-case. */
+function htmlAttributeName(name) {
+  return name === 'htmlFor' ? 'for' : name.toLowerCase()
+}
 
 /**
  * The example source with every ID it writes itself (a string-literal `id`
  * attribute) suffixed `-<suffix>`, and every token equal to one of them in a
- * string-literal ID-reference attribute. References to other IDs stay as
+ * string-literal ID-reference attribute, and a `#<own id>` fragment in a
+ * fragment attribute such as `href`. References to other IDs stay as
  * written, so a dangling reference still fails.
  */
 export function suffixExampleIds(source, suffix) {
@@ -167,11 +163,17 @@ export function suffixExampleIds(source, suffix) {
     let value
     if (name === 'id') {
       value = `${literal.text}-${suffix}`
-    } else if (ID_REFERENCE_ATTRIBUTES.has(name)) {
+    } else if (ID_REFERENCE_ATTRIBUTES.includes(htmlAttributeName(name))) {
       value = literal.text
         .split(/\s+/u)
         .map((token) => (own.has(token) ? `${token}-${suffix}` : token))
         .join(' ')
+    } else if (
+      FRAGMENT_ATTRIBUTES.includes(htmlAttributeName(name)) &&
+      literal.text.startsWith('#') &&
+      own.has(literal.text.slice(1))
+    ) {
+      value = `${literal.text}-${suffix}`
     } else {
       continue
     }
@@ -216,7 +218,9 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
  * Compiles and renders the React examples of the folders. Options are those of
  * checkReactParity, plus:
  * - `precheck(folder, file)`: an error message that skips the example;
- * - `visit({ where, folder, file, element })`: more errors for an example that rendered
+ * - `visit({ where, folder, file, element, loadCopy })`: more errors for an
+ *   example that rendered, or a promise of them. `loadCopy(suffix)` returns
+ *   the example's copy with its own IDs suffixed `-<suffix>`
  *   (a render failure is always recorded as `<where>: cannot render: …`).
  * Returns `{ checked, errors, cssImports, rendered }`, where `rendered` lists
  * `{ where, imports, html }` for each example that rendered.

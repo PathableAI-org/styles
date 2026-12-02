@@ -26,7 +26,7 @@ for (const name of ['document', 'Node', 'NodeFilter', 'Element', 'Text']) {
 }
 
 /** Attributes whose value is a space-separated list of element IDs. */
-const ID_REFERENCE_ATTRIBUTES = [
+export const ID_REFERENCE_ATTRIBUTES = [
   'aria-activedescendant',
   'aria-controls',
   'aria-describedby',
@@ -43,7 +43,7 @@ const ID_REFERENCE_ATTRIBUTES = [
 ]
 
 /** Attributes whose value can be a fragment link, `#id`, to an element. */
-const FRAGMENT_ATTRIBUTES = ['href']
+export const FRAGMENT_ATTRIBUTES = ['href']
 
 /** Whitespace as HTML defines it. Unlike `\s`, it leaves `&nbsp;` alone. */
 const WHITESPACE = /[ \t\n\f\r]+/gu
