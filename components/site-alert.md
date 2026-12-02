@@ -12,36 +12,83 @@ variants:
       - value: info
         description: A planned change or helpful news for the whole site
         styles: none
+        react:
+          prop: status
+          value: info
       - value: emergency
         description: An outage or closure that needs attention now
         styles: pathable-site-alert--emergency
+        react:
+          prop: status
+          value: emergency
   - axis: size
     default: default
     values:
       - value: default
         description: 16 px vertical padding and a 32 px icon
         styles: none
+        react:
+          prop: size
+          value: default
       - value: slim
         description: 8 px vertical padding and a 24 px icon, for one line
         styles: pathable-site-alert--slim
+        react:
+          prop: size
+          value: slim
   - axis: icon
     default: default
     values:
       - value: default
         description: The status icon shows
         styles: none
+        react:
+          prop: icon
+          value: default
       - value: no-icon
         description: The icon is hidden and the text uses the full width
         styles: pathable-site-alert--no-icon
+        react:
+          prop: icon
+          value: no-icon
   - axis: heading
     default: default
     values:
       - value: default
         description: A heading above the message
         styles: none
+        react:
+          prop: headingVariant
+          value: default
       - value: no-heading
         description: A bold lead-in in the message and no heading
         styles: pathable-site-alert--no-heading
+        react:
+          prop: headingVariant
+          value: no-heading
+react:
+  export: SiteAlert
+  props:
+    - name: aria-label
+      description: The landmark name of the section. Required; set it to "Site alert" or a more specific name, unique on the page.
+    - name: list
+      description: Several short messages, normally a `List`, rendered in the body instead of the paragraph. Use it or `children`, not both.
+    - name: children
+      description: The message, rendered in a paragraph inside the body. Required unless `list` is given.
+    - name: heading
+      description: The heading above the message. Optional; give `headingLevel` with it and not with `headingVariant="no-heading"`.
+    - name: headingLevel
+      description: The heading level, `2` to `6`. Required with a heading and not allowed without one; choose the level that fits the page outline.
+    - name: alertClassName
+      description: Utility classes on the nested alert.
+    - name: bodyClassName
+      description: Utility classes on the body.
+    - name: headingClassName
+      description: Utility classes on the heading. Only with a heading.
+    - name: textClassName
+      description: Utility classes on the paragraph that holds the message. Not with `list`.
+    - name: ref
+      description: A ref to the section.
 guarantees:
   - id: body-font
     claim: The site alert is a block that fills the width of its container and sets its text in the PathAble body font.
@@ -63,11 +110,25 @@ guarantees:
 
 # Site alert
 
+<!-- package: styles -->
+
 A full-width banner under the site header that carries an info or emergency
 message for the whole site. Put the class on a `<section>` with an
 `aria-label`, directly below the site header and above the page content, and
 put one `pathable-alert` inside it. The banner adds no role, no live region
 and no dismiss control, and it is not part of this component to add one.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A full-width banner under the site header that carries an info or emergency
+message for the whole site. `SiteAlert` renders a `<section>` and needs an
+`aria-label`; place it directly below the site header and above the page
+content. It renders one nested alert inside. The banner adds no role, no live
+region and no dismiss control, and it is not part of this component to add one.
+
+<!-- /package -->
 
 ## When to use
 
@@ -95,6 +156,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: info -->
@@ -108,14 +175,38 @@ closest to what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class from each axis to `pathable-site-alert`. The
 status is set on the site alert, not on the nested `pathable-alert`.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+Pass at most one value of each of the `status`, `size`, `icon` and
+`headingVariant` props; each adds its modifier class to the site alert. The
+status is set on the site alert, not on the nested alert.
+
+<!-- /package -->
+
 <!-- variants -->
+
+<!-- package: styles -->
 
 A site alert with no status modifier is the info site alert, as the
 default-status example shows; the other info examples also carry
 `pathable-site-alert--info`, which gives the same look.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A site alert with no `status` is the info site alert, as the default-status
+example shows; `status="info"` adds `pathable-site-alert--info`, which gives
+the same look.
+
+<!-- /package -->
 
 The body font is Nunito. The pixel figures on this page assume a 16 px root font
 size.
@@ -136,6 +227,8 @@ the body, as in the list state.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-alert`: required, the only child of the section. The status look
   of the banner is drawn on this nested element, so it must be present. Give
   it no status modifier; the status comes from the site alert's modifier.
@@ -149,12 +242,31 @@ the body, as in the list state.
 - The body may hold a `<ul>` with `pathable-list` instead of the text for
   several short messages.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `SiteAlert` always renders the nested `pathable-alert`, the only child of the
+  section, with no status modifier; the status comes from `status`. It also
+  renders `pathable-alert__body`, the only child of the nested alert.
+- `heading` is optional and renders a heading element inside the body; give
+  `headingLevel` with it. Leave both out with `headingVariant="no-heading"`.
+- `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
+  Start it with a `<strong>` lead-in with `headingVariant="no-heading"`. Put a
+  `Link` in it for a next step.
+- Pass `list`, normally a `List`, instead of `children` for several short
+  messages; it renders in the body in place of the paragraph.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The landmark name. The `aria-label` on the section is required; set it to
   "Site alert" or a more specific name, and keep it unique when more than one
@@ -167,3 +279,21 @@ is expected behaviour.
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
 - The words. Say what is affected, when it ends and what to do now.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The landmark name. The `aria-label` on the section is required; set it to
+  "Site alert" or a more specific name, and keep it unique when more than one
+  site alert is on the page.
+- Placing the banner below the header, above the page content, and on every
+  page that needs it.
+- The role, as set out under Urgency; pass it as `role`.
+- The `headingLevel`.
+- Removing the banner when it no longer applies, and any dismiss control or
+  memory of it; no script ships with this component.
+- Serving the status icons at the path the stylesheet expects.
+- The words. Say what is affected, when it ends and what to do now.
+
+<!-- /package -->
