@@ -201,7 +201,7 @@ export async function renderTarget(
 
 /**
  * Renders the React entry point from the shared source, the peer ranges of
- * the React package and the covered pages (name and summary from each page's
+ * the React package and the covered pages (export name from each page's
  * front matter).
  */
 export function renderReactEntryPoint({
@@ -215,7 +215,6 @@ export function renderReactEntryPoint({
     .map((page) => ({
       slug: page.slug,
       export: page.data.react?.export ?? page.data.name,
-      summary: page.data.summary,
     }))
   try {
     return renderEntryPoint(entryPoint, 'react', {

@@ -1420,9 +1420,10 @@ describe('component docs: consumer entry point', () => {
       )
       assert.ok(
         out.includes(
-          '- [`Button`](references/components/button.md): An action.\n- [`TextInput`](references/components/text-input.md): A field.\n',
+          '- [`Button`](references/components/button.md)\n- [`TextInput`](references/components/text-input.md)\n',
         ),
       )
+      assert.ok(!out.includes('An action.') && !out.includes('A field.'))
       assert.ok(
         render(tokens, facts(peers)).includes(
           'No component has a page in this version.',
@@ -1473,9 +1474,7 @@ describe('component docs: consumer entry point', () => {
     it('renders react under 8 KiB with the real peer ranges', () => {
       const out = renderEntryPoint(real, 'react', {
         peerDependencies,
-        componentPages: [
-          { slug: 'text-input', export: 'TextInput', summary: 'A field.' },
-        ],
+        componentPages: [{ slug: 'text-input', export: 'TextInput' }],
       })
       const statement = Object.entries(peerDependencies)
         .map(([name, range]) => `\`${name}\` \`${range}\``)

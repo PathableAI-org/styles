@@ -50,8 +50,8 @@ const formatPages = (componentPages) =>
           a.export < b.export ? -1 : a.export > b.export ? 1 : 0,
         )
         .map(
-          ({ slug, export: exportName, summary }) =>
-            `- [\`${exportName}\`](references/components/${slug}.md): ${summary}`,
+          ({ slug, export: exportName }) =>
+            `- [\`${exportName}\`](references/components/${slug}.md)`,
         )
         .join('\n')
 
@@ -84,7 +84,7 @@ function tokenProblems(text, target) {
  * package's blocks, under generated front matter. Throws ComponentDocsError
  * for a placeholder that takes an example, for a token problem, or when the
  * target has no entry point. The react target requires
- * `facts = { peerDependencies, componentPages: [{ slug, export, summary }] }`
+ * `facts = { peerDependencies, componentPages: [{ slug, export }] }`
  * and replaces its two tokens; the styles target takes no facts.
  */
 export function renderEntryPoint(markdown, target, facts) {
@@ -127,7 +127,7 @@ export function renderEntryPoint(markdown, target, facts) {
   const body = blocks(segments).filter(Boolean).join('\n\n')
   const tokens = tokenProblems(body, target)
   if (tokens.length > 0) throw new ComponentDocsError(tokens)
-  // Replacer functions keep `$` in a summary literal.
+  // Replacer functions keep `$` in a replacement literal.
   const titled = body.replace(TITLE_TOKEN, () => meta.title)
   const text =
     target === 'react'

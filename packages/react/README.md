@@ -1567,6 +1567,7 @@ the component catalog.
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                     |
 | `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                       |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                        |
+| `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                              |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
 | `Table`                   | public     | page `components/table.md`, fixtures `fixtures/table/`                     | `css/table.css`                                                               |
@@ -1607,6 +1608,13 @@ The `TextInput` component is the pilot.
   React component, such as `pathable-dark-background`, the component imports
   that container's CSS module too, so its examples render styled and the CSS
   coverage check passes.
+- When a component's examples apply a styles-only class to content inside it,
+  such as `pathable-intro` on a paragraph in `Prose` or `pathable-paragraph` in
+  `Tag`, the component imports that class's CSS module too.
+- When a page lets the consumer choose the container element, take an `as`
+  prop of the allowed elements with a semantics-free default such as `div`, so
+  the component never guesses sectioning semantics. The examples pass the
+  element their HTML fixture uses.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`
