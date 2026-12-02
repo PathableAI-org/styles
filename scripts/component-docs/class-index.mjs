@@ -156,6 +156,23 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
       }
     }
   }
+  for (const [folder, examples] of rendered) {
+    const extras = pages.find((page) => page.slug === folder)?.data?.react?.[
+      'additional-exports'
+    ]
+    const seen = new Set(
+      examples.flatMap(({ html }) => [...renderedClasses(html)]),
+    )
+    ;(Array.isArray(extras) ? extras : []).forEach((extra, index) => {
+      for (const name of Array.isArray(extra?.classes) ? extra.classes : []) {
+        if (!seen.has(name)) {
+          problems.push(
+            `${folder}: react.additional-exports[${index}].classes lists \`${name}\`, which no example renders`,
+          )
+        }
+      }
+    })
+  }
   if (problems.length > 0) throw new ComponentDocsError(problems)
 
   const rows = [...documentedIn.keys()].sort(byText).map((name) => {

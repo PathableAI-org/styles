@@ -96,6 +96,35 @@ describe('class index', () => {
     assert.doesNotMatch(out, /`pathable-button--big` \| \[`Button`\]/u)
   })
 
+  it('fails an additional export class that no example renders', () => {
+    const grouped = [
+      {
+        file: 'button.md',
+        slug: 'button',
+        data: {
+          kind: 'static',
+          'styles-class': 'pathable-button',
+          react: {
+            export: 'Button',
+            'additional-exports': [
+              { export: 'ButtonGroup', classes: ['pathable-buton--big'] },
+            ],
+          },
+        },
+      },
+    ]
+    assert.throws(
+      () =>
+        renderClassNamePage({
+          prose,
+          stylesPages,
+          pages: grouped,
+          rendered: example('<a class="pathable-button"></a>'),
+        }),
+      /button: react\.additional-exports\[0\]\.classes lists `pathable-buton--big`, which no example renders/u,
+    )
+  })
+
   it('reads class names from text and attributes', () => {
     assert.deepEqual(
       [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],

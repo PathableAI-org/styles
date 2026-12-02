@@ -906,7 +906,7 @@ describe('component docs: react declarations', () => {
       /react\.export must be/u,
     )
     assert.match(
-      failure({ react: { export: 'a b', classes: ['pathable-x'], props: [] } }),
+      failure({ react: { export: 'a b', props: [] } }),
       /react\.export must be/u,
     )
     assert.match(
@@ -916,7 +916,7 @@ describe('component docs: react declarations', () => {
     assert.deepEqual(
       problems(() =>
         renderReact({
-          react: { export: 'Widget', classes: ['pathable-x'], props: [] },
+          react: { export: 'Widget', props: [] },
         }),
       ),
       [],
@@ -1250,7 +1250,7 @@ describe('component docs: css-files placeholder', () => {
   const data = {
     name: 'Widget',
     kind: 'static',
-    react: { export: 'Widget', classes: ['pathable-x'], props: [] },
+    react: { export: 'Widget', props: [] },
   }
   const staticPage = (body) => pageWith(body, data)
   const body = '# Widget\n\nIntro.\n\n<!-- css-files -->\n\n## End\n'
