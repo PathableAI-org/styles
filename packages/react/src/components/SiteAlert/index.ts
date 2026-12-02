@@ -1,1 +1,1 @@
-export { SiteAlert } from './SiteAlert'
+export { SiteAlert } from './SiteAlert.js'

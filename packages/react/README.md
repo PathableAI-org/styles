@@ -1440,7 +1440,6 @@ Keep focus inside the dialog while open; Escape and the close control call `onCl
 | Toast       | Transient feedback notification with five variants, optional action, and optional dismiss control.                                                                   | `variant`, `message`, `icon`, `action`, `dismissible`, `dismissLabel`, `role`                                            |
 | ToastRegion | Fixed stacking container for one or more Toast instances.                                                                                                            | `children`, `className`                                                                                                  |
 | Loading     | Inline CSS-only loading indicator with optional status text and a large page-level treatment.                                                                        | `size`, `text`, `role`, `aria-live`                                                                                      |
-| SiteAlert   | Site-wide notifications. Supports default, info, and emergency statuses. Optional slim variant.                                                                      | `status`, `slim`, `heading`, `children`, `role`                                                                          |
 
 ## Guidance
 
@@ -1494,7 +1493,7 @@ the component catalog.
 
 | Component                 | Visibility | Realises or used by                                                        | CSS it imports                                                                |
 | ------------------------- | ---------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Alert`                   | public     | page `components/alert.md`, fixtures `fixtures/alert/`                     | `css/alert.css`, `css/dark-background.css`, `css/shared-alert.css`            |
+| `Alert`                   | public     | page `components/alert.md`, fixtures `fixtures/alert/`                     | `css/dark-background.css`                                                     |
 | `Breadcrumb`              | public     | page `components/breadcrumb.md`, fixtures `fixtures/breadcrumb/`           | `css/breadcrumb.css`, `css/pagination.css`                                    |
 | `Button`                  | public     | page `components/button.md`, fixtures `fixtures/button/`                   | `css/button.css`                                                              |
 | `ButtonGroup`             | public     | page `components/button-group.md`, fixtures `fixtures/button-group/`       | `css/button-group.css`                                                        |
@@ -1509,12 +1508,14 @@ the component catalog.
 | `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                              |
 | `Search`                  | public     | page `components/search.md`, fixtures `fixtures/search/`                   | `css/input.css`, `css/search.css`, `css/shared-input.css`, `css/sr-only.css`  |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
+| `SiteAlert`               | public     | page `components/site-alert.md`, fixtures `fixtures/site-alert/`           | `css/site-alert.css`                                                          |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
 | `SummaryBox`              | public     | page `components/summary-box.md`, fixtures `fixtures/summary-box/`         | `css/paragraph.css`, `css/summary-box.css`                                    |
 | `Table`                   | public     | page `components/table.md`, fixtures `fixtures/table/`                     | `css/table.css`                                                               |
 | `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                         | `css/paragraph.css`, `css/tag.css`                                            |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                          |
+| `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                               | `css/alert.css`, `css/shared-alert.css`                                       |
 | `FormFieldErrorMessage`   | internal   | used by `TextInput`                                                        | `css/error-message.css`                                                       |
 | `FormFieldFieldset`       | internal   | not yet used by a public component                                         | `css/fieldset.css`                                                            |
 | `FormFieldGroup`          | internal   | used by `TextInput`                                                        | `css/form-group.css`                                                          |
@@ -1588,6 +1589,18 @@ The `TextInput` component is the pilot.
 - When a page's variant axis is named for a prop the element already has, such
   as Button's `style` axis, give the React prop another name (`variant`) and
   keep the native prop, rather than omitting it.
+- When a component embeds another public component's markup that imports CSS
+  the outer component's examples do not need, such as `Alert`'s
+  `dark-background.css` inside `SiteAlert`, render it through an internal part
+  in `src/internal/` that imports only the CSS the markup needs, and let both
+  components use the part. The embedded component's public API and output do
+  not change.
+- When a page's variant axis is named for a content prop of the component, such
+  as Site alert's `heading` axis next to the `heading` content, name the
+  variant prop `<axis>Variant` (`headingVariant`).
+- When body content may be text or a list, take `children` for the text and a
+  `list` node for the list as a union: `list` refuses `children` and
+  `textClassName`, and renders in place of the paragraph, never inside it.
 - A component that renders a link when given `href`, such as Button, types its
   props as a union whose link branch refuses the attributes only a button has
   (`type`, `disabled`, `form*`, `name`, `value` and the popover attributes).

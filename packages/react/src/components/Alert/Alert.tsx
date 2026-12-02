@@ -1,10 +1,8 @@
-import { createElement } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/alert.css'
-import '@pathableai/styles/css/shared-alert.css'
 // The on-dark-background example renders the styles-only
 // `pathable-dark-background` container, which has no React component.
 import '@pathableai/styles/css/dark-background.css'
+import { AlertBox } from '../../internal/alert/alert-box.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The status axis of the Alert component page. */
@@ -80,38 +78,24 @@ export function Alert({
   children,
   ...attributes
 }: AlertProps) {
-  return createElement(
-    as,
-    {
-      ...attributes,
-      className: mergeClasses(
-        'pathable-alert',
+  return (
+    <AlertBox
+      {...attributes}
+      as={as}
+      modifiers={[
         status === undefined ? undefined : `pathable-alert--${status}`,
         size === 'slim' ? 'pathable-alert--slim' : undefined,
         icon === 'no-icon' ? 'pathable-alert--no-icon' : undefined,
-        className,
-      ),
-    },
-    <div className={mergeClasses('pathable-alert__body', bodyClassName)}>
-      {headingLevel === undefined ||
-      heading === undefined ||
-      heading === null ||
-      heading === false ||
-      heading === ''
-        ? null
-        : createElement(
-            `h${headingLevel}`,
-            {
-              className: mergeClasses(
-                'pathable-alert__heading',
-                headingClassName,
-              ),
-            },
-            heading,
-          )}
+      ]}
+      className={className}
+      heading={heading}
+      headingLevel={headingLevel}
+      headingClassName={headingClassName}
+      bodyClassName={bodyClassName}
+    >
       <p className={mergeClasses('pathable-alert__text', textClassName)}>
         {children}
       </p>
-    </div>,
+    </AlertBox>
   )
 }
