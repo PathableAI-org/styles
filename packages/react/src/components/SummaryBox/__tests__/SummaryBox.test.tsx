@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
 import { createRef } from 'react'
 import { SummaryBox } from '../SummaryBox'
+import type { SummaryBoxProps } from '../SummaryBox'
 
 describe('SummaryBox', () => {
   it('renders the section, body, heading and text of the page', () => {
@@ -80,6 +81,20 @@ describe('SummaryBox', () => {
     expect(section?.getAttribute('aria-labelledby')).toBe(
       container.querySelector('h3')?.id,
     )
+  })
+
+  it('strips dangerouslySetInnerHTML passed at runtime', () => {
+    const props = {
+      dangerouslySetInnerHTML: { __html: '<b>injected</b>' },
+    } as unknown as Partial<SummaryBoxProps>
+    const { container } = render(
+      <SummaryBox heading="Recap" headingLevel={3} {...props}>
+        Kept text
+      </SummaryBox>,
+    )
+    expect(container.textContent).toContain('Kept text')
+    expect(container.querySelector('b')).toBeNull()
+    expect(container.innerHTML).not.toContain('injected')
   })
 
   it('adds className last and the part classes', () => {
