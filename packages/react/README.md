@@ -142,7 +142,6 @@ import {
   Skipnav,
   SrOnly,
   StepIndicator,
-  SummaryBox,
   Table,
   Tag,
   Select,
@@ -1442,7 +1441,6 @@ Keep focus inside the dialog while open; Escape and the close control call `onCl
 | ToastRegion | Fixed stacking container for one or more Toast instances.                                                                                                            | `children`, `className`                                                                                                  |
 | Loading     | Inline CSS-only loading indicator with optional status text and a large page-level treatment.                                                                        | `size`, `text`, `role`, `aria-live`                                                                                      |
 | SiteAlert   | Site-wide notifications. Supports default, info, and emergency statuses. Optional slim variant.                                                                      | `status`, `slim`, `heading`, `children`, `role`                                                                          |
-| SummaryBox  | Key information callout box with optional heading.                                                                                                                   | `heading`, `children`                                                                                                    |
 
 ## Guidance
 
@@ -1512,6 +1510,7 @@ the component catalog.
 | `Search`                  | public     | page `components/search.md`, fixtures `fixtures/search/`                   | `css/input.css`, `css/search.css`, `css/shared-input.css`, `css/sr-only.css`  |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                       |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                   |
+| `SummaryBox`              | public     | page `components/summary-box.md`, fixtures `fixtures/summary-box/`         | `css/paragraph.css`, `css/summary-box.css`                                    |
 | `Table`                   | public     | page `components/table.md`, fixtures `fixtures/table/`                     | `css/table.css`                                                               |
 | `Tag`                     | public     | page `components/tag.md`, fixtures `fixtures/tag/`                         | `css/paragraph.css`, `css/tag.css`                                            |
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/button.css`, `css/input.css`, `css/shared-input.css`, `css/textarea.css` |
@@ -1596,6 +1595,11 @@ The `TextInput` component is the pilot.
   such as Table's scrollable container, render it from a boolean prop with the
   wrapper's fixed attributes, such as `tabindex="0"`. `className`, `ref` and
   other native attributes go to the inner element, not the wrapper.
+- When a page asks the consumer to name a region by its heading with a
+  literal `id`, the component generates the heading's ID, takes `<part>Id` to
+  override it (used as given; an empty or missing value falls back to the
+  generated one), wires `aria-labelledby` itself, and refuses
+  `aria-labelledby` in its props types and strips it at runtime.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
