@@ -79,7 +79,9 @@ The contract, axe and modules checks need the built stylesheet, so run
 
 The modules are slices of `dist/styles.css` in `pathable-all.scss` order, not
 separate compiles: one per wrapper, `shared-input` and `shared-alert` for the
-USWDS rules several wrappers extend, `base` and `utilities`. A module page
+USWDS rules several wrappers extend, `shared-form-control` and
+`shared-form-control-box` for form-control rules moved out of `button`, `base`
+and `utilities`. A module page
 loads the needed modules and their `requires` in manifest order, so it holds a
 subset of the bundle's rules in bundle order.
 

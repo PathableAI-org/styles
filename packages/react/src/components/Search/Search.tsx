@@ -7,6 +7,8 @@ import type {
 } from 'react'
 import '@pathableai/styles/css/search.css'
 import '@pathableai/styles/css/input.css'
+import '@pathableai/styles/css/shared-form-control.css'
+import '@pathableai/styles/css/shared-form-control-box.css'
 import '@pathableai/styles/css/shared-input.css'
 import '@pathableai/styles/css/sr-only.css'
 import { Button } from '../Button/index.js'

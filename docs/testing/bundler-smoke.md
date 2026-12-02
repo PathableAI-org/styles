@@ -43,10 +43,11 @@ file with no unique keys fails as one that cannot be identified.
 For each bundler:
 
 - The Text input application ships exactly `base.css`, `utilities.css` and
-  Text input's eight module files: `button.css`, `shared-input.css`,
-  `input.css`, `textarea.css`, `label.css`, `hint.css`, `error-message.css`
-  and `form-group.css`. These are the seven files the
-  parent specification (#915, V-004 and V-007) lists, plus button.
+  Text input's nine module files: `shared-form-control.css`,
+  `shared-form-control-box.css`, `shared-input.css`, `input.css`,
+  `textarea.css`, `label.css`, `hint.css`, `error-message.css` and
+  `form-group.css`. These are the seven files the parent specification
+  (#915, V-004 and V-007) lists, plus the two shared form-control files.
 - The application importing nothing ships no component module file. The base
   and utility files are not component rules.
 - The root stylesheet resolves from the packed tarball:

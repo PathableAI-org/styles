@@ -29,7 +29,8 @@ const repoRoot = resolve(here, '..', '..')
 export const textInputFiles = [
   'base.css',
   'utilities.css',
-  'button.css',
+  'shared-form-control.css',
+  'shared-form-control-box.css',
   'shared-input.css',
   'input.css',
   'textarea.css',

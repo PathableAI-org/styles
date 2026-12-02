@@ -5,7 +5,8 @@ import type {
   Ref,
   TextareaHTMLAttributes,
 } from 'react'
-import '@pathableai/styles/css/button.css'
+import '@pathableai/styles/css/shared-form-control.css'
+import '@pathableai/styles/css/shared-form-control-box.css'
 import '@pathableai/styles/css/shared-input.css'
 import '@pathableai/styles/css/input.css'
 import '@pathableai/styles/css/textarea.css'
