@@ -35,6 +35,7 @@ jobs:
       agent_guidance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.agent_guidance == 'true' }}
       bundler_smoke: ${{ github.event_name != 'pull_request' || steps.filter.outputs.bundler_smoke == 'true' }}
       react_inventory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_inventory == 'true' }}
+      react_unit: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_unit == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -169,6 +170,17 @@ jobs:
               - 'scripts/react-inventory.mjs'
               - 'package.json'
               - 'pnpm-lock.yaml'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
+            # The React package (source, tests, manifest and test
+            # configuration), the fixtures its tests read, and the lockfile
+            # and workspace that resolve its dependencies.
+            react_unit:
+              - 'packages/react/**'
+              - 'fixtures/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
 
@@ -406,6 +418,22 @@ jobs:
       - name: React component inventory check
         run: pnpm check:react-inventory
 
+  # Runs the @pathableai/react unit tests, including the supported React
+  # versions tests. The React source imports the built styles CSS, so it builds
+  # the styles package first; it needs no React build.
+  react-unit:
+    needs: changes
+    if: needs.changes.outputs.react_unit == 'true'
+    name: React unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: React unit tests
+        run: pnpm --filter @pathableai/react test:unit
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -421,6 +449,7 @@ jobs:
       - agent-guidance
       - bundler-smoke
       - react-inventory
+      - react-unit
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
