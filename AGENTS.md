@@ -3,8 +3,8 @@
 This repository is the PathAble design system. Current delivery work centers
 on the `@pathableai/styles` CSS package, its human product documentation and
 the consumer agent guidance that ships with it and is being completed. The existing
-`@pathableai/react` package remains in the repository but
-are not current refactor targets. See [README.md](README.md) for setup and
+`@pathableai/react` package remains in the repository but is not a current
+refactor target. See [README.md](README.md) for setup and
 commands.
 
 This file is a routing table. Read the owning document for the task in front of

@@ -149,8 +149,8 @@ any React adapter or guidance describes it.
 
 **Retained but deferred**:
 Kept in the repository for compatibility but not a refactor target unless a
-delivery explicitly puts it in scope. Applies to the React package, the React
-Storybook and its consumer guidance.
+delivery explicitly puts it in scope. Applies to the React package and its
+consumer guidance.
 _Avoid_: Legacy, deprecated
 
 ## Audiences

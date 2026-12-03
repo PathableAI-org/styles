@@ -173,10 +173,10 @@ The `.pathable-*` component classes and their styles stories.
 
 ### `react-primitives`
 
-The `@pathableai/react` components, their internals, entry point and stories.
+The `@pathableai/react` components, their internals and entry point.
 
-- Owners: [`packages/react/README.md`](../../packages/react/README.md),
-  and [Component testing](../testing/README.md)
+- Owners: [`packages/react/README.md`](../../packages/react/README.md) and
+  [Component testing](../testing/README.md)
 - Paths:
   - `packages/react/README.md`
   - `packages/react/docs`

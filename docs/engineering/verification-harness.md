@@ -126,7 +126,7 @@ claim must change, or a verifier and the lead disagree about the observation.
 
 ## Known limits
 
-- The harness observes this repository's Storybooks and packed packages. It
+- The harness observes this repository's styles Storybook and packed packages. It
   does not prove behavior inside a consuming application; link that consumer's
   own issue and treat its evidence as a separate release/adoption concern.
 - Automated accessibility checks do not replace manual keyboard or

@@ -111,7 +111,6 @@
         '/^react-dom($|-)/',
         '/^@types\\/react($|-)/',
         '/^@types\\/react-dom($|-)/',
-        '/^next($|-)/',
         '/^@uswds\\/uswds$/',
       ],
       automerge: false,

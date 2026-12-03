@@ -9,7 +9,7 @@ findings, the review loop and its escalation.
 [Git workflow](git-workflow.md) owns the review that a person applies. The
 `code-reviewer` skill supplies the procedure.
 
-The verifier proves what the Storybooks and packed packages do. Lint,
+The verifier proves what the styles Storybook and packed packages do. Lint,
 stylelint, the token lint, typecheck and the Storybook test-runner check what
 tools can check. The reviewer covers what neither can: whether the code's
 reasoning holds, whether it follows the ownership rules no tool enforces, and

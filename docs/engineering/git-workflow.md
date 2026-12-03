@@ -269,7 +269,7 @@ stop points and the models.
   channel that can see it. [The verification harness](verification-harness.md)
   owns the channels and reply format.
 - **Verification.** A verifier subagent checks the local head in its own
-  detached worktree, through the Storybooks and the packed packages, and
+  detached worktree, through the styles Storybook and the packed packages, and
   replies to the lead with each claim's result.
 - **Review.** A code review subagent and a scope review subagent review the
   same local commits with clean contexts, the first against the owning

@@ -2,4 +2,4 @@
 '@pathableai/react': patch
 ---
 
-Removes the contributor Storybook instructions from the README; the React Storybook no longer exists.
+Removes the Storybook links and commands from the README's Guidance and Development sections.
