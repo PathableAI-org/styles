@@ -5,6 +5,39 @@ kind: static
 summary: A group of separate month, day and year fields for a date the person knows by heart, such as a start date or an expiry date.
 styles-class: pathable-memorable-date
 variants: []
+react:
+  export: MemorableDate
+  props:
+    - name: legend
+      description: The question the date answers, shown as the fieldset's legend.
+    - name: id
+      description: The base ID; a generated ID when omitted. The control IDs are the base with -month, -day and -year, and the hint and error IDs derive from it.
+    - name: hint
+      description: A format example shown between the legend and the controls.
+    - name: state
+      description: The state of the field, default or error.
+    - name: error
+      description: What is wrong, shown after the hint; required when state is error.
+    - name: month
+      description: Whether the month is a select or a text input.
+    - name: monthProps
+      description: Native attributes of the month control, select attributes for a select month and input attributes for a text month.
+    - name: dayProps
+      description: Native attributes of the day input.
+    - name: yearProps
+      description: Native attributes of the year input.
+    - name: monthClassName
+      description: Utility classes added after the month control's classes.
+    - name: dayClassName
+      description: Utility classes added after the day input's classes.
+    - name: yearClassName
+      description: Utility classes added after the year input's classes.
+    - name: text
+      description: Overrides of the English labels, the select prompt and the month names.
+    - name: errorParts
+      description: The controls that are wrong, any of month, day and year; all three by default. Only in the error state.
+    - name: ref
+      description: A ref to the fieldset element.
 guarantees:
   - id: layout
     claim: The memorable date is a flex container that wraps, so the month, day and year groups sit in one row and move onto further lines when the container is too narrow.
@@ -71,6 +104,8 @@ above.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-fieldset` and `pathable-legend`: group the three fields and name
   the date they hold.
 - `pathable-hint`: an example of the format, between the legend and the
@@ -92,6 +127,35 @@ above.
   and add `pathable-input--error` to each control that is wrong.
 - The element has no element classes.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `MemorableDate` renders the fieldset and its legend. Pass the legend as
+  `legend`.
+- `pathable-hint`: `MemorableDate` renders the hint between the legend and the
+  memorable date, linked to every control by `aria-describedby`. Pass it as
+  `hint`.
+- `MemorableDate` renders a `pathable-form-group` for each field, with
+  `pathable-form-group--month`, `pathable-form-group--day` or
+  `pathable-form-group--year`, in that order.
+- `MemorableDate` renders a `pathable-label` for each field, with `for`
+  pointing at the control's `id`, and the controls with `pathable-input`, or
+  `pathable-select` for the month.
+- The month is a select by default, in a group with
+  `pathable-form-group--select`, with a `- Select -` first option that has no
+  value and the twelve month names. Pass `month="text"` for a two-digit text
+  input.
+- Every input has `maxlength`, `pattern="[0-9]*"` and `inputmode="numeric"`.
+- For an error, pass `state="error"` with the `error` text. `MemorableDate`
+  wraps the fieldset in `pathable-form-group--error` and renders the message
+  after the hint. It adds `pathable-input--error` and `aria-invalid="true"` to
+  each control named in `errorParts` (`'month'`, `'day'` or `'year'`), all
+  three by default; pass `errorParts` when only some parts are wrong.
+- The element has no element classes.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -101,6 +165,8 @@ The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The legend text and the hint with an example in the format the person is
   expected to type.
@@ -117,3 +183,34 @@ assume a 16 px root font size.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The legend text and the hint with an example in the format the person is
+  expected to type, through `legend` and `hint`.
+- An `id`, only when something else must link to the field. It is the base the
+  control IDs derive from (`-month`, `-day` and `-year` added), and otherwise
+  `MemorableDate` generates one. It must be unique on the page.
+- The `name` of each part, through `monthProps`, `dayProps` and `yearProps`.
+- The hint and error text, through `hint` and `error`. `MemorableDate` lists
+  their ids in each control's `aria-describedby` and sets `aria-invalid="true"`
+  on each control in `errorParts`. Inside `monthProps`, `dayProps` and
+  `yearProps`, `MemorableDate` owns `id`, `className`, `children`,
+  `dangerouslySetInnerHTML`, `aria-describedby` and `aria-invalid`, and on
+  inputs also `type`, `maxLength`, `minLength`, `pattern` and `inputMode`: its
+  types refuse them and it drops any value passed anyway. Add utility classes
+  through `monthClassName`, `dayClassName` and `yearClassName`.
+- Validating the date, and an error message that says what is wrong, such as
+  which part is missing.
+- Announcing an error that appears after the page loads.
+- At least 1.25 rem of space to the left of a `MemorableDate` with
+  `state="error"`, from a viewport 64 em wide upward (20 px and 1024 px at a
+  16 px root font size). `MemorableDate` wraps an error field in a
+  `pathable-form-group--error` group, which there moves 1.25 rem to the left
+  so that its dark red bar hangs outside the field's left edge, as in USWDS,
+  and a container with less left padding or margin clips the bar. Set the
+  gutter in rem, not px, so it grows with the reader's font size.
+
+<!-- /package -->
