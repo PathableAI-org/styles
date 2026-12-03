@@ -140,6 +140,13 @@ const PROBES = {
     },
     claims: { 'text-resize': cases('default') },
   },
+  p716margin: {
+    fixtures: {
+      default:
+        '<div class="edge" style="display: inline-block; width: 100%; margin-right: 0.5rem">Content</div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
   p814: {
     fixtures: {
       default:
@@ -245,6 +252,51 @@ const PROBES = {
       'name-role-state': cases('good-button', 'bad-button', 'default'),
     },
   },
+  'scroll-x': {
+    fixtures: {
+      default:
+        '<div style="width: 200px; overflow-x: auto; overflow-y: hidden"><p style="white-space: nowrap; margin: 0">A row of text far wider than its scrolling container</p></div>',
+    },
+    claims: {
+      'text-resize': cases('default'),
+      'text-spacing': cases('default'),
+    },
+  },
+  wrapped: {
+    fixtures: {
+      default:
+        '<p style="width: 220px; margin: 0">Some words before <a href="#next">a link that wraps</a> and then more words.</p>',
+    },
+    claims: { keyboard: cases('default') },
+  },
+  'off-page': {
+    fixtures: {
+      default: `<style>.gone { position: absolute; left: -999em } .gone a { display: inline-block; width: 10px; height: 10px; overflow: hidden }</style>
+<ol><li class="gone"><a href="#one">One item</a></li><li class="gone"><a href="#two">Two item</a></li></ol>`,
+    },
+    claims: {
+      'target-size': cases('default'),
+      'text-resize': cases('default'),
+      'text-spacing': cases('default'),
+    },
+  },
+  'line-box': {
+    fixtures: {
+      default: `<style>.tight { line-height: 1; margin: 0; display: block }</style>
+<p class="tight">First paragraph of text</p><p class="tight">Second paragraph of text</p><a class="tight" href="#one">First link</a><a class="tight" href="#two">Second link</a>`,
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  'paragraph-spacing': {
+    fixtures: {
+      default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
+    },
+    claims: { 'text-spacing': cases('default') },
+  },
+  'pixel-font': {
+    fixtures: { default: '<p style="font-size: 16px">Text</p>' },
+    claims: { 'text-resize': cases('default') },
+  },
   plain: { fixtures: { default: '<p>Text</p>' } },
 }
 
@@ -338,6 +390,27 @@ test('#716: a margin in rem scrolls the page only with 200% text at 375 px', () 
     },
     'violation',
     /scrolls sideways.*div\.wide/u,
+  )
+})
+
+test('#716: a full-width element whose rem right margin scrolls the page is named', () => {
+  expectRow(
+    {
+      component: 'p716margin',
+      checker: 'text-resize/page-scroll',
+      condition: 'text-200-width-375',
+    },
+    'violation',
+    /scrolls sideways.*div\.edge/u,
+  )
+  expectRow(
+    {
+      component: 'p716margin',
+      checker: 'text-resize/page-scroll',
+      condition: 'text-200-width-375',
+    },
+    'violation',
+    /reaches 383 px/u,
   )
 })
 
@@ -540,6 +613,63 @@ test('a condition that did not take effect is indeterminate, never a pass', () =
     'indeterminate',
     /text spacing overrides did not take effect.*letter-spacing/u,
   )
+})
+
+test('a container that scrolls sideways and hides only vertical overflow does not clip', () => {
+  for (const [condition, checker] of [
+    ['text-200-width-1280', 'text-resize/clipped'],
+    ['text-200-width-375', 'text-resize/clipped'],
+    ['text-spacing-width-1280', 'text-spacing/clipped'],
+    ['text-spacing-width-375', 'text-spacing/clipped'],
+  ]) {
+    expectRow({ component: 'scroll-x', condition, checker }, 'pass')
+  }
+})
+
+test('an inline link that wraps over two lines is visible while focused', () => {
+  expectRow(
+    {
+      component: 'wrapped',
+      condition: 'width-375',
+      checker: 'keyboard/visible-when-focused',
+    },
+    'pass',
+  )
+})
+
+test('content moved off the page is skipped by the text and target checks', () => {
+  for (const row of rows(probes(), { component: 'off-page' })) {
+    if (row.family === 'reflow' || row.result === 'not-applicable') continue
+    assert.equal(row.result, 'pass', JSON.stringify(row))
+  }
+})
+
+test('stacked blocks with a tight line height do not overlap at 200% text', () => {
+  for (const condition of ['text-200-width-1280', 'text-200-width-375']) {
+    expectRow(
+      { component: 'line-box', condition, checker: 'text-resize/overlap' },
+      'pass',
+    )
+  }
+})
+
+test('paragraph spacing and font doubling that did not take effect are indeterminate', () => {
+  expectRow(
+    {
+      component: 'paragraph-spacing',
+      condition: 'text-spacing-width-1280',
+      checker: 'text-spacing/overlap',
+    },
+    'indeterminate',
+    /did not take effect.*p.*margin-bottom 0px/u,
+  )
+  for (const condition of ['text-200-width-1280', 'text-200-width-375']) {
+    expectRow(
+      { component: 'pixel-font', condition, checker: 'text-resize/clipped' },
+      'indeterminate',
+      /200% text did not take effect.*p has font size 16px, 16px/u,
+    )
+  }
 })
 
 test('a state scopes the check to its element', () => {

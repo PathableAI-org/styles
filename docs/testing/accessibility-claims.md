@@ -2,9 +2,11 @@
 
 A static component page can declare the accessibility claims it makes, and the
 claims runner decides each one in a browser. This document owns the list of
-claim families, the declaration format, the checks and the commands. Component
-pages show consumers the claims and the criteria they trace to, not how they
-are checked.
+claim families, the declaration format, the checks and the commands.
+Rendering the claims and the criteria they trace to on the component page for
+consumers arrives with the first enrolled component
+([#830](https://github.com/PathableAI-org/styles/issues/830)); consumers are
+not shown how the claims are checked.
 
 ## Standing rules
 
@@ -49,11 +51,11 @@ Each check runs under conditions, and the runner confirms inside the page that
 each took effect. A condition that did not take effect makes its results
 `indeterminate`, never a pass.
 
-| Condition                                           | What it sets                                             | How it is confirmed                                                              |
-| --------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `width-1280`, `width-375`, `width-320`              | Viewport width, with a height of 800 px                  | `innerWidth` equals the width                                                    |
-| `text-200-width-1280`, `text-200-width-375`         | Chromium's standard font size doubled to 32 px           | The root element's computed font size is 32px; a fixture that pins it fails      |
-| `text-spacing-width-1280`, `text-spacing-width-375` | The WCAG 1.4.12 line, letter, word and paragraph spacing | Every element in scope with its own text has the computed spacing, within 0.5 px |
+| Condition                                           | What it sets                                             | How it is confirmed                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `width-1280`, `width-375`, `width-320`              | Viewport width, with a height of 800 px                  | `innerWidth` equals the width                                                                                                                                                                                                                                                         |
+| `text-200-width-1280`, `text-200-width-375`         | Chromium's standard font size doubled to 32 px           | The root element's computed font size is 32px, and every rendered element in scope with its own text has at least 1.99 times the font size it has at the default 16 px, measured on the same page before the size is doubled; a fixture that pins the root or an element's size fails |
+| `text-spacing-width-1280`, `text-spacing-width-375` | The WCAG 1.4.12 line, letter, word and paragraph spacing | Every element in scope with its own text has the computed line height, letter spacing and word spacing, and every rendered `p` in scope a bottom margin of twice its font size, each within 0.5 px                                                                                    |
 
 A selector that matches no element in the rendered fixture also makes its
 results indeterminate. "Rest" below means no hover and no focus.
@@ -93,9 +95,12 @@ makes a Tab stop counts as a focus stop.
   (same length, each selector matching the stop at that position), or document
   order when none is declared.
 - `keyboard/visible-when-focused`: each focus stop in scope has a box wider and
-  taller than 1 px, inside the viewport, with the element or a descendant at
-  its centre. For an element that has no such box, such as an off-screen native
-  input, one of its labels stands in for it.
+  taller than 1 px, inside the viewport, and at least one of the box's client
+  rectangles (one per line for a wrapped inline link) larger than 1 by 1 px has
+  the element or a descendant at that rectangle's centre. For an element that
+  has no such box, such as an off-screen native input, one of its labels stands
+  in for it, and the label or a descendant of it at the centre also counts. An
+  element that takes focus while off the page fails.
 
 ### Target size
 
@@ -105,7 +110,10 @@ spacing exception. The box is the element's own, or the largest of its labels'
 boxes when larger, so a label can supply the size of an off-screen input. The
 spacing exception holds when a 24 px circle on the element's centre meets no
 other target and no other undersized target. An inline link inside a sentence
-of other text passes.
+of other text passes. An element whose box lies entirely at a negative page x
+or a negative page y, where no scrolling can bring it into view (such as
+content moved to `left: -999em` to hide it visually), is off the page: it is
+neither checked nor counted as another target.
 
 ### Reflow
 
@@ -119,17 +127,30 @@ detail names the widest elements outside any container.
 Runs at 200% text, at 1280 px and 375 px. Checks:
 
 - `text-resize/page-scroll` (375 px only): the page does not scroll sideways.
-- `text-resize/clipped`: no element that hides overflow loses text, meaning its
-  content is no more than 1 px larger than its box. Elements of 1 by 1 px or
-  smaller, such as visually hidden text, are skipped.
+- `text-resize/clipped`: no element that hides overflow loses text. Each axis
+  is checked on its own: the content is no more than 1 px wider than the box
+  when `overflow-x` is `hidden` or `clip`, and no more than 1 px taller when
+  `overflow-y` is, so a container that scrolls sideways and hides vertical
+  overflow is not clipping. Elements of 1 by 1 px or smaller, such as visually
+  hidden text, and elements off the page are skipped.
 - `text-resize/overlap`: no text of one element overlaps text of another by
-  more than 1 px in both directions, unless one contains the other.
+  more than 1 px in both directions, unless one contains the other. Each text
+  rectangle is clamped to its line box: when the element's computed line height
+  is a length smaller than the rectangle's height, the rectangle is shrunk by
+  half the difference at top and bottom (a `normal` line height leaves it as it
+  is). Text inside an element of 1 by 1 px or smaller, or inside an element off
+  the page, is skipped.
+
+An element is off the page when its box lies entirely at a negative page x or a
+negative page y, where no scrolling can bring it into view.
 
 ### Text spacing
 
 Runs under the text spacing condition, at 1280 px and 375 px. Checks
 `text-spacing/clipped` and `text-spacing/overlap` apply the two text rules
-above.
+above, with the same axis-specific clipping, line-box clamping and skipping of
+off-page elements. The condition counts as taken effect only when the paragraph
+spacing did too.
 
 ## Declaration
 

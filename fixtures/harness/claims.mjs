@@ -48,6 +48,7 @@ import { readManifest } from './modules.mjs'
 
 const HEIGHT = 800
 const TEXT_200 = { standard: 32, fixed: 26 }
+const DEFAULT_FONT_SIZES = { standard: 16, fixed: 13 }
 
 /** The browser conditions a check can run under. */
 export const CONDITIONS = [
@@ -386,22 +387,38 @@ function installHelpers(interactiveSelector) {
     const rect = el.getBoundingClientRect()
     return rect.width <= 1 && rect.height <= 1
   }
+  claims.onPage = (el) => {
+    const rect = el.getBoundingClientRect()
+    return rect.right + window.scrollX > 0 && rect.bottom + window.scrollY > 0
+  }
+  claims.offPage = (el) => {
+    for (
+      let node = el;
+      node && node.id !== 'fixture';
+      node = node.parentElement
+    )
+      if (!claims.onPage(node)) return true
+    return false
+  }
   claims.visibleWhenFocused = (el) => {
     for (const candidate of [el, ...(el.labels ?? [])]) {
       const rect = candidate.getBoundingClientRect()
       if (
-        rect.width > 1 &&
-        rect.height > 1 &&
-        rect.left >= -0.5 &&
-        rect.top >= -0.5 &&
-        rect.right <= window.innerWidth + 0.5 &&
-        rect.bottom <= window.innerHeight + 0.5
-      ) {
+        rect.width <= 1 ||
+        rect.height <= 1 ||
+        rect.left < -0.5 ||
+        rect.top < -0.5 ||
+        rect.right > window.innerWidth + 0.5 ||
+        rect.bottom > window.innerHeight + 0.5
+      )
+        continue
+      for (const part of candidate.getClientRects()) {
+        if (part.width <= 1 || part.height <= 1) continue
         const hit = document.elementFromPoint(
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
+          part.left + part.width / 2,
+          part.top + part.height / 2,
         )
-        if (hit && (hit === candidate || candidate.contains(hit))) return null
+        if (hit && (el.contains(hit) || candidate.contains(hit))) return null
       }
     }
     return `${claims.path(el)} has no visible box inside the viewport while it has focus`
@@ -469,9 +486,12 @@ function pageScrollCheck() {
     }
     return false
   }
+  // A right margin widens the page too: a full-width element with one
+  // scrolls it sideways (#716).
   const reach = (el) =>
     Math.max(
-      el.getBoundingClientRect().right,
+      el.getBoundingClientRect().right +
+        Math.max(parseFloat(getComputedStyle(el).marginRight) || 0, 0),
       el.getBoundingClientRect().left + el.scrollWidth,
     )
   const wide = [...document.querySelectorAll('#fixture *')].filter(
@@ -499,13 +519,15 @@ function clippedCheck(selector) {
   let checked = 0
   for (const el of claims.all(claims.scope(selector))) {
     const style = getComputedStyle(el)
-    if (!/hidden|clip/u.test(`${style.overflowX} ${style.overflowY}`)) continue
-    if (!claims.rendered(el) || claims.tiny(el)) continue
+    const hidesX = /hidden|clip/u.test(style.overflowX)
+    const hidesY = /hidden|clip/u.test(style.overflowY)
+    if (!hidesX && !hidesY) continue
+    if (!claims.rendered(el) || claims.tiny(el) || claims.offPage(el)) continue
     if (claims.textNodes(el).length === 0) continue
     checked += 1
     if (
-      el.scrollWidth > el.clientWidth + 1 ||
-      el.scrollHeight > el.clientHeight + 1
+      (hidesX && el.scrollWidth > el.clientWidth + 1) ||
+      (hidesY && el.scrollHeight > el.clientHeight + 1)
     ) {
       failures.push(
         `${claims.path(el)} clips its text: content ${el.scrollWidth} × ${el.scrollHeight} px in a box of ${el.clientWidth} × ${el.clientHeight} px`,
@@ -526,11 +548,23 @@ function overlapCheck(selector) {
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
       if (claims.tiny(el)) hidden = true
     }
-    if (hidden) continue
+    if (hidden || claims.offPage(owner)) continue
+    const lineHeight = parseFloat(getComputedStyle(owner).lineHeight)
     const range = document.createRange()
     range.selectNodeContents(node)
-    for (const rect of range.getClientRects()) {
-      if (rect.width > 0 && rect.height > 0) runs.push({ owner, rect })
+    for (const client of range.getClientRects()) {
+      if (client.width <= 0 || client.height <= 0) continue
+      // Clamp the font's content area to the line box: a line height L
+      // smaller than the rect leaves (h - L) / 2 above and below it.
+      const inset =
+        lineHeight < client.height ? (client.height - lineHeight) / 2 : 0
+      const rect = {
+        left: client.left,
+        right: client.right,
+        top: client.top + inset,
+        bottom: client.bottom - inset,
+      }
+      runs.push({ owner, rect })
     }
   }
   const failures = []
@@ -668,6 +702,7 @@ function targetSizeCheck(selector) {
   }
   const all = claims
     .interactive(document.body)
+    .filter((el) => !claims.offPage(el))
     .map((el) => ({ el, rect: box(el) }))
   const undersized = all.filter(({ rect }) => small(rect))
   const inScope = new Set(claims.interactive(claims.scope(selector)))
@@ -715,6 +750,53 @@ function spacingEffect(selector) {
     ) {
       problems.push(
         `${claims.path(el)} has letter-spacing ${style.letterSpacing}, word-spacing ${style.wordSpacing}, line-height ${style.lineHeight} at ${style.fontSize}`,
+      )
+    }
+  }
+  for (const el of claims.all(claims.scope(selector))) {
+    if (el.localName !== 'p' || !claims.rendered(el)) continue
+    const style = getComputedStyle(el)
+    const size = parseFloat(style.fontSize)
+    if (Math.abs(parseFloat(style.marginBottom) - 2 * size) > 0.5) {
+      problems.push(
+        `${claims.path(el)} has margin-bottom ${style.marginBottom} at ${style.fontSize}, not 2 × its font size`,
+      )
+    }
+  }
+  return problems
+}
+
+/** In page: the font size of each text element of the fixture, by position. */
+function fontSizes() {
+  return [...document.querySelectorAll('#fixture *')].map((el) =>
+    parseFloat(getComputedStyle(el).fontSize),
+  )
+}
+
+/**
+ * In page: every rendered element in scope with its own text has at least
+ * 1.99 times its font size at the default size; `base` is fontSizes() then.
+ */
+function fontEffect({ selector, base }) {
+  const claims = window.__claims
+  const positions = new Map(
+    [...document.querySelectorAll('#fixture *')].map((el, index) => [
+      el,
+      index,
+    ]),
+  )
+  const problems = []
+  for (const el of claims.all(claims.scope(selector))) {
+    if (!positions.has(el) || !claims.rendered(el)) continue
+    const hasOwnText = [...el.childNodes].some(
+      (node) => node.nodeType === 3 && node.textContent.trim() !== '',
+    )
+    if (!hasOwnText) continue
+    const before = base[positions.get(el)]
+    const now = parseFloat(getComputedStyle(el).fontSize)
+    if (now < 1.99 * before) {
+      problems.push(
+        `${claims.path(el)} has font size ${now}px, ${before}px at the default size`,
       )
     }
   }
@@ -833,7 +915,7 @@ async function loadFixture(env, condition, slug, name) {
   const { names, page: pageHtml } = modulePage(html, manifest)
   state.html = pageHtml
   if (condition.fontSizes) {
-    await cdp.send('Page.setFontSizes', { fontSizes: condition.fontSizes })
+    await cdp.send('Page.setFontSizes', { fontSizes: DEFAULT_FONT_SIZES })
   }
   await page.goto('http://fixtures.test/')
   await assertStylesheetsLoaded(
@@ -853,6 +935,13 @@ async function loadFixture(env, condition, slug, name) {
     }, SPACING_CSS)
   }
   await page.evaluate(() => document.fonts.ready)
+  if (condition.fontSizes) {
+    // Chromium applies Page.setFontSizes to the loaded page, so the sizes at
+    // the default font size are measured first, then the text doubled.
+    state.baseFontSizes = await page.evaluate(fontSizes)
+    await cdp.send('Page.setFontSizes', { fontSizes: condition.fontSizes })
+    await page.evaluate(() => document.fonts.ready)
+  }
   await page.evaluate(installHelpers, INTERACTIVE_SELECTOR)
 }
 
@@ -936,6 +1025,13 @@ export async function runWork(work, root = fixturesRoot) {
             !failure && !scopeMissing && condition.spacing
               ? await page.evaluate(spacingEffect, item.kase.selector)
               : []
+          const unscaled =
+            !failure && !scopeMissing && condition.fontSizes
+              ? await page.evaluate(fontEffect, {
+                  selector: item.kase.selector,
+                  base: state.baseFontSizes,
+                })
+              : []
           const undecided =
             failure ??
             (scopeMissing
@@ -943,6 +1039,9 @@ export async function runWork(work, root = fixturesRoot) {
               : null) ??
             (spacing.length > 0
               ? `the text spacing overrides did not take effect: ${summarize(spacing)}`
+              : null) ??
+            (unscaled.length > 0
+              ? `200% text did not take effect: ${summarize(unscaled)}`
               : null)
           for (const checker of item.checks) {
             if (undecided) {
