@@ -31,6 +31,9 @@ Each check takes a list of component folders and defaults to every folder.
 | Harness tests | `pnpm --filter @pathableai/fixtures test`           | The harness's own unit tests |
 | All four      | `pnpm --filter @pathableai/fixtures check`          | Every folder                 |
 
+The accessibility claims check (`check:claims`) and its tests (`test:claims`)
+are separate from these four; see [Accessibility claims](accessibility-claims.md).
+
 Run locally, axe also checks any folders CI defers (see [In CI](#in-ci)); none
 are deferred now, so any violation or incomplete result is a real failure.
 
@@ -112,6 +115,11 @@ workflow itself, and on every push to `main`. Its `fixtures` job:
 
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
 a tracking issue. It is not a required check.
+
+The `accessibility-claims` job of `ci-full.yml`, which `CI result` requires,
+runs `test:claims` and `check:claims` on a pull request that changes
+`components/*.md`, `fixtures/**` or the styles source or build, and on every
+manual run ([Accessibility claims](accessibility-claims.md#running-the-checks)).
 
 ## React examples
 

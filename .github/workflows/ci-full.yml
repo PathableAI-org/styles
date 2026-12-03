@@ -36,6 +36,7 @@ jobs:
       bundler_smoke: ${{ github.event_name != 'pull_request' || steps.filter.outputs.bundler_smoke == 'true' }}
       react_inventory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_inventory == 'true' }}
       react_unit: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_unit == 'true' }}
+      claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -183,6 +184,19 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
+            # The component pages that declare claims, the fixtures and the
+            # claims runner, and the styles source and build they run against.
+            claims:
+              - 'components/*.md'
+              - 'fixtures/**'
+              - 'packages/styles/src/**'
+              - 'packages/styles/package.json'
+              - 'packages/styles/scripts/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'patches/**'
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
 
@@ -436,6 +450,45 @@ jobs:
       - name: React unit tests
         run: pnpm --filter @pathableai/react test:unit
 
+  # Checks the accessibility claims that enrolled component pages declare
+  # (docs/testing/accessibility-claims.md). On a pull request it also fails
+  # when a declaration present on the base branch is removed, so it fetches
+  # the full history.
+  accessibility-claims:
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
+    name: Accessibility claims
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Claims runner tests
+        run: pnpm --filter @pathableai/fixtures test:claims
+      - name: Accessibility claims check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            pnpm --filter @pathableai/fixtures check:claims --base "origin/$BASE_REF"
+          else
+            pnpm --filter @pathableai/fixtures check:claims
+          fi
+      - name: Upload claims report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: accessibility-claims-report
+          path: ${{ runner.temp }}/claims-report.json
+          if-no-files-found: ignore
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -452,6 +505,7 @@ jobs:
       - bundler-smoke
       - react-inventory
       - react-unit
+      - accessibility-claims
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

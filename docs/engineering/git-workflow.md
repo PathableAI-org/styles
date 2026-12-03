@@ -459,6 +459,10 @@ pushes to `main`, and `docs-deploy.yml` on pushes to `main` only:
   stylelint (on a pull request, only the changed `.scss` files) with the
   token lint, and Prettier. Each job but Markdownlint runs only when its
   paths change.
+  Its `accessibility-claims` job runs the claims tests and check (see
+  [Accessibility claims](../testing/accessibility-claims.md)) when a pull
+  request changes the component pages, fixtures, styles source or build, and
+  on every manual run; `CI result` requires it and treats a skip as passing.
 - `storybook-quality.yml`: the styles Storybook build only, when anything
   the HTML Storybook is built from changes. A pass proves the documentation
   builds, not that it is accessible: axe runs on the fixture HTML in
