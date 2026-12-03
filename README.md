@@ -1,7 +1,7 @@
 # PathAble Styles
 
 The PathAble design system: brand tokens, CSS and component classes, a React
-component library, and a Storybook for each. It is a pnpm workspace.
+component library, and a Storybook for the styles package. It is a pnpm workspace.
 
 ## Packages
 
@@ -9,7 +9,7 @@ component library, and a Storybook for each. It is a pnpm workspace.
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@pathableai/styles`](packages/styles/)                        | The source of truth for PathAble visual design: tokens, fonts, icons, compiled CSS, and `.pathable-*` component and utility classes built on USWDS.                           |
 | [`@pathableai/react`](packages/react/)                          | React components that wrap `@pathableai/styles`. It depends on the styles package; consumers install only `@pathableai/react` and import `@pathableai/react/styles.css` once. |
-| [`packages/storybook-contracts`](packages/storybook-contracts/) | Private, renderer-neutral behavior checks shared by both Storybooks.                                                                                                          |
+| [`packages/storybook-contracts`](packages/storybook-contracts/) | Private, renderer-neutral behavior checks.                                                                                                                                    |
 | [`fixtures`](fixtures/)                                         | Private canonical HTML for each static styles component, one file per state, and the checks that validate it.                                                                 |
 
 Both published packages are versioned independently with
@@ -17,16 +17,14 @@ Both published packages are versioned independently with
 
 ## Storybooks
 
-| App                                             | Shows                                | Local port |
-| ----------------------------------------------- | ------------------------------------ | ---------- |
-| [`apps/storybook`](apps/storybook/)             | `@pathableai/styles` component pages | 6006       |
-| [`apps/storybook-react`](apps/storybook-react/) | `@pathableai/react` components       | 6007       |
+| App                                 | Shows                                | Local port |
+| ----------------------------------- | ------------------------------------ | ---------- |
+| [`apps/storybook`](apps/storybook/) | `@pathableai/styles` component pages | 6006       |
 
 The styles Storybook shows the generated component pages, built from
 `components/` and `fixtures/`; it has no hand-written stories, and no `Fixtures`
 section. Where a component has React examples, its pages show them verbatim
-after the HTML, without rendering React. It is deployed to GitHub Pages from `main`. The
-React Storybook runs locally only and is not part of the deployed docs.
+after the HTML, without rendering React. It is deployed to GitHub Pages from `main`.
 
 ## Getting started
 
@@ -45,13 +43,11 @@ Run these from the repository root.
 | Command                      | What it does                                                            |
 | ---------------------------- | ----------------------------------------------------------------------- |
 | `pnpm docs`                  | Build the styles package and start the styles Storybook.                |
-| `pnpm docs:react`            | Build the styles package and start the React Storybook.                 |
 | `pnpm build`                 | Build every workspace package.                                          |
 | `pnpm lint`                  | ESLint, stylelint, markdownlint, the token lint and the Prettier check. |
 | `pnpm format`                | Format the repository with Prettier.                                    |
 | `pnpm typecheck`             | Type-check `@pathableai/react`.                                         |
 | `pnpm test:storybook-styles` | Build, serve and test the styles Storybook.                             |
-| `pnpm test:storybook-react`  | Build, serve and test the React Storybook.                              |
 | `pnpm check:agent-guidance`  | Check the packed `@pathableai/react` and `@pathableai/styles` guidance. |
 | `pnpm test:tooling`          | Test repository tooling such as the Claude Code hook.                   |
 | `pnpm changeset`             | Record a change to a published package.                                 |

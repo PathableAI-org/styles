@@ -5,9 +5,8 @@ This document owns independent verification for High-risk pull requests.
 [Component testing](../testing/README.md) owns durable tests, and
 [Orchestration](orchestration.md) owns the lead session and subagents.
 
-The running system is the styles Storybook, the retained React Storybook when
-the change explicitly touches it, and the packed packages. Verification uses
-synthetic content only and reports what was observed at one local head SHA,
+The running system is the styles Storybook and the packed packages.
+Verification uses synthetic content only and reports what was observed at one local head SHA,
 before anything is pushed. The verifier replies to the lead session and posts
 nothing on GitHub.
 
@@ -29,7 +28,7 @@ quietly changing the pull request's evidence.
 
 | Channel                | What it observes                                                                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles` or `pnpm test:storybook-react`                                                                                                         |
+| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles`                                                                                                                                        |
 | `visual`               | Rendering captured by `scripts/visual-capture.mjs` and screenshots                                                                                                                                                                |
 | `browser`              | Playwright observation of keyboard order, focus, responsive layouts, text zoom, forced colors and reduced motion                                                                                                                  |
 | `package`              | Packed-package contents, exports, declarations and consumer installation                                                                                                                                                          |
@@ -82,7 +81,7 @@ are not committed.
    it push and open the pull request, and its Evidence table carries each
    claim's final result.
 
-The verifier uses ports 6006 and 6007 for the Storybooks and removes its
+The verifier uses port 6006 for the styles Storybook and removes its
 worktree and temporary files when finished. It never reuses the lead session's
 build output.
 

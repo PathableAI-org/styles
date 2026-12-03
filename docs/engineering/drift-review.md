@@ -176,16 +176,13 @@ The `.pathable-*` component classes and their styles stories.
 The `@pathableai/react` components, their internals, entry point and stories.
 
 - Owners: [`packages/react/README.md`](../../packages/react/README.md),
-  [`STORYBOOK_STANDARD.md`](../../packages/react/STORYBOOK_STANDARD.md), and
-  [Component testing](../testing/README.md)
+  and [Component testing](../testing/README.md)
 - Paths:
   - `packages/react/README.md`
-  - `packages/react/STORYBOOK_STANDARD.md`
   - `packages/react/docs`
   - `packages/react/src/components`
   - `packages/react/src/internal`
   - `packages/react/src/index.ts`
-  - `packages/react/src/stories`
   - `packages/react/package.json`
   - `docs/testing`
 
@@ -219,18 +216,16 @@ The retained consumer guidance shipped with `@pathableai/react` and the checks
 that keep it synchronized. Scheduled review of this area is deferred unless
 the maintainer explicitly requests it.
 
-- Owners:
-  [`react-agent-guidance.instructions.md`](../../.github/instructions/react-agent-guidance.instructions.md),
-  [GLOSSARY.md](../../GLOSSARY.md) and [Git workflow](git-workflow.md)
+- Owners: [GLOSSARY.md](../../GLOSSARY.md) and
+  [Git workflow](git-workflow.md)
 - Paths:
-  - `.github/instructions/react-agent-guidance.instructions.md`
   - `components/react`
   - `scripts/check-agent-guidance.mjs`
   - `scripts/check-agent-guidance.test.mjs`
 
 ### `storybook-infrastructure`
 
-Both Storybook apps, the shared behaviour contracts, the test-runner
+The Storybook app, the shared behaviour contracts, the test-runner
 lifecycle and the accessibility exceptions.
 
 - Owners: [Component testing](../testing/README.md) and
@@ -238,9 +233,7 @@ lifecycle and the accessibility exceptions.
 - Paths:
   - `docs/testing/tooling-and-structure.md`
   - `apps/storybook`
-  - `apps/storybook-react`
   - `packages/storybook-contracts`
   - `scripts/test-storybook.mjs`
   - `scripts/accessibility-exceptions.mjs`
   - `scripts/storybook-evidence-report.mjs`
-  - `scripts/check-react-server-compatibility.mjs`

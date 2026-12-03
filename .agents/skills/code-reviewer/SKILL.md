@@ -81,9 +81,8 @@ or with `git show <head>:<path>`:
      `rem` and shadow values, and check whether a semantic token exists; check
      each new Sass token variable has its `--pathable-*` custom property.
    - `story-contract`: for each new or changed supported state, find its
-     deterministic named story in the styles Storybook and, for React, the
-     React Storybook. Flag randomness, dates, network and Playground-only
-     coverage.
+     deterministic named story in the styles Storybook. Flag randomness,
+     dates, network and Playground-only coverage.
    - `accessibility`: follow keyboard handling, focus placement and
      restoration, accessible names and ARIA state through each changed
      interactive path; check any new entry in
@@ -92,8 +91,7 @@ or with `git show <head>:<path>`:
      sources (`components/react/`, `components/entry-point.md`, the covered
      component pages in `components/` and the React examples in `fixtures/`),
      or the guidance `pnpm --filter @pathableai/react build` writes to
-     `packages/react/agent-guidance/pathable-react/`, and the
-     [review rule](../../../.github/instructions/react-agent-guidance.instructions.md).
+     `packages/react/agent-guidance/pathable-react/`.
    - `ownership`: framework code in `@pathableai/styles`, styles concerns
      defined in React, or a consumer asked to import `@pathableai/styles`.
    - `correctness`: follow each changed path through error, empty and

@@ -46,8 +46,7 @@ The reviewer starts with a clean context. It reads only:
   documents for the code the diff changes, as the routing table names them:
   for example [`packages/styles/AGENTS.md`](../../packages/styles/AGENTS.md)
   and [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md) for styles,
-  [`STORYBOOK_STANDARD.md`](../../packages/react/STORYBOOK_STANDARD.md) for
-  stories, and [Component testing](../testing/README.md) for tests
+  and [Component testing](../testing/README.md) for tests
 
 It never reads the lead session's transcript, worktree or uncommitted work. It
 reviews the committed local commits only, from its own detached worktree of the

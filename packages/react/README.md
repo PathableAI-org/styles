@@ -1338,9 +1338,6 @@ Keep focus inside the dialog while open; Escape and the close control call `onCl
   for full color and typography guidance.
 - See the shipped [agent guide](agent-guidance/pathable-react/SKILL.md) for
   operational rules intended for coding agents.
-- Contributors can use the
-  [Storybook standard on GitHub](https://github.com/PathableAI-org/styles/blob/main/STORYBOOK_STANDARD.md)
-  for the story authoring checklist and PR requirements.
 
 ## Development
 
@@ -1364,12 +1361,6 @@ Semantic props and `className` compose together. When both are used, the consume
 ```bash
 # Build the package
 pnpm build
-
-# Start the standalone React Storybook (port 6007)
-pnpm --filter @pathable/storybook-react storybook
-
-# Start the main Storybook (port 6006) with React composition
-pnpm --filter @pathable/storybook storybook
 ```
 
 ### Component inventory
