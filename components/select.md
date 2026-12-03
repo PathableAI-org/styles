@@ -126,7 +126,7 @@ usual background image. The opened list is the browser's own in both.
 - For an error, pass `state="error"` with the `error` text. `Select` puts
   `pathable-form-group--error` on the group, `pathable-label--error` on the
   label and `pathable-input--error` on the select together.
-- Start the list with `<option value>- Select -</option>`, an option with no
+- Start the list with `<option value="">- Select -</option>`, an option with no
   value, so the field starts unanswered.
 - A `disabled` select cannot be focused; use `aria-disabled="true"` instead to
   keep it in the tab order.

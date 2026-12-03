@@ -1133,7 +1133,7 @@ Any other standard div attributes, including `aria-*`, `data-*`, and event handl
 
 #### FormGroup Accessibility
 
-Compose one `Input`, `Select`, `Textarea`, or `Range` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
+Compose one `Input`, `Textarea`, or `Range` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
 
 Explicit non-empty control IDs, Label `htmlFor`, and description IDs are preserved, as are control ARIA attributes. A non-empty `aria-labelledby` opts out of automatic Label wiring. An explicit `aria-describedby`, including an empty string, opts out of automatic description wiring; other ARIA attributes do not disable the remaining defaults. FormGroup replaces missing, empty, or invalid association IDs so generated relationships remain usable. It does not infer `aria-invalid`, `role="alert"`, validation state, or announcement timing.
 

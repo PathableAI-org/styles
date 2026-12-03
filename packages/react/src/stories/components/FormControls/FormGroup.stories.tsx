@@ -77,25 +77,10 @@ export const FormComposition: Story = {
   tags: ['behavior-contract', 'contract-form-group'],
   render: () => (
     <FormGroup>
-      <Label htmlFor="service-area">Service area</Label>
-      <Hint id="service-area-hint">Choose the category that applies.</Hint>
-      <select
-        className="pathable-select"
-        id="service-area"
-        name="serviceArea"
-        defaultValue=""
-        aria-invalid="true"
-        aria-describedby="service-area-hint service-area-error"
-      >
-        <option value="" disabled>
-          Select a service area
-        </option>
-        <option value="employment">Employment</option>
-        <option value="housing">Housing</option>
-      </select>
-      <ErrorMessage id="service-area-error">
-        Choose a service area.
-      </ErrorMessage>
+      <Label>Service area</Label>
+      <Hint>Choose the category that applies.</Hint>
+      <Input name="serviceArea" aria-invalid="true" />
+      <ErrorMessage>Choose a service area.</ErrorMessage>
     </FormGroup>
   ),
   play: async ({ canvasElement }) => {
