@@ -36,8 +36,8 @@ claimed or marked not applicable.
 | `reduced-motion`    | Reduced motion                   | PathAble criterion                                                        | later   |
 
 The six families marked "later" (`text-contrast`, `non-text-contrast`,
-`colour-alone`, `focus-visible`, `forced-colours` and `reduced-motion`) are
-checked from rendered pixels in
+`colour-alone`, `focus-visible`, `forced-colours` and `reduced-motion`) get
+their checkers in
 [#958](https://github.com/PathableAI-org/styles/issues/958). Until a checker
 lands, a claim of one is reported `indeterminate` with the checker id
 `<family>/no-checker`, which fails the run. It is never a pass. A family a
