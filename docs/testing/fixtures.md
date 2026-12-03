@@ -122,7 +122,8 @@ example with the TypeScript compiler and fails a missing matching fixture, a
 file that is not imports followed by one JSX expression, an import that is not
 a named public value export of `@pathableai/react`, and a folder with some
 examples where an HTML fixture has none. A folder with no example is not
-checked. The all-official-folders rule exists but is switched off.
+checked, except an official component folder (a page with `kind: static`),
+which needs React examples.
 
 The public exports are read from the built types entry of
 `@pathableai/react`, and only when an example exists, so run

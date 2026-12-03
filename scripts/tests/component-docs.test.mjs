@@ -1721,20 +1721,11 @@ describe('component docs: every official component has a React page', () => {
     data: { name: 'Widget', kind: 'static' },
   }
 
-  it('is off by default', async () => {
-    const files = await renderTarget('react', {
-      pages: [staticPage],
-      coverage: new Map(),
-    })
-    assert.equal(files.size, 0)
-  })
-
-  it('fails for an uncovered static page when on', async () => {
+  it('fails for an uncovered static page', async () => {
     await assert.rejects(
       renderTarget('react', {
         pages: [staticPage],
         coverage: new Map(),
-        officialNeedExamples: true,
       }),
       (error) =>
         error instanceof ComponentDocsError &&
@@ -1748,7 +1739,6 @@ describe('component docs: every official component has a React page', () => {
     const files = await renderTarget('react', {
       pages: [{ ...staticPage, data: { name: 'Widget', kind: 'utility' } }],
       coverage: new Map(),
-      officialNeedExamples: true,
     })
     assert.equal(files.size, 0)
   })

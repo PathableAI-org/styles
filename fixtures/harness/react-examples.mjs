@@ -23,13 +23,6 @@ export const REACT_PACKAGE = '@pathableai/react'
 /** An example file name: a kebab-case state name ending in `.jsx`. */
 export const REACT_EXAMPLE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.jsx$/u
 
-/**
- * The all-official-folders rule: every official component folder (a fixture
- * folder whose page has `kind: static`) must have React examples. Written and
- * tested, but off until every official component has them.
- */
-export const OFFICIAL_FOLDERS_NEED_EXAMPLES = false
-
 /** Syntax kinds that exist only in TypeScript but parse in a `.jsx` file. */
 const TYPESCRIPT_ONLY = [
   ['an `as` expression', ts.isAsExpression],
@@ -220,11 +213,10 @@ export function checkReactCoverage(folder, htmlFiles, exampleFiles) {
 /**
  * The all-official-folders rule: a folder whose page has `kind: static` and no
  * React example fails. A utility or token page, or a folder without a page, is
- * never an official component folder. Does nothing unless `enabled`.
+ * never an official component folder.
  */
-export function checkOfficialFolder(folder, page, exampleFiles, enabled) {
-  if (!enabled || page?.data.kind !== 'static' || exampleFiles.length > 0)
-    return []
+export function checkOfficialFolder(folder, page, exampleFiles) {
+  if (page?.data.kind !== 'static' || exampleFiles.length > 0) return []
   return [
     `${folder}/: an official component folder needs a React example for every fixture; it has none`,
   ]

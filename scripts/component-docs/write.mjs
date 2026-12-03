@@ -22,10 +22,7 @@ import {
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 
-import {
-  OFFICIAL_FOLDERS_NEED_EXAMPLES,
-  checkOfficialFolder,
-} from '../../fixtures/harness/react-examples.mjs'
+import { checkOfficialFolder } from '../../fixtures/harness/react-examples.mjs'
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
 import { renderEntryPoint } from './entry-point.mjs'
 import { render, storybookTitle } from './render.mjs'
@@ -105,13 +102,7 @@ export async function pageSources(page, coverage, getManifest) {
  */
 export async function renderTarget(
   target,
-  {
-    pages,
-    coverage,
-    loadManifest = readManifest,
-    entryPoint,
-    officialNeedExamples = OFFICIAL_FOLDERS_NEED_EXAMPLES,
-  } = {},
+  { pages, coverage, loadManifest = readManifest, entryPoint } = {},
 ) {
   // The entry point source is read from the source pages directory with the
   // pages; a caller that passes its own pages passes `entryPoint` too, or has
@@ -153,12 +144,7 @@ export async function renderTarget(
         if (sources.examples) {
           files.set(`${page.slug}.md`, render(page, 'react', sources))
         } else {
-          const missing = checkOfficialFolder(
-            page.slug,
-            page,
-            [],
-            officialNeedExamples,
-          )
+          const missing = checkOfficialFolder(page.slug, page, [])
           if (missing.length > 0) throw new ComponentDocsError(missing)
         }
       } else if (target === 'storybook') {
