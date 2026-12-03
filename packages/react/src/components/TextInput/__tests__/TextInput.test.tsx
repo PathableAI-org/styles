@@ -70,3 +70,28 @@ describe('TextInput owned attributes', () => {
     expect(getByRole('textbox', { name: 'Name' }).id).toBe('given')
   })
 })
+
+describe('TextInput required marker', () => {
+  afterEach(cleanup)
+
+  it.each([
+    ['single-line', {}],
+    ['multiline', { multiline: true }],
+  ])('ends a required %s label with the visible marker', (_name, extra) => {
+    const { container, getByRole } = render(
+      <TextInput {...untyped({ label: 'Name', required: true, ...extra })} />,
+    )
+    const label = container.querySelector('label') as HTMLLabelElement
+    expect(label.textContent).toBe('Name *')
+    const marker = label.lastElementChild as HTMLElement
+    expect(marker.tagName).toBe('ABBR')
+    expect(marker.getAttribute('title')).toBe('required')
+    expect(marker.className).toBe('pathable-hint pathable-hint--required')
+    expect((getByRole('textbox') as HTMLInputElement).required).toBe(true)
+  })
+
+  it('adds no marker when the field is not required', () => {
+    const { container } = render(<TextInput label="Name" />)
+    expect(container.querySelector('abbr')).toBeNull()
+  })
+})

@@ -1,6 +1,7 @@
 import type { FieldsetHTMLAttributes, ReactNode, Ref } from 'react'
 import { FormFieldFieldset } from '../../internal/form-field/fieldset.js'
 import { FormFieldLegend } from '../../internal/form-field/legend.js'
+import { FormFieldRequiredMarker } from '../../internal/form-field/required-marker.js'
 
 export type RadioGroupProps = Omit<
   FieldsetHTMLAttributes<HTMLFieldSetElement>,
@@ -8,6 +9,11 @@ export type RadioGroupProps = Omit<
 > & {
   /** The question the group answers, shown as the fieldset's legend. */
   legend: ReactNode
+  /**
+   * Adds the visible required marker to the legend. It is not forwarded to the
+   * fieldset; mark a `Radio` with native `required` for validation.
+   */
+  required?: boolean
   /** The `Radio` choices. */
   children: ReactNode
   /** Refused: the legend is `legend` and the choices are `children`. */
@@ -22,13 +28,22 @@ export type RadioGroupProps = Omit<
  */
 export function RadioGroup({
   legend,
+  required,
   children,
   dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: RadioGroupProps) {
   return (
     <FormFieldFieldset {...attributes}>
-      <FormFieldLegend>{legend}</FormFieldLegend>
+      <FormFieldLegend>
+        {legend}
+        {required ? (
+          <>
+            {' '}
+            <FormFieldRequiredMarker />
+          </>
+        ) : null}
+      </FormFieldLegend>
       {children}
     </FormFieldFieldset>
   )

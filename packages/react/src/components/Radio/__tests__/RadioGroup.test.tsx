@@ -43,6 +43,31 @@ describe('RadioGroup', () => {
     expect(ref.current).toBe(group)
   })
 
+  it('ends the legend with the visible required marker when required', () => {
+    const { getByRole } = render(
+      <RadioGroup legend="Which supports?" required>
+        <Radio label="A" />
+      </RadioGroup>,
+    )
+    const group = getByRole('group')
+    const legend = group.firstElementChild as HTMLElement
+    const marker = legend.querySelector('abbr') as HTMLElement
+    expect(marker.getAttribute('title')).toBe('required')
+    expect(marker.textContent).toBe('*')
+    expect(legend.lastElementChild).toBe(marker)
+    expect(legend.textContent).toBe('Which supports? *')
+    expect(group.hasAttribute('required')).toBe(false)
+  })
+
+  it('renders no marker without required', () => {
+    const { getByRole } = render(
+      <RadioGroup legend="Which supports?">
+        <Radio label="A" />
+      </RadioGroup>,
+    )
+    expect(getByRole('group').querySelector('abbr')).toBeNull()
+  })
+
   it('never carries passed dangerouslySetInnerHTML', () => {
     const { getByRole } = render(
       <RadioGroup

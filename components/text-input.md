@@ -100,6 +100,8 @@ react:
       description: Helper text shown between the label and the control; required when state is success.
     - name: error
       description: What is wrong, shown with the field; required when state is error.
+    - name: required
+      description: The native required attribute; it also adds the visible required marker to the end of the label. Set it on every required field.
     - name: multiline
       description: Renders a textarea instead of a single-line input. A multiline field takes no width, no error and only the default state.
     - name: ref
@@ -248,6 +250,10 @@ is expected behaviour.
 - An `id`, only when something else must link to the field. Otherwise
   TextInput generates one. An `id` you pass must be unique on the page.
 - The `type`, `name`, `autoComplete` and `inputMode` that suit the value.
+- `required` on a required field. TextInput adds the visible required marker,
+  an `<abbr title="required">*</abbr>`, to the end of the label and passes
+  `required` to the control. Explain the marker at the start of the form, for
+  example with `requiredNote` on `Form`.
 - The hint and error text, through `hint` and `error`. TextInput lists their
   ids in `aria-describedby` and sets `aria-invalid="true"` in the error state.
   Do not pass `aria-describedby` or `aria-invalid` yourself: TextInput owns

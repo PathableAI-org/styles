@@ -27,11 +27,7 @@
         >*</abbr
       >
     </label>
-    <span
-      class="pathable-error-message"
-      id="form-error-date-error"
-      role="alert"
-    >
+    <span class="pathable-error-message" id="form-error-date-error">
       Enter a date in the future.
     </span>
     <input
@@ -40,6 +36,7 @@
       name="date"
       type="text"
       required
+      aria-invalid="true"
       aria-describedby="form-error-date-error"
     />
   </div>

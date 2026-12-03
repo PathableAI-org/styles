@@ -1006,24 +1006,6 @@ Any other standard input attributes, including `id`, `name`, `placeholder`, `min
 
 Provide a visible associated `<label>` or an appropriate ARIA label. When Input is composed directly with PathAble Label, Hint, or ErrorMessage inside a FormGroup, FormGroup supplies missing IDs and associations. Wire standalone or custom-wrapped compositions explicitly. Use `value` with `onChange` for controlled fields and `defaultValue` for uncontrolled fields.
 
-### Form Props
-
-`Form` wraps a native `<form>` with the `pathable-form` class and forwards standard form attributes. Use it for short, linear forms that benefit from the USWDS form measure. Use `FormStack` instead for wider multi-field or multi-section layouts.
-
-| Prop       | Type                                                  | Default | Description                                                                   |
-| ---------- | ----------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| children   | `React.ReactNode`                                     | —       | Labeled form controls and submit or other form actions.                       |
-| className  | `string`                                              | —       | Additional class names appended after `pathable-form`.                        |
-| action     | `React.FormHTMLAttributes<HTMLFormElement>['action']` | —       | Native submission URL or React form action.                                   |
-| method     | `React.FormHTMLAttributes<HTMLFormElement>['method']` | `'get'` | Native browser submission method.                                             |
-| noValidate | `boolean`                                             | —       | Disables native constraint validation; provide an equivalent accessible flow. |
-
-Any other standard form attributes, including `id`, `encType`, `target`, `aria-*`, `data-*`, and event handlers, are forwarded to the underlying `<form>` element.
-
-#### Form Accessibility
-
-Use a visible heading with `aria-labelledby` or an appropriate `aria-label` when the form needs an accessible name. Give every contained control an accessible label and provide a clearly labeled submit action. Do not nest forms. Form does not manage control state, validation, submission requests, or server responses.
-
 ### FormStack Props
 
 `FormStack` renders a native `<form>` by default with `pathable-stack` and `pathable-form-stack`. It provides consistent vertical spacing for multi-field forms and lets PathAble inputs, selects, and textareas use the available form-column width without per-control sizing props.
@@ -1434,6 +1416,7 @@ the component catalog.
 | `Checkbox`                | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`               | `css/checkbox.css`, `css/shared-form-control.css`                                                                                                     |
 | `CheckboxGroup`           | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`               | none                                                                                                                                                  |
 | `Collection`              | public     | page `components/collection.md`, fixtures `fixtures/collection/`           | `css/collection.css`, `css/tag.css`                                                                                                                   |
+| `Form`                    | public     | page `components/form.md`, fixtures `fixtures/form/`                       | `css/form.css`                                                                                                                                        |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                                                                                        |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                                                                                                   |
 | `Link`                    | public     | page `components/link.md`, fixtures `fixtures/link/`                       | `css/dark-background.css`, `css/link.css`                                                                                                             |
@@ -1461,7 +1444,7 @@ the component catalog.
 | `FormFieldHint`           | internal   | used by `MemorableDate`, `Select`, `TextInput`                             | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
 | `FormFieldLabel`          | internal   | used by `MemorableDate`, `Select`, `TextInput`                             | `css/label.css`                                                                                                                                       |
 | `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                     | `css/legend.css`                                                                                                                                      |
-| `FormFieldRequiredMarker` | internal   | not yet used by a public component                                         | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
+| `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                  | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
 
 <!-- react-inventory:end -->
 
@@ -1485,6 +1468,9 @@ The `TextInput` component is the pilot.
   `@pathableai/styles/css/<module>.css`. A component and its parts import
   exactly the CSS modules their rendered markup needs, plus the modules the
   styles CSS manifest says those require.
+- When a page prescribes text that holds an internal part, such as the
+  required note that holds the required marker, the container renders it from
+  a boolean prop (`Form`'s `requiredNote`) instead of the part being exported.
 - When a component's examples sit in a styles-only container class that has no
   React component, such as `pathable-dark-background`, the component imports
   that container's CSS module too, so its examples render styled and the CSS
