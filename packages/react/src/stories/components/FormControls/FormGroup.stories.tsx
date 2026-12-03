@@ -3,7 +3,6 @@ import { FormGroup } from '../../../components/FormGroup/FormGroup'
 import { Hint } from '../../../components/Hint/Hint'
 import { Input } from '../../../components/Input/Input'
 import { Label } from '../../../components/Label/Label'
-import { Select } from '../../../components/Select/Select'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, userEvent, within } from 'storybook/test'
 import {
@@ -78,16 +77,25 @@ export const FormComposition: Story = {
   tags: ['behavior-contract', 'contract-form-group'],
   render: () => (
     <FormGroup>
-      <Label>Service area</Label>
-      <Hint>Choose the category that applies.</Hint>
-      <Select name="serviceArea" defaultValue="" aria-invalid="true">
+      <Label htmlFor="service-area">Service area</Label>
+      <Hint id="service-area-hint">Choose the category that applies.</Hint>
+      <select
+        className="pathable-select"
+        id="service-area"
+        name="serviceArea"
+        defaultValue=""
+        aria-invalid="true"
+        aria-describedby="service-area-hint service-area-error"
+      >
         <option value="" disabled>
           Select a service area
         </option>
         <option value="employment">Employment</option>
         <option value="housing">Housing</option>
-      </Select>
-      <ErrorMessage>Choose a service area.</ErrorMessage>
+      </select>
+      <ErrorMessage id="service-area-error">
+        Choose a service area.
+      </ErrorMessage>
     </FormGroup>
   ),
   play: async ({ canvasElement }) => {

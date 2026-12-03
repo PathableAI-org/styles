@@ -7,7 +7,6 @@ import { FormStack } from '../../../components/FormStack/FormStack'
 import { Hint } from '../../../components/Hint/Hint'
 import { Input } from '../../../components/Input/Input'
 import { Label } from '../../../components/Label/Label'
-import { Select } from '../../../components/Select/Select'
 import { Textarea } from '../../../components/Textarea/Textarea'
 
 const preventSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -30,10 +29,14 @@ function Fields({ prefix }: { prefix: string }) {
       </FormGroup>
       <FormGroup>
         <Label htmlFor={`${prefix}-service`}>Service area</Label>
-        <Select id={`${prefix}-service`} name="service">
+        <select
+          className="pathable-select"
+          id={`${prefix}-service`}
+          name="service"
+        >
           <option>Employment support</option>
           <option>Community access</option>
-        </Select>
+        </select>
       </FormGroup>
       <FormGroup>
         <Label htmlFor={`${prefix}-notes`}>Planning notes</Label>
@@ -232,19 +235,24 @@ export const WithFormRow: Story = {
           <Hint id="form-stack-location-hint">
             Choose where the participant receives support.
           </Hint>
-          <Select
+          <select
+            className="pathable-select"
             id="form-stack-location"
             name="location"
             aria-describedby="form-stack-location-hint"
           >
             <option>Community site</option>
-          </Select>
+          </select>
         </FormGroup>
         <FormGroup>
           <Label htmlFor="form-stack-status">Status</Label>
-          <Select id="form-stack-status" name="status">
+          <select
+            className="pathable-select"
+            id="form-stack-status"
+            name="status"
+          >
             <option>Active</option>
-          </Select>
+          </select>
         </FormGroup>
       </div>
     </FormStack>
