@@ -11,12 +11,48 @@ variants:
       - value: default
         description: A row of primary links and a full secondary section
         styles: none
+        react:
+          prop: size
+          value: default
       - value: slim
         description: Few links, with the contact details beside them
         styles: pathable-footer--slim
+        react:
+          prop: size
+          value: slim
       - value: big
         description: Many links in headed groups, with a sign-up form beside them
         styles: pathable-footer--big
+        react:
+          prop: size
+          value: big
+react:
+  export: Footer
+  props:
+    - name: navLabel
+      description: 'The name of the footer''s `<nav>`, such as "Footer navigation". Required.'
+    - name: logo
+      description: 'The logo as `{ src, alt, name }`. Required. `alt` may be an empty string when `name` says the same.'
+    - name: links
+      description: 'The primary links, each `{ href, label }`. Required for `default` and `slim`; `big` refuses it.'
+    - name: groups
+      description: "The headed groups of links of the big footer, each `{ heading, headingId?, links }`. Required for `big`; the other sizes refuse it. Each group's list is named by its heading; `headingId` overrides the generated heading ID and is used as given."
+    - name: signUp
+      description: 'The sign-up area of the big footer as `{ heading, form }`, where `form` is a `Form` the application composes. Required for `big`; the other sizes refuse it.'
+    - name: socialLinks
+      description: 'The social links, each `{ href, label, icon }`, where `icon` is the sprite symbol name and `label` names the icon. Left out or empty, there is no row. The `slim` size refuses it.'
+    - name: contactHeading
+      description: 'The heading above the contact details. The `slim` size refuses it.'
+    - name: contactLinks
+      description: 'The contact links, each `{ href, label }`, in an `<address>`. Left out or empty, there is no `<address>`.'
+    - name: returnToTopHref
+      description: 'The target of the return-to-top link. Default `#`.'
+    - name: text
+      description: 'Optional override of the English text: `returnToTop`.'
+    - name: sprite
+      description: "The URL the social icons' sprite is served from. Default `/assets/img/sprite.svg`. The `slim` size refuses it."
+    - name: ref
+      description: 'A ref to the footer element.'
 guarantees:
   - id: text
     claim: The footer text is set in Nunito at the theme's body size.
@@ -69,6 +105,12 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+The component imports its own stylesheet; no JavaScript is needed.
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -82,11 +124,25 @@ one closest to what you need.
 
 ## Variants
 
+<!-- package: styles -->
+
 Add at most one modifier class to `pathable-footer`.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+Set `size` to `default`, `slim` or `big`; the props are a union on it. Only
+`big` takes `groups` and `signUp`, and `slim` takes no `socialLinks`,
+`contactHeading` or `sprite`.
+
+<!-- /package -->
 
 <!-- variants -->
 
 ## Composition
+
+<!-- package: styles -->
 
 - `pathable-footer__return-to-top`: a row holding a link to the top of the
   page, on a `grid-container`.
@@ -119,6 +175,45 @@ Add at most one modifier class to `pathable-footer`.
 - The layout classes `grid-container`, `grid-row`, `grid-gap` and `grid-col-*`
   place the sections as the examples show.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `pathable-footer__return-to-top`: a row holding a link to the top of the
+  page, on a `grid-container`.
+- `pathable-footer__primary-section`: the lightest grey area with the primary
+  links.
+- `pathable-footer__nav`: a `<nav>` inside the primary section. Footer sets
+  its `aria-label` from `navLabel`.
+- `pathable-footer__primary-content` and `pathable-footer__primary-link`: one
+  primary link in the default and slim footer, and one group heading in the big
+  footer.
+- `pathable-footer__primary-content--collapsible`: marks a big footer group.
+  The group shows its links expanded.
+- `pathable-footer__secondary-link`: a link in a big footer group, inside a
+  `pathable-list pathable-list--unstyled` list. Footer renders the list
+  through `List`, which carries `role="list"`, and names it by the group
+  heading through `aria-labelledby`.
+- `pathable-footer__primary-container`: the row of the slim footer's primary
+  section.
+- `pathable-footer__secondary-section`: the area with the logo, social links
+  and contact details.
+- `pathable-footer__logo`, `pathable-footer__logo-img` and
+  `pathable-footer__logo-heading`: the logo and the organization name.
+- `pathable-footer__contact-links`, `pathable-footer__contact-heading`,
+  `pathable-footer__address` and `pathable-footer__contact-info`: the contact
+  details, in an `<address>`.
+- `pathable-footer__social-links`, `pathable-social-link` and
+  `pathable-social-link__icon`: the social links. The icon is an `<svg>` that
+  references the icon sprite with `<use>` and is named by a `<title>` that
+  Footer renders from the link's `label`.
+- `pathable-sign-up` and `pathable-sign-up__heading`: the sign-up form of the
+  big footer.
+- The layout classes `grid-container`, `grid-row`, `grid-gap` and `grid-col-*`
+  place the sections as the examples show.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -128,6 +223,8 @@ The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The links, their targets and their text, and the organization's name, logo
   and contact details.
@@ -140,3 +237,21 @@ assume a 16 px root font size.
 - The return-to-top target and the sign-up form's handling of submission.
 - Collapsing the big footer's link groups on narrow screens, if the
   application wants it.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The links, their targets and their text, and the organization's name, logo
+  and contact details.
+- The `navLabel`, and the `label` that names each social link icon.
+- The `alt` text of the logo: empty when the name beside it already says the
+  same.
+- The return-to-top target and the sign-up form's handling of submission.
+- Collapsing the big footer's link groups on narrow screens, if the
+  application wants it.
+- Footer renders the `role="list"` of each big footer group's list and names
+  it by the group heading, with a generated heading ID that `headingId`
+  overrides.
+
+<!-- /package -->

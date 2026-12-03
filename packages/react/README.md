@@ -1416,6 +1416,7 @@ the component catalog.
 | `Checkbox`                | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                         | `css/checkbox.css`, `css/shared-form-control.css`                                                                                                            |
 | `CheckboxGroup`           | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                         | none                                                                                                                                                         |
 | `Collection`              | public     | page `components/collection.md`, fixtures `fixtures/collection/`                                                                                     | `css/collection.css`, `css/tag.css`                                                                                                                          |
+| `Footer`                  | public     | page `components/footer.md`, fixtures `fixtures/footer/`                                                                                             | `css/footer.css`                                                                                                                                             |
 | `Form`                    | public     | page `components/form.md`, fixtures `fixtures/form/`                                                                                                 | `css/form.css`                                                                                                                                               |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                                                                                                 | `css/icon.css`                                                                                                                                               |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`                                                                                       | `css/icon-list.css`                                                                                                                                          |
@@ -1574,6 +1575,15 @@ The `TextInput` component is the pilot.
   override it (used as given; an empty or missing value falls back to the
   generated one), wires `aria-labelledby` itself, and refuses
   `aria-labelledby` in its props types and strips it at runtime.
+- A page whose variants differ in structure takes props as a union on the
+  variant prop, and the types refuse (`never`) content a variant does not
+  render: Footer's `groups` and `signUp` only with `size="big"`, and no
+  `socialLinks` with `size="slim"`.
+- A list inside the component's fixed structure that the page names by a
+  heading the component renders is rendered through the public `List` with the
+  generated heading ID (Footer's big groups).
+- A heading level the page does not leave to the outline is rendered as the
+  examples show, with no `headingLevel` prop.
 - Put guidance that differs for React, such as consumer ownership the
   component takes over, in a `<!-- package: react -->` block beside a
   `<!-- package: styles -->` block. The installed styles page must not change.
