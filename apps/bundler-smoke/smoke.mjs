@@ -33,6 +33,7 @@ export const textInputFiles = [
   'shared-form-control-box.css',
   'shared-input.css',
   'input.css',
+  'input-prefix-suffix.css',
   'textarea.css',
   'label.css',
   'hint.css',
