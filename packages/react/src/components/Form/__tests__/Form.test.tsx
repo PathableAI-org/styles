@@ -1,9 +1,30 @@
 import { createRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { Form } from '../Form'
 
 describe('Form', () => {
+  // React warns about an unknown DOM prop only once per module, so every
+  // console.error from the first render in this file on is kept here and
+  // checked by the last test.
+  const consoleErrors: unknown[][] = []
+  const consoleError = vi.spyOn(console, 'error')
+  beforeAll(() => {
+    consoleError.mockImplementation((...args: unknown[]) => {
+      consoleErrors.push(args)
+    })
+  })
+  afterAll(() => {
+    consoleError.mockRestore()
+  })
   afterEach(cleanup)
 
   it('renders a form with the component class and its children', () => {
@@ -55,13 +76,8 @@ describe('Form', () => {
     expect(marker.className).toBe('pathable-hint pathable-hint--required')
   })
 
-  it('does not pass requiredNote to the DOM, so React logs nothing', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      render(<Form requiredNote />)
-      expect(error).not.toHaveBeenCalled()
-    } finally {
-      error.mockRestore()
-    }
+  it('never passes requiredNote to the DOM, so React logged no warning', () => {
+    render(<Form requiredNote />)
+    expect(consoleErrors).toEqual([])
   })
 })
