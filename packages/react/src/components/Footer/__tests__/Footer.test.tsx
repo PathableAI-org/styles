@@ -1,6 +1,6 @@
 import React, { createRef } from 'react'
 import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, within } from '@testing-library/react'
 import { Footer } from '../Footer'
 
 const logo = { src: '/logo.png', alt: '', name: 'PathAble' }
@@ -105,6 +105,9 @@ describe('Footer', () => {
         />
       </>,
     )
+    expect(
+      within(container).getAllByRole('link', { name: 'LinkedIn' }),
+    ).toHaveLength(2)
     const svgs = Array.from(container.querySelectorAll('svg'))
     expect(svgs).toHaveLength(2)
     const ids = svgs.map((svg) => svg.getAttribute('aria-labelledby'))
