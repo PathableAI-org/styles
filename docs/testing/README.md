@@ -9,6 +9,9 @@ This documentation describes how this project tests components.
 - [HTML fixtures](fixtures.md) describes the canonical per-state HTML in
   `fixtures/`, the checks that validate it, and the React examples
   paired with it.
+- [Accessibility claims](accessibility-claims.md) describes the claims a static
+  component page declares, the families they fall into, how each is decided
+  and how to run the check.
 - [Bundler smoke builds](bundler-smoke.md) describes the Vite and webpack
   builds of the packed packages and the CSS they must emit.
 

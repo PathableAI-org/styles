@@ -13,6 +13,8 @@
     "check:contract": "node harness/contract.mjs",
     "check:axe": "node harness/axe.mjs",
     "check:modules": "node harness/modules-check.mjs",
+    "check:claims": "node harness/claims.mjs",
+    "test:claims": "node --test harness/claims.test.mjs harness/claims-declaration.test.mjs",
     "check:react-parity": "node harness/react-parity.mjs",
     "check:react-server": "node harness/react-server.mjs",
     "check:react-css": "node harness/react-css.mjs",
@@ -32,6 +34,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-parcel": "19.3.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
   }
 }

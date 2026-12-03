@@ -6,12 +6,11 @@
  * (components/README.md); the checks below then read the page as the styles
  * package ships it, with the fixtures in place.
  *
- * A page states guarantees: expected behaviour, each `met` (the default),
- * `unmet` (not implemented yet) or `unverified` (read from the source and
- * believed true, but no test cites it yet). It does not say how they are
- * tested. A test cites a guarantee, as `<page>/<guarantee-id>`:
- *   - a story play function, with `guarantee(step, id, …)` or, for an unmet
- *     guarantee, `guarantee.unmet(step, id, …)` (src/stories/shared/guarantee.ts).
+ * A page states guarantees: expected behaviour, each an `id` and a `claim`.
+ * It does not say how they are tested. A test cites a guarantee, as
+ * `<page>/<guarantee-id>`:
+ *   - a story play function, with `guarantee(step, id, …)`
+ *     (src/stories/shared/guarantee.ts).
  *
  * There are two stages, because they need different inputs.
  *
@@ -64,7 +63,10 @@
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
- *     a static page may also declare `react` (`export` and a `props` list of
+ *     a static page may also declare `accessibility`, its claim declaration,
+ *     which fixtures/harness/claims-declaration.mjs validates (declaring it
+ *     enrolls the component; docs/testing/accessibility-claims.md); a static
+ *     page may also declare `react` (`export` and a `props` list of
  *     `name` and `description`, and a `react: { prop, value }` binding on each
  *     variant value); this check reads their shape only, as the React build
  *     requires them, and compares them with the built types, for a covered
@@ -92,10 +94,7 @@
  * Stage 2, `… check:component-pages:executed`, needs the records the Storybook
  * test-runner writes during `pnpm test:storybook-styles`
  * (apps/storybook/test-results/component-pages/). It proves:
- *   - every guarantee id a play function executed exists, with the right
- *     form: `guarantee()` for met, `guarantee.unmet()` for unmet;
- *   - every met guarantee was executed by a play function; an unmet guarantee
- *     may have no test yet.
+ *   - every guarantee id a play function executed exists.
  * It reads what ran, not the story source, so a `guarantee()` call that never
  * executes counts for nothing. A record left by an earlier run is not trusted:
  * one of a story the built Storybook no longer has is ignored, and one older
@@ -134,6 +133,10 @@ import {
 } from '../../../scripts/component-docs/segments.mjs'
 import { readCoverage } from '../../../scripts/component-docs/sources.mjs'
 import { pageSources } from '../../../scripts/component-docs/write.mjs'
+import {
+  declarationErrors,
+  enrolled,
+} from '../../../fixtures/harness/claims-declaration.mjs'
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
 import {
@@ -252,8 +255,11 @@ const fieldsOf = (kind) =>
     settings: SETTINGS_FIELDS,
   })[kind] ?? REQUIRED_FIELDS
 
-/** The optional field of a static page: its React export, props and bindings. */
-export const STATIC_OPTIONAL_FIELDS = ['react']
+/**
+ * The optional fields of a static page: its React export, props and bindings,
+ * and its accessibility claim declaration.
+ */
+export const STATIC_OPTIONAL_FIELDS = ['react', 'accessibility']
 
 /** The fields a page of this kind may have without requiring them. */
 const optionalFieldsOf = (kind) =>
@@ -274,16 +280,8 @@ const sectionsOf = ({ kind, slug }) =>
       : [...SETTINGS_SECTIONS, SETTINGS_VALUES_SECTION]
     : ({ utility: UTILITY_SECTIONS, token: TOKEN_SECTIONS }[kind] ??
       REQUIRED_SECTIONS)
-const STATUSES = ['met', 'unmet', 'unverified']
 
 const list = (value) => (Array.isArray(value) ? value : [])
-const statusOf = (guarantee) => guarantee.status ?? 'met'
-
-/** Whether no guarantee of the page is still waiting for its first test. */
-export const isVerified = (page) =>
-  list(page.data.guarantees).every(
-    (guarantee) => statusOf(guarantee) !== 'unverified',
-  )
 
 // ---------------------------------------------------------------------------
 // Compiled CSS
@@ -448,7 +446,7 @@ function checkSettingsFields(page, errors) {
   }
 }
 
-function checkFrontMatter(page, errors) {
+function checkFrontMatter(page, errors, facts) {
   const { data, slug } = page
   const fields = fieldsOf(data.kind)
   const optional = optionalFieldsOf(data.kind)
@@ -457,6 +455,8 @@ function checkFrontMatter(page, errors) {
       errors.push(`missing front matter field "${field}"`)
   }
   for (const field of Object.keys(data)) {
+    // A declaration on another kind is reported by declarationErrors.
+    if (field === 'accessibility') continue
     if (fields.includes(field) || optional.includes(field)) continue
     errors.push(
       isUswdsPage(page) && ['styles-class', 'variants'].includes(field)
@@ -490,22 +490,24 @@ function checkFrontMatter(page, errors) {
   if (isSettingsPage(page)) checkSettingsFields(page, errors)
   if (data.kind === 'static')
     errors.push(...reactDeclarationProblems(page, false))
+  // The messages name the page file; the caller adds it, so drop it here.
+  errors.push(
+    ...declarationErrors(
+      { ...page, file: `${slug}.md` },
+      facts.fixturesRoot ? { fixturesRoot: facts.fixturesRoot } : undefined,
+    ).map((error) => error.replace(`${slug}.md: `, '')),
+  )
 
   const ids = new Set()
   for (const guarantee of list(data.guarantees)) {
-    const { id, claim, status, ...rest } = guarantee ?? {}
+    const { id, claim, ...rest } = guarantee ?? {}
     if (!id || !claim) {
       errors.push('each guarantee needs "id" and "claim"')
       continue
     }
     if (Object.keys(rest).length > 0) {
       errors.push(
-        `guarantee "${id}": only "id", "claim" and "status" belong on the page; tests cite the guarantee, not the other way round (found "${Object.keys(rest).join('", "')}")`,
-      )
-    }
-    if (status !== undefined && !STATUSES.includes(status)) {
-      errors.push(
-        `guarantee "${id}": status must be ${STATUSES.join(' or ')}; received "${status}"`,
+        `guarantee "${id}": only "id" and "claim" belong on the page; tests cite the guarantee, not the other way round (found "${Object.keys(rest).join('", "')}")`,
       )
     }
     if (ids.has(id)) errors.push(`duplicate guarantee id "${id}"`)
@@ -837,7 +839,7 @@ export function renderForCheck(page, sources) {
 /** Every stage 1 disagreement between one page and the package, as messages. */
 export function checkPage(page, facts) {
   const errors = []
-  checkFrontMatter(page, errors)
+  checkFrontMatter(page, errors, facts)
   if (errors.length) return errors
 
   if (isSettingsPage(page)) {
@@ -1067,36 +1069,9 @@ export function checkExecuted(pages, records) {
     list(record.guarantees).map((entry) => ({ ...entry, story: record.story })),
   )
 
-  for (const { id, mode, story } of executed) {
-    const where = `story ${story} executed "${id}"`
-    const { guarantee, error } = resolveId(pages, id)
-    if (error) {
-      errors.push(`${where}, ${error}`)
-    } else if (statusOf(guarantee) === 'unmet' && mode === 'met') {
-      errors.push(
-        `${where} with guarantee(), but the page marks it unmet: use guarantee.unmet(), or set its status to met`,
-      )
-    } else if (statusOf(guarantee) === 'unverified') {
-      errors.push(
-        `${where}, which the page marks unverified: a test now cites it, so set its status to ${mode === 'unmet' ? 'unmet' : 'met'}`,
-      )
-    } else if (statusOf(guarantee) === 'met' && mode === 'unmet') {
-      errors.push(
-        `${where} with guarantee.unmet(), but the page does not mark it unmet`,
-      )
-    }
-  }
-
-  for (const page of pages) {
-    for (const guarantee of list(page.data.guarantees)) {
-      const id = `${page.slug}/${guarantee.id}`
-      const ran = executed.some((entry) => entry.id === id)
-      if (statusOf(guarantee) === 'met' && !ran) {
-        errors.push(
-          `${page.file}: guarantee "${guarantee.id}" is met but no test covers it: no play function executed guarantee(step, '${id}', …). Mark it "status: unverified" if it holds but no test exists yet, or "status: unmet" if the component does not do this yet`,
-        )
-      }
-    }
+  for (const { id, story } of executed) {
+    const { error } = resolveId(pages, id)
+    if (error) errors.push(`story ${story} executed "${id}", ${error}`)
   }
   return errors
 }
@@ -1112,26 +1087,19 @@ export function renderTrace(pages, records) {
     lines.push(`${page.data.name} (${page.file})`)
     for (const guarantee of list(page.data.guarantees)) {
       const id = `${page.slug}/${guarantee.id}`
-      const unmet = statusOf(guarantee) === 'unmet'
-      const label = { unmet: '[UNMET] ', unverified: '[UNVERIFIED] ', met: '' }[
-        statusOf(guarantee)
-      ]
-      lines.push(`  ${label}${guarantee.id}: ${guarantee.claim}`)
+      lines.push(`  ${guarantee.id}: ${guarantee.claim}`)
       const cited = [
         ...(records ?? [])
           .filter((record) =>
             list(record.guarantees).some((entry) => entry.id === id),
           )
-          .map(
-            (record) =>
-              `play   ${record.story}${unmet ? ' (expected to fail)' : ''}`,
-          ),
+          .map((record) => `play   ${record.story}`),
       ]
       for (const line of cited) lines.push(`    ${line}`)
       if (cited.length === 0) {
         lines.push(
           records
-            ? `    (no test${unmet ? ' yet' : ''})`
+            ? '    (no test)'
             : '    (play functions not read without --executed)',
         )
       }
@@ -1284,11 +1252,9 @@ async function main() {
     )
     const withPage = new Set(pages.map((page) => page.data['styles-class']))
     const covered = components.filter((name) => withPage.has(name)).length
-    const verified = pages.filter(
-      (page) => !isSettingsPage(page) && isVerified(page),
-    ).length
+    const enrolledPages = pages.filter(enrolled).length
     errors.push(...checkBuiltEntryPoint())
-    summary = `stage 1 (page against compiled CSS): ${pages.length} page(s) checked, ${verified} with every guarantee under test; ${covered} of ${components.length} component wrapper stylesheets have a page`
+    summary = `stage 1 (page against compiled CSS): ${pages.length} page(s) checked, ${enrolledPages} enrolled for accessibility claims; ${covered} of ${components.length} component wrapper stylesheets have a page`
   }
 
   for (const error of errors) console.error(`[component-pages] ${error}`)
