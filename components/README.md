@@ -63,6 +63,12 @@ an error, and either of them left in the styles output is too:
   ``- [`TextInput` (Input prefix/suffix)](references/components/input-prefix-suffix.md)``,
   sorted by export and then page name.
 
+The styles entry point has one token of its own, `{{accessibility-report}}`. It
+must appear exactly once, inside a `<!-- package: styles -->` block, and the
+react output rejects it as unknown. The styles build replaces it with a
+Markdown link to the accessibility claims report attached to the GitHub release
+of the `@pathableai/styles` version in `packages/styles/package.json`.
+
 The React checks are `pnpm check:agent-guidance`, which checks the guidance in
 the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which
 runs the instruction that resolves the styles guidance.

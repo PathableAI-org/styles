@@ -1394,12 +1394,17 @@ describe('component docs: manifest loading', () => {
 })
 
 describe('component docs: consumer entry point', () => {
+  const stylesFacts = { version: '1.2.3' }
+  const reportLink =
+    '[accessibility claims report for 1.2.3](https://github.com/PathableAI-org/styles/releases/download/%40pathableai%2Fstyles%401.2.3/accessibility-claims-report.json)'
   const source = [
     '# {{title}}',
     '',
     '<!-- package: styles -->',
     '',
     'Styles only.',
+    '',
+    '{{accessibility-report}}',
     '',
     '<!-- /package -->',
     '',
@@ -1414,10 +1419,12 @@ describe('component docs: consumer entry point', () => {
   ].join('\n')
 
   it('keeps the styles blocks, drops the react blocks and adds front matter', () => {
-    const out = renderEntryPoint(source, 'styles')
+    const out = renderEntryPoint(source, 'styles', stylesFacts)
     assert.ok(out.startsWith('---\nname: pathable-styles\ndescription: "'))
     assert.ok(
-      out.includes('\n---\n\n# PathAble Styles\n\nStyles only.\n\nBoth.\n'),
+      out.includes(
+        `\n---\n\n# PathAble Styles\n\nStyles only.\n\n${reportLink}\n\nBoth.\n`,
+      ),
     )
     assert.ok(!out.includes('React only'))
     assert.ok(out.endsWith('Both.\n'))
@@ -1432,9 +1439,36 @@ describe('component docs: consumer entry point', () => {
         { peerDependencies: {}, componentPages: [] },
       ).includes('---\n\n# PathAble React\n'),
     )
-    for (const text of ['# Title\n', '# {{title}}\n\n# {{title}}\n']) {
-      assert.throws(() => renderEntryPoint(text, 'styles'), ComponentDocsError)
+    for (const text of [
+      '# Title\n\n{{accessibility-report}}\n',
+      '# {{title}}\n\n# {{title}}\n\n{{accessibility-report}}\n',
+    ]) {
+      assert.throws(
+        () => renderEntryPoint(text, 'styles', stylesFacts),
+        (error) =>
+          error instanceof ComponentDocsError &&
+          /\{\{title\}\}/u.test(error.message),
+      )
     }
+  })
+
+  it('links the report of the given version and requires the token exactly once', () => {
+    const out = renderEntryPoint(source, 'styles', { version: '0.7.0' })
+    assert.ok(
+      out.includes(
+        '(https://github.com/PathableAI-org/styles/releases/download/%40pathableai%2Fstyles%400.7.0/accessibility-claims-report.json)',
+      ),
+    )
+    for (const text of [
+      '# {{title}}\n',
+      '# {{title}}\n\n{{accessibility-report}}\n\n{{accessibility-report}}\n',
+    ]) {
+      assert.throws(
+        () => renderEntryPoint(text, 'styles', stylesFacts),
+        /accessibility-report/u,
+      )
+    }
+    assert.throws(() => renderEntryPoint(source, 'styles'), ComponentDocsError)
   })
 
   it('rejects an example or css-files placeholder', () => {
@@ -1444,7 +1478,8 @@ describe('component docs: consumer entry point', () => {
       '<!-- css-files -->',
     ]) {
       assert.throws(
-        () => renderEntryPoint(`Text.\n\n${placeholder}\n`, 'styles'),
+        () =>
+          renderEntryPoint(`Text.\n\n${placeholder}\n`, 'styles', stylesFacts),
         ComponentDocsError,
       )
     }
@@ -1569,8 +1604,20 @@ describe('component docs: consumer entry point', () => {
 
     it('rejects a token left in the styles output', () => {
       assert.throws(
-        () => renderEntryPoint('Text {{react-versions}}\n', 'styles'),
+        () =>
+          renderEntryPoint(
+            '# {{title}}\n\n{{accessibility-report}}\n\nText {{react-versions}}\n',
+            'styles',
+            stylesFacts,
+          ),
         ComponentDocsError,
+      )
+    })
+
+    it('rejects the accessibility report token as unknown', () => {
+      assert.throws(
+        () => render(`${tokens}\n{{accessibility-report}}\n`, facts(peers)),
+        /unknown token "\{\{accessibility-report\}\}"/u,
       )
     })
   })
@@ -1615,8 +1662,10 @@ describe('component docs: consumer entry point', () => {
       assert.ok(!out.includes('{{'))
     })
 
-    it('renders styles with no token', () => {
-      assert.ok(!renderEntryPoint(real, 'styles').includes('{{'))
+    it('renders styles with no token and the report link for the version', () => {
+      const out = renderEntryPoint(real, 'styles', stylesFacts)
+      assert.ok(!out.includes('{{'))
+      assert.ok(out.includes(reportLink))
     })
   })
 })
