@@ -2,22 +2,20 @@
 
 Storybook is the primary component workbench and executable specification in
 this repository. It supplies deterministic fixtures, documentation, interaction
-tests, and accessibility checks for both the styles and React packages.
+tests, and accessibility checks for the styles package.
 
 ## Current Storybooks
 
-| Implementation      | Story source                  | Storybook application   |
-| ------------------- | ----------------------------- | ----------------------- |
-| Styles and raw HTML | `apps/storybook/generated/`   | `apps/storybook/`       |
-| React               | `packages/react/src/stories/` | `apps/storybook-react/` |
+| Implementation      | Story source                | Storybook application |
+| ------------------- | --------------------------- | --------------------- |
+| Styles and raw HTML | `apps/storybook/generated/` | `apps/storybook/`     |
 
 The styles Storybook shows the generated component pages and fixture stories,
 written from `components/` and `fixtures/` by `scripts/component-docs`; it has
 no hand-written stories. Where a fixture folder has React examples, the pages
 also show each state's React example verbatim after its HTML (code only, never
-rendered). React story conventions are defined in
-[`packages/react/STORYBOOK_STANDARD.md`](../../packages/react/STORYBOOK_STANDARD.md).
-The repository-level `AGENTS.md` also contains the required story checklist.
+rendered). The repository-level `AGENTS.md` also contains the required story
+checklist.
 
 ## Interaction-test tools
 
@@ -33,8 +31,8 @@ Stories import `within`, `userEvent`, `expect`, and related utilities from
 
 ## Automated accessibility checks
 
-Both Storybook applications run Axe through their test-runner configuration
-when their suite runs locally. In CI, the styles fixture HTML is checked by the
+The styles Storybook runs Axe through its test-runner configuration when its
+suite runs locally. In CI, the styles fixture HTML is checked by the
 Fixtures workflow instead ([HTML fixtures](fixtures.md)), which runs Axe
 against the compiled CSS at desktop and phone widths; Storybook Quality only
 builds the styles Storybook. Exceptions
@@ -50,27 +48,21 @@ assistive-technology review.
 # Run the Styles Storybook suite (target-aware runner, styles first)
 pnpm test:storybook-styles
 
-# Run both Storybook suites (documented aggregate)
+# Run every registered Storybook suite (documented aggregate)
 pnpm test:storybook
-
-# Run the React Storybook suite (target-aware runner)
-pnpm test:storybook-react
 
 # Build the styles Storybook
 pnpm build:docs
-
-# Build the React Storybook
-pnpm build:docs-react
 
 # Run the default repository test suite
 pnpm test
 ```
 
-`test:storybook-styles` and `test:storybook-react` drive the corresponding
-targets in `scripts/test-storybook.mjs`. The runner builds each target, serves it
+`test:storybook-styles` drives the corresponding target in
+`scripts/test-storybook.mjs`. The runner builds each target, serves it
 with an in-process HTTP server, waits for readiness, runs the test-runner in a
 browser, writes labeled evidence, and awaits server cleanup before exiting.
-`test:storybook` runs both registered targets sequentially. A skipped, missing,
+`test:storybook` runs every registered target sequentially. A skipped, missing,
 or unregistered target is a hard failure, never hidden by a green overall
 result.
 

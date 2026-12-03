@@ -32,7 +32,7 @@ with what is missing and stop.
 
 - Work in your own detached worktree at the head SHA
   (`git worktree add --detach <scratchpad>/verify-<head> <head>`), with your own
-  install and builds. Use ports 6006 and 6007, as `scripts/test-storybook.mjs`
+  install and builds. Use port 6006, as `scripts/test-storybook.mjs`
   does. Remove the worktree and stop servers when done.
 - Never read the lead session's working tree, uncommitted work or the other
   reviewers' findings.

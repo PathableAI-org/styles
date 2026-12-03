@@ -210,23 +210,23 @@ Evidence each tier needs, in addition to the checks in
   the declarations and compiled CSS are unchanged).
 - **Standard.** Everything for Light, plus:
   - a deterministic, named story for each new or changed state, in the styles
-    Storybook first and then the React Storybook;
-  - `pnpm test:storybook-styles` and/or `pnpm test:storybook-react`, which run
-    the Storybook test-runner with rendered accessibility checks;
+    Storybook;
+  - `pnpm test:storybook-styles`, which runs the Storybook test-runner with
+    rendered accessibility checks;
   - screenshots or story links in the pull request for each rendering
     change;
   - for `packages/react`: `pnpm --filter @pathableai/react test:unit`,
     `pnpm build`, `pnpm --filter @pathableai/react check:package` and
     `pnpm --filter @pathableai/react check:types`;
   - `pnpm check:agent-guidance`, on the packed packages after both builds,
-    when public API changed, with the guidance sources updated where
-    [the review rule](../../.github/instructions/react-agent-guidance.instructions.md)
-    requires it;
+    when public API changed, with the guidance sources in `components/` and
+    `fixtures/` updated ([Component pages](../../components/README.md));
   - a changeset.
 - **High.** Everything for Standard, plus:
   - interaction stories that exercise the changed keyboard, focus and ARIA
     behaviour with accessible queries, for every affected component;
-  - `pnpm test:next-consumer` when entry points, dependencies or
+  - `pnpm --filter @pathableai/fixtures check:react-server` (the server-safe
+    check) when entry points, dependencies or
     server/client boundaries change;
   - a package-content check (`pnpm pack --dry-run` or the `check:package` and
     `check:types` scripts) when entry points or files change;
@@ -269,7 +269,7 @@ stop points and the models.
   channel that can see it. [The verification harness](verification-harness.md)
   owns the channels and reply format.
 - **Verification.** A verifier subagent checks the local head in its own
-  detached worktree, through the Storybooks and the packed packages, and
+  detached worktree, through the styles Storybook and the packed packages, and
   replies to the lead with each claim's result.
 - **Review.** A code review subagent and a scope review subagent review the
   same local commits with clean contexts, the first against the owning
@@ -481,7 +481,7 @@ workflow:
 - In `fixtures.yml`, axe skips the folders in `AXE_DEFERRED_FOLDERS`, each
   with a maintainer's acceptance and a tracking issue.
 
-CI does not run the `@pathableai/react` checks or the React Storybook, which
+CI does not run the `@pathableai/react` checks, which
 are retained but deferred (see [GLOSSARY.md](../../GLOSSARY.md)). The one
 exception is the `react-parity` job in `ci-full.yml`: it builds the styles and
 React packages and runs the fixture harness tests, the contract check, the

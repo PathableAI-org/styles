@@ -3,8 +3,8 @@
 This repository is the PathAble design system. Current delivery work centers
 on the `@pathableai/styles` CSS package, its human product documentation and
 the consumer agent guidance that ships with it and is being completed. The existing
-`@pathableai/react` package and React Storybook remain in the repository but
-are not current refactor targets. See [README.md](README.md) for setup and
+`@pathableai/react` package remains in the repository but is not a current
+refactor target. See [README.md](README.md) for setup and
 commands.
 
 This file is a routing table. Read the owning document for the task in front of
@@ -37,7 +37,7 @@ to match legacy SCSS.
 
 The current catalog is limited to components whose defining behavior needs no
 design-system JavaScript, and `@pathableai/styles` ships no JavaScript.
-`packages/react/`, the React Storybook and consumer guidance are **retained
+`packages/react/` and consumer guidance are **retained
 but deferred**. Unless a task explicitly puts one in scope, do not modernize,
 expand or remove it, and do not use its current behavior to redefine the
 styles target. A shared-source change may still require a mechanical
@@ -67,9 +67,7 @@ make React behavior part of the change.
 | Writing or changing HTML fixtures in `fixtures/`                                                                                 | [`fixtures/README.md`](fixtures/README.md)                                                                                                                                      |
 | Writing or changing component pages in `components/`, or the docs built from them                                                | [`components/README.md`](components/README.md)                                                                                                                                  |
 | Changing `@pathableai/react` components or their public API                                                                      | [`packages/react/README.md`](packages/react/README.md)                                                                                                                          |
-| Writing or changing `@pathableai/react` stories                                                                                  | [`packages/react/STORYBOOK_STANDARD.md`](packages/react/STORYBOOK_STANDARD.md)                                                                                                  |
 | Using `@pathableai/react` as a consumer, or checking what its consumer guidance says                                             | [`components/README.md`](components/README.md): the guidance is generated at build time from `components/` and `fixtures/` into `packages/react/agent-guidance/`, not committed |
-| Deciding whether a React change must update that consumer guidance                                                               | [`.github/instructions/react-agent-guidance.instructions.md`](.github/instructions/react-agent-guidance.instructions.md)                                                        |
 | Adding or changing component tests, behavior contracts or parity checks                                                          | [`docs/testing/README.md`](docs/testing/README.md)                                                                                                                              |
 | Working on theming, `createTheme`, `ThemeProvider` or overridable tokens                                                         | [`docs/theming/consumer-guide.md`](docs/theming/consumer-guide.md) and [`docs/theming/token-vocabulary.md`](docs/theming/token-vocabulary.md)                                   |
 | Changing anything shipped in `@pathableai/styles` or `@pathableai/react`, or writing or reviewing a changeset                    | the [`changeset` skill](.agents/skills/changeset/)                                                                                                                              |
@@ -215,7 +213,6 @@ Run the checks that cover what you changed, from the repository root:
 | `pnpm typecheck`                            | Any TypeScript change in `packages/react`.                                                                                                                                                                                                      |
 | `pnpm build`                                | Any change to package source, build scripts or package entry points.                                                                                                                                                                            |
 | `pnpm test:storybook-styles`                | Changes to `packages/styles`, its stories or `packages/storybook-contracts`.                                                                                                                                                                    |
-| `pnpm test:storybook-react`                 | Changes to `packages/react`, its stories or `packages/storybook-contracts`.                                                                                                                                                                     |
 | `pnpm --filter @pathableai/react test:unit` | Changes to `packages/react` source.                                                                                                                                                                                                             |
 | `pnpm check:agent-guidance`                 | Changes to `packages/react`, `packages/styles`, `components/`, `fixtures/`, `scripts/component-docs/` or `scripts/check-agent-guidance*`. It checks the guidance in the packed `@pathableai/react` and `@pathableai/styles`, after both builds. |
 | `pnpm check:react-inventory`                | Changes to `packages/react/src/`, `packages/react/README.md`, `components/` or `scripts/react-inventory.mjs`. It fails when the generated React component inventory in the React README is stale; `pnpm inventory:react` regenerates it.        |

@@ -21,7 +21,7 @@
  *     names and markup from the fixtures, and the page only becomes an
  *     untested docs entry), except under apps/storybook/ and
  *     packages/styles/src/, where a story could import it;
- *   - the React package and React Storybook;
+ *   - the React package;
  *   - documentation, specifications, changesets, agent files and the
  *     repository scripts under scripts/, which neither build nor test run
  *     imports, except scripts/component-docs/, which writes the generated
@@ -41,7 +41,6 @@ const MARKDOWN_KEPT_UNDER = ['apps/storybook/', 'packages/styles/src/']
 
 const EXCLUDED_DIRECTORIES = [
   'packages/react/',
-  'apps/storybook-react/',
   'docs/',
   '.changeset/',
   '.agents/',

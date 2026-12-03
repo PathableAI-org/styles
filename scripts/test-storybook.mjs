@@ -18,7 +18,6 @@
  * Usage:
  *   node scripts/test-storybook.mjs              # run all targets sequentially
  *   node scripts/test-storybook.mjs styles       # run only the styles target
- *   node scripts/test-storybook.mjs react        # run only the React target
  *   node scripts/test-storybook.mjs styles --filter <registered-prefix> # narrow to tagged stories
  */
 import { spawn } from 'node:child_process'
@@ -56,32 +55,6 @@ export const targets = {
     fixtures: {},
     filters: {},
     sharedContracts: false,
-  },
-  react: {
-    name: 'react',
-    storybookWorkspace: '@pathable/storybook-react',
-    buildCommands: [
-      [pnpmCommand, '--filter', '@pathable/storybook-contracts', 'build'],
-      [pnpmCommand, '--filter', '@pathableai/react', 'build'],
-      [pnpmCommand, '--filter', '@pathableai/styles', 'build'],
-      [pnpmCommand, '--filter', '@pathable/storybook-react', 'build-storybook'],
-    ],
-    staticDirectory: 'apps/storybook-react/storybook-static',
-    port: 6007,
-    capabilities: [
-      'accordion.keyboard-enter',
-      'accordion.keyboard-space',
-      'accordion.single-open',
-      'accordion.panel-association',
-      'accordion.panel-availability',
-      'accordion.focus-retention',
-    ],
-    fixtures: {
-      'accordion.default':
-        'components-communication-accordion--contract-default',
-      'accordion.first-expanded':
-        'components-communication-accordion--contract-initially-expanded',
-    },
   },
 }
 
