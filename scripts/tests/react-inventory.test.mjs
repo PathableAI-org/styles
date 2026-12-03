@@ -225,15 +225,15 @@ describe('react inventory', () => {
     )
   })
 
-  it('errors when two pages declare the same export, additional or not', async () => {
+  it('lists every page that declares an export, slugs sorted', async () => {
     const root = makeRoot()
-    write(
-      root,
-      'components/other.md',
-      '---\nname: other\nslug: other\nreact:\n  export: Other\n  additional-exports:\n    - export: TextInput\n      props: []\n---\n\nBody\n',
+    write(root, 'components/affix.md', page('affix', 'TextInput'))
+    const { rows, errors } = await collectInventory(root)
+    assert.deepEqual(errors, [])
+    assert.equal(
+      rows.find((row) => row.name === 'TextInput').realises,
+      'page `components/affix.md`, fixtures `fixtures/affix/`; page `components/text-input.md`, fixtures `fixtures/text-input/`',
     )
-    const { errors } = await collectInventory(root)
-    assert.match(errors[0], /both declare the React export TextInput/)
   })
 
   it('keeps the real README inventory current', async () => {

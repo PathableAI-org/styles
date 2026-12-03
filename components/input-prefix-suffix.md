@@ -11,45 +11,105 @@ variants:
       - value: default
         description: A field that has no message about its value
         styles: none
+        react:
+          prop: state
+          value: default
       - value: error
         description: 'A value that failed validation; a red 4 px border'
         styles: pathable-input-group--error
+        react:
+          prop: state
+          value: error
       - value: success
         description: 'A value that has been checked; a green 4 px border'
         styles: pathable-input-group--success
+        react:
+          prop: state
+          value: success
   - axis: width
     default: default
     values:
       - value: default
         description: A group as wide as its container, up to 30rem
         styles: none
+        react:
+          prop: width
+          value: default
       - value: 2xs
         description: A value of about 5 characters
         styles: pathable-input-group--2xs
+        react:
+          prop: width
+          value: 2xs
       - value: xs
         description: A value of about 9 characters, such as hours
         styles: pathable-input-group--xs
+        react:
+          prop: width
+          value: xs
       - value: sm
         description: A value of about 13 characters
         styles: pathable-input-group--sm
+        react:
+          prop: width
+          value: sm
       - value: small
         description: 'An alias of `sm`'
         styles: pathable-input-group--small
+        react:
+          prop: width
+          value: small
       - value: md
         description: A value of about 20 characters
         styles: pathable-input-group--md
+        react:
+          prop: width
+          value: md
       - value: medium
         description: 'An alias of `md`'
         styles: pathable-input-group--medium
+        react:
+          prop: width
+          value: medium
       - value: lg
         description: A value of about 30 characters
         styles: pathable-input-group--lg
+        react:
+          prop: width
+          value: lg
       - value: xl
         description: A value of about 40 characters
         styles: pathable-input-group--xl
+        react:
+          prop: width
+          value: xl
       - value: 2xl
         description: A value of about 50 characters
         styles: pathable-input-group--2xl
+        react:
+          prop: width
+          value: 2xl
+react:
+  export: TextInput
+  props:
+    - name: label
+      description: The visible label and the input's accessible name; it also names what a prefix or suffix shows.
+    - name: id
+      description: The input's ID; a generated ID when omitted. The hint and error IDs derive from it.
+    - name: hint
+      description: Helper text shown between the label and the group; required when state is success.
+    - name: error
+      description: What is wrong, shown before the group; required when state is error.
+    - name: required
+      description: The native required attribute; it also adds the visible required marker to the end of the label.
+    - name: multiline
+      description: Renders a textarea instead of an input; a textarea takes no prefix or suffix, so leave it unset for this component.
+    - name: ref
+      description: A ref to the input inside the group.
+    - name: prefix
+      description: Decorative content before the input, such as an icon or a currency symbol; give a prefix or a suffix, not both.
+    - name: suffix
+      description: Decorative content after the input, such as a unit; give a prefix or a suffix, not both.
 guarantees:
   - id: group-box
     claim: The group is a flex row, 2.5rem (40 px at a 16 px root) tall, at most 30rem (480 px) wide, with a 1 px border in the input border colour, a 0.5rem top margin and no padding, and its input has no border of its own.
@@ -137,6 +197,8 @@ against white for the affix-contrast guarantee.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-form`: the form that holds the label and the group.
 - `pathable-input-group`: the wrapper, a `<div>` after the label.
 - `pathable-input-prefix`: first child, before the `<input>`. It holds an icon or
@@ -159,6 +221,35 @@ against white for the affix-contrast guarantee.
 - The group is not an `<input>` itself, so the label's `for` points at the
   input, not the group.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `pathable-form`: the form that holds the label and the group.
+- `pathable-input-group`: the wrapper, a `<div>` after the label. TextInput
+  renders it when you pass a `prefix` or a `suffix`, and puts the `width` and
+  `state` modifiers on it, not on the input.
+- `prefix`: renders `pathable-input-prefix` as the first child, before the
+  input, and takes `aria-hidden="true"` for you. It holds an icon, such as
+  `<Icon name="phone" />`, or a short text such as a currency symbol.
+- `suffix`: renders `pathable-input-suffix` as the last child, directly after
+  the input, and takes `aria-hidden="true"` for you. It holds a short unit.
+- Use one prefix or one suffix in a group, and keep it short: the input leaves
+  2.5rem for it, enough for an icon, a symbol or a unit of a few letters. The
+  types refuse both together.
+- The input is a `pathable-input` with a type of `text`, `tel` or similar;
+  inside the group it loses its own border, so the group's border is the only one.
+- An icon prefix is an `Icon`, which renders the decorative `<svg>`.
+- TextInput renders the `label` before the group and points its `for` at the
+  input, not the group. For the error state it renders the `error` message
+  before the group and ties it to the input with `aria-describedby` and
+  `aria-invalid="true"`. With a prefix or suffix it does not wrap the field in
+  `pathable-form-group--error`.
+- The disabled look follows the input: `disabled` on the input dims the affix
+  and changes the border in high-contrast mode.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -167,6 +258,8 @@ is expected behaviour.
 The pixel figures assume a 16 px root font size.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The meaning. The affix is hidden from assistive technology, so a unit or
   symbol that matters, such as "in pounds" or "in dollars", is in the label
@@ -177,3 +270,21 @@ The pixel figures assume a 16 px root font size.
   draws a border and nothing more; colour is never the only cue.
 - Disabled state, validation and the format of the value.
 - Not putting a button, link or other focusable element in the affix.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The meaning. The affix is hidden from assistive technology, so a unit or
+  symbol that matters, such as "in pounds" or "in dollars", is in the label
+  text: "Weight, in pounds".
+- The `label`, and the input's `name`, `type`, `inputMode` and `autoComplete`.
+  TextInput renders the label, points its `for` at the input's `id` and
+  generates an `id` when you pass none.
+- The `error` text, through `error`. TextInput lists its id in
+  `aria-describedby` and sets `aria-invalid="true"` in the error state. The
+  error border draws nothing more; colour is never the only cue.
+- Disabled state, validation and the format of the value.
+- Not putting a button, link or other focusable element in the affix.
+
+<!-- /package -->

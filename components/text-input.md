@@ -106,6 +106,10 @@ react:
       description: Renders a textarea instead of a single-line input. A multiline field takes no width, no error and only the default state.
     - name: ref
       description: A ref to the input, or to the textarea when multiline is set.
+    - name: prefix
+      description: Decorative content before the input, inside a pathable-input-group, such as an icon or a currency symbol; give a prefix or a suffix, not both, and not with multiline.
+    - name: suffix
+      description: Decorative content after the input, inside a pathable-input-group, such as a unit; give a prefix or a suffix, not both, and not with multiline.
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.
@@ -263,11 +267,13 @@ is expected behaviour.
 - A text cue for success: the success state requires a `hint`, which is the
   visible success message. Write it to say what passed.
 - Choosing a `width` that suits the expected value.
-- At least 1.25 rem of space to the left of a TextInput with `state="error"`,
-  from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root font
-  size). TextInput wraps an error field in a `pathable-form-group--error`
-  group, which there moves 1.25 rem to the left so that its dark red bar hangs
-  outside the field's left edge, as in USWDS, and a container with less left
+- At least 1.25 rem of space to the left of a TextInput with `state="error"`
+  and no `prefix` or `suffix`, from a viewport 64 em wide upward (20 px and
+  1024 px at a 16 px root font size). TextInput wraps an error field in a
+  `pathable-form-group--error` group only without a prefix or suffix; with
+  one, the field has no form group and needs no gutter. The group there moves
+  1.25 rem to the left so that its dark red bar hangs outside the field's left
+  edge, as in USWDS, and a container with less left
   padding or margin clips the bar. Set the gutter in rem, not px, so it grows
   with the reader's font size.
 

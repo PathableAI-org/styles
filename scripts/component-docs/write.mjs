@@ -213,9 +213,14 @@ export function renderReactEntryPoint({
   const componentPages = pages
     .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
     .flatMap((page) => [
-      { slug: page.slug, export: page.data.react?.export ?? page.data.name },
+      {
+        slug: page.slug,
+        name: page.data.name,
+        export: page.data.react?.export ?? page.data.name,
+      },
       ...(page.data.react?.['additional-exports'] ?? []).map((extra) => ({
         slug: page.slug,
+        name: page.data.name,
         export: extra.export,
       })),
     ])
