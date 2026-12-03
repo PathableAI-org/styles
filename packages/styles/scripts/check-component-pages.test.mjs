@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test, { after } from 'node:test'
+
+import { stringify } from 'yaml'
+
+import { FAMILIES } from '../../../fixtures/harness/claims-declaration.mjs'
 
 import {
   REQUIRED_SECTIONS,
@@ -48,7 +55,6 @@ guarantees:
   - id: is-centred
     claim: It is centred.
   - id: glows
-    status: unmet
     claim: It glows.
 ---
 `
@@ -170,7 +176,6 @@ test('parses front matter as YAML, CRLF and wrapped flow lists included', () => 
   ])
   assert.deepEqual(data.guarantees[2], {
     id: 'glows',
-    status: 'unmet',
     claim: 'It glows.',
   })
 })
@@ -197,20 +202,21 @@ test('reports unknown and missing fields before anything else', () => {
   )
 })
 
-test('a guarantee holds only id, claim and status', () => {
+test('a guarantee holds only id and claim', () => {
   const evidence = page(
     frontMatter.replace(
       '    claim: It looks right.\n',
       '    claim: It looks right.\n    evidence: [play widget/all-variants]\n',
     ) + body,
   )
-  assert.ok(
-    includes(checkPage(evidence, facts()), 'only "id", "claim" and "status"'),
-  )
+  assert.ok(includes(checkPage(evidence, facts()), 'only "id" and "claim"'))
   const status = page(
-    frontMatter.replace('status: unmet', 'status: broken') + body,
+    frontMatter.replace(
+      '    claim: It glows.',
+      '    status: unmet\n    claim: It glows.',
+    ) + body,
   )
-  assert.ok(includes(checkPage(status, facts()), 'status must be met or unmet'))
+  assert.ok(includes(checkPage(status, facts()), 'found "status"'))
 })
 
 // --- Stage 1: compiled CSS ------------------------------------------------
@@ -474,40 +480,11 @@ test('passes when every met guarantee ran', () => {
   assert.deepEqual(checkExecuted([page()], [record()]), [])
 })
 
-test('fails when no test that ran covers a met guarantee', () => {
-  // The source may still contain a guarantee() call that never executes:
-  // only the record of what ran counts.
+test('a guarantee no test ran is not an error', () => {
   const idle = record({
     guarantees: [{ id: 'widget/looks-right', mode: 'met' }],
   })
-  assert.deepEqual(checkExecuted([page()], [idle]), [
-    'widget.md: guarantee "is-centred" is met but no test covers it: no play function executed guarantee(step, \'widget/is-centred\', …). Mark it "status: unverified" if it holds but no test exists yet, or "status: unmet" if the component does not do this yet',
-  ])
-})
-
-test('an unmet guarantee may have no test, or an expected-to-fail one', () => {
-  const failing = record({
-    guarantees: [
-      { id: 'widget/looks-right', mode: 'met' },
-      { id: 'widget/is-centred', mode: 'met' },
-      { id: 'widget/glows', mode: 'unmet' },
-    ],
-  })
-  assert.deepEqual(checkExecuted([page()], [failing]), [])
-})
-
-test('fails when the form of the citation disagrees with the status', () => {
-  const swapped = record({
-    guarantees: [
-      { id: 'widget/looks-right', mode: 'met' },
-      { id: 'widget/is-centred', mode: 'unmet' },
-      { id: 'widget/glows', mode: 'met' },
-    ],
-  })
-  assert.deepEqual(checkExecuted([page()], [swapped]), [
-    `story ${STORY} executed "widget/is-centred" with guarantee.unmet(), but the page does not mark it unmet`,
-    `story ${STORY} executed "widget/glows" with guarantee(), but the page marks it unmet: use guarantee.unmet(), or set its status to met`,
-  ])
+  assert.deepEqual(checkExecuted([page()], [idle]), [])
 })
 
 test('fails when a test that ran cites an id no page defines', () => {
@@ -527,54 +504,22 @@ test('fails when a test that ran cites an id no page defines', () => {
 
 // --- Trace, coverage, index -----------------------------------------------
 
-test('prints which test cites each guarantee, unmet ones marked', () => {
-  const failing = record({
-    guarantees: [{ id: 'widget/glows', mode: 'unmet' }],
+test('prints which test cites each guarantee', () => {
+  const cited = record({
+    guarantees: [{ id: 'widget/glows', mode: 'met' }],
   })
   assert.equal(
-    renderTrace([page()], [failing]),
+    renderTrace([page()], [cited]),
     [
       'Widget (widget.md)',
       '  looks-right: It looks right.',
       '    (no test)',
       '  is-centred: It is centred.',
       '    (no test)',
-      '  [UNMET] glows: It glows.',
-      `    play   ${STORY} (expected to fail)`,
+      '  glows: It glows.',
+      `    play   ${STORY}`,
     ].join('\n'),
   )
-})
-
-const unverifiedPage = () =>
-  page(
-    (frontMatter + body).replace(
-      '    claim: It is centred.',
-      '    status: unverified\n    claim: It is centred.',
-    ),
-  )
-
-test('a page with an unverified guarantee owes no test yet', () => {
-  assert.deepEqual(checkPage(unverifiedPage(), facts()), [])
-  const ran = record({
-    guarantees: [
-      { id: 'widget/looks-right', mode: 'met' },
-      { id: 'widget/glows', mode: 'unmet' },
-    ],
-  })
-  assert.deepEqual(checkExecuted([unverifiedPage()], [ran]), [])
-})
-
-test('a test that cites an unverified guarantee makes the page say so', () => {
-  const ran = record({
-    guarantees: [
-      { id: 'widget/looks-right', mode: 'met' },
-      { id: 'widget/is-centred', mode: 'met' },
-      { id: 'widget/glows', mode: 'unmet' },
-    ],
-  })
-  assert.deepEqual(checkExecuted([unverifiedPage()], [ran]), [
-    `story ${STORY} executed "widget/is-centred", which the page marks unverified: a test now cites it, so set its status to met`,
-  ])
 })
 
 test('drops the record of a story the built Storybook no longer has', () => {
@@ -623,7 +568,7 @@ test('renders the index as one unpadded line per page', () => {
   )
 })
 
-test('the index points to SKILL.md for the unmet and unverified statuses', () => {
+test('the index points to SKILL.md', () => {
   const index = renderIndex([page()]).replace(/\n/g, ' ')
 
   assert.ok(index.includes('is in [SKILL.md](SKILL.md).'))
@@ -851,7 +796,6 @@ classes:
   - margin-<value>
 guarantees:
   - id: margin-2
-    status: unverified
     claim: margin-2 sets margin to 1rem.
 ---
 `
@@ -1378,4 +1322,71 @@ test('missing front matter or an empty field fails', () => {
     checkEntry('Body\n', '---\nname: ""\ndescription: x\n---\n\n').join('\n'),
     /"name"/u,
   )
+})
+
+// --- Accessibility claim declarations --------------------------------------
+
+const claimsRoot = mkdtempSync(join(tmpdir(), 'component-pages-claims-'))
+after(() => rmSync(claimsRoot, { recursive: true, force: true }))
+mkdirSync(join(claimsRoot, 'widget'))
+writeFileSync(
+  join(claimsRoot, 'widget', 'default.html'),
+  '<span class="pathable-widget"></span>',
+)
+
+const declaredFamilies = () =>
+  Object.fromEntries(
+    FAMILIES.map(({ id }) => [
+      id,
+      id === 'colour-alone'
+        ? { cases: ['default'], cues: { default: 'A label.' } }
+        : { cases: ['default'] },
+    ]),
+  )
+const declared = (accessibility, front = frontMatter) =>
+  page(
+    front.replace('guarantees:', `${stringify({ accessibility })}guarantees:`) +
+      body,
+  )
+
+test('accepts a valid accessibility declaration on a static page', () => {
+  const valid = declared({ families: declaredFamilies() })
+  assert.deepEqual(checkPage(valid, facts({ fixturesRoot: claimsRoot })), [])
+})
+
+test('reports a malformed accessibility declaration', () => {
+  const families = declaredFamilies()
+  delete families.keyboard
+  families.reflow = { 'not-applicable': 'Two-dimensional.' }
+  const errors = checkPage(
+    declared({ families }),
+    facts({ fixturesRoot: claimsRoot }),
+  )
+  assert.ok(includes(errors, 'family "keyboard" is neither claimed'))
+  assert.ok(includes(errors, 'reflow cannot be marked not applicable'))
+  assert.ok(errors.every((error) => !error.startsWith('widget.md')))
+})
+
+test('rejects an accessibility declaration on a page that is not static', () => {
+  const tokens = {
+    ...page(
+      `---
+name: Colour
+slug: tokens-color
+kind: token
+summary: Colour tokens.
+uswds: https://designsystem.digital.gov/design-tokens/color/
+accessibility:
+  families: {}
+guarantees:
+  - id: x
+    claim: Y.
+---
+` + uswdsBody(TOKEN_SECTIONS),
+    ),
+    slug: 'tokens-color',
+  }
+  const errors = checkPage(tokens, { css: utilityCss() })
+  assert.ok(includes(errors, 'only a static page may declare accessibility'))
+  assert.ok(!includes(errors, 'unknown front matter field'))
 })
