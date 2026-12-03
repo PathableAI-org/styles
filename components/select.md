@@ -5,6 +5,23 @@ kind: static
 summary: A native drop-down list in a bordered box with an arrow icon, for choosing one value from a short fixed set.
 styles-class: pathable-select
 variants: []
+react:
+  export: Select
+  props:
+    - name: label
+      description: The visible label and the control's accessible name.
+    - name: id
+      description: The control's ID; a generated ID when omitted. The hint and error IDs derive from it.
+    - name: hint
+      description: Helper text shown between the label and the control.
+    - name: state
+      description: The state of the field, default or error.
+    - name: error
+      description: What is wrong, shown with the field; required when state is error.
+    - name: children
+      description: The option and optgroup elements, passed to the select.
+    - name: ref
+      description: A ref to the select element.
 guarantees:
   - id: box
     claim: The select is a block 40 px tall that fills its container up to 480 px, with a 1 px border, a white background, square corners, an 8 px top margin and 32 px of padding on the right for the arrow.
@@ -79,6 +96,8 @@ usual background image. The opened list is the browser's own in both.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-label`: names the select; connect it with `for` and the select's
   `id`.
 - `pathable-form-group`: wraps the label, hint, select and error message of
@@ -95,6 +114,26 @@ usual background image. The opened list is the browser's own in both.
   keep it in the tab order.
 - The element has no element classes.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+- `Select` renders the label, with `for` pointing at the select's `id`, and
+  the select. Pass the text as `label`.
+- With a `hint` or an `error`, `Select` wraps the field in
+  `pathable-form-group` and renders the hint (`pathable-hint`) or the error
+  message (`pathable-error-message`) between the label and the select.
+- For an error, pass `state="error"` with the `error` text. `Select` puts
+  `pathable-form-group--error` on the group, `pathable-label--error` on the
+  label and `pathable-input--error` on the select together.
+- Start the list with `<option value="">- Select -</option>`, an option with no
+  value, so the field starts unanswered.
+- A `disabled` select cannot be focused; use `aria-disabled="true"` instead to
+  keep it in the tab order.
+- The element has no element classes.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -104,6 +143,8 @@ The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The label, with `for` matching the select's `id`, on every select.
 - The options, their values and their order.
@@ -119,3 +160,28 @@ assume a 16 px root font size.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The `label` on every select. `Select` points its `for` at the select's `id`.
+- An `id`, only when something else must link to the field. Otherwise
+  `Select` generates one. An `id` you pass must be unique on the page.
+- The options, their values and their order, as `children`.
+- The hint and error text, through `hint` and `error`. `Select` lists their
+  ids in `aria-describedby` and sets `aria-invalid="true"` in the error state.
+  Do not pass `aria-describedby` or `aria-invalid` yourself: `Select` owns
+  them, its types refuse them, and it drops any value passed anyway.
+- Announcing an error that appears after the page loads.
+- Explaining why a control is disabled in nearby visible text, and avoiding a
+  disabled select where the person needs to read its value.
+- At least 1.25 rem of space to the left of a `Select` with `state="error"`,
+  from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root font
+  size). `Select` wraps an error field in a `pathable-form-group--error`
+  group, which there moves 1.25 rem to the left so that its dark red bar hangs
+  outside the field's left edge, as in USWDS, and a container with less left
+  padding or margin clips the bar. Set the gutter in rem, not px, so it grows
+  with the reader's font size.
+
+<!-- /package -->

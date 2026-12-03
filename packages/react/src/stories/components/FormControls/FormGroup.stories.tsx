@@ -3,7 +3,6 @@ import { FormGroup } from '../../../components/FormGroup/FormGroup'
 import { Hint } from '../../../components/Hint/Hint'
 import { Input } from '../../../components/Input/Input'
 import { Label } from '../../../components/Label/Label'
-import { Select } from '../../../components/Select/Select'
 import type { Meta, StoryObj } from '@storybook/react'
 import { expect, userEvent, within } from 'storybook/test'
 import {
@@ -38,7 +37,7 @@ const meta = {
 
 **Underlying element**: Native \`<div>\`. The wrapper associates one direct PathAble Label and any direct Hint or ErrorMessage children with one supported control, but it does not manage values, validation, focus, or submission.
 
-**Accessibility**: Compose one Label and any Hint or ErrorMessage children directly with one Input, Select, Textarea, or Range to receive stable IDs and associations automatically. Explicit non-empty IDs and ARIA attributes are preserved. A non-empty \`aria-labelledby\` opts out of automatic Label wiring; an explicit \`aria-describedby\`, including an empty string, opts out of description wiring. Multiple direct controls, including a supported control mixed with a native or PathAble composite control, disable automatic wiring. Use a native \`<fieldset>\` when controls need a shared group name.`,
+**Accessibility**: Compose one Label and any Hint or ErrorMessage children directly with one Input, Textarea, or Range to receive stable IDs and associations automatically. Explicit non-empty IDs and ARIA attributes are preserved. A non-empty \`aria-labelledby\` opts out of automatic Label wiring; an explicit \`aria-describedby\`, including an empty string, opts out of description wiring. Multiple direct controls, including a supported control mixed with a native or PathAble composite control, disable automatic wiring. Use a native \`<fieldset>\` when controls need a shared group name.`,
       },
     },
   },
@@ -80,13 +79,7 @@ export const FormComposition: Story = {
     <FormGroup>
       <Label>Service area</Label>
       <Hint>Choose the category that applies.</Hint>
-      <Select name="serviceArea" defaultValue="" aria-invalid="true">
-        <option value="" disabled>
-          Select a service area
-        </option>
-        <option value="employment">Employment</option>
-        <option value="housing">Housing</option>
-      </Select>
+      <Input name="serviceArea" aria-invalid="true" />
       <ErrorMessage>Choose a service area.</ErrorMessage>
     </FormGroup>
   ),

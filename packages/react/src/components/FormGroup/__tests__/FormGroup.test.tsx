@@ -14,7 +14,6 @@ import { Input } from '../../Input/Input'
 import { Label } from '../../Label/Label'
 import { Range } from '../../Range/Range'
 import { Radio } from '../../Radio/Radio'
-import { Select } from '../../Select/Select'
 import { Textarea } from '../../Textarea/Textarea'
 import { FormGroup } from '../FormGroup'
 
@@ -29,12 +28,6 @@ function describedByIds(control: Element): string[] {
 describe('FormGroup', () => {
   it.each([
     ['Input', <Input name="name" />],
-    [
-      'Select',
-      <Select name="name">
-        <option>Alex</option>
-      </Select>,
-    ],
     ['Textarea', <Textarea name="name" />],
     ['Range', <Range name="name" min={0} max={10} />],
   ])('associates a Label with a supported %s', (_name, control) => {
@@ -84,9 +77,7 @@ describe('FormGroup', () => {
           <Label>Goal</Label>
           <Fragment>
             <Hint>Choose one goal.</Hint>
-            <Select>
-              <option>Employment</option>
-            </Select>
+            <Input name="goal" />
           </Fragment>
         </Fragment>
       </FormGroup>,
@@ -598,15 +589,13 @@ describe('FormGroup', () => {
       <FormGroup>
         <Label>Service area</Label>
         <Hint>Choose the category that applies.</Hint>
-        <Select>
-          <option>Employment</option>
-        </Select>
+        <Input name="serviceArea" />
       </FormGroup>
     )
     const container = document.createElement('div')
     container.innerHTML = renderToString(field)
     document.body.append(container)
-    const serverControl = container.querySelector('select')!
+    const serverControl = container.querySelector('input')!
     const serverControlId = serverControl.id
     const serverDescription = serverControl.getAttribute('aria-describedby')
     const onRecoverableError = vi.fn()
@@ -614,7 +603,7 @@ describe('FormGroup', () => {
     const root = hydrateRoot(container, field, { onRecoverableError })
     await act(async () => undefined)
 
-    const hydratedControl = container.querySelector('select')!
+    const hydratedControl = container.querySelector('input')!
     expect(hydratedControl.id).toBe(serverControlId)
     expect(hydratedControl.getAttribute('aria-describedby')).toBe(
       serverDescription,

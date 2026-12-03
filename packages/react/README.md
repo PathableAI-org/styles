@@ -404,11 +404,11 @@ function App() {
           <legend>Employment preferences</legend>
           <FormGroup>
             <Label>Employment goal</Label>
-            <Select name="employmentGoal">
+            <select className="pathable-select" name="employmentGoal">
               <option value="">Select a goal</option>
               <option value="job-search">Job search skills</option>
               <option value="interview">Interview preparation</option>
-            </Select>
+            </select>
           </FormGroup>
           <FormGroup>
             <Label>Preferred weekly hours</Label>
@@ -1133,7 +1133,7 @@ Any other standard div attributes, including `aria-*`, `data-*`, and event handl
 
 #### FormGroup Accessibility
 
-Compose one `Input`, `Select`, `Textarea`, or `Range` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
+Compose one `Input`, `Textarea`, or `Range` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
 
 Explicit non-empty control IDs, Label `htmlFor`, and description IDs are preserved, as are control ARIA attributes. A non-empty `aria-labelledby` opts out of automatic Label wiring. An explicit `aria-describedby`, including an empty string, opts out of automatic description wiring; other ARIA attributes do not disable the remaining defaults. FormGroup replaces missing, empty, or invalid association IDs so generated relationships remain usable. It does not infer `aria-invalid`, `role="alert"`, validation state, or announcement timing.
 
@@ -1235,27 +1235,6 @@ Any other standard attributes, including `id`, `aria-*`, `data-*`, and event han
 #### SrOnly Accessibility
 
 Use SrOnly for context sighted users get from the layout: the row name after repeated "Edit" links, status text beside an indicator hidden from assistive technology, or a heading for a region whose purpose is clear visually. Start hidden text with a space when it continues a visible phrase. Do not put links, buttons or other focusable content inside, because it stays hidden when focused; use `Skipnav` for a skip link. Hidden text must agree with what the page shows.
-
-### Select Props
-
-`Select` wraps a native `<select>` with the `pathable-select` class and forwards standard select attributes.
-
-| Prop         | Type                                    | Default | Description                              |
-| ------------ | --------------------------------------- | ------- | ---------------------------------------- |
-| children     | `React.ReactNode`                       | —       | Native `<option>` elements               |
-| className    | `string`                                | —       | Additional CSS class names               |
-| multiple     | `boolean`                               | —       | Allows selecting multiple options        |
-| size         | `number`                                | —       | Number of visible options                |
-| value        | `string \| number \| readonly string[]` | —       | Controlled field value                   |
-| defaultValue | `string \| number \| readonly string[]` | —       | Initial uncontrolled field value         |
-| disabled     | `boolean`                               | —       | Prevents interaction and form submission |
-| required     | `boolean`                               | —       | Enables native required-field validation |
-
-Any other standard select attributes, including `id`, `name`, `aria-*`, `data-*`, and event handlers, are forwarded to the underlying `<select>` element.
-
-#### Select Accessibility
-
-Provide a visible associated `<label>` or an appropriate ARIA label. FormGroup supplies missing Label and description associations for direct Select compositions; wire standalone or custom-wrapped compositions explicitly. For required fields, provide a prompt option with an empty value rather than treating instructional text as a valid selection.
 
 ### Fieldset Props
 
@@ -1508,6 +1487,7 @@ the component catalog.
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                                                                                         |
 | `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                                                                                               |
 | `Search`                  | public     | page `components/search.md`, fixtures `fixtures/search/`                   | `css/input.css`, `css/search.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`, `css/sr-only.css` |
+| `Select`                  | public     | page `components/select.md`, fixtures `fixtures/select/`                   | `css/select.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`                                     |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                                                                                        |
 | `SiteAlert`               | public     | page `components/site-alert.md`, fixtures `fixtures/site-alert/`           | `css/site-alert.css`                                                                                                                           |
 | `StepIndicator`           | public     | page `components/step-indicator.md`, fixtures `fixtures/step-indicator/`   | `css/sr-only.css`, `css/step-indicator.css`                                                                                                    |
@@ -1517,11 +1497,11 @@ the component catalog.
 | `TextInput`               | public     | page `components/text-input.md`, fixtures `fixtures/text-input/`           | `css/input.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`, `css/textarea.css`                  |
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                                                                                           |
 | `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                               | `css/alert.css`, `css/shared-alert.css`                                                                                                        |
-| `FormFieldErrorMessage`   | internal   | used by `TextInput`                                                        | `css/error-message.css`                                                                                                                        |
+| `FormFieldErrorMessage`   | internal   | used by `Select`, `TextInput`                                              | `css/error-message.css`                                                                                                                        |
 | `FormFieldFieldset`       | internal   | not yet used by a public component                                         | `css/fieldset.css`, `css/shared-form-control.css`                                                                                              |
-| `FormFieldGroup`          | internal   | used by `TextInput`                                                        | `css/form-group.css`                                                                                                                           |
-| `FormFieldHint`           | internal   | used by `TextInput`                                                        | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
-| `FormFieldLabel`          | internal   | used by `TextInput`                                                        | `css/label.css`                                                                                                                                |
+| `FormFieldGroup`          | internal   | used by `Select`, `TextInput`                                              | `css/form-group.css`                                                                                                                           |
+| `FormFieldHint`           | internal   | used by `Select`, `TextInput`                                              | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
+| `FormFieldLabel`          | internal   | used by `Select`, `TextInput`                                              | `css/label.css`                                                                                                                                |
 | `FormFieldLegend`         | internal   | not yet used by a public component                                         | `css/legend.css`                                                                                                                               |
 | `FormFieldRequiredMarker` | internal   | not yet used by a public component                                         | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
 
@@ -1570,6 +1550,11 @@ The `TextInput` component is the pilot.
   spread props cannot set them. An `id` prop is used as given. Letting an
   application add its own descriptions is not supported; it would be a
   separate, additive feature, not an override.
+- A field component wraps the field in `pathable-form-group` exactly where its
+  HTML examples do: `TextInput` only in the error state, `Select` whenever it
+  shows a hint or an error.
+- A field component whose control takes child elements, such as `Select`'s
+  options, takes them as `children`, passed to the control.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`
