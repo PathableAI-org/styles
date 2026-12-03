@@ -122,32 +122,6 @@ guarantees:
     claim: The scrollable container scrolls horizontally when its table is wider than it, and the table inside is never narrower than its content.
   - id: scrollable-focus
     claim: The scrollable container is reachable by keyboard and shows a visible focus indicator when it has focus.
-accessibility:
-  families:
-    reflow:
-      cases: [compact]
-    text-contrast:
-      not-applicable: Trial CI run only; reverted before merge.
-    non-text-contrast:
-      not-applicable: Trial CI run only; reverted before merge.
-    colour-alone:
-      not-applicable: Trial CI run only; reverted before merge.
-    focus-visible:
-      not-applicable: Trial CI run only; reverted before merge.
-    keyboard:
-      not-applicable: Trial CI run only; reverted before merge.
-    name-role-state:
-      not-applicable: Trial CI run only; reverted before merge.
-    target-size:
-      not-applicable: Trial CI run only; reverted before merge.
-    text-resize:
-      not-applicable: Trial CI run only; reverted before merge.
-    text-spacing:
-      not-applicable: Trial CI run only; reverted before merge.
-    forced-colours:
-      not-applicable: Trial CI run only; reverted before merge.
-    reduced-motion:
-      not-applicable: Trial CI run only; reverted before merge.
 ---
 
 # Table
