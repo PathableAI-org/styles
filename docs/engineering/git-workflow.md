@@ -34,7 +34,10 @@ in other PathAble repositories.
    opens or updates the `ci: version packages` pull request. Once that pull
    request merges, the workflow's publish job waits in the protected `npm`
    environment, and publishes the new versions to npm when a person approves
-   it. Merges that release nothing never wait for approval.
+   it. Merges that release nothing never wait for approval. The publish job
+   first runs the accessibility claims check and publishes nothing when it
+   fails or writes no report, and it attaches the report to the styles GitHub
+   release.
 5. **Adopt it.** Renovate in the consuming repository opens the version bump.
    The consumer then uses the new contract, guided by the updated agent
    guidance.

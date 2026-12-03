@@ -31,6 +31,27 @@ export const ENTRY_POINT_FRONT_MATTER = {
 const TITLE_TOKEN = '{{title}}'
 const VERSIONS_TOKEN = '{{react-versions}}'
 const PAGES_TOKEN = '{{react-component-pages}}'
+const REPORT_TOKEN = '{{accessibility-report}}'
+
+const REPOSITORY_URL = 'https://github.com/PathableAI-org/styles'
+
+/** The file name of the claim check's report as a release asset. */
+export const REPORT_ASSET_NAME = 'accessibility-claims-report.json'
+
+/**
+ * Where a `@pathableai/styles` version's release and its accessibility report
+ * live: the release tag, the release page URL and the report asset URL. Shared
+ * by the entry point renderer and the release script.
+ */
+export function releaseLinks(version) {
+  const tag = `@pathableai/styles@${version}`
+  const encoded = encodeURIComponent(tag)
+  return {
+    tag,
+    pageUrl: `${REPOSITORY_URL}/releases/tag/${encoded.replace('%2F', '/')}`,
+    reportUrl: `${REPOSITORY_URL}/releases/download/${encoded}/${REPORT_ASSET_NAME}`,
+  }
+}
 
 const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
 
@@ -76,7 +97,7 @@ function tokenProblems(text, target) {
   const known =
     target === 'react'
       ? [TITLE_TOKEN, VERSIONS_TOKEN, PAGES_TOKEN]
-      : [TITLE_TOKEN]
+      : [TITLE_TOKEN, REPORT_TOKEN]
   for (const token of new Set(found)) {
     if (!known.includes(token)) {
       problems.push(`unknown token "${token}" in the ${target} entry point`)
@@ -99,7 +120,8 @@ function tokenProblems(text, target) {
  * for a placeholder that takes an example, for a token problem, or when the
  * target has no entry point. The react target requires
  * `facts = { peerDependencies, componentPages: [{ slug, export }] }`
- * and replaces its two tokens; the styles target takes no facts.
+ * and replaces its two tokens; the styles target requires `facts = { version }`
+ * and replaces `{{accessibility-report}}` with a link to that version's report.
  */
 export function renderEntryPoint(markdown, target, facts) {
   const meta = Object.hasOwn(ENTRY_POINT_FRONT_MATTER, target)
@@ -116,6 +138,11 @@ export function renderEntryPoint(markdown, target, facts) {
   ) {
     throw new ComponentDocsError([
       'the react entry point needs facts: { peerDependencies, componentPages }',
+    ])
+  }
+  if (target === 'styles' && !facts?.version) {
+    throw new ComponentDocsError([
+      'the styles entry point needs facts: { version }',
     ])
   }
   const segments = segment(markdown)
@@ -148,7 +175,11 @@ export function renderEntryPoint(markdown, target, facts) {
       ? titled
           .replace(VERSIONS_TOKEN, () => formatVersions(facts.peerDependencies))
           .replace(PAGES_TOKEN, () => formatPages(facts.componentPages))
-      : titled
+      : titled.replace(
+          REPORT_TOKEN,
+          () =>
+            `[accessibility claims report for ${facts.version}](${releaseLinks(facts.version).reportUrl})`,
+        )
   const frontMatter = [
     '---',
     `name: ${meta.name}`,

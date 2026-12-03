@@ -16,6 +16,10 @@ not shown how the claims are checked.
 - Declaring claims enrolls a component. A declaration present on the base
   branch cannot be removed, and a family claimed there cannot be dropped or
   marked not applicable.
+- Every declared claim passes on every enrolled fixture in every release.
+- Each release's evidence names what it covers: the claims, fixtures,
+  conditions, tool versions and results, and every component that is not
+  enrolled.
 
 ## Families
 
@@ -518,6 +522,27 @@ unknown component or fixture is an error. CI runs the same commands in the
 
 Tests read pages from the folder in `CLAIMS_COMPONENTS_ROOT` and fixtures from
 `FIXTURES_ROOT` when set.
+
+## Release evidence
+
+Every release runs the claims check, without `--base`, on the commit it
+publishes, before anything is published. The release refuses, publishes no
+package and exits non-zero when:
+
+- the check exits non-zero;
+- it writes no report (an earlier report is deleted first, so a stale one
+  never counts) or the report is not valid JSON or has no results;
+- the report lists a declaration error or a removed declaration;
+- any result is other than `pass`, `not-applicable` or `not-enrolled`;
+- a static component page is missing from the results;
+- a component has a `not-enrolled` row and any other row.
+
+The gate blocks the whole publish, including `@pathableai/react`. When it
+passes, the report, unchanged, is attached to the `@pathableai/styles` GitHub
+release as `accessibility-claims-report.json`. The consumer entry point of that
+version links to the asset, and the attach step fails if the uploaded asset's
+download URL differs from that link once percent-encoding is decoded. A `not-enrolled` component appears in the
+report as not enrolled, never as passing.
 
 ## Enrolling a component
 

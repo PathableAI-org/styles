@@ -222,6 +222,15 @@ met and tested.
 
 <!-- package: styles -->
 
+## Accessibility evidence
+
+Each release runs the accessibility claims check on the commit it publishes
+and attaches the check's report to its GitHub release. The report for this
+version is {{accessibility-report}}. It names the claims (families and
+checkers), fixtures, conditions, tool versions and each result. A component
+whose page declares no claims is listed as `not-enrolled`, which means nothing
+was checked, never that it passed.
+
 ## Follow the brand rules
 
 [BRAND_RULES.md](../BRAND_RULES.md) gives the PathAble colour and typography

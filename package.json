@@ -27,7 +27,7 @@
     "changeset": "changeset",
     "changeset:status": "changeset status",
     "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish",
+    "release": "pnpm build && node scripts/release.mjs publish",
     "test": "pnpm lint && pnpm test:storybook",
     "typecheck": "pnpm --filter @pathableai/react typecheck",
     "prepare": "husky"

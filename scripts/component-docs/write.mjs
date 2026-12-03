@@ -44,6 +44,9 @@ export const reactEntryPointOutput = join(
   'packages/react/agent-guidance/pathable-react',
   entryPointOutput,
 )
+const stylesManifest = join(repoRoot, 'packages/styles/package.json')
+const stylesVersion = () =>
+  JSON.parse(readFileSync(stylesManifest, 'utf8')).version
 export const reactManifest = join(repoRoot, 'packages/react/package.json')
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
 
@@ -170,7 +173,10 @@ export async function renderTarget(
 
   if (target === 'styles' && entryPoint !== undefined) {
     try {
-      files.set(entryPointOutput, renderEntryPoint(entryPoint, 'styles'))
+      files.set(
+        entryPointOutput,
+        renderEntryPoint(entryPoint, 'styles', { version: stylesVersion() }),
+      )
     } catch (error) {
       if (!(error instanceof ComponentDocsError)) throw error
       problems.push(
