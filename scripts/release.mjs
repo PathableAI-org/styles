@@ -8,9 +8,11 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+
+import { readPages } from '../fixtures/harness/claims-declaration.mjs'
 
 import {
   REPORT_ASSET_NAME,
@@ -43,15 +45,9 @@ export function runCommand(command, args, { env } = {}) {
 
 /** The slugs of the static component pages in `componentsDir`. */
 export function staticSlugs(componentsDir = COMPONENTS_DIR) {
-  return readdirSync(componentsDir)
-    .filter((file) => file.endsWith('.md'))
-    .filter((file) => {
-      const front = readFileSync(join(componentsDir, file), 'utf8').match(
-        /^---\n([\s\S]*?)\n---/u,
-      )
-      return front !== null && /^kind:\s*static\s*$/mu.test(front[1])
-    })
-    .map((file) => file.slice(0, -'.md'.length))
+  return readPages(componentsDir)
+    .filter((page) => page.data.kind === 'static')
+    .map((page) => page.slug)
 }
 
 /** The reasons the release must not publish; empty when the evidence is good. */

@@ -39,8 +39,8 @@ const REPOSITORY_URL = 'https://github.com/PathableAI-org/styles'
 export const REPORT_ASSET_NAME = 'accessibility-claims-report.json'
 
 /**
- * Where a `@pathableai/styles` version's release and its accessibility report
- * live: the release tag, the release page URL and the report asset URL. Shared
+ * Where a `@pathableai/styles` version's accessibility report lives: the
+ * release tag and the report asset URL. Shared
  * by the entry point renderer and the release script.
  */
 export function releaseLinks(version) {
@@ -48,7 +48,6 @@ export function releaseLinks(version) {
   const encoded = encodeURIComponent(tag)
   return {
     tag,
-    pageUrl: `${REPOSITORY_URL}/releases/tag/${encoded.replace('%2F', '/')}`,
     reportUrl: `${REPOSITORY_URL}/releases/download/${encoded}/${REPORT_ASSET_NAME}`,
   }
 }

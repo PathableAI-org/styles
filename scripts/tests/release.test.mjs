@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { releaseLinks } from '../component-docs/entry-point.mjs'
-import { attach, publish } from '../release.mjs'
+import { attach, publish, staticSlugs } from '../release.mjs'
 
 const root = join(import.meta.dirname, '../..')
 
@@ -153,6 +153,26 @@ describe('release: publish gate', () => {
       assert.equal(go(), 1, paths.reportPath)
       assert.equal(published(calls).length, 0)
     }
+  })
+})
+
+describe('release: static pages', () => {
+  it('counts a page with CRLF line endings or a quoted kind', () => {
+    const { componentsDir } = setup()
+    writeFileSync(
+      join(componentsDir, 'crlf.md'),
+      '---\r\nname: X\r\nkind: static\r\n---\r\n# X\r\n',
+    )
+    writeFileSync(
+      join(componentsDir, 'quoted.md'),
+      "---\nname: X\nkind: 'static'\n---\n# X\n",
+    )
+    assert.deepEqual(staticSlugs(componentsDir), [
+      'alpha',
+      'beta',
+      'crlf',
+      'quoted',
+    ])
   })
 })
 

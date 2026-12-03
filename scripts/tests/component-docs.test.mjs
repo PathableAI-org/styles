@@ -1439,10 +1439,15 @@ describe('component docs: consumer entry point', () => {
         { peerDependencies: {}, componentPages: [] },
       ).includes('---\n\n# PathAble React\n'),
     )
-    for (const text of ['# Title\n', '# {{title}}\n\n# {{title}}\n']) {
+    for (const text of [
+      '# Title\n\n{{accessibility-report}}\n',
+      '# {{title}}\n\n# {{title}}\n\n{{accessibility-report}}\n',
+    ]) {
       assert.throws(
         () => renderEntryPoint(text, 'styles', stylesFacts),
-        ComponentDocsError,
+        (error) =>
+          error instanceof ComponentDocsError &&
+          /\{\{title\}\}/u.test(error.message),
       )
     }
   })
