@@ -480,25 +480,27 @@ workflow:
 - In `fixtures.yml`, axe skips the folders in `AXE_DEFERRED_FOLDERS`, each
   with a maintainer's acceptance and a tracking issue.
 
-CI does not run most `@pathableai/react` checks, which are retained but
-deferred (see [GLOSSARY.md](../../GLOSSARY.md)). The exceptions are two jobs
-in `ci-full.yml`. The `react-unit` job builds the styles package and runs the
+The `@pathableai/react` package is retained but deferred (see
+[GLOSSARY.md](../../GLOSSARY.md)), and CI runs only the React checks in
+`ci-full.yml`: the `agent-guidance`, `bundler-smoke` and `react-inventory`
+jobs, which also cover the styles package or the component pages, and the two
+React jobs below. The `react-unit` job builds the styles package and runs the
 React unit tests, including the supported React versions tests
 ([React unit tests](../testing/README.md#react-unit-tests)). It runs when a
-pull request touches `packages/react/`, `fixtures/`, the root manifest, the
-lockfile, the workspace file, the shared setup action or the workflow, and on
-every manual run, and `CI result` requires it. The `react-parity` job builds
-the styles and React packages and runs the fixture harness tests, the contract check, the
-parity check, the server-safe check and the CSS coverage check for every
-React example ([the parity check](../testing/fixtures.md#the-parity-check),
+pull request touches `packages/react/`, `packages/styles/`, `fixtures/`, the
+root manifest, the lockfile, the workspace file, the shared setup action or
+the workflow, and on every manual run, and `CI result` requires it. The
+`react-parity` job builds the styles and React packages and runs the fixture
+harness tests, the contract check, the parity check, the server-safe check and
+the CSS coverage check for every React example ([the parity check](../testing/fixtures.md#the-parity-check),
 [the server-safe check](../testing/fixtures.md#the-server-safe-check),
 [the CSS coverage check](../testing/fixtures.md#the-css-coverage-check)). It runs when a
 pull request touches `packages/react/`, `fixtures/`, `components/`, the
 lockfile, the shared setup action or the workflow, and `CI result` requires it.
 
 GitHub's required checks are the aggregate jobs `CI result` and
-`Storybook result`. `CI result` covers `react-parity` and `react-unit` with
-the lint jobs. They treat skipped jobs as passing.
+`Storybook result`. `CI result` covers every other job in `ci-full.yml`,
+the React jobs included. They treat skipped jobs as passing.
 
 Say in the pull request's Evidence or Validation section which checks did not
 run.

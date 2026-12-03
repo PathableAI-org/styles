@@ -115,6 +115,10 @@ a tracking issue. It is not a required check.
 
 ## React examples
 
+The checks below cover the React parity, server-safe and CSS coverage
+guarantees. The **Supported React versions** guarantee is checked by the
+React unit tests ([React unit tests](README.md#react-unit-tests)).
+
 A fixture may be paired with `<state>.jsx`, a React example in the same
 folder ([format](../../fixtures/README.md#react-examples)). The contract check
 (`harness/contract.mjs`, rules in `harness/react-examples.mjs`) parses each

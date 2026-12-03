@@ -173,10 +173,12 @@ jobs:
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
             # The React package (source, tests, manifest and test
-            # configuration), the fixtures its tests read, and the lockfile
+            # configuration), the styles package whose built CSS the React
+            # source imports, the fixtures its tests read, and the lockfile
             # and workspace that resolve its dependencies.
             react_unit:
               - 'packages/react/**'
+              - 'packages/styles/**'
               - 'fixtures/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
