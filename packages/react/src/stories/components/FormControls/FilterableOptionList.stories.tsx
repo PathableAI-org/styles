@@ -7,7 +7,7 @@ import {
   FilterableOptionList,
   type FilterableOption,
 } from '../../../components/FilterableOptionList/FilterableOptionList'
-import { Form } from '../../../components/Form/Form'
+import { Form } from '../../../components/Form'
 import { FormGroup } from '../../../components/FormGroup/FormGroup'
 
 const OPTIONS: readonly FilterableOption[] = [

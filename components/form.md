@@ -5,6 +5,15 @@ kind: static
 summary: The container for a group of form fields, which sets the form typography, caps the form's width on wider screens and lets the controls inside fill it.
 styles-class: pathable-form
 variants: []
+react:
+  export: Form
+  props:
+    - name: children
+      description: The fields and the submit button.
+    - name: requiredNote
+      description: Renders the note that explains the required marker, as the form's first child. Set it when any field in the form is required.
+    - name: ref
+      description: A ref to the form element.
 guarantees:
   - id: max-width
     claim: From a viewport 480 px wide upward the form is at most 320 px wide; below that it fills its container.
@@ -52,6 +61,17 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- /package -->
 
+<!-- package: react -->
+
+Import `Form` from `@pathableai/react`. It imports its own stylesheet, so the
+application loads no other CSS for it:
+
+```tsx
+import { Form } from '@pathableai/react'
+```
+
+<!-- /package -->
+
 <!-- css-files -->
 
 <!-- example: default -->
@@ -91,12 +111,29 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 
 ### Required and optional fields
 
+<!-- package: styles -->
+
 - Explain the required marker at the start of the form, before the first
   field: "Required fields are marked with an asterisk (\*)."
 - Mark each required field's label with the visible text
   `<abbr title="required" class="pathable-hint pathable-hint--required">*</abbr>`
   and set the native `required` attribute. The asterisk is visible text, so the
   marker does not depend on colour.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- Set `requiredNote` on `Form` when any field is required. It renders the
+  note "Required fields are marked with an asterisk (\*)." as the form's first
+  child, before the first field.
+- Set the native `required` attribute on each required `TextInput`. It adds the
+  visible marker, an `<abbr title="required">*</abbr>`, to the end of the
+  label and passes `required` to the control. The asterisk is visible text, so
+  the marker does not depend on colour.
+
+<!-- /package -->
+
 - Mark optional fields in their label, such as "Preferred name (optional)",
   so the person knows which fields they can skip.
 - Ask only for what is needed. Prefer fewer fields over many optional ones.
@@ -122,6 +159,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The form's action, method, field names and validation. Use the native
   `required` attribute and the visible required marker, as the examples do.
 - Each field's label, hint and error associations: `for` on the label,
@@ -139,3 +178,29 @@ The guarantees are the list in the front matter at the top of this page.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The form's action, method, field names and validation. Set the native
+  `required` attribute on `TextInput`, which adds the visible required marker,
+  and set `requiredNote` on `Form`, as the examples do.
+- Each field's label, hint and error text, through the field components'
+  `label`, `hint` and `error` props. `TextInput` wires `for` on the label,
+  `aria-describedby` on the control listing the hint and error ids, and
+  `aria-invalid="true"` on the control while it has an error.
+- A name for the form when it is a landmark the reader should find, such as a
+  search form: `aria-label` or `aria-labelledby`. A form with no name is not
+  announced as a landmark.
+- The page title, including its error notification, and where the error
+  summary, if any, goes and how focus moves to it.
+- Any data minimisation for the sensitive records the form collects.
+- At least 1.25 rem of space to the left of a `pathable-form-group--error`
+  group, from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root
+  font size). There the group moves 1.25 rem to the left so that its dark red
+  bar hangs outside the field's left edge, as in USWDS, and a container with
+  less left padding or margin clips the bar. Set the gutter in rem, not px, so
+  it grows with the reader's font size.
+
+<!-- /package -->

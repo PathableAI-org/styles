@@ -15,6 +15,7 @@ import { fieldDescription } from '../../internal/form-field/field-description.js
 import { FormFieldGroup } from '../../internal/form-field/form-group.js'
 import { FormFieldHint } from '../../internal/form-field/hint.js'
 import { FormFieldLabel } from '../../internal/form-field/label.js'
+import { FormFieldRequiredMarker } from '../../internal/form-field/required-marker.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** Text a reader sees: a hint or an error message that must be present. */
@@ -54,6 +55,11 @@ interface TextInputFieldProps {
   id?: string
   /** Helper text, shown between the label and the control. */
   hint?: ReactNode
+  /**
+   * The native `required` attribute. It also adds the visible required marker
+   * to the end of the label.
+   */
+  required?: boolean
   children?: never
   /** Owned by TextInput: wired from the hint and error. Passing it is refused. */
   'aria-describedby'?: never
@@ -197,6 +203,12 @@ export function TextInput(props: TextInputProps) {
     <>
       <FormFieldLabel htmlFor={id} error={hasError}>
         {props.label}
+        {props.required ? (
+          <>
+            {' '}
+            <FormFieldRequiredMarker />
+          </>
+        ) : null}
       </FormFieldLabel>{' '}
       {description.hintId === undefined ? null : (
         <>
