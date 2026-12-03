@@ -1,0 +1,5 @@
+---
+'@pathableai/react': minor
+---
+
+Adds the official `RangeSlider` component: a whole range slider field with a required `label`, an optional `hint` and the native `<input type="range" class="pathable-range">`. `ref` and native attributes such as `name`, `min`, `max`, `step`, `defaultValue`, `disabled`, `aria-disabled` and `aria-valuetext` go to the input. `type`, `children`, `aria-describedby`, `aria-invalid` and `dangerouslySetInnerHTML` are owned by `RangeSlider`, so the types refuse them and any value passed anyway is dropped. The field is wrapped in `pathable-form-group` when a hint is shown. `RangeSlider` generates its `id` unless you pass one, renders as a server component without client JavaScript and imports its own CSS. The package ships no value readout: a controlled `value` needs an `onChange` in a client component. It replaces the legacy `Range` that `@pathableai/react@0.5.1` exported: the legacy was only the bare control, so pass the label and hint through `label` and `hint` instead of composing them in a `FormGroup`.
