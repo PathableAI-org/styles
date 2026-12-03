@@ -1,5 +1,0 @@
----
-'@pathableai/react': minor
----
-
-Adds the `Footer` component: the footer at the end of a page, with a return-to-top link, primary links, and the logo, social links and contact details of the organization. Choose the look with `size` (`default`, `slim` or `big`); the props are a union on it. Every size takes a required `navLabel` and `logo` (`{ src, alt, name }`), and optional `contactLinks`, `returnToTopHref` and `text` (`returnToTop`). `default` and `slim` take `links`; `big` takes `groups` (each a heading and its links, named by that heading) and a `signUp` heading and form that you compose from `Form`, `TextInput` and `Button`, and refuses `links`. Only `default` and `big` take `socialLinks` (each `{ href, label, icon }`, with the sprite from `sprite`) and `contactHeading`. Footer renders the `role="list"` and `aria-labelledby` of each big group's list, and names each social icon from its `label`. It renders as a server component without client JavaScript and imports its own CSS.
