@@ -224,12 +224,8 @@ export const FieldsetComposition: Story = {
     >
       <Fieldset>
         <legend>Preferred contact method</legend>
-        <Radio name="contactMethod" value="email">
-          Email
-        </Radio>
-        <Radio name="contactMethod" value="phone">
-          Phone
-        </Radio>
+        <Radio name="contactMethod" value="email" label="Email" />
+        <Radio name="contactMethod" value="phone" label="Phone" />
       </Fieldset>
     </OptionalFormSection>
   ),

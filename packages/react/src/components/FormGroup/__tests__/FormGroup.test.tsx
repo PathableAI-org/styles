@@ -12,7 +12,6 @@ import { Hint } from '../../Hint/Hint'
 import { Input } from '../../Input/Input'
 import { Label } from '../../Label/Label'
 import { Range } from '../../Range/Range'
-import { Radio } from '../../Radio/Radio'
 import { Textarea } from '../../Textarea/Textarea'
 import { FormGroup } from '../FormGroup'
 
@@ -458,7 +457,6 @@ describe('FormGroup', () => {
   })
 
   it.each([
-    ['Radio', <Radio>Choice</Radio>],
     [
       'ComboBox',
       <ComboBox label="Choice" options={[{ label: 'One', value: 'one' }]} />,

@@ -428,9 +428,12 @@ function App() {
           </FormGroup>
         </Fieldset>
 
-        <Radio name="employmentGoal" value="job-search" defaultChecked>
-          Job search skills
-        </Radio>
+        <Radio
+          name="employmentGoal"
+          value="job-search"
+          label="Job search skills"
+          defaultChecked
+        />
         <Checkbox
           name="sessionReminders"
           value="enabled"
@@ -1136,7 +1139,7 @@ Compose one `Input`, `Textarea`, or `Range` directly with one `Label` and any `H
 
 Explicit non-empty control IDs, Label `htmlFor`, and description IDs are preserved, as are control ARIA attributes. A non-empty `aria-labelledby` opts out of automatic Label wiring. An explicit `aria-describedby`, including an empty string, opts out of automatic description wiring; other ARIA attributes do not disable the remaining defaults. FormGroup replaces missing, empty, or invalid association IDs so generated relationships remain usable. It does not infer `aria-invalid`, `role="alert"`, validation state, or announcement timing.
 
-Automatic wiring is disabled when a FormGroup contains more than one direct field control, including a supported control mixed with a native or PathAble composite control. More than one direct Label is left unchanged, while Hint and ErrorMessage wiring can still apply to the single PathAble control. FormGroup does not wire native elements, custom wrappers, or composite controls such as Radio, ComboBox, DatePicker, or DateRangePicker. Wire those compositions explicitly. FormGroup does not create a semantic group or group name; use `Fieldset` when related controls need a shared name.
+Automatic wiring is disabled when a FormGroup contains more than one direct field control, including a supported control mixed with a native or PathAble composite control. More than one direct Label is left unchanged, while Hint and ErrorMessage wiring can still apply to the single PathAble control. FormGroup does not wire native elements, custom wrappers, or composite controls such as ComboBox, DatePicker, or DateRangePicker. Wire those compositions explicitly. FormGroup does not create a semantic group or group name; use `Fieldset` when related controls need a shared name.
 
 ### Hint Props
 
@@ -1269,30 +1272,6 @@ Any other standard span attributes, including `aria-*`, `data-*`, and event hand
 #### ErrorMessage Accessibility
 
 Provide specific recovery guidance. FormGroup associates a direct ErrorMessage with its supported control automatically; wire standalone or custom-wrapped messages explicitly. Use `aria-invalid="true"` on the associated control when application validation identifies an error. Choose `role="alert"` or `aria-live` only when the validation flow should announce the message immediately.
-
-### Radio Props
-
-`Radio` renders a native `<input type="radio">` inside a PathAble label structure. It forwards native radio attributes while applying the PathAble input, label, and optional description classes.
-
-| Prop           | Type              | Default  | Description                                           |
-| -------------- | ----------------- | -------- | ----------------------------------------------------- |
-| children       | `React.ReactNode` | required | Visible radio label and accessible name               |
-| description    | `React.ReactNode` | —        | Optional supporting content rendered inside the label |
-| className      | `string`          | —        | Additional classes appended to the root label         |
-| checked        | `boolean`         | —        | Controlled selected state; use with `onChange`        |
-| defaultChecked | `boolean`         | —        | Initial selected state for an uncontrolled radio      |
-| disabled       | `boolean`         | —        | Prevents interaction and form submission              |
-| required       | `boolean`         | —        | Enables native required-field validation              |
-| name           | `string`          | —        | Native group name shared by mutually exclusive radios |
-| value          | `string`          | —        | Native value submitted when selected                  |
-
-Any other supported native input attributes, including `id`, `aria-*`, `data-*`, and event handlers, are forwarded to the underlying radio input. The wrapper does not manage selected state, validation, or submission.
-
-The wrapper exposes the default radio contract only. The `pathable-radio--tile` modifier is not exposed because it is not implemented by the owning stylesheet contract. For related choices, compose Radio instances inside a native `<fieldset>` with a `<legend>` and give every option the same `name`.
-
-#### Radio Accessibility
-
-The required `children` content supplies the visible label through a native `<label>`. Use `aria-describedby` to associate external hints or validation messages, and use `aria-invalid` when application validation identifies an error. Native arrow-key navigation is preserved for radios that share a `name`.
 
 ### Range Props
 
@@ -1463,6 +1442,8 @@ the component catalog.
 | `Pagination`              | public     | page `components/pagination.md`, fixtures `fixtures/pagination/`           | `css/pagination.css`, `css/sr-only.css`                                                                                                        |
 | `ProcessList`             | public     | page `components/process-list.md`, fixtures `fixtures/process-list/`       | `css/process-list.css`                                                                                                                         |
 | `Prose`                   | public     | page `components/prose.md`, fixtures `fixtures/prose/`                     | `css/intro.css`, `css/prose.css`                                                                                                               |
+| `Radio`                   | public     | page `components/radio.md`, fixtures `fixtures/radio/`                     | `css/radio.css`, `css/shared-form-control.css`                                                                                                 |
+| `RadioGroup`              | public     | page `components/radio.md`, fixtures `fixtures/radio/`                     | none                                                                                                                                           |
 | `Search`                  | public     | page `components/search.md`, fixtures `fixtures/search/`                   | `css/input.css`, `css/search.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`, `css/sr-only.css` |
 | `Select`                  | public     | page `components/select.md`, fixtures `fixtures/select/`                   | `css/select.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`                                     |
 | `SideNavigation`          | public     | page `components/side-navigation.md`, fixtures `fixtures/side-navigation/` | `css/pagination.css`, `css/sidenav.css`                                                                                                        |
@@ -1475,11 +1456,11 @@ the component catalog.
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                                                                                           |
 | `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                               | `css/alert.css`, `css/shared-alert.css`                                                                                                        |
 | `FormFieldErrorMessage`   | internal   | used by `Select`, `TextInput`                                              | `css/error-message.css`                                                                                                                        |
-| `FormFieldFieldset`       | internal   | used by `CheckboxGroup`                                                    | `css/fieldset.css`, `css/shared-form-control.css`                                                                                              |
+| `FormFieldFieldset`       | internal   | used by `CheckboxGroup`, `RadioGroup`                                      | `css/fieldset.css`, `css/shared-form-control.css`                                                                                              |
 | `FormFieldGroup`          | internal   | used by `Select`, `TextInput`                                              | `css/form-group.css`                                                                                                                           |
 | `FormFieldHint`           | internal   | used by `Select`, `TextInput`                                              | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
 | `FormFieldLabel`          | internal   | used by `Select`, `TextInput`                                              | `css/label.css`                                                                                                                                |
-| `FormFieldLegend`         | internal   | used by `CheckboxGroup`                                                    | `css/legend.css`                                                                                                                               |
+| `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `RadioGroup`                                      | `css/legend.css`                                                                                                                               |
 | `FormFieldRequiredMarker` | internal   | not yet used by a public component                                         | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
 
 <!-- react-inventory:end -->

@@ -4,7 +4,45 @@ slug: radio
 kind: static
 summary: A native radio button with a styled label, for one choice among several that exclude each other.
 styles-class: pathable-radio
-variants: []
+variants:
+  - axis: style
+    default: default
+    values:
+      - value: default
+        description: The standard circle beside its label.
+        styles: none
+        react:
+          prop: variant
+          value: default
+      - value: tile
+        description: A bordered box with a larger tap target; add it to every choice in a group.
+        styles: pathable-radio__input--tile
+        react:
+          prop: variant
+          value: tile
+react:
+  export: Radio
+  props:
+    - name: label
+      description: The visible label and the input's accessible name.
+    - name: description
+      description: An optional line of extra text inside the label, below the label text.
+    - name: id
+      description: The input's ID, which the label's `for` points at; a generated ID when omitted, so a passed one must be unique.
+    - name: ref
+      description: A ref to the input element.
+  additional-exports:
+    - export: RadioGroup
+      classes:
+        - pathable-fieldset
+        - pathable-legend
+      props:
+        - name: legend
+          description: The question the group answers, shown as the fieldset's legend.
+        - name: children
+          description: The `Radio` choices.
+        - name: ref
+          description: A ref to the fieldset element.
 guarantees:
   - id: input-hidden
     claim: The native input is moved off-screen (position absolute, 999em to the left) but stays in the tab order, and the label draws the visible control.
@@ -81,6 +119,8 @@ selected has no special look.
 
 There is one modifier, which is on the input and not on the wrapper: `pathable-radio__input--tile` draws the choice in a bordered box with a larger tap target. Add it to the input of every choice in a group.
 
+<!-- variants -->
+
 ## Composition
 
 - `pathable-radio`: one choice. It wraps the input and its label, and is
@@ -113,6 +153,8 @@ The pixel figures on this page assume a 16 px root font size.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The group name: a `<fieldset>` with a `<legend>` that asks the question.
   Radios are never used alone.
 - Every input's `id`, the label's `for`, and the shared `name` and each
@@ -125,3 +167,31 @@ The pixel figures on this page assume a 16 px root font size.
 - Validation: any required marker, error message and `aria-describedby` link
   from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+With React, `Radio` and `RadioGroup` change some of this:
+
+- The group name is `RadioGroup`'s `legend`. Radios are never used alone, so
+  always put the choices of a question in one `RadioGroup`.
+- `Radio` renders the label and wires its `for` to the input's `id`. It
+  generates the `id` unless you pass one, and a passed `id` must be unique on
+  the page. The shared `name` and each `value` that are submitted are still
+  yours.
+- Native input attributes, `ref` and `className` go to the input, which is
+  moved off-screen, so a utility class there has no visible effect. For
+  spacing or layout around a choice, wrap it in your own element.
+- `RadioGroup`'s native fieldset attributes, `ref` and `className` go to the
+  `<fieldset>`.
+- Which choice is selected first, and the checked, disabled and
+  `aria-disabled` state, are still yours. `aria-disabled="true"` only changes
+  how the choice looks and is announced, so the application must stop the
+  change itself.
+- Validation is still yours: any required marker, error message and
+  `aria-describedby` link from the input to a hint or error.
+- Layout beyond one choice per line, such as columns of choices, is still
+  yours.
+
+<!-- /package -->
