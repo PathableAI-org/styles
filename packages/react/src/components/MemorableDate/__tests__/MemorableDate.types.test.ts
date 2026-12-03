@@ -76,6 +76,25 @@ describe('MemorableDateProps types', () => {
     }>().toExtend<MemorableDateProps>()
   })
 
+  it('allows errorParts only in the error state, with valid part names', () => {
+    expectTypeOf<{
+      legend: string
+      errorParts: readonly ['day']
+    }>().not.toExtend<MemorableDateProps>()
+    expectTypeOf<{
+      legend: string
+      state: 'error'
+      error: string
+      errorParts: readonly ['hour']
+    }>().not.toExtend<MemorableDateProps>()
+    expectTypeOf<{
+      legend: string
+      state: 'error'
+      error: string
+      errorParts: readonly ['day', 'year']
+    }>().toExtend<MemorableDateProps>()
+  })
+
   it('accepts valid props', () => {
     expectTypeOf<{
       legend: string

@@ -111,10 +111,13 @@ describe('MemorableDate', () => {
       'aria-invalid': true,
       type: 'number',
       maxLength: 9,
+      minLength: 7,
       pattern: 'x',
       inputMode: 'text',
+      children: 'injected',
+      dangerouslySetInnerHTML: { __html: '<b>injected</b>' },
     }
-    const doc = render(
+    const select = render(
       <MemorableDate
         legend="Start"
         id="s"
@@ -125,17 +128,63 @@ describe('MemorableDate', () => {
         } as object)}
       />,
     )
-    for (const control of controls(doc)) {
-      expect(control.getAttribute('aria-describedby')).toBeNull()
-      expect(control.hasAttribute('aria-invalid')).toBe(false)
-      expect(control.className).not.toContain('x')
-      expect(control.id).toMatch(/^s-/)
+    const text = render(
+      <MemorableDate
+        legend="Start"
+        id="s"
+        month="text"
+        {...({
+          monthProps: owned,
+          dayProps: owned,
+          yearProps: owned,
+        } as object)}
+      />,
+    )
+    expect(select.querySelectorAll('option')).toHaveLength(13)
+    for (const doc of [select, text]) {
+      expect(doc.querySelector('b')).toBeNull()
+      expect(doc.body.textContent).not.toContain('injected')
+      for (const control of controls(doc)) {
+        expect(control.getAttribute('aria-describedby')).toBeNull()
+        expect(control.hasAttribute('aria-invalid')).toBe(false)
+        expect(control.className).not.toContain('x')
+        expect(control.id).toMatch(/^s-/)
+      }
     }
-    const day = doc.querySelectorAll('input')[0]
-    expect(day?.getAttribute('type')).toBe('text')
+    for (const input of text.querySelectorAll('input')) {
+      expect(input.getAttribute('type')).toBe('text')
+      expect(input.getAttribute('pattern')).toBe('[0-9]*')
+      expect(input.getAttribute('inputmode')).toBe('numeric')
+    }
+    const [month, day, year] = text.querySelectorAll('input')
+    expect(month?.hasAttribute('minlength')).toBe(false)
+    expect(day?.hasAttribute('minlength')).toBe(false)
+    expect(month?.getAttribute('maxlength')).toBe('2')
     expect(day?.getAttribute('maxlength')).toBe('2')
-    expect(day?.getAttribute('pattern')).toBe('[0-9]*')
-    expect(day?.getAttribute('inputmode')).toBe('numeric')
+    expect(year?.getAttribute('minlength')).toBe('4')
+  })
+
+  it('marks only the controls named in errorParts', () => {
+    const doc = render(
+      <MemorableDate
+        legend="Start"
+        id="s"
+        hint="Hint"
+        state="error"
+        error="Wrong"
+        errorParts={['day']}
+      />,
+    )
+    const [month, day, year] = controls(doc)
+    expect(day?.getAttribute('aria-invalid')).toBe('true')
+    expect(day?.classList.contains('pathable-input--error')).toBe(true)
+    for (const control of [month, year]) {
+      expect(control?.hasAttribute('aria-invalid')).toBe(false)
+      expect(control?.classList.contains('pathable-input--error')).toBe(false)
+    }
+    for (const control of controls(doc)) {
+      expect(control.getAttribute('aria-describedby')).toBe('s-hint s-error')
+    }
   })
 
   it('adds part class names after the control classes', () => {

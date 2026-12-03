@@ -34,6 +34,8 @@ react:
       description: Utility classes added after the year input's classes.
     - name: text
       description: Overrides of the English labels, the select prompt and the month names.
+    - name: errorParts
+      description: The controls that are wrong, any of month, day and year; all three by default. Only in the error state.
     - name: ref
       description: A ref to the fieldset element.
 guarantees:
@@ -102,6 +104,8 @@ above.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-fieldset` and `pathable-legend`: group the three fields and name
   the date they hold.
 - `pathable-hint`: an example of the format, between the legend and the
@@ -111,9 +115,6 @@ above.
   holds, in that order.
 - `pathable-form-group--select`: goes on the month group when the month is a
   select.
-
-<!-- package: styles -->
-
 - `pathable-label`: names each field, linked with `for` and the control's
   `id`.
 - `pathable-select`: the month as a select, with a `- Select -` first option
@@ -124,28 +125,36 @@ above.
 - For an error, wrap the fieldset in a `pathable-form-group` with
   `pathable-form-group--error`, put a `pathable-error-message` after the hint
   and add `pathable-input--error` to each control that is wrong.
+- The element has no element classes.
 
 <!-- /package -->
 
 <!-- package: react -->
 
-- `MemorableDate` renders the fieldset, the legend, the hint, the error
-  message and the three form groups. Pass the legend as `legend` and the hint
-  as `hint`.
-- It renders a `pathable-label` for each field, with `for` pointing at the
-  control's `id`, and the controls with `pathable-input`, or
+- `MemorableDate` renders the fieldset and its legend. Pass the legend as
+  `legend`.
+- `pathable-hint`: `MemorableDate` renders the hint between the legend and the
+  memorable date, linked to every control by `aria-describedby`. Pass it as
+  `hint`.
+- `MemorableDate` renders a `pathable-form-group` for each field, with
+  `pathable-form-group--month`, `pathable-form-group--day` or
+  `pathable-form-group--year`, in that order.
+- `MemorableDate` renders a `pathable-label` for each field, with `for`
+  pointing at the control's `id`, and the controls with `pathable-input`, or
   `pathable-select` for the month.
-- The month is a select by default, with a `- Select -` first option that has
-  no value and the twelve month names. Pass `month="text"` for a two-digit
-  text input.
+- The month is a select by default, in a group with
+  `pathable-form-group--select`, with a `- Select -` first option that has no
+  value and the twelve month names. Pass `month="text"` for a two-digit text
+  input.
 - Every input has `maxlength`, `pattern="[0-9]*"` and `inputmode="numeric"`.
 - For an error, pass `state="error"` with the `error` text. `MemorableDate`
-  wraps the fieldset in `pathable-form-group--error`, renders the message
-  after the hint and puts `pathable-input--error` on every control.
+  wraps the fieldset in `pathable-form-group--error` and renders the message
+  after the hint. It adds `pathable-input--error` and `aria-invalid="true"` to
+  each control named in `errorParts` (`'month'`, `'day'` or `'year'`), all
+  three by default; pass `errorParts` when only some parts are wrong.
+- The element has no element classes.
 
 <!-- /package -->
-
-- The element has no element classes.
 
 ## Guarantees
 
@@ -157,33 +166,14 @@ assume a 16 px root font size.
 
 ## The consumer owns
 
-- The legend text and the hint with an example in the format the person is
-  expected to type.
-
 <!-- package: styles -->
 
+- The legend text and the hint with an example in the format the person is
+  expected to type.
 - A unique `id` on every control, a matching `for` on its label, and the
   `name` of each part.
 - The `aria-describedby` that links the hint, and the error message when there
   is one, to each control, and `aria-invalid="true"` on each control in error.
-
-<!-- /package -->
-
-<!-- package: react -->
-
-- An `id`, only when something else must link to the field. Otherwise
-  `MemorableDate` generates one. The controls take it with `-month`, `-day`
-  and `-year` added, so it must be unique on the page.
-- The `name` of each part, through `monthProps`, `dayProps` and `yearProps`.
-- The hint and error text, through `hint` and `error`. `MemorableDate` lists
-  their ids in each control's `aria-describedby` and sets `aria-invalid="true"`
-  on each control in the error state. Do not pass `aria-describedby`,
-  `aria-invalid`, `id`, `type`, `maxLength`, `minLength`, `pattern` or
-  `inputMode` yourself: `MemorableDate` owns them, its types refuse them and
-  it drops any value passed anyway.
-
-<!-- /package -->
-
 - Validating the date, and an error message that says what is wrong, such as
   which part is missing.
 - Announcing an error that appears after the page loads.
@@ -193,3 +183,34 @@ assume a 16 px root font size.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The legend text and the hint with an example in the format the person is
+  expected to type, through `legend` and `hint`.
+- An `id`, only when something else must link to the field. It is the base the
+  control IDs derive from (`-month`, `-day` and `-year` added), and otherwise
+  `MemorableDate` generates one. It must be unique on the page.
+- The `name` of each part, through `monthProps`, `dayProps` and `yearProps`.
+- The hint and error text, through `hint` and `error`. `MemorableDate` lists
+  their ids in each control's `aria-describedby` and sets `aria-invalid="true"`
+  on each control in `errorParts`. Inside `monthProps`, `dayProps` and
+  `yearProps`, `MemorableDate` owns `id`, `className`, `children`,
+  `dangerouslySetInnerHTML`, `aria-describedby` and `aria-invalid`, and on
+  inputs also `type`, `maxLength`, `minLength`, `pattern` and `inputMode`: its
+  types refuse them and it drops any value passed anyway. Add utility classes
+  through `monthClassName`, `dayClassName` and `yearClassName`.
+- Validating the date, and an error message that says what is wrong, such as
+  which part is missing.
+- Announcing an error that appears after the page loads.
+- At least 1.25 rem of space to the left of a `MemorableDate` with
+  `state="error"`, from a viewport 64 em wide upward (20 px and 1024 px at a
+  16 px root font size). `MemorableDate` wraps an error field in a
+  `pathable-form-group--error` group, which there moves 1.25 rem to the left
+  so that its dark red bar hangs outside the field's left edge, as in USWDS,
+  and a container with less left padding or margin clips the bar. Set the
+  gutter in rem, not px, so it grows with the reader's font size.
+
+<!-- /package -->

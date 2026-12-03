@@ -1517,7 +1517,7 @@ The `TextInput` component is the pilot.
   as `MemorableDate`, takes one `id` base and derives each control's ID from
   it (`<id>-month`), and takes `<part>Props` and `<part>ClassName` for each
   control. Its root native attributes, `className` and `ref` go to the
-  fieldset, not the `id`. In the error state it marks every control, not one.
+  fieldset, not the `id`. In the error state it marks the controls named in `errorParts`, all by default.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
   `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`

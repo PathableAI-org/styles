@@ -27,6 +27,9 @@ export type MemorableDateMessage = Exclude<
   null | undefined | boolean
 >
 
+/** One of the three controls of a MemorableDate. */
+export type MemorableDatePart = 'month' | 'day' | 'year'
+
 /** The state of the MemorableDate field. */
 export type MemorableDateState = 'default' | 'error'
 
@@ -155,6 +158,7 @@ interface MemorableDateTextMonth {
 interface MemorableDateDefaultState {
   state?: 'default'
   error?: never
+  errorParts?: never
 }
 
 /** A field whose value is wrong; the error message is required. */
@@ -162,6 +166,8 @@ interface MemorableDateErrorState {
   state: 'error'
   /** What is wrong, shown after the hint. */
   error: MemorableDateMessage
+  /** The controls that are wrong. Default: all three. */
+  errorParts?: readonly MemorableDatePart[]
 }
 
 interface MemorableDateFieldProps {
@@ -217,6 +223,8 @@ function stripOwned(
   return kept
 }
 
+const allParts: readonly MemorableDatePart[] = ['month', 'day', 'year']
+
 const ownedControl = [
   'id',
   'className',
@@ -255,6 +263,7 @@ export function MemorableDate(props: MemorableDateProps) {
     hint: _hint,
     state: _state,
     error: _error,
+    errorParts: _errorParts,
     month: _month,
     monthProps,
     dayProps,
@@ -268,16 +277,12 @@ export function MemorableDate(props: MemorableDateProps) {
     ...fieldset
   } = props
 
-  const wiring = {
+  const wrong = (part: MemorableDatePart) =>
+    hasError && (props.errorParts ?? allParts).includes(part)
+  const wiring = (part: MemorableDatePart) => ({
     'aria-describedby': description['aria-describedby'],
-    'aria-invalid': description['aria-invalid'],
-  }
-  const inputClass = (extra: string | undefined) =>
-    mergeClasses(
-      'pathable-input',
-      hasError ? 'pathable-input--error' : undefined,
-      extra,
-    )
+    'aria-invalid': wrong(part) ? (true as const) : undefined,
+  })
 
   // An input with no value of its own renders `value=""`, as the examples do.
   const emptyValue = (attributes: ControlAttributes) =>
@@ -296,13 +301,17 @@ export function MemorableDate(props: MemorableDateProps) {
       <input
         {...kept}
         {...emptyValue(kept)}
-        className={inputClass(className)}
+        className={mergeClasses(
+          'pathable-input',
+          wrong(part) ? 'pathable-input--error' : undefined,
+          className,
+        )}
         type="text"
         id={`${id}-${part}`}
         {...length}
         pattern="[0-9]*"
         inputMode="numeric"
-        {...wiring}
+        {...wiring(part)}
       />
     )
   }
@@ -312,11 +321,11 @@ export function MemorableDate(props: MemorableDateProps) {
       {...stripOwned(monthProps, ownedControl)}
       className={mergeClasses(
         'pathable-select',
-        hasError ? 'pathable-input--error' : undefined,
+        wrong('month') ? 'pathable-input--error' : undefined,
         monthClassName,
       )}
       id={`${id}-month`}
-      {...wiring}
+      {...wiring('month')}
     >
       <option value="">{text.selectPrompt}</option>
       {text.monthNames.map((name, index) => (
