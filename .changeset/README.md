@@ -15,14 +15,20 @@ In short:
 - The summary is written for someone upgrading the package, not for a
   reviewer.
 
-`@pathableai/react` is currently in `ignore` in `config.json`, so the next
-release versions `@pathableai/styles` only. Until
-[#954](https://github.com/PathableAI-org/styles/issues/954) restores it, do
-not write a changeset that names `@pathableai/react`. `pnpm changeset` does
-not offer it, and a hand-written one breaks the release: mixed with another
-package it makes `changeset version` fail, and alone it stays pending and
-stops the release workflow from publishing. Describe the change in a comment
-on #954 instead.
+`@pathableai/react` is currently in `ignore` in `config.json`. Write its
+changesets as usual and commit them; `pnpm changeset` does not offer an
+ignored package, so write the file by hand. The `ignore` list holds them
+until the catalog release
+[#953](https://github.com/PathableAI-org/styles/issues/953), which lifts it
+and consolidates them. While any React changeset is pending, the release
+workflow publishes nothing, so `@pathableai/styles` releases wait for #953
+too. Whether that should change is decided in
+[#956](https://github.com/PathableAI-org/styles/issues/956), not here.
+
+A changeset names `@pathableai/react` alone, never in the same file as
+`@pathableai/styles`: such a file makes `changeset version` fail with "Found
+mixed changeset". A run holding both packages' changesets in separate files
+succeeds.
 
 The full rules (the public contract, the bump table and how to write the
 summary) are in the [`changeset` skill](../.agents/skills/changeset/SKILL.md),

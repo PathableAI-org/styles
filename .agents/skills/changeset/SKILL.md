@@ -70,14 +70,20 @@ documentation site, `docs/`, repository tooling and CI.
 One pull request may carry several changesets; one changeset may name several
 packages when the same summary is true for each.
 
-While `.changeset/config.json` lists a package in `ignore` (currently
-`@pathableai/react`, until
-[#954](https://github.com/PathableAI-org/styles/issues/954)), write no
-changeset that names it, alone or with another package. A changeset that
-names an ignored package and another one makes `changeset version` fail, and
-one that names only the ignored package stays pending, which stops the
-release workflow from publishing. Describe the change in a comment on #954
-instead, and write the changeset for the other package as usual.
+`.changeset/config.json` lists `@pathableai/react` in `ignore`. Write its
+changesets as usual and commit them; `pnpm changeset` does not offer an
+ignored package, so write the file by hand. The `ignore` list holds them
+until the catalog release
+[#953](https://github.com/PathableAI-org/styles/issues/953), which lifts it
+and consolidates them. While any React changeset is pending, the release
+workflow publishes nothing, so `@pathableai/styles` releases wait for #953
+too. Whether that should change is decided in
+[#956](https://github.com/PathableAI-org/styles/issues/956), not here.
+
+A changeset names `@pathableai/react` alone, never in the same file as
+`@pathableai/styles`: such a file makes `changeset version` fail with "Found
+mixed changeset". A run holding both packages' changesets in separate files
+succeeds.
 
 ## The public contract
 
