@@ -1,0 +1,796 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import process from 'node:process'
+import { after, test } from 'node:test'
+
+import { stringify } from 'yaml'
+
+import {
+  CHECKERS,
+  CONDITIONS,
+  countResults,
+  parseArgs,
+  problemsOf,
+  renderSummary,
+} from './claims.mjs'
+import { FAMILIES } from './claims-declaration.mjs'
+
+const SCRIPT = join(import.meta.dirname, 'claims.mjs')
+
+/** A family map: the claimed ones, every other family not applicable. */
+function families(claims) {
+  const map = {}
+  for (const { id } of FAMILIES) {
+    map[id] = claims[id] ?? { 'not-applicable': 'The probe does not claim it.' }
+  }
+  return map
+}
+
+/** A component page of kind static, with a declaration unless it is null. */
+function pageMarkdown(slug, declaration) {
+  const data = { name: slug, slug, kind: 'static' }
+  if (declaration) data.accessibility = declaration
+  return `---\n${stringify(data)}---\n\n# ${slug}\n`
+}
+
+/**
+ * A scratch repository folder with `components/` and `fx/` (the fixtures).
+ * `probes` maps a slug to `{ fixtures, claims, states }`; `claims` maps a
+ * family to its entry. Reflow, which cannot be not applicable, defaults to
+ * every fixture.
+ */
+function scratchOf(probes) {
+  const scratch = mkdtempSync(join(tmpdir(), 'claims-test-'))
+  after(() => rmSync(scratch, { recursive: true, force: true }))
+  for (const [slug, probe] of Object.entries(probes)) {
+    for (const [name, html] of Object.entries(probe.fixtures)) {
+      mkdirSync(join(scratch, 'fx', slug), { recursive: true })
+      writeFileSync(join(scratch, 'fx', slug, `${name}.html`), `${html}\n`)
+    }
+    mkdirSync(join(scratch, 'components'), { recursive: true })
+    const declaration = probe.claims
+      ? {
+          ...(probe.states ? { states: probe.states } : {}),
+          families: families({
+            reflow: { cases: Object.keys(probe.fixtures) },
+            ...probe.claims,
+          }),
+        }
+      : null
+    writeFileSync(
+      join(scratch, 'components', `${slug}.md`),
+      pageMarkdown(slug, declaration),
+    )
+  }
+  return scratch
+}
+
+/** The parsed JSON report at a path, or null when none was written. */
+function readReport(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** Runs the real command against a scratch folder. */
+function runClaims(scratch, args = [], env = {}) {
+  const report = join(scratch, 'report.json')
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      GITHUB_STEP_SUMMARY: '',
+      FIXTURES_ROOT: join(scratch, 'fx'),
+      CLAIMS_COMPONENTS_ROOT: join(scratch, 'components'),
+      FIXTURES_CLAIMS_REPORT: report,
+      ...env,
+    },
+  })
+  return { ...result, report: readReport(report) }
+}
+
+const cases = (...names) => ({ cases: names })
+
+const PROBES = {
+  good: {
+    fixtures: {
+      default: `<style>.scroller { overflow-x: auto } .scroller table { width: 600px } .box { width: 24px; height: 24px; padding: 0 } input { height: 32px; max-width: 100%; box-sizing: border-box }</style>
+<p>Read the <a href="#guidance">guidance</a> before you begin.</p>
+<button type="button" class="box">Go</button>
+<p><label for="given-name">Given name</label></p>
+<input id="given-name" type="text" aria-describedby="given-hint" />
+<p id="given-hint">As it appears on your card.</p>
+<div class="scroller"><table><caption>Plan</caption><tr><th scope="col">Step</th><th scope="col">Due</th></tr><tr><td>Apply</td><td>Friday</td></tr></table></div>`,
+    },
+    claims: {
+      'name-role-state': cases('default'),
+      keyboard: cases('default'),
+      'target-size': cases('default'),
+      'text-resize': cases('default'),
+      'text-spacing': cases('default'),
+    },
+  },
+  'order-good': {
+    fixtures: {
+      default:
+        '<button type="button" id="first">One</button> <button type="button" id="second">Two</button>',
+    },
+    claims: {
+      keyboard: {
+        cases: ['default'],
+        'focus-order': { default: ['#first', '#second'] },
+      },
+    },
+  },
+  p716: {
+    fixtures: {
+      default:
+        '<style>.wide { width: calc(100% - 20px); margin-left: 1rem; background: #ddd }</style><div class="wide">Content</div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  p814: {
+    fixtures: {
+      default:
+        '<h2 style="font-size: 1.5rem; margin: 0">Internationalization</h2>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  table: {
+    fixtures: {
+      bare: '<table style="width: 600px"><tr><td>Wide table cell</td></tr></table>',
+      contained:
+        '<div style="overflow-x: auto"><table style="width: 600px"><tr><td>Wide table cell</td></tr></table></div>',
+    },
+    claims: { reflow: cases('bare', 'contained') },
+  },
+  'skip-link': {
+    fixtures: {
+      hidden: `<style>@media (max-width: 400px) { .skip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) } }</style>
+<a class="skip" href="#main">Skip to content</a>`,
+      revealed: `<style>@media (max-width: 400px) { .skip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) } .skip:focus { position: static; width: auto; height: auto; clip: auto } }</style>
+<a class="skip" href="#main">Skip to content</a>`,
+    },
+    claims: { keyboard: cases('hidden', 'revealed') },
+  },
+  names: {
+    fixtures: {
+      unnamed: '<button type="button"></button>',
+      'broken-reference':
+        '<label for="field">Field</label><input id="field" type="text" aria-describedby="missing-hint" />',
+      named:
+        '<button type="button">Save</button> <label for="other">Other</label><input id="other" type="text" />',
+    },
+    claims: {
+      'name-role-state': cases('unnamed', 'broken-reference', 'named'),
+    },
+  },
+  keys: {
+    fixtures: {
+      'no-tabindex': '<div role="button">Press</div>',
+      'positive-tabindex':
+        '<button type="button">A</button> <button type="button" tabindex="2">B</button> <button type="button">C</button>',
+      declared:
+        '<button type="button" id="second">Two</button> <button type="button" id="first">One</button>',
+    },
+    claims: {
+      keyboard: {
+        cases: ['no-tabindex', 'positive-tabindex', 'declared'],
+        'focus-order': { declared: ['#first', '#second'] },
+      },
+    },
+  },
+  targets: {
+    fixtures: {
+      adjacent: `<style>.small { width: 16px; height: 16px; padding: 0 }</style><button type="button" class="small" aria-label="One"></button><button type="button" class="small" aria-label="Two"></button>`,
+      isolated: `<style>.small { width: 16px; height: 16px; padding: 0 }</style><button type="button" class="small" aria-label="One"></button>`,
+      inline:
+        '<p>Read the <a href="#guidance">guidance</a> before you begin.</p>',
+      square: `<style>.box { width: 24px; height: 24px; padding: 0 }</style><button type="button" class="box" aria-label="One"></button>`,
+    },
+    claims: {
+      'target-size': cases('adjacent', 'isolated', 'inline', 'square'),
+    },
+  },
+  spacing: {
+    fixtures: {
+      clipped:
+        '<div style="width: 7em; height: 1.6em; overflow: hidden">Eligibility result</div>',
+    },
+    claims: { 'text-spacing': cases('clipped') },
+  },
+  overlap: {
+    fixtures: {
+      default:
+        '<div style="position: relative; height: 4em"><span style="position: absolute; left: 0; top: 0">Alpha beta</span><span style="position: absolute; left: 0; top: 0.4em">Gamma delta</span></div>',
+    },
+    claims: {
+      'text-resize': cases('default'),
+      'text-spacing': cases('default'),
+    },
+  },
+  pinned: {
+    fixtures: {
+      default: '<style>html { font-size: 16px !important }</style><p>Text</p>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  'inline-spacing': {
+    fixtures: {
+      default: '<p style="letter-spacing: 0 !important">Text</p>',
+    },
+    claims: { 'text-spacing': cases('default') },
+  },
+  states: {
+    fixtures: {
+      default:
+        '<button type="button" id="good">Save</button> <button type="button" id="bad"></button>',
+    },
+    states: [
+      { id: 'good-button', fixture: 'default', selector: '#good' },
+      { id: 'bad-button', fixture: 'default', selector: '#bad' },
+    ],
+    claims: {
+      'name-role-state': cases('good-button', 'bad-button', 'default'),
+    },
+  },
+  plain: { fixtures: { default: '<p>Text</p>' } },
+}
+
+let probeRun
+/** The one run of every probe component, shared by the probe tests. */
+function probes() {
+  probeRun ??= runClaims(scratchOf(PROBES))
+  return probeRun
+}
+
+/** The result rows matching every given field. */
+function rows(run, match) {
+  return run.report.results.filter((row) =>
+    Object.entries(match).every(([key, value]) => row[key] === value),
+  )
+}
+
+/** Asserts exactly one row matches, with its result and a detail fragment. */
+function expectRow(match, result, fragment) {
+  const found = rows(probes(), match)
+  assert.equal(found.length, 1, `rows for ${JSON.stringify(match)}`)
+  assert.equal(found[0].result, result, found[0].detail)
+  if (fragment) assert.match(found[0].detail, fragment)
+}
+
+test('the probe run exits 1 and reports every result kind', () => {
+  const run = probes()
+  assert.equal(run.status, 1, run.stderr)
+  assert.equal(run.report.declarationErrors.length, 0)
+  const kinds = new Set(run.report.results.map((row) => row.result))
+  for (const kind of [
+    'pass',
+    'violation',
+    'indeterminate',
+    'not-applicable',
+    'not-enrolled',
+  ]) {
+    assert.ok(kinds.has(kind), `no ${kind} result`)
+  }
+})
+
+test('the JSON report holds tools, conditions and complete result rows', () => {
+  const { report } = probes()
+  for (const tool of ['node', 'playwright', 'chromium', 'axe']) {
+    assert.match(report.tools[tool], /\d+\.\d+/u, tool)
+  }
+  assert.deepEqual(
+    report.conditions.map(({ id }) => id),
+    CONDITIONS.map(({ id }) => id),
+  )
+  assert.equal(report.base, null)
+  for (const row of report.results) {
+    assert.deepEqual(
+      Object.keys(row),
+      [
+        'component',
+        'fixture',
+        'state',
+        'condition',
+        'family',
+        'checker',
+        'result',
+        'detail',
+      ],
+      JSON.stringify(row),
+    )
+  }
+})
+
+test('a known-good page passes every structural checker', () => {
+  const good = rows(probes(), { component: 'good' }).filter(
+    (row) => row.result !== 'not-applicable',
+  )
+  for (const row of good) assert.equal(row.result, 'pass', JSON.stringify(row))
+  assert.deepEqual(
+    [...new Set(good.map((row) => row.checker))].sort(),
+    [...CHECKERS].sort(),
+  )
+  assert.deepEqual(
+    [...new Set(good.map((row) => row.condition))].sort(),
+    CONDITIONS.map(({ id }) => id).sort(),
+  )
+})
+
+test('#716: a margin in rem scrolls the page only with 200% text at 375 px', () => {
+  expectRow(
+    {
+      component: 'p716',
+      checker: 'text-resize/page-scroll',
+      condition: 'text-200-width-375',
+    },
+    'violation',
+    /scrolls sideways.*div\.wide/u,
+  )
+})
+
+test('#814: an unbreakable heading word scrolls the page with 200% text at 375 px', () => {
+  expectRow(
+    {
+      component: 'p814',
+      checker: 'text-resize/page-scroll',
+      condition: 'text-200-width-375',
+    },
+    'violation',
+    /scrolls sideways.*h2/u,
+  )
+})
+
+test('#816: a table outside a scrolling container scrolls the page at 320 px', () => {
+  expectRow(
+    { component: 'table', fixture: 'bare', checker: 'reflow/page-scroll' },
+    'violation',
+    /scrolls sideways.*table/u,
+  )
+  expectRow(
+    { component: 'table', fixture: 'contained', checker: 'reflow/page-scroll' },
+    'pass',
+  )
+})
+
+test('#642: a link hidden at 375 px stays hidden while focused; revealed on focus passes', () => {
+  expectRow(
+    {
+      component: 'skip-link',
+      fixture: 'hidden',
+      condition: 'width-375',
+      checker: 'keyboard/visible-when-focused',
+    },
+    'violation',
+    /no visible box.*while it has focus/u,
+  )
+  expectRow(
+    {
+      component: 'skip-link',
+      fixture: 'hidden',
+      condition: 'width-1280',
+      checker: 'keyboard/visible-when-focused',
+    },
+    'pass',
+  )
+  for (const condition of ['width-1280', 'width-375']) {
+    expectRow(
+      {
+        component: 'skip-link',
+        fixture: 'revealed',
+        condition,
+        checker: 'keyboard/visible-when-focused',
+      },
+      'pass',
+    )
+  }
+})
+
+test('name-role-state: an unnamed button and a broken reference fail; named controls pass', () => {
+  expectRow(
+    {
+      component: 'names',
+      fixture: 'unnamed',
+      condition: 'width-1280',
+      checker: 'name-role-state/axe',
+    },
+    'violation',
+    /axe button-name/u,
+  )
+  expectRow(
+    {
+      component: 'names',
+      fixture: 'broken-reference',
+      condition: 'width-375',
+      checker: 'name-role-state/references',
+    },
+    'violation',
+    /aria-describedby="missing-hint" names no element/u,
+  )
+  for (const checker of ['name-role-state/axe', 'name-role-state/references']) {
+    expectRow(
+      { component: 'names', fixture: 'named', condition: 'width-375', checker },
+      'pass',
+    )
+  }
+})
+
+test('keyboard: an unreachable role=button, a positive tabindex and a wrong declared order fail', () => {
+  expectRow(
+    {
+      component: 'keys',
+      fixture: 'no-tabindex',
+      condition: 'width-1280',
+      checker: 'keyboard/reach',
+    },
+    'violation',
+    /div is not reached by the Tab key/u,
+  )
+  expectRow(
+    {
+      component: 'keys',
+      fixture: 'positive-tabindex',
+      condition: 'width-375',
+      checker: 'keyboard/order',
+    },
+    'violation',
+    /comes before it in the document/u,
+  )
+  expectRow(
+    {
+      component: 'keys',
+      fixture: 'declared',
+      condition: 'width-1280',
+      checker: 'keyboard/order',
+    },
+    'violation',
+    /does not match the declared "#first"/u,
+  )
+  expectRow(
+    {
+      component: 'order-good',
+      fixture: 'default',
+      condition: 'width-1280',
+      checker: 'keyboard/order',
+    },
+    'pass',
+  )
+})
+
+test('target-size: adjacent 16 px buttons fail; isolated, inline and 24 px targets pass', () => {
+  for (const condition of ['width-1280', 'width-375']) {
+    const match = {
+      component: 'targets',
+      condition,
+      checker: 'target-size/minimum',
+    }
+    expectRow({ ...match, fixture: 'adjacent' }, 'violation', /16 × 16 px/u)
+    for (const fixture of ['isolated', 'inline', 'square']) {
+      expectRow({ ...match, fixture }, 'pass')
+    }
+  }
+})
+
+test('text-spacing: a fixed-height box clips its text under the overrides', () => {
+  for (const condition of [
+    'text-spacing-width-1280',
+    'text-spacing-width-375',
+  ]) {
+    expectRow(
+      {
+        component: 'spacing',
+        condition,
+        checker: 'text-spacing/clipped',
+      },
+      'violation',
+      /clips its text/u,
+    )
+  }
+})
+
+test('overlapping text fails the overlap checks of text resize and text spacing', () => {
+  expectRow(
+    {
+      component: 'overlap',
+      condition: 'text-200-width-1280',
+      checker: 'text-resize/overlap',
+    },
+    'violation',
+    /overlaps text of/u,
+  )
+  expectRow(
+    {
+      component: 'overlap',
+      condition: 'text-spacing-width-375',
+      checker: 'text-spacing/overlap',
+    },
+    'violation',
+    /overlaps text of/u,
+  )
+})
+
+test('a condition that did not take effect is indeterminate, never a pass', () => {
+  for (const condition of ['text-200-width-1280', 'text-200-width-375']) {
+    for (const checker of ['text-resize/clipped', 'text-resize/overlap']) {
+      expectRow(
+        { component: 'pinned', condition, checker },
+        'indeterminate',
+        /fixture pins it/u,
+      )
+    }
+  }
+  expectRow(
+    {
+      component: 'inline-spacing',
+      condition: 'text-spacing-width-1280',
+      checker: 'text-spacing/clipped',
+    },
+    'indeterminate',
+    /text spacing overrides did not take effect.*letter-spacing/u,
+  )
+})
+
+test('a state scopes the check to its element', () => {
+  expectRow(
+    {
+      component: 'states',
+      state: 'good-button',
+      condition: 'width-1280',
+      checker: 'name-role-state/axe',
+    },
+    'pass',
+  )
+  expectRow(
+    {
+      component: 'states',
+      state: 'bad-button',
+      condition: 'width-1280',
+      checker: 'name-role-state/axe',
+    },
+    'violation',
+    /axe button-name.*#bad/u,
+  )
+  expectRow(
+    {
+      component: 'states',
+      state: '-',
+      condition: 'width-1280',
+      checker: 'name-role-state/axe',
+    },
+    'violation',
+    /axe button-name/u,
+  )
+})
+
+test('a page without a declaration is not enrolled and does not fail the run', () => {
+  const [row, ...others] = rows(probes(), { component: 'plain' })
+  assert.equal(others.length, 0)
+  assert.equal(row.result, 'not-enrolled')
+  assert.equal(row.family, '-')
+  const scratch = scratchOf({ plain: PROBES.plain })
+  const run = runClaims(scratch)
+  assert.equal(run.status, 0, run.stderr)
+  assert.match(run.stdout, /1 not enrolled/u)
+})
+
+test('a not-applicable family is reported with its reason', () => {
+  const [row] = rows(probes(), {
+    component: 'good',
+    family: 'text-contrast',
+  })
+  assert.equal(row.result, 'not-applicable')
+  assert.equal(row.detail, 'The probe does not claim it.')
+})
+
+test('a claimed family without a checker is indeterminate and exits 1', () => {
+  const scratch = scratchOf({
+    visual: {
+      fixtures: { default: '<p>Text</p>' },
+      claims: { 'text-contrast': cases('default') },
+    },
+  })
+  const run = runClaims(scratch)
+  assert.equal(run.status, 1, run.stderr)
+  const [row] = run.report.results.filter(
+    (candidate) => candidate.checker === 'text-contrast/no-checker',
+  )
+  assert.equal(row.result, 'indeterminate')
+  assert.equal(row.family, 'text-contrast')
+  assert.match(run.stderr, /text-contrast\/no-checker: indeterminate/u)
+})
+
+test('a run covers one fixture, one component or every page', () => {
+  const scratch = scratchOf({
+    alpha: {
+      fixtures: { one: '<p>One</p>', two: '<p>Two</p>' },
+      claims: {},
+    },
+    beta: { fixtures: { default: '<p>Text</p>' } },
+  })
+  const pairs = (run, result) =>
+    run.report.results
+      .filter((row) => row.result === result)
+      .map((row) => `${row.component}/${row.fixture}`)
+  const all = runClaims(scratch)
+  assert.equal(all.status, 0, all.stderr)
+  assert.deepEqual([...new Set(pairs(all, 'pass'))].sort(), [
+    'alpha/one',
+    'alpha/two',
+  ])
+  assert.deepEqual(pairs(all, 'not-enrolled'), ['beta/-'])
+
+  const component = runClaims(scratch, ['alpha'])
+  assert.equal(component.status, 0, component.stderr)
+  assert.deepEqual(pairs(component, 'not-enrolled'), [])
+  assert.deepEqual([...new Set(pairs(component, 'pass'))].sort(), [
+    'alpha/one',
+    'alpha/two',
+  ])
+
+  const one = runClaims(scratch, ['alpha/one'])
+  assert.equal(one.status, 0, one.stderr)
+  assert.deepEqual([...new Set(pairs(one, 'pass'))], ['alpha/one'])
+  assert.equal(rows(one, { result: 'not-applicable' }).length, 0)
+
+  const idle = runClaims(scratch, ['beta'])
+  assert.equal(idle.status, 0, idle.stderr)
+  assert.deepEqual(pairs(idle, 'not-enrolled'), ['beta/-'])
+})
+
+test('an unknown component or fixture target is an error', () => {
+  const scratch = scratchOf({
+    alpha: { fixtures: { one: '<p>One</p>' }, claims: {} },
+  })
+  for (const target of ['missing', 'alpha/missing']) {
+    const run = runClaims(scratch, [target])
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /unknown target/u)
+  }
+})
+
+test('a declaration error fails the run before anything is checked', () => {
+  const scratch = scratchOf({
+    alpha: { fixtures: { one: '<p>One</p>' }, claims: {} },
+  })
+  writeFileSync(
+    join(scratch, 'components', 'alpha.md'),
+    pageMarkdown('alpha', { families: {} }),
+  )
+  const run = runClaims(scratch)
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /neither claimed nor marked not applicable/u)
+  assert.deepEqual(run.report.results, [])
+})
+
+/** Runs git in a scratch folder with a fixed identity. */
+function git(cwd, ...args) {
+  const result = spawnSync(
+    'git',
+    [
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      ...args,
+    ],
+    { cwd, encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+}
+
+test('--base fails when a declaration the base had is gone, and passes when kept', () => {
+  const scratch = scratchOf({
+    alpha: { fixtures: { one: '<p>One</p>' }, claims: {} },
+  })
+  git(scratch, 'init', '-q')
+  git(scratch, 'add', 'components')
+  git(scratch, 'commit', '-q', '-m', 'base')
+
+  const kept = runClaims(scratch, ['--base', 'HEAD'])
+  assert.equal(kept.status, 0, kept.stderr)
+  assert.match(kept.stdout, /compared with HEAD/u)
+  assert.equal(kept.report.base, 'HEAD')
+
+  writeFileSync(
+    join(scratch, 'components', 'alpha.md'),
+    pageMarkdown('alpha', null),
+  )
+  const removed = runClaims(scratch, ['--base', 'HEAD'])
+  assert.equal(removed.status, 1)
+  assert.match(removed.stderr, /declaration was removed/u)
+  assert.equal(removed.report.removed.length, 1)
+
+  const without = runClaims(scratch)
+  assert.equal(without.status, 0, without.stderr)
+  assert.match(
+    without.stdout,
+    /no --base: removed declarations were not compared/u,
+  )
+})
+
+test('the real repository exits 0 and reports every static page as not enrolled', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'claims-real-'))
+  after(() => rmSync(scratch, { recursive: true, force: true }))
+  const report = join(scratch, 'report.json')
+  const env = {
+    ...process.env,
+    GITHUB_STEP_SUMMARY: '',
+    FIXTURES_CLAIMS_REPORT: report,
+  }
+  delete env.FIXTURES_ROOT
+  delete env.CLAIMS_COMPONENTS_ROOT
+  const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env })
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+  const { results } = JSON.parse(readFileSync(report, 'utf8'))
+  assert.ok(results.length > 0)
+  for (const row of results) assert.equal(row.result, 'not-enrolled')
+})
+
+test('arguments name an optional base ref and the targets', () => {
+  assert.deepEqual(
+    parseArgs(['--base', 'origin/main', 'button', 'alert/default']),
+    {
+      base: 'origin/main',
+      targets: ['button', 'alert/default'],
+    },
+  )
+  assert.deepEqual(parseArgs([]), { base: undefined, targets: [] })
+  assert.throws(() => parseArgs(['--base']), /needs a git ref/u)
+  assert.throws(() => parseArgs(['--fast']), /unknown option/u)
+})
+
+test('the summary counts results and lists only failures', () => {
+  const results = [
+    {
+      component: 'a',
+      fixture: 'f',
+      state: '-',
+      condition: 'width-320',
+      family: 'reflow',
+      checker: 'reflow/page-scroll',
+      result: 'violation',
+      detail: 'a <b> | c',
+    },
+    {
+      component: 'a',
+      fixture: 'f',
+      state: '-',
+      condition: 'width-320',
+      family: 'reflow',
+      checker: 'reflow/page-scroll',
+      result: 'pass',
+      detail: '1 checked',
+    },
+  ]
+  assert.equal(problemsOf(results).length, 1)
+  assert.deepEqual(countResults(results), { violation: 1, pass: 1 })
+  const summary = renderSummary({ results, declarationErrors: [], removed: [] })
+  assert.match(summary, /1 violation\(s\)/u)
+  assert.match(summary, /a &lt;b&gt; \\\| c/u)
+  assert.doesNotMatch(summary, /1 checked/u)
+})
+
+test('the scripts are registered in the fixtures package', () => {
+  const { scripts } = JSON.parse(
+    readFileSync(join(dirname(import.meta.dirname), 'package.json'), 'utf8'),
+  )
+  assert.equal(scripts['check:claims'], 'node harness/claims.mjs')
+  assert.match(
+    scripts['test:claims'],
+    /claims\.test\.mjs.*claims-declaration\.test\.mjs/u,
+  )
+})

@@ -1,0 +1,1045 @@
+/**
+ * Verifies the accessibility claims a static component page declares in its
+ * `accessibility` front matter (claims-declaration.mjs), for the families that
+ * have a structural checker.
+ *
+ *   node harness/claims.mjs [--base <git ref>] [<slug> | <slug>/<fixture> …]
+ *
+ * With no target, every static page runs: an enrolled one is checked, any
+ * other is reported `not-enrolled`. Each fixture is built into a page exactly
+ * as axe.mjs builds it, then checked under the conditions its families need:
+ * viewport widths, 200% text and the WCAG 1.4.12 text spacing overrides. A
+ * condition is confirmed inside the page; one that did not take effect makes
+ * its results `indeterminate`. An axe incomplete result, a claimed family
+ * without a checker and a condition that did not take effect are never passes,
+ * and no exception or allowlist exists. Any declaration error, removed
+ * declaration, violation or indeterminate result exits 1. A JSON report is
+ * written to .cache/claims-report.json (or the path in FIXTURES_CLAIMS_REPORT).
+ */
+
+import { execFileSync } from 'node:child_process'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import process from 'node:process'
+
+import AxeBuilder from '@axe-core/playwright'
+import { chromium } from 'playwright'
+
+import {
+  assertStylesheetsLoaded,
+  cell,
+  DISABLED_RULES,
+  modulePage,
+  serve,
+  stylesPackageDir,
+} from './axe.mjs'
+import {
+  declarationErrors,
+  enrolled,
+  FAMILIES,
+  pagesAtRef,
+  readPages,
+  removedDeclarations,
+} from './claims-declaration.mjs'
+import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
+import { readManifest } from './modules.mjs'
+
+const HEIGHT = 800
+const TEXT_200 = { standard: 32, fixed: 26 }
+
+/** The browser conditions a check can run under. */
+export const CONDITIONS = [
+  { id: 'width-1280', width: 1280 },
+  { id: 'width-375', width: 375 },
+  { id: 'width-320', width: 320 },
+  { id: 'text-200-width-1280', width: 1280, fontSizes: TEXT_200 },
+  { id: 'text-200-width-375', width: 375, fontSizes: TEXT_200 },
+  { id: 'text-spacing-width-1280', width: 1280, spacing: true },
+  { id: 'text-spacing-width-375', width: 375, spacing: true },
+]
+
+/** The WCAG 1.4.12 overrides injected after the fixture. */
+export const SPACING_CSS =
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }'
+
+const TEXT_CHECKS = (prefix) => [`${prefix}/clipped`, `${prefix}/overlap`]
+
+/** For each family with a checker: the conditions it runs and the checks in each. */
+export const RUNS = {
+  'name-role-state': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['name-role-state/axe', 'name-role-state/references'],
+  })),
+  keyboard: ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: [
+      'keyboard/reach',
+      'keyboard/order',
+      'keyboard/visible-when-focused',
+    ],
+  })),
+  'target-size': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['target-size/minimum'],
+  })),
+  reflow: [{ condition: 'width-320', checks: ['reflow/page-scroll'] }],
+  'text-resize': [
+    {
+      condition: 'text-200-width-1280',
+      checks: TEXT_CHECKS('text-resize'),
+    },
+    {
+      condition: 'text-200-width-375',
+      checks: ['text-resize/page-scroll', ...TEXT_CHECKS('text-resize')],
+    },
+  ],
+  'text-spacing': ['text-spacing-width-1280', 'text-spacing-width-375'].map(
+    (condition) => ({ condition, checks: TEXT_CHECKS('text-spacing') }),
+  ),
+}
+
+const WIDGET_ROLES = [
+  'button',
+  'link',
+  'checkbox',
+  'radio',
+  'switch',
+  'textbox',
+  'searchbox',
+  'combobox',
+  'listbox',
+  'option',
+  'slider',
+  'spinbutton',
+  'tab',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'treeitem',
+]
+
+/** The elements the keyboard and target size families treat as interactive. */
+export const INTERACTIVE_SELECTOR = [
+  'a[href]',
+  'button',
+  'input:not([type=hidden])',
+  'select',
+  'textarea',
+  'summary',
+  '[tabindex]:not([tabindex="-1"])',
+  '[contenteditable=""]',
+  '[contenteditable=true]',
+  ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
+].join(', ')
+
+/** The checker ids of every family that has one. */
+export const CHECKERS = [
+  ...new Set(
+    Object.values(RUNS).flatMap((runs) => runs.flatMap((run) => run.checks)),
+  ),
+]
+
+/** Where the component pages are read from: components/ or CLAIMS_COMPONENTS_ROOT. */
+export const componentsRoot = () =>
+  resolve(
+    process.env.CLAIMS_COMPONENTS_ROOT ?? join(packageRoot, '..', 'components'),
+  )
+
+/** Parses `[--base <ref>] [target …]`; throws on a flag it does not know. */
+export function parseArgs(argv) {
+  let base
+  const targets = []
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--base') {
+      base = argv[(index += 1)]
+      if (!base) throw new Error('--base needs a git ref')
+    } else if (arg.startsWith('--')) {
+      throw new Error(`unknown option ${arg}`)
+    } else {
+      targets.push(arg)
+    }
+  }
+  return { base, targets }
+}
+
+/**
+ * The pages a run covers, as `{ page, fixtures }`: `fixtures` is a Set of
+ * fixture names when a `<slug>/<fixture>` target limits the run, else null.
+ * Throws for a slug or fixture that does not exist.
+ */
+export function selectTargets(pages, targets, root = fixturesRoot) {
+  const statics = pages.filter((page) => page.data.kind === 'static')
+  if (targets.length === 0)
+    return statics.map((page) => ({ page, fixtures: null }))
+  const selected = new Map()
+  for (const target of targets) {
+    const [slug, fixture, ...extra] = target.split('/')
+    const page = statics.find((candidate) => candidate.slug === slug)
+    if (!page || extra.length > 0) {
+      throw new Error(
+        `unknown target "${target}": no static component "${slug}"`,
+      )
+    }
+    const entry = selected.get(slug) ?? { page, whole: false, names: new Set() }
+    selected.set(slug, entry)
+    if (fixture === undefined) {
+      entry.whole = true
+      continue
+    }
+    const name = fixture.replace(/\.html$/u, '')
+    if (!fixtureFiles(slug, root).includes(`${name}.html`)) {
+      throw new Error(
+        `unknown target "${target}": no fixture ${slug}/${name}.html`,
+      )
+    }
+    entry.names.add(name)
+  }
+  return [...selected.values()].map(({ page, whole, names }) => ({
+    page,
+    fixtures: whole ? null : names,
+  }))
+}
+
+/** Every case of a page: each fixture, then each declared state. */
+export function casesOf(page, root = fixturesRoot) {
+  const fixtures = fixtureFiles(page.slug, root).map((file) => ({
+    name: file.replace(/\.html$/u, ''),
+    fixture: file.replace(/\.html$/u, ''),
+    state: null,
+    selector: null,
+  }))
+  const states = (page.data.accessibility?.states ?? []).map((state) => ({
+    name: state.id,
+    fixture: state.fixture,
+    state: state.id,
+    selector: state.selector,
+  }))
+  return [...fixtures, ...states]
+}
+
+const baseRow = (page) => ({
+  component: page.slug,
+  fixture: '-',
+  state: '-',
+  condition: '-',
+  family: '-',
+  checker: '-',
+})
+
+/**
+ * Turns a selection into `rows` that need no browser (not enrolled, not
+ * applicable, no checker) and `work` items for the browser, each
+ * `{ page, kase, family, condition, checks, focusOrder }`.
+ */
+export function planRuns(selection, root = fixturesRoot) {
+  const rows = []
+  const work = []
+  for (const { page, fixtures } of selection) {
+    if (!enrolled(page)) {
+      rows.push({
+        ...baseRow(page),
+        result: 'not-enrolled',
+        detail: 'the page declares no accessibility claims',
+      })
+      continue
+    }
+    const cases = casesOf(page, root)
+    for (const family of FAMILIES) {
+      const entry = page.data.accessibility.families[family.id]
+      if (entry['not-applicable'] !== undefined) {
+        if (fixtures === null) {
+          rows.push({
+            ...baseRow(page),
+            family: family.id,
+            result: 'not-applicable',
+            detail: entry['not-applicable'],
+          })
+        }
+        continue
+      }
+      for (const name of entry.cases) {
+        const kase = cases.find((candidate) => candidate.name === name)
+        if (fixtures && !fixtures.has(kase.fixture)) continue
+        if (!family.checker) {
+          rows.push({
+            ...baseRow(page),
+            fixture: kase.fixture,
+            state: kase.state ?? '-',
+            family: family.id,
+            checker: `${family.id}/no-checker`,
+            result: 'indeterminate',
+            detail: `no checker exists for ${family.name} yet, so the claim is undecided`,
+          })
+          continue
+        }
+        for (const run of RUNS[family.id]) {
+          work.push({
+            page,
+            kase,
+            family: family.id,
+            condition: run.condition,
+            checks: run.checks,
+            focusOrder: entry['focus-order']?.[name],
+          })
+        }
+      }
+    }
+  }
+  return { rows, work }
+}
+
+/** The failing results (violations and indeterminate ones) of a run. */
+export const problemsOf = (results) =>
+  results.filter(
+    ({ result }) => result === 'violation' || result === 'indeterminate',
+  )
+
+/** Counts of each result kind in a run. */
+export function countResults(results) {
+  const counts = {}
+  for (const { result } of results) counts[result] = (counts[result] ?? 0) + 1
+  return counts
+}
+
+/** A Markdown job summary of the run: counts, then one row per failure. */
+export function renderSummary(report) {
+  const counts = countResults(report.results)
+  const count = (kind) => counts[kind] ?? 0
+  const lines = [
+    '## Accessibility claims',
+    '',
+    `${report.results.length} result(s): ${count('pass')} pass, ${count('violation')} violation(s), ${count('indeterminate')} indeterminate, ${count('not-applicable')} not applicable, ${count('not-enrolled')} not enrolled.`,
+  ]
+  const errors = [...report.declarationErrors, ...report.removed]
+  const problems = problemsOf(report.results)
+  if (errors.length > 0) {
+    lines.push('', ...errors.map((error) => `- ${cell(error)}`))
+  }
+  if (problems.length > 0) {
+    lines.push(
+      '',
+      'An indeterminate result fails the run: the claim is undecided.',
+      '',
+      '| Component | Fixture | State | Condition | Family | Checker | Result | Detail |',
+      '| --------- | ------- | ----- | --------- | ------ | ------- | ------ | ------ |',
+    )
+    for (const row of problems) {
+      lines.push(
+        `| ${[row.component, row.fixture, row.state, row.condition, row.family, row.checker, row.result, row.detail].map(cell).join(' | ')} |`,
+      )
+    }
+  }
+  return `${lines.join('\n')}\n`
+}
+
+/**
+ * Helpers the in-page checks share, installed as window.__claims after each
+ * navigation. Runs in the browser; it uses nothing from this module.
+ */
+function installHelpers(interactiveSelector) {
+  const claims = {}
+  claims.sequence = []
+  claims.visible = []
+  claims.rendered = (el) => el.checkVisibility({ visibilityProperty: true })
+  claims.path = (el) => {
+    const parts = []
+    for (
+      let node = el;
+      node && node.id !== 'fixture' && node !== document.body;
+      node = node.parentElement
+    ) {
+      let part = node.localName
+      if (node.id) part += `#${node.id}`
+      else if (node.classList.length)
+        part += `.${[...node.classList].join('.')}`
+      parts.unshift(part)
+    }
+    return ['#fixture', ...parts].join(' > ')
+  }
+  claims.scope = (selector) => {
+    const root = document.getElementById('fixture')
+    return selector ? root.querySelector(selector) : root
+  }
+  claims.all = (scope) => [scope, ...scope.querySelectorAll('*')]
+  claims.interactive = (root) =>
+    claims
+      .all(root)
+      .filter(
+        (el) =>
+          el.matches(interactiveSelector) &&
+          !el.matches(':disabled') &&
+          !el.closest('[inert]') &&
+          claims.rendered(el),
+      )
+  claims.textNodes = (root) => {
+    const found = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent.trim() !== '') found.push(node)
+    }
+    return found
+  }
+  claims.tiny = (el) => {
+    const rect = el.getBoundingClientRect()
+    return rect.width <= 1 && rect.height <= 1
+  }
+  claims.visibleWhenFocused = (el) => {
+    for (const candidate of [el, ...(el.labels ?? [])]) {
+      const rect = candidate.getBoundingClientRect()
+      if (
+        rect.width > 1 &&
+        rect.height > 1 &&
+        rect.left >= -0.5 &&
+        rect.top >= -0.5 &&
+        rect.right <= window.innerWidth + 0.5 &&
+        rect.bottom <= window.innerHeight + 0.5
+      ) {
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        )
+        if (hit && (hit === candidate || candidate.contains(hit))) return null
+      }
+    }
+    return `${claims.path(el)} has no visible box inside the viewport while it has focus`
+  }
+  window.__claims = claims
+}
+
+/** In page: the Tab step; records the focused element when it is in #fixture. */
+function tabStep() {
+  const claims = window.__claims
+  const el = document.activeElement
+  if (!el || !document.getElementById('fixture').contains(el)) return 'outside'
+  if (claims.sequence.includes(el)) return 'repeat'
+  claims.sequence.push(el)
+  claims.visible.push(claims.visibleWhenFocused(el))
+  return 'recorded'
+}
+
+const REFERENCE_ATTRIBUTES = {
+  for: ['label', 'output'],
+  'aria-labelledby': null,
+  'aria-describedby': null,
+  'aria-controls': null,
+  'aria-owns': null,
+  'aria-activedescendant': null,
+  'aria-details': null,
+  'aria-errormessage': null,
+  headers: ['td', 'th'],
+  list: ['input'],
+}
+
+/** In page: every IDREF in scope names an element of the page. */
+function referencesCheck({ selector, attributes }) {
+  const claims = window.__claims
+  const scope = claims.scope(selector)
+  const failures = []
+  let checked = 0
+  for (const el of claims.all(scope)) {
+    for (const [attribute, tags] of Object.entries(attributes)) {
+      const value = el.getAttribute(attribute)
+      if (value === null || (tags && !tags.includes(el.localName))) continue
+      for (const id of value.split(/\s+/u).filter(Boolean)) {
+        checked += 1
+        if (!document.getElementById(id)) {
+          failures.push(
+            `${claims.path(el)} ${attribute}="${id}" names no element in the page`,
+          )
+        }
+      }
+    }
+  }
+  return { checked, failures }
+}
+
+/** In page: the page does not scroll sideways. */
+function pageScrollCheck() {
+  const claims = window.__claims
+  const root = document.scrollingElement
+  if (root.scrollWidth <= root.clientWidth) return { checked: 1, failures: [] }
+  const contained = (el) => {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node.id === 'fixture') return false
+      if (/auto|scroll|hidden|clip/u.test(getComputedStyle(node).overflowX))
+        return true
+    }
+    return false
+  }
+  const reach = (el) =>
+    Math.max(
+      el.getBoundingClientRect().right,
+      el.getBoundingClientRect().left + el.scrollWidth,
+    )
+  const wide = [...document.querySelectorAll('#fixture *')].filter(
+    (el) =>
+      claims.rendered(el) &&
+      reach(el) > root.clientWidth + 0.5 &&
+      !contained(el),
+  )
+  const offenders = wide
+    .filter((el) => !wide.some((other) => other !== el && el.contains(other)))
+    .slice(0, 3)
+    .map((el) => `${claims.path(el)} reaches ${Math.round(reach(el))} px`)
+  return {
+    checked: 1,
+    failures: [
+      `the page scrolls sideways: scrollWidth ${root.scrollWidth} px is wider than clientWidth ${root.clientWidth} px${offenders.length ? `; ${offenders.join('; ')}` : ''}`,
+    ],
+  }
+}
+
+/** In page: no element in scope that hides overflow loses its text. */
+function clippedCheck(selector) {
+  const claims = window.__claims
+  const failures = []
+  let checked = 0
+  for (const el of claims.all(claims.scope(selector))) {
+    const style = getComputedStyle(el)
+    if (!/hidden|clip/u.test(`${style.overflowX} ${style.overflowY}`)) continue
+    if (!claims.rendered(el) || claims.tiny(el)) continue
+    if (claims.textNodes(el).length === 0) continue
+    checked += 1
+    if (
+      el.scrollWidth > el.clientWidth + 1 ||
+      el.scrollHeight > el.clientHeight + 1
+    ) {
+      failures.push(
+        `${claims.path(el)} clips its text: content ${el.scrollWidth} × ${el.scrollHeight} px in a box of ${el.clientWidth} × ${el.clientHeight} px`,
+      )
+    }
+  }
+  return { checked, failures }
+}
+
+/** In page: no two text runs of different elements overlap. */
+function overlapCheck(selector) {
+  const claims = window.__claims
+  const runs = []
+  for (const node of claims.textNodes(claims.scope(selector))) {
+    const owner = node.parentElement
+    if (!claims.rendered(owner)) continue
+    let hidden = false
+    for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
+      if (claims.tiny(el)) hidden = true
+    }
+    if (hidden) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    for (const rect of range.getClientRects()) {
+      if (rect.width > 0 && rect.height > 0) runs.push({ owner, rect })
+    }
+  }
+  const failures = []
+  const reported = new Set()
+  for (let i = 0; i < runs.length; i += 1) {
+    for (let j = i + 1; j < runs.length; j += 1) {
+      const a = runs[i]
+      const b = runs[j]
+      if (a.owner === b.owner || a.owner.contains(b.owner)) continue
+      if (b.owner.contains(a.owner)) continue
+      const x =
+        Math.min(a.rect.right, b.rect.right) -
+        Math.max(a.rect.left, b.rect.left)
+      const y =
+        Math.min(a.rect.bottom, b.rect.bottom) -
+        Math.max(a.rect.top, b.rect.top)
+      const key = `${i}:${a.owner.localName}:${b.owner.localName}`
+      if (x > 1 && y > 1 && !reported.has(key)) {
+        reported.add(key)
+        failures.push(
+          `text of ${claims.path(a.owner)} overlaps text of ${claims.path(b.owner)} by ${Math.round(x)} × ${Math.round(y)} px`,
+        )
+      }
+    }
+  }
+  return { checked: runs.length, failures }
+}
+
+/** In page: the keyboard reaches every interactive element in scope. */
+function reachCheck(selector) {
+  const claims = window.__claims
+  const targets = claims.interactive(claims.scope(selector))
+  const reached = (el) => {
+    if (claims.sequence.includes(el)) return true
+    if (el.localName !== 'input' || el.type !== 'radio' || !el.name)
+      return false
+    return [...document.getElementsByName(el.name)].some(
+      (other) =>
+        other.type === 'radio' &&
+        other.form === el.form &&
+        claims.sequence.includes(other),
+    )
+  }
+  return {
+    checked: targets.length,
+    failures: targets
+      .filter((el) => !reached(el))
+      .map((el) => `${claims.path(el)} is not reached by the Tab key`),
+  }
+}
+
+/** In page: focus order matches the declared order, or the document order. */
+function orderCheck({ selector, order }) {
+  const claims = window.__claims
+  const scope = claims.scope(selector)
+  const stops = claims.sequence.filter((el) => scope.contains(el))
+  const failures = []
+  if (order) {
+    if (stops.length !== order.length) {
+      failures.push(
+        `focus visits ${stops.length} element(s) in scope, the declared focus-order lists ${order.length}`,
+      )
+    } else {
+      stops.forEach((el, index) => {
+        let matches
+        try {
+          matches = el.matches(order[index])
+        } catch {
+          matches = false
+        }
+        if (!matches) {
+          failures.push(
+            `focus stop ${index + 1} is ${claims.path(el)}, which does not match the declared "${order[index]}"`,
+          )
+        }
+      })
+    }
+  } else {
+    for (let i = 1; i < stops.length; i += 1) {
+      if (!(stops[i - 1].compareDocumentPosition(stops[i]) & 4)) {
+        failures.push(
+          `${claims.path(stops[i])} takes focus after ${claims.path(stops[i - 1])} but comes before it in the document`,
+        )
+      }
+    }
+  }
+  return { checked: stops.length, failures }
+}
+
+/** In page: each element in scope that took focus was visible while it had it. */
+function visibleCheck(selector) {
+  const claims = window.__claims
+  const scope = claims.scope(selector)
+  const failures = []
+  let checked = 0
+  claims.sequence.forEach((el, index) => {
+    if (!scope.contains(el)) return
+    checked += 1
+    if (claims.visible[index]) failures.push(claims.visible[index])
+  })
+  return { checked, failures }
+}
+
+/** In page: every interactive element in scope is at least 24 × 24 px or spaced. */
+function targetSizeCheck(selector) {
+  const claims = window.__claims
+  const box = (el) => {
+    let best = el.getBoundingClientRect()
+    for (const label of el.labels ?? []) {
+      const rect = label.getBoundingClientRect()
+      if (rect.width * rect.height > best.width * best.height) best = rect
+    }
+    return best
+  }
+  const small = (rect) => rect.width < 23.99 || rect.height < 23.99
+  const centre = (rect) => ({
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+  })
+  const inlineLink = (el) => {
+    if (el.localName !== 'a' || getComputedStyle(el).display !== 'inline')
+      return false
+    let block = el.parentElement
+    while (block && getComputedStyle(block).display === 'inline')
+      block = block.parentElement
+    return (
+      block !== null &&
+      claims.textNodes(block).some((node) => !node.parentElement.closest('a'))
+    )
+  }
+  const circleHitsBox = (c, rect) => {
+    const dx = Math.max(rect.left - c.x, 0, c.x - rect.right)
+    const dy = Math.max(rect.top - c.y, 0, c.y - rect.bottom)
+    return dx * dx + dy * dy < 144
+  }
+  const all = claims
+    .interactive(document.body)
+    .map((el) => ({ el, rect: box(el) }))
+  const undersized = all.filter(({ rect }) => small(rect))
+  const inScope = new Set(claims.interactive(claims.scope(selector)))
+  const failures = []
+  let checked = 0
+  for (const target of all) {
+    if (!inScope.has(target.el)) continue
+    checked += 1
+    if (!small(target.rect) || inlineLink(target.el)) continue
+    const here = centre(target.rect)
+    const others = all.filter((other) => other !== target)
+    const crowded =
+      others.some((other) => circleHitsBox(here, other.rect)) ||
+      undersized.some((other) => {
+        if (other === target) return false
+        const there = centre(other.rect)
+        return Math.hypot(there.x - here.x, there.y - here.y) < 24
+      })
+    if (crowded) {
+      failures.push(
+        `${claims.path(target.el)} is ${Math.round(target.rect.width)} × ${Math.round(target.rect.height)} px, under 24 × 24 px, and a 24 px circle on it meets another target`,
+      )
+    }
+  }
+  return { checked, failures }
+}
+
+/** In page: the text spacing overrides took effect on every text element in scope. */
+function spacingEffect(selector) {
+  const claims = window.__claims
+  const problems = []
+  for (const el of claims.all(claims.scope(selector))) {
+    if (!claims.rendered(el)) continue
+    const hasOwnText = [...el.childNodes].some(
+      (node) => node.nodeType === 3 && node.textContent.trim() !== '',
+    )
+    if (!hasOwnText) continue
+    const style = getComputedStyle(el)
+    const size = parseFloat(style.fontSize)
+    const near = (value, expected) => Math.abs(value - expected) <= 0.5
+    if (
+      !near(parseFloat(style.letterSpacing), 0.12 * size) ||
+      !near(parseFloat(style.wordSpacing), 0.16 * size) ||
+      !near(parseFloat(style.lineHeight), 1.5 * size)
+    ) {
+      problems.push(
+        `${claims.path(el)} has letter-spacing ${style.letterSpacing}, word-spacing ${style.wordSpacing}, line-height ${style.lineHeight} at ${style.fontSize}`,
+      )
+    }
+  }
+  return problems
+}
+
+/** The first few failures of a check as one detail text. */
+const summarize = (failures) =>
+  failures.length > 5
+    ? `${failures.slice(0, 5).join('; ')}; and ${failures.length - 5} more`
+    : failures.join('; ')
+
+/** Turns an in-page `{ checked, failures }` into a result and detail. */
+const decide = ({ checked, failures }) =>
+  failures.length > 0
+    ? { result: 'violation', detail: summarize(failures) }
+    : { result: 'pass', detail: `${checked} checked` }
+
+/** Runs axe over the scope and decides the name-role-state/axe check. */
+async function axeCheck(page, { kase }, context) {
+  await page.evaluate((selector) => {
+    window.__claims.scope(selector).setAttribute('data-claims-scope', '')
+  }, kase.selector)
+  const axe = await new AxeBuilder({ page })
+    .include('[data-claims-scope]')
+    .withTags(['wcag412', 'wcag131'])
+    .disableRules(DISABLED_RULES)
+    .analyze()
+  context.axe = axe.testEngine.version
+  await page.evaluate(() => {
+    document
+      .querySelector('[data-claims-scope]')
+      .removeAttribute('data-claims-scope')
+  })
+  const describe = (rule) =>
+    `axe ${rule.id}: ${rule.help} (${rule.nodes.map((node) => node.target.join(' ')).join(', ')})`
+  if (axe.violations.length > 0) {
+    return {
+      result: 'violation',
+      detail: summarize(axe.violations.map(describe)),
+    }
+  }
+  if (axe.incomplete.length > 0) {
+    return {
+      result: 'indeterminate',
+      detail: `axe could not decide: ${summarize(axe.incomplete.map(describe))}`,
+    }
+  }
+  return { result: 'pass', detail: `${axe.passes.length} axe rule(s) passed` }
+}
+
+/** The check functions by checker id; each is `(page, item, context)`. */
+const CHECK_FUNCTIONS = {
+  'name-role-state/axe': axeCheck,
+  'name-role-state/references': async (page, { kase }) =>
+    decide(
+      await page.evaluate(referencesCheck, {
+        selector: kase.selector,
+        attributes: REFERENCE_ATTRIBUTES,
+      }),
+    ),
+  'keyboard/reach': async (page, { kase }) =>
+    decide(await page.evaluate(reachCheck, kase.selector)),
+  'keyboard/order': async (page, { kase, focusOrder }) =>
+    decide(
+      await page.evaluate(orderCheck, {
+        selector: kase.selector,
+        order: focusOrder ?? null,
+      }),
+    ),
+  'keyboard/visible-when-focused': async (page, { kase }) =>
+    decide(await page.evaluate(visibleCheck, kase.selector)),
+  'target-size/minimum': async (page, { kase }) =>
+    decide(await page.evaluate(targetSizeCheck, kase.selector)),
+  'reflow/page-scroll': async (page) =>
+    decide(await page.evaluate(pageScrollCheck)),
+  'text-resize/page-scroll': async (page) =>
+    decide(await page.evaluate(pageScrollCheck)),
+  'text-resize/clipped': async (page, { kase }) =>
+    decide(await page.evaluate(clippedCheck, kase.selector)),
+  'text-resize/overlap': async (page, { kase }) =>
+    decide(await page.evaluate(overlapCheck, kase.selector)),
+  'text-spacing/clipped': async (page, { kase }) =>
+    decide(await page.evaluate(clippedCheck, kase.selector)),
+  'text-spacing/overlap': async (page, { kase }) =>
+    decide(await page.evaluate(overlapCheck, kase.selector)),
+}
+
+/** Presses Tab through the page once, recording focus in window.__claims. */
+async function recordTabSequence(page) {
+  const total = await page.evaluate(
+    () => window.__claims.interactive(document.body).length,
+  )
+  await page.evaluate(() => {
+    document.activeElement?.blur()
+  })
+  let entered = false
+  for (let press = 0; press < total + 5; press += 1) {
+    await page.keyboard.press('Tab')
+    const step = await page.evaluate(tabStep)
+    if (step === 'repeat' || (step === 'outside' && entered)) break
+    if (step === 'recorded') entered = true
+  }
+}
+
+/** The package version of a dependency, from its package.json. */
+function packageVersion(name) {
+  const require = createRequire(import.meta.url)
+  return require(`${name}/package.json`).version
+}
+
+/** Loads one fixture into a fresh page of the context under the condition. */
+async function loadFixture(env, condition, slug, name) {
+  const { page, cdp, state, manifest, root } = env
+  const html = readFileSync(join(root, slug, `${name}.html`), 'utf8')
+  const { names, page: pageHtml } = modulePage(html, manifest)
+  state.html = pageHtml
+  if (condition.fontSizes) {
+    await cdp.send('Page.setFontSizes', { fontSizes: condition.fontSizes })
+  }
+  await page.goto('http://fixtures.test/')
+  await assertStylesheetsLoaded(
+    page,
+    names.length,
+    `${slug}/${name} (${condition.id})`,
+  )
+  await page.locator('#fixture').evaluate((main, markup) => {
+    main.innerHTML = markup
+  }, html)
+  if (condition.spacing) {
+    await page.evaluate((css) => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<style id="claims-spacing">${css}</style>`,
+      )
+    }, SPACING_CSS)
+  }
+  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(installHelpers, INTERACTIVE_SELECTOR)
+}
+
+/** Why the condition did not take effect on the loaded page, or null. */
+async function conditionFailure(page, condition) {
+  const width = await page.evaluate(() => window.innerWidth)
+  if (width !== condition.width) {
+    return `the viewport is ${width} px wide, not ${condition.width} px`
+  }
+  if (condition.fontSizes) {
+    const size = await page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    )
+    if (size !== '32px') {
+      return `the root font size is ${size}, not 32px: the fixture pins it, so 200% text did not take effect`
+    }
+  }
+  return null
+}
+
+/**
+ * Runs the work items in one browser; returns `{ results, tools }`. Each item
+ * is `{ page, kase, family, condition, checks, focusOrder }` from planRuns.
+ */
+export async function runWork(work, root = fixturesRoot) {
+  const tools = {
+    node: process.version,
+    playwright: packageVersion('playwright'),
+    chromium: null,
+    axe: null,
+  }
+  const results = []
+  if (work.length === 0) return { results, tools }
+  const manifest = readManifest()
+  const missing = new Set()
+  const browser = await chromium.launch()
+  const context = {}
+  tools.chromium = browser.version()
+  try {
+    for (const condition of CONDITIONS) {
+      const items = work.filter((item) => item.condition === condition.id)
+      if (items.length === 0) continue
+      const browserContext = await browser.newContext({
+        viewport: { width: condition.width, height: HEIGHT },
+      })
+      const state = { html: '' }
+      await serve(browserContext, stylesPackageDir(), missing, state)
+      const page = await browserContext.newPage()
+      const cdp = await browserContext.newCDPSession(page)
+      const env = { page, cdp, state, manifest, root }
+      const groups = new Map()
+      for (const item of items) {
+        const key = `${item.page.slug}/${item.kase.fixture}`
+        groups.set(key, [...(groups.get(key) ?? []), item])
+      }
+      for (const group of groups.values()) {
+        const { page: component, kase } = group[0]
+        await loadFixture(env, condition, component.slug, kase.fixture)
+        const failure = await conditionFailure(page, condition)
+        const tabbed = group.some((item) => item.family === 'keyboard')
+        if (!failure && tabbed) await recordTabSequence(page)
+        for (const item of group) {
+          const row = (checker, result, detail) =>
+            results.push({
+              component: item.page.slug,
+              fixture: item.kase.fixture,
+              state: item.kase.state ?? '-',
+              condition: condition.id,
+              family: item.family,
+              checker,
+              result,
+              detail,
+            })
+          const scopeMissing =
+            item.kase.selector &&
+            (await page.evaluate(
+              (selector) => !window.__claims.scope(selector),
+              item.kase.selector,
+            ))
+          const spacing =
+            !failure && !scopeMissing && condition.spacing
+              ? await page.evaluate(spacingEffect, item.kase.selector)
+              : []
+          const undecided =
+            failure ??
+            (scopeMissing
+              ? `the selector "${item.kase.selector}" matches no element in the rendered fixture`
+              : null) ??
+            (spacing.length > 0
+              ? `the text spacing overrides did not take effect: ${summarize(spacing)}`
+              : null)
+          for (const checker of item.checks) {
+            if (undecided) {
+              row(checker, 'indeterminate', undecided)
+              continue
+            }
+            const outcome = await CHECK_FUNCTIONS[checker](page, item, context)
+            row(checker, outcome.result, outcome.detail)
+          }
+        }
+      }
+      await browserContext.close()
+    }
+  } finally {
+    await browser.close()
+  }
+  if (missing.size > 0) {
+    throw new Error(
+      `the stylesheet requested files that do not exist: ${[...missing].sort().join(', ')}`,
+    )
+  }
+  tools.axe = context.axe ?? null
+  return { results, tools }
+}
+
+/** The git work tree root that holds a components folder. */
+const repoRootOf = (dir) =>
+  execFileSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: dir,
+    encoding: 'utf8',
+  }).trim()
+
+async function main(argv) {
+  const { base, targets } = parseArgs(argv)
+  const dir = componentsRoot()
+  const pages = readPages(dir)
+  const selection = selectTargets(pages, targets)
+  const errors = pages.flatMap((page) => declarationErrors(page))
+  const removed = base
+    ? removedDeclarations(pagesAtRef(base, repoRootOf(dir)), pages)
+    : []
+  const report = {
+    tools: null,
+    conditions: CONDITIONS,
+    base: base ?? null,
+    targets,
+    declarationErrors: errors,
+    removed,
+    results: [],
+  }
+  if (errors.length > 0) {
+    report.tools = { node: process.version }
+  } else {
+    const { rows, work } = planRuns(selection)
+    const run = await runWork(work)
+    report.tools = run.tools
+    report.results = [...rows, ...run.results]
+  }
+  const reportPath = resolve(
+    process.env.FIXTURES_CLAIMS_REPORT ??
+      join(fixturesRoot, '.cache/claims-report.json'),
+  )
+  mkdirSync(dirname(reportPath), { recursive: true })
+  writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)
+
+  for (const error of [...errors, ...removed]) {
+    process.stderr.write(`[fixtures:claims] ${error}\n`)
+  }
+  for (const row of problemsOf(report.results)) {
+    const where = [row.component, row.fixture, row.state]
+      .filter((part) => part !== '-')
+      .join('/')
+    process.stderr.write(
+      `[fixtures:claims] ${where} (${row.condition}) ${row.checker}: ${row.result}: ${row.detail}\n`,
+    )
+  }
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, renderSummary(report))
+  const counts = countResults(report.results)
+  const count = (kind) => counts[kind] ?? 0
+  process.stdout.write(
+    `[fixtures:claims] ${report.results.length} result(s): ${count('pass')} pass, ${count('violation')} violation(s), ${count('indeterminate')} indeterminate, ${count('not-applicable')} not applicable, ${count('not-enrolled')} not enrolled; ${errors.length} declaration error(s), ${removed.length} removed declaration(s); ${base ? `compared with ${base}` : 'no --base: removed declarations were not compared'}; report: ${reportPath}\n`,
+  )
+  if (
+    errors.length > 0 ||
+    removed.length > 0 ||
+    problemsOf(report.results).length > 0
+  )
+    process.exitCode = 1
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  main(process.argv.slice(2)).catch((error) => {
+    process.stderr.write(`[fixtures:claims] ${error.stack ?? error.message}\n`)
+    process.exitCode = 1
+  })
+}
