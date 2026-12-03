@@ -1331,22 +1331,32 @@ after(() => rmSync(claimsRoot, { recursive: true, force: true }))
 mkdirSync(join(claimsRoot, 'widget'))
 writeFileSync(
   join(claimsRoot, 'widget', 'default.html'),
-  '<span class="pathable-widget"></span>',
+  '<span class="pathable-widget"><b id="a"></b><b id="b"></b></span>',
 )
 
+const REGIONS = [
+  { id: 'first-part', fixture: 'default', selector: '#a' },
+  { id: 'second-part', fixture: 'default', selector: '#b' },
+]
 const declaredFamilies = () =>
   Object.fromEntries(
     FAMILIES.map(({ id }) => [
       id,
       id === 'colour-alone'
-        ? { cases: ['default'], cues: { default: 'A label.' } }
+        ? {
+            cases: ['default'],
+            cues: { default: 'A label.' },
+            distinct: [['first-part', 'second-part']],
+          }
         : { cases: ['default'] },
     ]),
   )
 const declared = (accessibility, front = frontMatter) =>
   page(
-    front.replace('guarantees:', `${stringify({ accessibility })}guarantees:`) +
-      body,
+    front.replace(
+      'guarantees:',
+      `${stringify({ accessibility: { regions: REGIONS, ...accessibility } })}guarantees:`,
+    ) + body,
   )
 
 test('accepts a valid accessibility declaration on a static page', () => {

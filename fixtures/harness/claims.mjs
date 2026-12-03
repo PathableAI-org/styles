@@ -1,18 +1,18 @@
 /**
  * Verifies the accessibility claims a static component page declares in its
- * `accessibility` front matter (claims-declaration.mjs), for the families that
- * have a structural checker.
+ * `accessibility` front matter (claims-declaration.mjs): the structural
+ * families here and the visual ones (claims-visual.mjs).
  *
  *   node harness/claims.mjs [--base <git ref>] [<slug> | <slug>/<fixture> …]
  *
  * With no target, every static page runs: an enrolled one is checked, any
  * other is reported `not-enrolled`. Each fixture is built into a page exactly
  * as axe.mjs builds it, then checked under the conditions its families need:
- * viewport widths, 200% text and the WCAG 1.4.12 text spacing overrides. A
- * condition is confirmed inside the page; one that did not take effect makes
- * its results `indeterminate`. An axe incomplete result, a claimed family
- * without a checker and a condition that did not take effect are never passes,
- * and no exception or allowlist exists. Any declaration error, removed
+ * viewport widths, 200% text, the WCAG 1.4.12 text spacing overrides, forced
+ * colours in a light and a dark palette and reduced motion. A condition is
+ * confirmed inside the page; one that did not take effect makes its results
+ * `indeterminate`. An axe incomplete result and a condition that did not take
+ * effect are never passes, and no exception or allowlist exists. Any declaration error, removed
  * declaration, violation or indeterminate result exits 1. A JSON report is
  * written to .cache/claims-report.json (or the path in FIXTURES_CLAIMS_REPORT).
  */
@@ -45,6 +45,18 @@ import {
 } from './claims-declaration.mjs'
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { readManifest } from './modules.mjs'
+import {
+  installRecorder,
+  installVisual,
+  isDistinctChecker,
+  luminance,
+  measureDistinct,
+  measureItems,
+  PALETTE_COLOURS,
+  readPalette,
+  rgbText,
+  VISUAL_FAMILIES,
+} from './claims-visual.mjs'
 
 const HEIGHT = 800
 const TEXT_200 = { standard: 32, fixed: 26 }
@@ -59,6 +71,20 @@ export const CONDITIONS = [
   { id: 'text-200-width-375', width: 375, fontSizes: TEXT_200 },
   { id: 'text-spacing-width-1280', width: 1280, spacing: true },
   { id: 'text-spacing-width-375', width: 375, spacing: true },
+  ...['light', 'dark'].flatMap((palette) =>
+    [1280, 375].map((width) => ({
+      id: `forced-colours-${palette}-width-${width}`,
+      width,
+      palette,
+      context: { forcedColors: 'active', colorScheme: palette },
+    })),
+  ),
+  ...[1280, 375].map((width) => ({
+    id: `reduced-motion-width-${width}`,
+    width,
+    motion: 'reduce',
+    context: { reducedMotion: 'reduce' },
+  })),
 ]
 
 /** The WCAG 1.4.12 overrides injected after the fixture. */
@@ -67,7 +93,11 @@ export const SPACING_CSS =
 
 const TEXT_CHECKS = (prefix) => [`${prefix}/clipped`, `${prefix}/overlap`]
 
-/** For each family with a checker: the conditions it runs and the checks in each. */
+const FORCED_CONDITIONS = CONDITIONS.filter(({ palette }) => palette).map(
+  ({ id }) => id,
+)
+
+/** For each family: the conditions it runs and the checks in each. */
 export const RUNS = {
   'name-role-state': ['width-1280', 'width-375'].map((condition) => ({
     condition,
@@ -99,6 +129,35 @@ export const RUNS = {
   'text-spacing': ['text-spacing-width-1280', 'text-spacing-width-375'].map(
     (condition) => ({ condition, checks: TEXT_CHECKS('text-spacing') }),
   ),
+  'text-contrast': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['text-contrast/text'],
+  })),
+  'non-text-contrast': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['non-text-contrast/fields', 'non-text-contrast/regions'],
+  })),
+  'colour-alone': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['colour-alone/distinct'],
+  })),
+  'focus-visible': ['width-1280', 'width-375'].map((condition) => ({
+    condition,
+    checks: ['focus-visible/ring'],
+  })),
+  'forced-colours': FORCED_CONDITIONS.map((condition) => ({
+    condition,
+    checks: [
+      'forced-colours/fields',
+      'forced-colours/regions',
+      'forced-colours/focus-ring',
+      'forced-colours/distinct',
+    ],
+  })),
+  'reduced-motion': [
+    'reduced-motion-width-1280',
+    'reduced-motion-width-375',
+  ].map((condition) => ({ condition, checks: ['reduced-motion/animations'] })),
 }
 
 const WIDGET_ROLES = [
@@ -134,13 +193,6 @@ export const INTERACTIVE_SELECTOR = [
   '[contenteditable=true]',
   ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
 ].join(', ')
-
-/** The checker ids of every family that has one. */
-export const CHECKERS = [
-  ...new Set(
-    Object.values(RUNS).flatMap((runs) => runs.flatMap((run) => run.checks)),
-  ),
-]
 
 /** Where the component pages are read from: components/ or CLAIMS_COMPONENTS_ROOT. */
 export const componentsRoot = () =>
@@ -221,6 +273,12 @@ export function casesOf(page, root = fixturesRoot) {
   return [...fixtures, ...states]
 }
 
+/** The declared regions named by `ids`, in order. */
+const regionsOf = (page, ids = []) =>
+  ids.map((id) =>
+    page.data.accessibility.regions.find((region) => region.id === id),
+  )
+
 const baseRow = (page) => ({
   component: page.slug,
   fixture: '-',
@@ -232,8 +290,9 @@ const baseRow = (page) => ({
 
 /**
  * Turns a selection into `rows` that need no browser (not enrolled, not
- * applicable, no checker) and `work` items for the browser, each
- * `{ page, kase, family, condition, checks, focusOrder }`.
+ * applicable) and `work` items for the browser, each
+ * `{ page, kase, family, condition, checks, focusOrder, regions }`. A `distinct`
+ * group of regions makes an item with a `group` instead of a case.
  */
 export function planRuns(selection, root = fixturesRoot) {
   const rows = []
@@ -264,27 +323,44 @@ export function planRuns(selection, root = fixturesRoot) {
       for (const name of entry.cases) {
         const kase = cases.find((candidate) => candidate.name === name)
         if (fixtures && !fixtures.has(kase.fixture)) continue
-        if (!family.checker) {
-          rows.push({
-            ...baseRow(page),
-            fixture: kase.fixture,
-            state: kase.state ?? '-',
-            family: family.id,
-            checker: `${family.id}/no-checker`,
-            result: 'indeterminate',
-            detail: `no checker exists for ${family.name} yet, so the claim is undecided`,
-          })
-          continue
-        }
+        const regions = regionsOf(page, entry.regions).filter(
+          (region) => region.fixture === kase.fixture,
+        )
         for (const run of RUNS[family.id]) {
+          const checks = run.checks.filter((check) => !isDistinctChecker(check))
+          if (checks.length === 0) continue
           work.push({
             page,
             kase,
             family: family.id,
             condition: run.condition,
-            checks: run.checks,
+            checks,
             focusOrder: entry['focus-order']?.[name],
+            regions,
           })
+        }
+      }
+      for (const group of entry.distinct ?? []) {
+        const members = regionsOf(page, group)
+        if (fixtures && !members.some((region) => fixtures.has(region.fixture)))
+          continue
+        const names = [...new Set(members.map((region) => region.fixture))]
+        for (const run of RUNS[family.id]) {
+          for (const check of run.checks.filter(isDistinctChecker)) {
+            work.push({
+              page,
+              kase: {
+                name: group.join('+'),
+                fixture: names.join('+'),
+                state: null,
+                selector: null,
+              },
+              family: family.id,
+              condition: run.condition,
+              checks: [check],
+              group: members,
+            })
+          }
         }
       }
     }
@@ -918,7 +994,7 @@ function packageVersion(name) {
 }
 
 /** Loads one fixture into a fresh page of the context under the condition. */
-async function loadFixture(env, condition, slug, name) {
+async function loadFixture(env, condition, slug, name, visual = false) {
   const { page, cdp, state, manifest, root } = env
   const html = readFileSync(join(root, slug, `${name}.html`), 'utf8')
   const { names, page: pageHtml } = modulePage(html, manifest)
@@ -926,12 +1002,15 @@ async function loadFixture(env, condition, slug, name) {
   if (condition.fontSizes) {
     await cdp.send('Page.setFontSizes', { fontSizes: DEFAULT_FONT_SIZES })
   }
+  // The pointer from the last fixture must not hover the next one.
+  if (visual) await page.mouse.move(-1, -1)
   await page.goto('http://fixtures.test/')
   await assertStylesheetsLoaded(
     page,
     names.length,
     `${slug}/${name} (${condition.id})`,
   )
+  if (visual) await page.evaluate(installRecorder)
   await page.locator('#fixture').evaluate((main, markup) => {
     main.innerHTML = markup
   }, html)
@@ -952,13 +1031,38 @@ async function loadFixture(env, condition, slug, name) {
     await page.evaluate(() => document.fonts.ready)
   }
   await page.evaluate(installHelpers, INTERACTIVE_SELECTOR)
+  if (visual) await page.evaluate(installVisual)
 }
 
-/** Why the condition did not take effect on the loaded page, or null. */
-async function conditionFailure(page, condition) {
+/**
+ * Why the condition did not take effect on the loaded page, or null. A
+ * confirmed forced-colours palette is recorded in `palettes` by name, as its
+ * system colours.
+ */
+async function conditionFailure(page, condition, palettes) {
   const width = await page.evaluate(() => window.innerWidth)
   if (width !== condition.width) {
     return `the viewport is ${width} px wide, not ${condition.width} px`
+  }
+  if (condition.palette || condition.motion) {
+    const read = await page.evaluate(readPalette, PALETTE_COLOURS)
+    if (condition.motion && !read.reduced) {
+      return 'prefers-reduced-motion: reduce does not match, so reduced motion did not take effect'
+    }
+    if (condition.palette) {
+      if (!read.active) {
+        return 'forced-colors: active does not match, so forced colours did not take effect'
+      }
+      if (!read.colours.Canvas || !read.colours.CanvasText) {
+        return 'the system colours Canvas and CanvasText cannot be read'
+      }
+      const lighter =
+        luminance(read.colours.Canvas) > luminance(read.colours.CanvasText)
+      if (lighter !== (condition.palette === 'light')) {
+        return `Canvas is ${lighter ? 'lighter' : 'darker'} than CanvasText, so the palette is not the ${condition.palette} one`
+      }
+      palettes[condition.palette] = read.colours
+    }
   }
   if (condition.fontSizes) {
     const size = await page.evaluate(
@@ -971,11 +1075,44 @@ async function conditionFailure(page, condition) {
   return null
 }
 
+/** A result row for one checker of one work item. */
+const resultRow = (condition, item, checker, result, detail) => ({
+  component: item.page.slug,
+  fixture: item.kase.fixture,
+  state: item.kase.state ?? '-',
+  condition: condition.id,
+  family: item.family,
+  checker,
+  result,
+  detail,
+})
+
+/** The palettes as `{ name: { systemColour: 'rgb(…)' } }` for the report. */
+const paletteReport = (palettes) =>
+  Object.fromEntries(
+    Object.entries(palettes).map(([name, colours]) => [
+      name,
+      Object.fromEntries(
+        Object.entries(colours).map(([colour, value]) => [
+          colour,
+          rgbText(value),
+        ]),
+      ),
+    ]),
+  )
+
 /**
- * Runs the work items in one browser; returns `{ results, tools }`. Each item
- * is `{ page, kase, family, condition, checks, focusOrder }` from planRuns.
+ * Runs the work items in one browser; returns `{ results, tools, palettes }`.
+ * Each item is `{ page, kase, family, condition, checks, focusOrder, regions }`
+ * from planRuns. `conditions` are the definitions an item's condition names;
+ * a test passes one whose emulation is not applied to see it reported
+ * `indeterminate`.
  */
-export async function runWork(work, root = fixturesRoot) {
+export async function runWork(
+  work,
+  root = fixturesRoot,
+  conditions = CONDITIONS,
+) {
   const tools = {
     node: process.version,
     playwright: packageVersion('playwright'),
@@ -983,47 +1120,48 @@ export async function runWork(work, root = fixturesRoot) {
     axe: null,
   }
   const results = []
-  if (work.length === 0) return { results, tools }
+  const palettes = {}
+  if (work.length === 0) return { results, tools, palettes: {} }
   const manifest = readManifest()
   const missing = new Set()
   const browser = await chromium.launch()
   const context = {}
   tools.chromium = browser.version()
   try {
-    for (const condition of CONDITIONS) {
+    for (const condition of conditions) {
       const items = work.filter((item) => item.condition === condition.id)
       if (items.length === 0) continue
       const browserContext = await browser.newContext({
         viewport: { width: condition.width, height: HEIGHT },
+        ...condition.context,
       })
       const state = { html: '' }
       await serve(browserContext, stylesPackageDir(), missing, state)
       const page = await browserContext.newPage()
       const cdp = await browserContext.newCDPSession(page)
       const env = { page, cdp, state, manifest, root }
+      const palette = () =>
+        condition.palette && palettes[condition.palette]
+          ? { name: condition.palette, colours: palettes[condition.palette] }
+          : null
       const groups = new Map()
-      for (const item of items) {
+      for (const item of items.filter((candidate) => !candidate.group)) {
         const key = `${item.page.slug}/${item.kase.fixture}`
         groups.set(key, [...(groups.get(key) ?? []), item])
       }
       for (const group of groups.values()) {
         const { page: component, kase } = group[0]
-        await loadFixture(env, condition, component.slug, kase.fixture)
-        const failure = await conditionFailure(page, condition)
+        const visual = group.some((item) =>
+          VISUAL_FAMILIES.includes(item.family),
+        )
+        await loadFixture(env, condition, component.slug, kase.fixture, visual)
+        const failure = await conditionFailure(page, condition, palettes)
         const tabbed = group.some((item) => item.family === 'keyboard')
         if (!failure && tabbed) await recordTabSequence(page)
+        const measurable = []
         for (const item of group) {
           const row = (checker, result, detail) =>
-            results.push({
-              component: item.page.slug,
-              fixture: item.kase.fixture,
-              state: item.kase.state ?? '-',
-              condition: condition.id,
-              family: item.family,
-              checker,
-              result,
-              detail,
-            })
+            results.push(resultRow(condition, item, checker, result, detail))
           const scopeMissing =
             item.kase.selector &&
             (await page.evaluate(
@@ -1052,14 +1190,51 @@ export async function runWork(work, root = fixturesRoot) {
             (unscaled.length > 0
               ? `200% text did not take effect: ${summarize(unscaled)}`
               : null)
-          for (const checker of item.checks) {
-            if (undecided) {
+          if (undecided) {
+            for (const checker of item.checks)
               row(checker, 'indeterminate', undecided)
-              continue
+          } else if (VISUAL_FAMILIES.includes(item.family)) {
+            measurable.push(item)
+          } else {
+            for (const checker of item.checks) {
+              const outcome = await CHECK_FUNCTIONS[checker](
+                page,
+                item,
+                context,
+              )
+              row(checker, outcome.result, outcome.detail)
             }
-            const outcome = await CHECK_FUNCTIONS[checker](page, item, context)
-            row(checker, outcome.result, outcome.detail)
           }
+        }
+        if (measurable.length > 0) {
+          const outcomes = await measureItems({
+            page,
+            cdp,
+            condition,
+            items: measurable,
+            palette: palette(),
+          })
+          for (const { item, checker, result, detail } of outcomes) {
+            results.push(resultRow(condition, item, checker, result, detail))
+          }
+        }
+      }
+      const distinct = items.filter((item) => item.group)
+      if (distinct.length > 0) {
+        const load = async (slug, fixture) => {
+          await loadFixture(env, condition, slug, fixture, true)
+          return conditionFailure(page, condition, palettes)
+        }
+        const outcomes = await measureDistinct({
+          page,
+          cdp,
+          condition,
+          items: distinct,
+          palette,
+          load,
+        })
+        for (const { item, checker, result, detail } of outcomes) {
+          results.push(resultRow(condition, item, checker, result, detail))
         }
       }
       await browserContext.close()
@@ -1073,7 +1248,7 @@ export async function runWork(work, root = fixturesRoot) {
     )
   }
   tools.axe = context.axe ?? null
-  return { results, tools }
+  return { results, tools, palettes: paletteReport(palettes) }
 }
 
 /** The git work tree root that holds a components folder. */
@@ -1095,6 +1270,7 @@ async function main(argv) {
   const report = {
     tools: null,
     conditions: CONDITIONS,
+    palettes: {},
     base: base ?? null,
     targets,
     declarationErrors: errors,
@@ -1107,6 +1283,7 @@ async function main(argv) {
     const { rows, work } = planRuns(selection)
     const run = await runWork(work)
     report.tools = run.tools
+    report.palettes = run.palettes
     report.results = [...rows, ...run.results]
   }
   const reportPath = resolve(

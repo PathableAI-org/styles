@@ -22,28 +22,23 @@ not shown how the claims are checked.
 The list is closed. A declaration names every family exactly once, either
 claimed or marked not applicable.
 
-| Id                  | Family                           | Criterion                                                                 | Checker |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------------- | ------- |
-| `text-contrast`     | Text contrast                    | WCAG 2.2 1.4.3                                                            | later   |
-| `non-text-contrast` | Non-text contrast                | WCAG 2.2 1.4.11                                                           | later   |
-| `colour-alone`      | State not shown by colour alone  | WCAG 2.2 1.4.1                                                            | later   |
-| `focus-visible`     | Focus visible                    | WCAG 2.2 2.4.7, 2.4.11, 1.4.11                                            | later   |
-| `keyboard`          | Keyboard reach and focus order   | WCAG 2.2 2.1.1, 2.4.3                                                     | yes     |
-| `name-role-state`   | Name, role, state, relationships | WCAG 2.2 4.1.2, 1.3.1                                                     | yes     |
-| `target-size`       | Target size (24 px)              | WCAG 2.2 2.5.8                                                            | yes     |
-| `reflow`            | Reflow                           | WCAG 2.2 1.4.10                                                           | yes     |
-| `text-resize`       | Text resize                      | WCAG 2.2 1.4.4 and the PathAble criterion of no sideways scroll at 375 px | yes     |
-| `text-spacing`      | Text spacing                     | WCAG 2.2 1.4.12                                                           | yes     |
-| `forced-colours`    | Forced colours                   | PathAble criterion                                                        | later   |
-| `reduced-motion`    | Reduced motion                   | PathAble criterion                                                        | later   |
+| Id                  | Family                           | Criterion                                                                 |
+| ------------------- | -------------------------------- | ------------------------------------------------------------------------- |
+| `text-contrast`     | Text contrast                    | WCAG 2.2 1.4.3                                                            |
+| `non-text-contrast` | Non-text contrast                | WCAG 2.2 1.4.11                                                           |
+| `colour-alone`      | State not shown by colour alone  | WCAG 2.2 1.4.1                                                            |
+| `focus-visible`     | Focus visible                    | WCAG 2.2 2.4.7, 2.4.11, 1.4.11                                            |
+| `keyboard`          | Keyboard reach and focus order   | WCAG 2.2 2.1.1, 2.4.3                                                     |
+| `name-role-state`   | Name, role, state, relationships | WCAG 2.2 4.1.2, 1.3.1                                                     |
+| `target-size`       | Target size (24 px)              | WCAG 2.2 2.5.8                                                            |
+| `reflow`            | Reflow                           | WCAG 2.2 1.4.10                                                           |
+| `text-resize`       | Text resize                      | WCAG 2.2 1.4.4 and the PathAble criterion of no sideways scroll at 375 px |
+| `text-spacing`      | Text spacing                     | WCAG 2.2 1.4.12                                                           |
+| `forced-colours`    | Forced colours                   | PathAble criterion                                                        |
+| `reduced-motion`    | Reduced motion                   | PathAble criterion                                                        |
 
-The six families marked "later" (`text-contrast`, `non-text-contrast`,
-`colour-alone`, `focus-visible`, `forced-colours` and `reduced-motion`) get
-their checkers in
-[#958](https://github.com/PathableAI-org/styles/issues/958). Until a checker
-lands, a claim of one is reported `indeterminate` with the checker id
-`<family>/no-checker`, which fails the run. It is never a pass. A family a
-component does not need is marked not applicable with a reason instead.
+Every family has a checker. A family a component does not need is marked not
+applicable with a reason instead.
 
 ## Conditions
 
@@ -51,14 +46,24 @@ Each check runs under conditions, and the runner confirms inside the page that
 each took effect. A condition that did not take effect makes its results
 `indeterminate`, never a pass.
 
-| Condition                                           | What it sets                                             | How it is confirmed                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `width-1280`, `width-375`, `width-320`              | Viewport width, with a height of 800 px                  | `innerWidth` equals the width                                                                                                                                                                                                                                                         |
-| `text-200-width-1280`, `text-200-width-375`         | Chromium's standard font size doubled to 32 px           | The root element's computed font size is 32px, and every rendered element in scope with its own text has at least 1.99 times the font size it has at the default 16 px, measured on the same page before the size is doubled; a fixture that pins the root or an element's size fails |
-| `text-spacing-width-1280`, `text-spacing-width-375` | The WCAG 1.4.12 line, letter, word and paragraph spacing | Every element in scope with its own text has the computed line height, letter spacing and word spacing, and every rendered `p` in scope a bottom margin of twice its font size, each within 0.5 px                                                                                    |
+| Condition                                                           | What it sets                                                          | How it is confirmed                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `width-1280`, `width-375`, `width-320`                              | Viewport width, with a height of 800 px                               | `innerWidth` equals the width                                                                                                                                                                                                                                                         |
+| `text-200-width-1280`, `text-200-width-375`                         | Chromium's standard font size doubled to 32 px                        | The root element's computed font size is 32px, and every rendered element in scope with its own text has at least 1.99 times the font size it has at the default 16 px, measured on the same page before the size is doubled; a fixture that pins the root or an element's size fails |
+| `text-spacing-width-1280`, `text-spacing-width-375`                 | The WCAG 1.4.12 line, letter, word and paragraph spacing              | Every element in scope with its own text has the computed line height, letter spacing and word spacing, and every rendered `p` in scope a bottom margin of twice its font size, each within 0.5 px                                                                                    |
+| `forced-colours-light-width-1280`, `forced-colours-light-width-375` | Forced colours (`forced-colors: active`) with the light colour scheme | `matchMedia('(forced-colors: active)')` matches, and the system colour `Canvas` is lighter than `CanvasText` (relative luminance)                                                                                                                                                     |
+| `forced-colours-dark-width-1280`, `forced-colours-dark-width-375`   | Forced colours with the dark colour scheme                            | `forced-colors: active` matches, and `Canvas` is darker than `CanvasText`                                                                                                                                                                                                             |
+| `reduced-motion-width-1280`, `reduced-motion-width-375`             | The reduce motion preference (`prefers-reduced-motion: reduce`)       | `matchMedia('(prefers-reduced-motion: reduce)')` matches                                                                                                                                                                                                                              |
 
 A selector that matches no element in the rendered fixture also makes its
-results indeterminate. "Rest" below means no hover and no focus.
+results indeterminate. "Rest" below means no hover and no focus. Each forced
+colours condition names its palette, `light` or `dark`; the report's `palettes`
+holds, for each palette used, the system colours read in the page (`Canvas`,
+`CanvasText`, `LinkText`, `VisitedText`, `ActiveText`, `ButtonFace`,
+`ButtonText`, `ButtonBorder`, `Field`, `FieldText`, `Highlight`,
+`HighlightText`, `SelectedItem`, `SelectedItemText`, `Mark`, `MarkText`,
+`GrayText`, `AccentColor` and `AccentColorText`) as `rgb()` or `rgba()` text,
+and every forced colours result names its palette in its detail.
 
 ## Structural families
 
@@ -154,6 +159,187 @@ above, with the same axis-specific clipping, line-box clamping and skipping of
 off-page elements. The condition counts as taken effect only when the paragraph
 spacing did too.
 
+## Visual families
+
+The six visual families run in Chromium at a device scale factor of 1. Computed
+style is used wherever it gives the answer. Where it cannot (a mark drawn by an
+SVG image, a ring that may be clipped), rendered pixels are measured in a
+region the component page declares. No colour is taken on the page's word, and
+a colour or region the check cannot resolve is `indeterminate`, with no
+exception or allowlist.
+
+### Colour maths
+
+Contrast is the WCAG 2.x ratio: relative luminance from sRGB channels divided
+by 255 (`c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4`, weighted
+0.2126, 0.7152 and 0.0722), then `(L1 + 0.05) / (L2 + 0.05)` with the lighter
+colour first. A ratio is never rounded up: 4.49 fails 4.5. Computed colours are
+normalised in the page through a 2D canvas, so any CSS colour syntax works; a
+colour the canvas rejects is indeterminate. Pixels come from a full-page
+screenshot decoded with `node:zlib` (no added dependency). Two pixels "differ"
+when their contrast ratio is at least 3:1. An "enough" count is at least 4
+pixels and at least 1% of the area measured.
+
+### Interactions
+
+Each result row covers one case, condition and checker and aggregates every
+measurement of it: `violation` when any measurement found a fault, else
+`indeterminate` when any could not decide, else `pass`. The detail says how
+many measurements ran (rest, N hovered, M focused) and names each fault with
+its interaction, such as "while hovering `#fixture > a.x`" or "while
+`#fixture > button` focused".
+
+- Rest: nothing inside `#fixture` matches `:hover` and nothing in it has focus;
+  otherwise the rest measurement is indeterminate.
+- Hovered: each interactive element in scope that is on the page, with the
+  pointer at the centre of its box (of its largest label's box when its own box
+  is 1 px or smaller). The element or that label must match `:hover`, else that
+  measurement is indeterminate. Running transitions are awaited, up to 3 s, before the page is
+  measured, except under reduced motion, which reads them as they start.
+- Focused: each Tab stop in scope, reached by pressing Tab as the keyboard
+  family does, starting with nothing hovered. It must be `document.activeElement`
+  and match `:focus-visible`, else that measurement is indeterminate.
+
+Hiding a graphic to measure it removes focus and hover from an element; the
+runner puts both back before the next measurement.
+
+| Family              | Criterion                      | Conditions                         | Interactions                                                              | Checkers                                                                                                  |
+| ------------------- | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `text-contrast`     | WCAG 2.2 1.4.3                 | `width-1280`, `width-375`          | rest, hovered, focused                                                    | `text-contrast/text`                                                                                      |
+| `non-text-contrast` | WCAG 2.2 1.4.11                | `width-1280`, `width-375`          | rest, hovered, focused                                                    | `non-text-contrast/fields`, `non-text-contrast/regions`                                                   |
+| `colour-alone`      | WCAG 2.2 1.4.1                 | `width-1280`, `width-375`          | rest                                                                      | `colour-alone/distinct`                                                                                   |
+| `focus-visible`     | WCAG 2.2 2.4.7, 2.4.11, 1.4.11 | `width-1280`, `width-375`          | focused                                                                   | `focus-visible/ring`                                                                                      |
+| `forced-colours`    | PathAble criterion             | the four forced colours conditions | fields and regions: rest, hovered, focused; ring: focused; distinct: rest | `forced-colours/fields`, `forced-colours/regions`, `forced-colours/focus-ring`, `forced-colours/distinct` |
+| `reduced-motion`    | PathAble criterion             | the two reduced motion conditions  | rest, hovered, focused                                                    | `reduced-motion/animations`                                                                               |
+
+### Text contrast
+
+Check `text-contrast/text`. It measures every text node in scope with
+non-whitespace text whose element is rendered, larger than 1 by 1 px and on the
+page, and the value (when empty, the `::placeholder`) of each text-entry
+`input` and `textarea` in scope. Text inside a disabled control, a
+`[aria-disabled="true"]` element or a disabled fieldset, and the label of a
+disabled control, is exempt (WCAG exempts inactive components) and counted in
+the detail.
+
+- Foreground: the computed `color` (or `-webkit-text-fill-color` when it
+  differs from `currentcolor`), composited over the background. A `text-shadow`
+  other than `none`, or a non-zero `-webkit-text-stroke-width`, is
+  indeterminate.
+- Background by computed style: from the text's element up through its
+  ancestors, compositing `background-color` layers until one is opaque, else
+  over the canvas (white). It is indeterminate when any element on that walk has
+  a `background-image` other than `none`, an `opacity` below 1, a `filter` or
+  `backdrop-filter` other than `none`, or a `mix-blend-mode` other than
+  `normal`.
+- Pixel cross-check: the page is captured with all text transparent and the
+  centre of each client rectangle of the text is sampled. Each sample must match
+  the computed background within a ratio of 1.05, else that text is
+  indeterminate ("the rendered background differs from computed style"). A
+  backdrop that computed style does not see, such as a positioned
+  pseudo-element, is caught here.
+- Threshold: at least 4.5:1, or 3:1 for large text (computed size of at least
+  24 px, or at least 18.66 px with weight of at least 700), at the default text
+  size. A violation names the element, the ratio to two decimals, the required
+  ratio and both colours.
+
+### Non-text contrast
+
+- `non-text-contrast/fields`: each rendered, on-page `select`, `textarea` and
+  `input` of a text-entry type (not hidden, checkbox, radio, range, button,
+  submit, reset, image, file or color) in scope. The field's box grown by 3 px
+  is captured as rendered and with `visibility: hidden` on the field. On each of
+  the four sides, at least 50% of the side's length must have a pixel that
+  differs between the two captures within the 6 px band straddling the border
+  box edge (3 px outside to 3 px inside). A violation names the field and the
+  sides that fail.
+- `non-text-contrast/regions`: each region the family lists (see
+  [Declaration](#declaration)) that is in a fixture of the case, by the drawn
+  rule below. In a state case, a region whose element is not inside the state's
+  element is not measured.
+
+**The drawn rule.** A region's box is captured as rendered and with its graphic
+hidden by an injected style that is removed afterwards. `hide: element` (the
+default) sets `visibility: hidden` on the element, or on its pseudo-element;
+`hide: image` sets `background-image: none`, `mask-image: none` and
+`-webkit-mask-image: none` on it. The painted pixels are those whose two
+captures differ by 3:1. The region passes when there are enough of them;
+otherwise it is a violation: "nothing drawn in region <id> reaches 3:1 against
+what is behind it". The region's box is the element's border box, or with
+`pseudo` the pseudo-element's border box from the Chrome DevTools Protocol,
+shrunk by `inset` px on every side (negative grows it) and rounded outward. It
+is indeterminate when the selector matches nothing, the pseudo-element does not
+exist, the box has no area or it cannot be brought inside the page.
+
+### Colour not alone
+
+Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
+(see [Declaration](#declaration)), and its row names the group's fixtures
+joined with `+` as the fixture and `-` as the state. The regions of a group
+must have the same size within 1 px each way and the same text (trimmed,
+whitespace collapsed), else the check is indeterminate. Each capture is reduced
+to ink and paper: paper is its most common colour and ink is every pixel at
+least 3:1 from paper. Two regions differ when their ink masks differ at enough
+pixels of the shared top-left area; otherwise it is a violation: "regions <a>
+and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
+`distinct`, and every case must be covered by a group.
+
+### Focus visible
+
+Check `focus-visible/ring`, at each focus stop in scope. The runner captures
+the stop's box (a label's box for an element with no box of its own, such as an
+off-screen native input) grown by the largest outline offset plus width plus
+4 px (at least 8 px), at rest and while focused; the changed pixels are those
+that differ by 3:1.
+
+- The outline sources are the element, its labels and the `::before` and
+  `::after` of each, whose computed `outline-style` is not `none` and
+  `outline-width` is at least 1 px.
+- No source and no changed pixel is a violation ("no focus indicator"). No
+  source but changed pixels is indeterminate: an indicator is drawn that
+  computed style does not describe, so clipping cannot be decided. An
+  `outline-style: auto` source is indeterminate, because the browser draws it
+  with its own geometry.
+- For a source, the centreline of its outline band (its box grown by offset plus
+  half the width) is sampled per px along each side, leaving a corner zone of
+  offset plus width plus the largest border radius at each end (a side shorter
+  than its zones is sampled at its midpoint). The source passes when at least
+  95% of the samples on every side are changed pixels; a sample outside the
+  page counts as not changed. The check passes when any source passes. This
+  covers an absent, a under 3:1, a clipped and a covered ring; a violation names
+  the element, the sides and their shares.
+
+### Forced colours
+
+The family runs in the light and the dark palette, at 1280 px and 375 px, and
+decides each under its palette. Every control boundary, state mark, focus ring
+and graphic a page guarantee promises must stay visible against its background,
+and every declared state, including a state held by one element of a fixture,
+must still look different from the others.
+
+- `forced-colours/fields`: the field boundary rule of
+  `non-text-contrast/fields`, in forced colours.
+- `forced-colours/regions`: the drawn rule, in forced colours. A graphic drawn
+  with a mask or a background colour is lost to the forced palette, and a fixed
+  colour can be indistinguishable from a system colour fill.
+- `forced-colours/focus-ring`: the ring rule of `focus-visible/ring`, at each
+  focus stop.
+- `forced-colours/distinct`: like `colour-alone/distinct`, with the same size
+  and text rules, but two regions differ when enough pixels differ by 3:1 as
+  rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
+  the <palette> palette". A claimed `forced-colours` whose cases include a
+  declared state declares `distinct` covering each such state.
+
+### Reduced motion
+
+Check `reduced-motion/animations`, under the reduce preference, after the fonts
+are ready, at rest, and after each hover and each focus. Every animation or
+transition (`document.getAnimations()`, plus those recorded as they started)
+whose target is in scope and whose active duration exceeds 1 ms, an infinite one
+included, is a violation. It names the element, the kind (a CSS transition and
+its property, or a CSS animation and its name) and the duration. A transition
+that only exists under `prefers-reduced-motion: no-preference` passes.
+
 ## Declaration
 
 A static page declares claims in an optional `accessibility` front matter
@@ -169,6 +355,15 @@ accessibility:
     - id: check-mark
       fixture: checked
       selector: '.pathable-checkbox__label'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: empty-box
+      fixture: default
+      selector: '.pathable-checkbox__label'
+    - id: checked-box
+      fixture: checked
+      selector: '.pathable-checkbox__label'
   families:
     name-role-state:
       cases: [default, checked, current-step]
@@ -176,10 +371,15 @@ accessibility:
       cases: [default]
       focus-order:
         default: ['#first', '#second']
+    non-text-contrast:
+      cases: [checked]
+      regions: [check-mark]
     colour-alone:
       cases: [checked]
       cues:
         checked: A check mark inside the box.
+      distinct:
+        - [empty-box, checked-box]
     reflow:
       cases: [default]
     text-contrast:
@@ -191,10 +391,20 @@ accessibility:
   `fixture` must exist as `fixtures/<slug>/<fixture>.html` and the `selector`
   must match exactly one element in it. A case that names a state is checked
   only on that element and its descendants.
-- `regions` (optional) name areas the later pixel checks measure. They have the
-  same fields and rules as states, and no family refers to one yet.
+- `regions` (optional) name areas the pixel checks measure. They have the same
+  fields and rules as states, plus three optional keys: `pseudo` (`before` or
+  `after`) measures that pseudo-element's box instead of the element's, `inset`
+  (a finite number of px; negative grows the box) shrinks the box on every side,
+  and `hide` (`element`, the default, or `image`) says what is suppressed to
+  find what the region draws (see [the drawn rule](#non-text-contrast)). A
+  state accepts none of the three.
 - `families` (required) holds every family of the closed list once. An entry is
-  either a claim with `cases`, or `not-applicable` with a reason.
+  either a claim with `cases`, or `not-applicable` with a reason. A claim may
+  add `focus-order` (`keyboard`), `cues` and `distinct` (`colour-alone`),
+  `regions` (`non-text-contrast` and `forced-colours`) and `distinct`
+  (`forced-colours`). A family's `regions` lists region ids; `distinct` lists
+  groups, each a list of at least two region ids whose regions must look
+  different from one another.
 
 ### Validation
 
@@ -206,7 +416,8 @@ anything when it reports an error. A declaration is an error when:
 - it has a key other than `states`, `regions` and `families`, or lacks
   `families`;
 - `families` names a family outside the closed list, omits one, or an entry has
-  a key other than `cases`, `not-applicable`, `focus-order` or `cues`;
+  a key other than `cases`, `not-applicable` and the keys its family accepts
+  (`focus-order`, `cues`, `regions`, `distinct`);
 - an entry has both `cases` and `not-applicable`, or its `not-applicable`
   reason is empty or only whitespace;
 - `reflow` is marked not applicable at all, for any reason: every fixture
@@ -216,13 +427,27 @@ anything when it reports an error. A declaration is an error when:
   component nor a declared state (a region id is not a case);
 - a state or region has an id that is not kebab-case, repeats another id of
   `states` or `regions`, or equals a fixture name;
-- a state or region has an unknown key, a missing fixture, or a selector that
-  is empty, invalid or matches zero or several elements in that fixture;
+- a state or region has an unknown key (a region may add `pseudo`, `inset` and
+  `hide`), a missing fixture, or a selector that is empty, invalid or matches
+  zero or several elements in that fixture;
+- a region's `pseudo` is not `before` or `after`, its `inset` is not a finite
+  number, or its `hide` is not `element` or `image`;
 - `focus-order` is on a family other than `keyboard`, names a case not in the
   family's `cases`, or gives an empty list or a selector that is not text;
 - `cues` is on a family other than `colour-alone`, or a claimed `colour-alone`
   lacks a non-empty cue for every case, or has a cue for a name that is not a
-  case.
+  case;
+- `regions` is on a family other than `non-text-contrast` and `forced-colours`,
+  is not a non-empty list, repeats an id, names an id that is not a declared
+  region (a state id is not one), or lists a region whose fixture is that of
+  none of the family's cases ("region <id> is never measured");
+- `distinct` is on a family other than `colour-alone` and `forced-colours`, is
+  not a non-empty list of groups, or has a group of fewer than two region ids,
+  with a repeated id or with an id that is not a declared region;
+- a claimed `colour-alone` has no `distinct`, or a claimed `forced-colours`
+  whose cases include a declared state has none, or a case they need covered is
+  not: a covering group holds a region of the case's fixture, and for a state
+  case a region whose element is the state's element or inside it.
 
 ## Results and report
 
@@ -232,8 +457,8 @@ result and detail. The result is one of:
 - `pass`: the check ran and found nothing.
 - `violation`: the check found a fault; the detail names the element.
 - `indeterminate`: the check could not decide, because a condition did not
-  take effect, axe was incomplete, or the family has no checker yet. It fails
-  the run.
+  take effect, axe was incomplete, or a measurement could not be decided (a
+  colour or region the check cannot resolve). It fails the run.
 - `not-applicable`: the family is marked not applicable; the detail is the
   reason. It never fails the run.
 - `not-enrolled`: the page declares no claims. It never fails the run.
@@ -243,8 +468,8 @@ indeterminate result. It prints one line to stderr for each, a summary line to
 stdout, and a Markdown summary to the job summary in CI. It writes a JSON
 report to `fixtures/.cache/claims-report.json`, or to the path in
 `FIXTURES_CLAIMS_REPORT`, holding the tool versions (`tools`), the
-`conditions`, the `base`, the `targets`, the `declarationErrors`, the `removed`
-declarations and the `results`.
+`conditions`, the forced colours `palettes` used, the `base`, the `targets`,
+the `declarationErrors`, the `removed` declarations and the `results`.
 
 ## Running the checks
 
