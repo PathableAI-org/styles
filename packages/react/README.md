@@ -135,6 +135,7 @@ import {
   ProcessList,
   Radio,
   RadioGroup,
+  RangeSlider,
   Search,
   SegmentedControl,
   SiteAlert,
@@ -415,19 +416,15 @@ function App() {
             <Input name="employmentHours" type="number" min={1} max={40} />
           </FormGroup>
 
-          <FormGroup>
-            <Label>Session duration</Label>
-            <Hint>Choose a duration from 15 to 120 minutes.</Hint>
-            <input
-              type="range"
-              className="pathable-range"
-              name="sessionDuration"
-              min={15}
-              max={120}
-              step={15}
-              defaultValue={45}
-            />
-          </FormGroup>
+          <RangeSlider
+            label="Session duration"
+            hint="Choose a duration from 15 to 120 minutes."
+            name="sessionDuration"
+            min={15}
+            max={120}
+            step={15}
+            defaultValue={45}
+          />
         </Fieldset>
 
         <RadioGroup legend="How should the case worker contact the participant?">
