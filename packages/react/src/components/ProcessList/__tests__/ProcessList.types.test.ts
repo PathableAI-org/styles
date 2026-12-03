@@ -43,6 +43,15 @@ describe('ProcessListProps types', () => {
     expectTypeOf<ProcessListProps>().not.toHaveProperty('type')
   })
 
+  it('refuses dangerouslySetInnerHTML', () => {
+    expectTypeOf<
+      Base & {
+        headingLevel: 3
+        dangerouslySetInnerHTML: { __html: string }
+      }
+    >().not.toExtend<ProcessListProps>()
+  })
+
   it('rejects children', () => {
     expectTypeOf<ProcessListProps>().not.toHaveProperty('children')
   })

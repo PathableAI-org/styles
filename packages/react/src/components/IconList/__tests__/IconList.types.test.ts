@@ -57,6 +57,15 @@ describe('IconListProps types', () => {
     expectTypeOf<IconListProps>().not.toHaveProperty('role')
   })
 
+  it('refuses dangerouslySetInnerHTML', () => {
+    expectTypeOf<
+      Name & {
+        items: readonly [Plain]
+        dangerouslySetInnerHTML: { __html: string }
+      }
+    >().not.toExtend<IconListProps>()
+  })
+
   it('rejects an empty items tuple', () => {
     expectTypeOf<Name & { items: readonly [] }>().not.toExtend<IconListProps>()
   })

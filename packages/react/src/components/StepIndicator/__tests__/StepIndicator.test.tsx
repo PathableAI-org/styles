@@ -2,6 +2,12 @@ import React from 'react'
 import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
 import { StepIndicator } from '../StepIndicator'
+import type { StepIndicatorProps } from '../StepIndicator'
+
+/** Props as a plain JavaScript caller or a spread object could pass them. */
+function untyped(props: Record<string, unknown>): StepIndicatorProps {
+  return props as unknown as StepIndicatorProps
+}
 
 const statusText = {
   step: 'Step',
@@ -81,5 +87,24 @@ describe('StepIndicator', () => {
     const root = container.firstElementChild
     expect(root?.tagName).toBe('DIV')
     expect(root?.className).toBe('pathable-step-indicator margin-top-2')
+  })
+})
+
+describe('StepIndicator dangerouslySetInnerHTML', () => {
+  it('never carries passed dangerouslySetInnerHTML', () => {
+    const { container } = render(
+      <StepIndicator
+        {...untyped({
+          steps,
+          currentStep: 1,
+          headingLevel: 2,
+          statusText,
+          dangerouslySetInnerHTML: { __html: '<b>Injected</b>' },
+        })}
+      />,
+    )
+    const root = container.firstElementChild
+    expect(root?.querySelector('b')).toBeNull()
+    expect(root?.querySelector('h2')?.textContent).toContain('Intake')
   })
 })
