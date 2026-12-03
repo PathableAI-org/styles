@@ -116,6 +116,7 @@ function fixtureNames(root, slug) {
 function checkAreas(where, declaration, context, errors) {
   const { root, slug, names } = context
   const stateIds = new Set()
+  const regionIds = new Set()
   const states = new Map()
   const regions = new Map()
   const seen = new Set()
@@ -166,7 +167,8 @@ function checkAreas(where, declaration, context, errors) {
           errors.push(`${where}: ${label}: "hide" must be "element" or "image"`)
         }
       }
-      if (typeof id === 'string' && key === 'states') stateIds.add(id)
+      if (typeof id === 'string')
+        (key === 'states' ? stateIds : regionIds).add(id)
       if (typeof id !== 'string' || !KEBAB.test(id)) {
         errors.push(`${where}: ${label}: the id must be kebab-case`)
         continue
@@ -207,7 +209,7 @@ function checkAreas(where, declaration, context, errors) {
       known.set(id, { fixture, element: found[0] })
     }
   }
-  return { stateIds, states, regions }
+  return { stateIds, regionIds, states, regions }
 }
 
 /** The fixture a case runs in: the fixture itself, or a state's fixture. */
@@ -236,10 +238,12 @@ function checkRegionList(where, entry, cases, context, errors) {
     if (seen.has(id)) errors.push(`${where}: "regions" repeats "${id}"`)
     seen.add(id)
     const region = context.regions.get(id)
-    if (!region) {
+    if (!context.regionIds.has(id)) {
       errors.push(
         `${where}: "regions" names "${id}", which is not a declared region`,
       )
+    } else if (!region) {
+      // Declared but invalid: its own error already says why.
     } else if (!fixtures.has(region.fixture)) {
       errors.push(
         `${where}: region "${id}" is never measured: no case of the family runs in fixture "${region.fixture}"`,
@@ -269,13 +273,13 @@ function checkDistinct(where, entry, context, errors) {
       )
       continue
     }
-    const unknown = group.filter((id) => !context.regions.has(id))
-    for (const id of unknown) {
+    const undeclared = group.filter((id) => !context.regionIds.has(id))
+    for (const id of undeclared) {
       errors.push(
         `${where}: "distinct" names "${id}", which is not a declared region`,
       )
     }
-    if (unknown.length === 0) valid.push(group)
+    if (group.every((id) => context.regions.has(id))) valid.push(group)
   }
   return valid
 }
@@ -438,7 +442,7 @@ export function declarationErrors(
     }
   }
   const names = fixtureNames(fixturesRoot, page.slug)
-  const { stateIds, states, regions } = checkAreas(
+  const { stateIds, regionIds, states, regions } = checkAreas(
     where,
     declaration,
     { root: fixturesRoot, slug: page.slug, names },
@@ -472,7 +476,7 @@ export function declarationErrors(
       `${where} family "${id}"`,
       id,
       families[id],
-      { slug: page.slug, names, stateIds, states, regions },
+      { slug: page.slug, names, stateIds, regionIds, states, regions },
       errors,
     )
   }

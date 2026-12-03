@@ -481,6 +481,25 @@ test('a claimed forced-colours with a declared state needs distinct covering it'
   )
 })
 
+test('a declared but invalid region reports only its own error', () => {
+  only(
+    errorsOf((value) => {
+      value.regions[1].selector = '.nothing'
+      value.families['non-text-contrast'].regions = ['first-region']
+    }),
+    'region "first-region": selector ".nothing" must match exactly one element',
+  )
+  only(
+    errorsOf((value) => {
+      value.regions[1].fixture = 'ghost'
+      value.families['forced-colours'].distinct = [
+        ['first-region', 'second-region'],
+      ]
+    }),
+    'region "first-region": fixtures/widget/ghost.html does not exist',
+  )
+})
+
 // --- Removed declarations -------------------------------------------------
 
 const claim = (...ids) => ({

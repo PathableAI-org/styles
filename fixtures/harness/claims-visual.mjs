@@ -427,12 +427,7 @@ export function collectText(selector) {
     const layers = []
     for (let node = owner; node; node = node.parentElement) {
       const style = getComputedStyle(node)
-      const problem =
-        (style.backgroundImage !== 'none' && 'a background-image') ||
-        (parseFloat(style.opacity) < 1 && 'an opacity below 1') ||
-        (style.filter !== 'none' && 'a filter') ||
-        (style.backdropFilter !== 'none' && 'a backdrop-filter') ||
-        (style.mixBlendMode !== 'normal' && 'a mix-blend-mode')
+      const problem = style.backgroundImage !== 'none' && 'a background-image'
       if (problem) {
         reasons.push(`${describe(node)} behind the text has ${problem}`)
         break
@@ -446,6 +441,20 @@ export function collectText(selector) {
       }
       layers.unshift(background)
       if (background[3] === 255) break
+    }
+    // Effects compose with everything beneath, so they count on any ancestor
+    // up to the root, not only down to the first opaque background.
+    for (let node = owner; node; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      const effect =
+        (parseFloat(style.opacity) < 1 && 'an opacity below 1') ||
+        (style.filter !== 'none' && 'a filter') ||
+        (style.backdropFilter !== 'none' && 'a backdrop-filter') ||
+        (style.mixBlendMode !== 'normal' && 'a mix-blend-mode')
+      if (effect) {
+        reasons.push(`${describe(node)} has ${effect}`)
+        break
+      }
     }
     const size = parseFloat(textStyle.fontSize)
     const weight = parseInt(textStyle.fontWeight, 10) || 400
@@ -489,12 +498,16 @@ export function collectText(selector) {
     )
   }
   const entry =
-    'input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color]), textarea'
+    'input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=image],[type=file],[type=color]), textarea, select'
   for (const el of claims
     .all(scope)
     .filter((candidate) => candidate.matches(entry))) {
     if (skipped(el)) continue
-    const showsValue = el.value !== ''
+    // A select shows its selected option; a button input shows its value.
+    const showsLabel = el.matches(
+      'select, input[type=button], input[type=submit], input[type=reset]',
+    )
+    const showsValue = showsLabel || el.value !== ''
     if (!showsValue && !el.placeholder) continue
     if (exempt(el)) {
       exemptCount += 1
@@ -511,14 +524,16 @@ export function collectText(selector) {
       width: rect.width - inset('Left') - inset('Right'),
       height: rect.height - inset('Top') - inset('Bottom'),
     }
-    entries.push(
-      entryOf(
-        el,
-        showsValue ? style : getComputedStyle(el, '::placeholder'),
-        content.width > 0 && content.height > 0 ? [visual.box(content)] : [],
-        showsValue ? 'value' : 'placeholder',
-      ),
+    const made = entryOf(
+      el,
+      showsValue ? style : getComputedStyle(el, '::placeholder'),
+      content.width > 0 && content.height > 0 ? [visual.box(content)] : [],
+      showsValue ? 'value' : 'placeholder',
     )
+    if (el.localName === 'select' && (el.multiple || el.size > 1)) {
+      made.reasons.push('the options of a list box are not measured')
+    }
+    entries.push(made)
   }
   return { entries, exempt: exemptCount }
 }

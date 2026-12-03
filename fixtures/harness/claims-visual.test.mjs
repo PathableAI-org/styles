@@ -43,6 +43,77 @@ const PROBES = {
   'text-disabled': probe('text-contrast', {
     off: '<p>Fine text.</p><button type="button" disabled style="color: #cccccc; background: #ffffff">Unavailable</button>',
   }),
+  'text-fade': probe('text-contrast', {
+    faded:
+      '<div style="opacity: 0.35"><div style="background: #ffffff"><p style="color: #1b1b1b">Faded text.</p></div></div>',
+  }),
+  'text-controls': probe('text-contrast', {
+    'select-pale':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"><option>Pale option</option></select>',
+    'select-dark':
+      '<select aria-label="Pick" style="color: #1b1b1b; background: #ffffff"><option>Dark option</option></select>',
+    'submit-pale':
+      '<input type="submit" value="Send" style="color: #cccccc; background: #ffffff" />',
+  }),
+  'state-text': {
+    fixtures: {
+      mixed:
+        '<p style="color: #999999">Pale text outside.</p><div id="fine"><p style="color: #1b1b1b">Fine text.</p></div><div id="weak"><p style="color: #999999">Pale text inside.</p></div>',
+    },
+    states: [
+      { id: 'fine-part', fixture: 'mixed', selector: '#fine' },
+      { id: 'weak-part', fixture: 'mixed', selector: '#weak' },
+    ],
+    claims: {
+      'text-contrast': { cases: ['mixed', 'fine-part', 'weak-part'] },
+    },
+  },
+  'state-motion': {
+    fixtures: {
+      links:
+        '<style>.l { transition: color 200ms } .l:hover { color: #333333 }</style><div id="in"><button type="button">Inside</button></div><a class="l" href="#x">Outside</a>',
+    },
+    states: [{ id: 'in-part', fixture: 'links', selector: '#in' }],
+    claims: { 'reduced-motion': { cases: ['links', 'in-part'] } },
+  },
+  'state-region': {
+    fixtures: {
+      both: pad(
+        '<div id="inner"><svg id="dark" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11" stroke="#1b1b1b" stroke-width="3" fill="none"/></svg></div><svg id="pale" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11" stroke="#cccccc" stroke-width="3" fill="none"/></svg>',
+      ),
+    },
+    states: [{ id: 'inner-part', fixture: 'both', selector: '#inner' }],
+    regions: [
+      { id: 'dark-mark', fixture: 'both', selector: '#dark' },
+      { id: 'pale-mark', fixture: 'both', selector: '#pale' },
+    ],
+    claims: {
+      'non-text-contrast': {
+        cases: ['both', 'inner-part'],
+        regions: ['dark-mark', 'pale-mark'],
+      },
+    },
+  },
+  'forced-distinct': {
+    fixtures: {
+      buttons:
+        '<button type="button" id="plain" style="box-sizing: border-box; width: 100px; height: 36px; border: 0; padding: 0">Save</button> <button type="button" id="ruled" style="box-sizing: border-box; width: 100px; height: 36px; border: 4px solid; padding: 0">Save</button>',
+    },
+    states: [
+      { id: 'plain-part', fixture: 'buttons', selector: '#plain' },
+      { id: 'ruled-part', fixture: 'buttons', selector: '#ruled' },
+    ],
+    regions: [
+      { id: 'plain-box', fixture: 'buttons', selector: '#plain' },
+      { id: 'ruled-box', fixture: 'buttons', selector: '#ruled' },
+    ],
+    claims: {
+      'forced-colours': {
+        cases: ['buttons', 'plain-part', 'ruled-part'],
+        distinct: [['plain-box', 'ruled-box']],
+      },
+    },
+  },
   'ntc-fields': probe('non-text-contrast', {
     strong:
       '<input type="text" aria-label="Name" style="border: 2px solid #565c65; background: #ffffff" />',
@@ -462,6 +533,83 @@ test('forced-colours #648: buttons told apart only by fill look the same', () =>
         `regions red-button and green-button look the same in the ${palette} palette`,
         'u',
       ),
+    )
+  }
+})
+
+test('text-contrast: opacity above an opaque background makes the text indeterminate', () => {
+  expectRow(
+    {
+      component: 'text-fade',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'indeterminate',
+    /opacity below 1/u,
+  )
+})
+
+test('text-contrast: a select label and a submit value are measured', () => {
+  const match = (fixture) => ({
+    component: 'text-controls',
+    fixture,
+    condition: 'width-1280',
+    checker: 'text-contrast/text',
+  })
+  expectRow(
+    match('select-pale'),
+    'violation',
+    /contrast 1\.6\d:1, needs 4\.5:1/u,
+  )
+  expectRow(match('select-dark'), 'pass', /3 checked/u)
+  expectRow(
+    match('submit-pale'),
+    'violation',
+    /contrast 1\.6\d:1, needs 4\.5:1/u,
+  )
+})
+
+test('a state scopes text contrast to its element', () => {
+  const match = (fixture, state) => ({
+    component: 'state-text',
+    fixture,
+    state,
+    condition: 'width-1280',
+    checker: 'text-contrast/text',
+  })
+  expectRow(match('mixed', '-'), 'violation', /Pale text outside/u)
+  expectRow(match('mixed', 'fine-part'), 'pass')
+  expectRow(match('mixed', 'weak-part'), 'violation', /Pale text inside/u)
+})
+
+test('hover and focus measurements of a state stay inside its element', () => {
+  const match = (state) => ({
+    component: 'state-motion',
+    state,
+    condition: 'reduced-motion-width-1280',
+    checker: 'reduced-motion/animations',
+  })
+  expectRow(match('-'), 'violation', /while hovering #fixture > a\.l/u)
+  expectRow(match('in-part'), 'pass', /1 hovered/u)
+})
+
+test('a region outside the state element is not measured for the state', () => {
+  const match = (state) => ({
+    component: 'state-region',
+    state,
+    condition: 'width-1280',
+    checker: 'non-text-contrast/regions',
+  })
+  expectRow(match('-'), 'violation', /region pale-mark/u)
+  expectRow(match('inner-part'), 'pass', /1 checked/u)
+})
+
+test('forced-colours: same-label states told apart by a border look different', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('forced-distinct', palette, 'forced-colours/distinct'),
+      'pass',
+      new RegExp(`${palette} palette.*1 pair\\(s\\) of regions differ`, 'u'),
     )
   }
 })

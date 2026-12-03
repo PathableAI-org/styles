@@ -217,7 +217,9 @@ runner puts both back before the next measurement.
 Check `text-contrast/text`. It measures every text node in scope with
 non-whitespace text whose element is rendered, larger than 1 by 1 px and on the
 page, and the value (when empty, the `::placeholder`) of each text-entry
-`input` and `textarea` in scope. Text inside a disabled control, a
+`input` and `textarea` in scope, the selected option's label of each `select`
+(a list box is indeterminate) and the value of each `button`, `submit` and
+`reset` input, each in the control's own colour on its own background. Text inside a disabled control, a
 `[aria-disabled="true"]` element or a disabled fieldset, and the label of a
 disabled control, is exempt (WCAG exempts inactive components) and counted in
 the detail.
@@ -229,9 +231,10 @@ the detail.
 - Background by computed style: from the text's element up through its
   ancestors, compositing `background-color` layers until one is opaque, else
   over the canvas (white). It is indeterminate when any element on that walk has
-  a `background-image` other than `none`, an `opacity` below 1, a `filter` or
-  `backdrop-filter` other than `none`, or a `mix-blend-mode` other than
-  `normal`.
+  a `background-image` other than `none`. Separately, an `opacity` below 1, a
+  `filter` or `backdrop-filter` other than `none`, or a `mix-blend-mode` other
+  than `normal` on the text's element or any ancestor up to the root makes the
+  text indeterminate, even above an opaque background.
 - Pixel cross-check: the page is captured with all text transparent and the
   centre of each client rectangle of the text is sampled. Each sample must match
   the computed background within a ratio of 1.05, else that text is
