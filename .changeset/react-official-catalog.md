@@ -39,6 +39,12 @@ the official component catalog, drops React 18, and stops loading CSS from the
   `Skeleton`, `Skipnav`, `SplitLayout`, `Stack`, `Surface`, `Text`,
   `Textarea`, `Toast` and `ToastRegion` are no longer exported, with their
   types.
+- **Removed types.** The entry point exports components only, no types. The
+  prop and item types of the components that keep their names, such as
+  `BreadcrumbProps`, `BreadcrumbItem`, `CheckboxProps`, `FormProps`,
+  `IconProps`, `PaginationItem`, `PaginationProps`, `ProcessItem`,
+  `RadioProps`, `SearchProps`, `SelectProps` and `Step`, are no longer
+  exported.
 - **Removed theming.** `createTheme`, `defaultTheme`, `ThemeProvider` and
   `themeColorToken` are no longer exported, nor are the `ThemeConfig`,
   `ThemeColors`, `DeepPartial`, `ThemeProviderProps`, `ColorScheme`,
@@ -75,9 +81,13 @@ the official component catalog, drops React 18, and stops loading CSS from the
   - `Range`: `RangeSlider`.
   - `Sidenav`: `SideNavigation`.
   - `FormGroup`, `Label`, `Hint`, `ErrorMessage` and `Fieldset` around a
-    control: the `label` (or `legend`), `hint` and `error` props of
-    `TextInput`, `Select`, `RangeSlider` and `MemorableDate`, or
-    `CheckboxGroup` and `RadioGroup` around choices.
+    control: the `label` (or `legend`) and `hint` props of `TextInput`,
+    `Select`, `RangeSlider` and `MemorableDate`, or `CheckboxGroup` and
+    `RadioGroup` around choices. An error message goes in `error` with
+    `state="error"` on a single-line `TextInput`, `Select` or `MemorableDate`;
+    a multiline `TextInput` and `RangeSlider` have no error state.
+- Replace imported prop and item types with `ComponentProps<typeof Select>`
+  (and so on) from `react`.
 - Official components that keep a legacy name have a new API. Read each one's
   generated guidance page; the changes most likely to affect existing code are:
   - `Alert`: add `role="alert"` or `role="status"` yourself, since there is no
@@ -85,6 +95,8 @@ the official component catalog, drops React 18, and stops loading CSS from the
     wrapped in a `<p>`; replace `slim` with `size="slim"`; give a `heading` a
     `headingLevel`; and pass `status="info"` for the info look, since it is no
     longer added for you.
+  - `Breadcrumb`: replace `items` with `links`, a list of `{ href, label }`
+    from the top of the site, and pass the current page's text as `current`.
   - `Button`: pass `type` yourself, since `type="button"` is no longer set and
     a button with no type inside a form submits it. Replace the `primary`,
     `save`, `continue`, `review`, `destructive` and `low-emphasis` variants
@@ -99,6 +111,10 @@ the official component catalog, drops React 18, and stops loading CSS from the
     The root is a `<div>`, the label follows the input instead of wrapping it,
     and `className` goes to the visually hidden input, so wrap the choice in
     your own element for spacing or layout.
+  - `Icon`: pass the `name` of a symbol in the PathAble sprite, and `sprite`
+    for another sprite file, instead of drawing the SVG as `children`; pass
+    `label` for an icon that carries meaning on its own.
+  - `Link`: replace `presentation="external"` with `destination="external"`.
   - `List`: replace `presentation` and `items` with `as` and `marker`, and
     write the `<li>` items as `children`.
   - `Pagination`: pass `currentPage`, `totalPages` and `pageHref` instead of a
@@ -108,6 +124,8 @@ the official component catalog, drops React 18, and stops loading CSS from the
     and write the `<section aria-label>` that names the landmark around
     `Search` yourself. The default size now shows the submit text from 480px;
     pass `size="small"` to keep an icon-only button.
+  - `ProcessList`: rename each item's `body` to `description`, drop its `id`,
+    and pass the required `headingLevel`.
   - `Select`: pass the label, hint and error through `label`, `hint` and
     `error` instead of composing them in a `FormGroup`, and remove `width` and
     `maxWidth`.
@@ -121,6 +139,8 @@ the official component catalog, drops React 18, and stops loading CSS from the
   - `SummaryBox`: pass `heading` and the required `headingLevel`; the
     component names the `<section>` from the heading, and `aria-labelledby` is
     not accepted.
+  - `Table`: replace `presentation="borderless"`, `"compact"` and `"striped"`
+    with `border="borderless"`, `density="compact"` and `rows="striped"`.
 - Links to `references/server-and-client.md` and
   `references/styling-and-theming.md` no longer resolve. The Server Component
   guidance is now in `SKILL.md`.
