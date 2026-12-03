@@ -49,13 +49,12 @@ and fails when:
 - an imported name is not a public value export of `@pathableai/react`, read
   from its built types entry (`pnpm --filter @pathableai/react build` first);
 - the folder has any React example but an HTML fixture has none. A folder
-  with no React example is not checked, so adopting React examples is one
-  folder at a time.
+  that is not an official component folder and has no React example is not
+  checked.
 
-A rule that every official component folder (a page with `kind: static`)
-needs React examples is written and tested, and switched off until each has
-them. The parity check renders each example and compares it with the fixture
-([the parity check](../docs/testing/fixtures.md#the-parity-check)).
+Every official component folder (a page with `kind: static`) needs React
+examples. The parity check renders each example and compares it with the
+fixture ([the parity check](../docs/testing/fixtures.md#the-parity-check)).
 
 ## Layout
 

@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import {
-  OFFICIAL_FOLDERS_NEED_EXAMPLES,
   REACT_EXAMPLE_NAME,
   checkOfficialFolder,
   checkReactCoverage,
@@ -264,38 +263,22 @@ test('coverage: a folder with any example needs one for every fixture', () => {
   assert.match(errors[0], /thing\/b\.html: no b\.jsx React example/u)
 })
 
-test('the all-official-folders rule is switched off in the shipped check', () => {
-  assert.equal(OFFICIAL_FOLDERS_NEED_EXAMPLES, false)
-  assert.deepEqual(
-    checkOfficialFolder(
-      'button',
-      { data: { kind: 'static' } },
-      [],
-      OFFICIAL_FOLDERS_NEED_EXAMPLES,
-    ),
-    [],
-  )
-})
-
-test('the all-official-folders rule, turned on, fails a static folder without examples', () => {
+test('the all-official-folders rule fails a static folder without examples', () => {
   const page = (kind) => ({ data: { kind } })
   assert.match(
-    checkOfficialFolder('button', page('static'), [], true)[0],
+    checkOfficialFolder('button', page('static'), [])[0],
     /official component folder/u,
   )
   assert.deepEqual(
-    checkOfficialFolder('button', page('static'), ['default.jsx'], true),
+    checkOfficialFolder('button', page('static'), ['default.jsx']),
     [],
   )
   assert.deepEqual(
-    checkOfficialFolder('utilities-margin', page('utility'), [], true),
+    checkOfficialFolder('utilities-margin', page('utility'), []),
     [],
   )
-  assert.deepEqual(
-    checkOfficialFolder('tokens-color', page('token'), [], true),
-    [],
-  )
-  assert.deepEqual(checkOfficialFolder('nothing', undefined, [], true), [])
+  assert.deepEqual(checkOfficialFolder('tokens-color', page('token'), []), [])
+  assert.deepEqual(checkOfficialFolder('nothing', undefined, []), [])
 })
 
 test('the public exports are the value exports of a types entry', () => {

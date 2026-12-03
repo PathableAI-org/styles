@@ -237,19 +237,16 @@ test('the contract check reads the public exports only when an example exists', 
   assert.deepEqual(reactErrors(errors), [])
 })
 
-test('the all-official-folders rule is off by default and fails when turned on', async () => {
+test('the all-official-folders rule fails a static folder without examples', async () => {
   fixture(
     'button',
     'default.html',
     '<button class="pathable-button">Go</button>\n',
   )
-  const off = await checkFolders(['button'], root, { publicExports: PUBLIC })
-  assert.deepEqual(reactErrors(off), [])
-  const on = await checkFolders(['button'], root, {
+  const errors = await checkFolders(['button'], root, {
     publicExports: PUBLIC,
-    officialFoldersNeedExamples: true,
   })
-  assert.ok(on.some((error) => /official component folder/u.test(error)))
+  assert.ok(errors.some((error) => /official component folder/u.test(error)))
 })
 
 test('the html, axe and modules checks ignore React examples', async () => {

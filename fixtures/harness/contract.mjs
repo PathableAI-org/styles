@@ -57,7 +57,6 @@ import {
 } from './folders.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
 import {
-  OFFICIAL_FOLDERS_NEED_EXAMPLES,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,
@@ -152,16 +151,11 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
  * Checks the folders. `options.publicExports` injects the set of public
  * exports of @pathableai/react (tests); by default it is read from the built
  * package, and only when a folder has a React example.
- * `options.officialFoldersNeedExamples` turns the all-official-folders rule
- * on or off.
  */
 export async function checkFolders(
   folders,
   root = fixturesRoot,
-  {
-    publicExports,
-    officialFoldersNeedExamples = OFFICIAL_FOLDERS_NEED_EXAMPLES,
-  } = {},
+  { publicExports } = {},
 ) {
   const allPages = await readPages()
   const pages = new Map(allPages.map((page) => [page.slug, page]))
@@ -201,12 +195,7 @@ export async function checkFolders(
         ),
       ),
       ...checkReactCoverage(folder, htmlFiles, exampleFiles),
-      ...checkOfficialFolder(
-        folder,
-        pages.get(folder),
-        exampleFiles,
-        officialFoldersNeedExamples,
-      ),
+      ...checkOfficialFolder(folder, pages.get(folder), exampleFiles),
     ]
   })
 }
