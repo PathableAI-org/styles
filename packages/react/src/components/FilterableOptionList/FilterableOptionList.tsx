@@ -8,10 +8,10 @@ import {
   useRef,
   useState,
   type FieldsetHTMLAttributes,
+  type InputHTMLAttributes,
   type ReactNode,
 } from 'react'
 import { registerFormGroupCompositeControl } from '../../internal/form-group-control.js'
-import { Checkbox } from '../Checkbox/Checkbox.js'
 import { Input } from '../Input/Input.js'
 import { Label } from '../Label/Label.js'
 
@@ -347,3 +347,22 @@ export function FilterableOptionList({
 }
 
 registerFormGroupCompositeControl(FilterableOptionList)
+
+/** The option's checkbox: a label that wraps the input and the label text. */
+function Checkbox({
+  children,
+  ...inputProps
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+  children: ReactNode
+}) {
+  return (
+    <label className="pathable-checkbox">
+      <input
+        className="pathable-checkbox__input"
+        type="checkbox"
+        {...inputProps}
+      />
+      <span className="pathable-checkbox__label">{children}</span>
+    </label>
+  )
+}

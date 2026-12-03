@@ -3,7 +3,6 @@ import { cleanup, render } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Checkbox } from '../../Checkbox/Checkbox'
 import { ComboBox } from '../../ComboBox/ComboBox'
 import { DatePicker } from '../../DatePicker/DatePicker'
 import { DateRangePicker } from '../../DateRangePicker/DateRangePicker'
@@ -459,7 +458,6 @@ describe('FormGroup', () => {
   })
 
   it.each([
-    ['Checkbox', <Checkbox>Choice</Checkbox>],
     ['Radio', <Radio>Choice</Radio>],
     [
       'ComboBox',

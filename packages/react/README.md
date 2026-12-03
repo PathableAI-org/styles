@@ -434,10 +434,9 @@ function App() {
         <Checkbox
           name="sessionReminders"
           value="enabled"
+          label="Send session reminders"
           description="You can change this preference at any time."
-        >
-          Send session reminders
-        </Checkbox>
+        />
 
         <Button type="submit">Save participant details</Button>
       </Form>
@@ -1137,7 +1136,7 @@ Compose one `Input`, `Textarea`, or `Range` directly with one `Label` and any `H
 
 Explicit non-empty control IDs, Label `htmlFor`, and description IDs are preserved, as are control ARIA attributes. A non-empty `aria-labelledby` opts out of automatic Label wiring. An explicit `aria-describedby`, including an empty string, opts out of automatic description wiring; other ARIA attributes do not disable the remaining defaults. FormGroup replaces missing, empty, or invalid association IDs so generated relationships remain usable. It does not infer `aria-invalid`, `role="alert"`, validation state, or announcement timing.
 
-Automatic wiring is disabled when a FormGroup contains more than one direct field control, including a supported control mixed with a native or PathAble composite control. More than one direct Label is left unchanged, while Hint and ErrorMessage wiring can still apply to the single PathAble control. FormGroup does not wire native elements, custom wrappers, or composite controls such as Checkbox, Radio, ComboBox, DatePicker, or DateRangePicker. Wire those compositions explicitly. FormGroup does not create a semantic group or group name; use `Fieldset` when related controls need a shared name.
+Automatic wiring is disabled when a FormGroup contains more than one direct field control, including a supported control mixed with a native or PathAble composite control. More than one direct Label is left unchanged, while Hint and ErrorMessage wiring can still apply to the single PathAble control. FormGroup does not wire native elements, custom wrappers, or composite controls such as Radio, ComboBox, DatePicker, or DateRangePicker. Wire those compositions explicitly. FormGroup does not create a semantic group or group name; use `Fieldset` when related controls need a shared name.
 
 ### Hint Props
 
@@ -1317,30 +1316,6 @@ Any other supported native range input attributes, including `id`, `form`, `list
 
 Provide a visible associated `Label` whenever possible. FormGroup supplies missing Label and description associations for direct Range compositions; wire standalone or custom-wrapped compositions explicitly. Show the current value when users need precision. Use `aria-valuetext` for units or qualitative meanings, such as `45 minutes` or `moderate`, while keeping the numeric `value`, `min`, `max`, and `step` coherent. Avoid repeating the same value through both `aria-describedby` and `aria-valuetext`. Native arrow keys and Home/End behavior are preserved.
 
-### Checkbox Props
-
-`Checkbox` renders a native `<input type="checkbox">` inside a PathAble label structure. It forwards native checkbox attributes while applying the PathAble input, label, and optional description classes.
-
-| Prop           | Type              | Default  | Description                                           |
-| -------------- | ----------------- | -------- | ----------------------------------------------------- |
-| children       | `React.ReactNode` | required | Visible checkbox label and accessible name            |
-| description    | `React.ReactNode` | —        | Optional supporting content rendered inside the label |
-| className      | `string`          | —        | Additional classes appended to the root label         |
-| checked        | `boolean`         | —        | Controlled checked state; use with `onChange`         |
-| defaultChecked | `boolean`         | —        | Initial checked state for an uncontrolled checkbox    |
-| disabled       | `boolean`         | —        | Prevents interaction and form submission              |
-| required       | `boolean`         | —        | Enables native required-field validation              |
-| name           | `string`          | —        | Native form field name                                |
-| value          | `string`          | —        | Native value submitted when checked                   |
-
-Any other supported native input attributes, including `id`, `aria-*`, `data-*`, and event handlers, are forwarded to the underlying checkbox input. The wrapper does not manage checked state, validation, or submission.
-
-The wrapper exposes the default checkbox contract only. The `pathable-checkbox--tile` modifier is not exposed because it is not implemented by the owning stylesheet contract. For related choices, compose Checkbox instances inside a native `<fieldset>` with a `<legend>`.
-
-#### Checkbox Accessibility
-
-The required `children` content supplies the visible label through a native `<label>`. Use `aria-describedby` to associate external hints or validation messages, and use `aria-invalid` when application validation identifies an error. Use a radio group instead when choices are mutually exclusive.
-
 ### Toast Props
 
 `Toast` renders an individual transient notification using the existing `pathable-toast` classes. `ToastRegion` renders the stacking container that positions and spaces multiple toasts. Neither component owns visibility, queuing, auto-dismiss timers, or application state.
@@ -1478,6 +1453,8 @@ the component catalog.
 | `ButtonGroup`             | public     | page `components/button-group.md`, fixtures `fixtures/button-group/`       | `css/button-group.css`                                                                                                                         |
 | `Card`                    | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`, `css/sr-only.css`                                                                                                              |
 | `CardGroup`               | public     | page `components/card.md`, fixtures `fixtures/card/`                       | `css/card.css`                                                                                                                                 |
+| `Checkbox`                | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`               | `css/checkbox.css`, `css/shared-form-control.css`                                                                                              |
+| `CheckboxGroup`           | public     | page `components/checkbox.md`, fixtures `fixtures/checkbox/`               | none                                                                                                                                           |
 | `Collection`              | public     | page `components/collection.md`, fixtures `fixtures/collection/`           | `css/collection.css`, `css/tag.css`                                                                                                            |
 | `Icon`                    | public     | page `components/icon.md`, fixtures `fixtures/icon/`                       | `css/icon.css`                                                                                                                                 |
 | `IconList`                | public     | page `components/icon-list.md`, fixtures `fixtures/icon-list/`             | `css/icon-list.css`                                                                                                                            |
@@ -1498,11 +1475,11 @@ the component catalog.
 | `ThemeProvider`           | public     | no component page                                                          | none                                                                                                                                           |
 | `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                               | `css/alert.css`, `css/shared-alert.css`                                                                                                        |
 | `FormFieldErrorMessage`   | internal   | used by `Select`, `TextInput`                                              | `css/error-message.css`                                                                                                                        |
-| `FormFieldFieldset`       | internal   | not yet used by a public component                                         | `css/fieldset.css`, `css/shared-form-control.css`                                                                                              |
+| `FormFieldFieldset`       | internal   | used by `CheckboxGroup`                                                    | `css/fieldset.css`, `css/shared-form-control.css`                                                                                              |
 | `FormFieldGroup`          | internal   | used by `Select`, `TextInput`                                              | `css/form-group.css`                                                                                                                           |
 | `FormFieldHint`           | internal   | used by `Select`, `TextInput`                                              | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
 | `FormFieldLabel`          | internal   | used by `Select`, `TextInput`                                              | `css/label.css`                                                                                                                                |
-| `FormFieldLegend`         | internal   | not yet used by a public component                                         | `css/legend.css`                                                                                                                               |
+| `FormFieldLegend`         | internal   | used by `CheckboxGroup`                                                    | `css/legend.css`                                                                                                                               |
 | `FormFieldRequiredMarker` | internal   | not yet used by a public component                                         | `css/hint.css`, `css/shared-form-control.css`                                                                                                  |
 
 <!-- react-inventory:end -->
@@ -1580,6 +1557,14 @@ The `TextInput` component is the pilot.
 - When a variant prop takes the name of a native attribute of the element the
   component renders, such as `border` on `<table>`, omit that native attribute
   from the props so the two cannot be confused.
+- A variant binding may name an element modifier when the page's modifier sits
+  on an inner element, as Checkbox's `variant="tile"` puts
+  `pathable-checkbox__input--tile` on the input.
+- A state the page draws from an attribute but that the application must also
+  set as a DOM property, such as Checkbox's `indeterminate`, is a prop that
+  renders only the attribute. The component sets no DOM property and adds no
+  client code, and the page's React block says the application sets the
+  property.
 - When a page's variant axis is named for a prop the element already has, such
   as Button's `style` axis, give the React prop another name (`variant`) and
   keep the native prop, rather than omitting it.

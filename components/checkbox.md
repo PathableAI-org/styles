@@ -4,7 +4,47 @@ slug: checkbox
 kind: static
 summary: A native checkbox with a styled label, for one choice among several that a person can select independently.
 styles-class: pathable-checkbox
-variants: []
+variants:
+  - axis: style
+    default: default
+    values:
+      - value: default
+        description: The standard box beside its label.
+        styles: none
+        react:
+          prop: variant
+          value: default
+      - value: tile
+        description: A bordered box with a larger tap target; add it to every choice in a group.
+        styles: pathable-checkbox__input--tile
+        react:
+          prop: variant
+          value: tile
+react:
+  export: Checkbox
+  props:
+    - name: label
+      description: The visible label and the input's accessible name.
+    - name: description
+      description: An optional line of extra text inside the label, below the label text.
+    - name: id
+      description: The input's ID, which the label's `for` points at; a generated ID when omitted, so a passed one must be unique.
+    - name: indeterminate
+      description: Draws the dash through `data-indeterminate`; it does not set the input's `indeterminate` property.
+    - name: ref
+      description: A ref to the input element.
+  additional-exports:
+    - export: CheckboxGroup
+      classes:
+        - pathable-fieldset
+        - pathable-legend
+      props:
+        - name: legend
+          description: The question the group answers, shown as the fieldset's legend.
+        - name: children
+          description: The `Checkbox` choices.
+        - name: ref
+          description: A ref to the fieldset element.
 guarantees:
   - id: input-hidden
     claim: The native input is moved off-screen (position absolute, 999em to the left) but stays in the tab order, and the label draws the visible control.
@@ -75,15 +115,32 @@ closest to what you need.
 
 <!-- examples -->
 
+<!-- package: styles -->
+
 An indeterminate state needs script. The `data-indeterminate` attribute only
 draws the dash. A native checkbox has no HTML attribute for the state, so the
 application sets the input's `indeterminate` property to `true` so assistive
 technology reports it as mixed, and clears it when the person changes the box.
 Updating the group's other choices is also the application's job.
 
+<!-- /package -->
+
+<!-- package: react -->
+
+An indeterminate state needs script. The `indeterminate` prop only draws the
+dash, by rendering `data-indeterminate`. A native checkbox has no HTML
+attribute for the state, so the application sets the input's `indeterminate`
+property to `true`, for example through `ref`, so assistive technology reports
+it as mixed, and clears it when the person changes the box. Updating the
+group's other choices is also the application's job.
+
+<!-- /package -->
+
 ## Variants
 
 There is one modifier, which is on the input and not on the wrapper: `pathable-checkbox__input--tile` draws the choice in a bordered box with a larger tap target. Add it to the input of every choice in a group.
+
+<!-- variants -->
 
 ## Composition
 
@@ -118,6 +175,8 @@ The pixel figures on this page assume a 16 px root font size.
 
 ## The consumer owns
 
+<!-- package: styles -->
+
 - The group name: a `<fieldset>` with a `<legend>` for a related set, or a
   visible `<label>` alone for a single checkbox.
 - Every input's `id`, the label's `for`, and the `name` and `value` that are
@@ -131,3 +190,34 @@ The pixel figures on this page assume a 16 px root font size.
 - Validation: any required marker, error message and `aria-describedby` link
   from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+With React, `Checkbox` and `CheckboxGroup` change some of this:
+
+- The group name is `CheckboxGroup`'s `legend`. A single checkbox with no
+  group still needs a visible name of its own.
+- `Checkbox` renders the label and wires its `for` to the input's `id`. It
+  generates the `id` unless you pass one, and a passed `id` must be unique on
+  the page. The `name` and `value` that are submitted are still yours.
+- Native input attributes, `ref` and `className` go to the input, which is
+  moved off-screen, so a utility class there has no visible effect. For
+  spacing or layout around a choice, wrap it in your own element.
+- `CheckboxGroup`'s native fieldset attributes, `ref` and `className` go to
+  the `<fieldset>`.
+- The checked, disabled and `aria-disabled` state is still yours.
+  `aria-disabled="true"` only changes how the choice looks and is announced, so
+  the application must stop the change itself.
+- The `indeterminate` prop only draws the dash, by rendering
+  `data-indeterminate`. The application still sets and clears the input's
+  `indeterminate` property in script, for example through `ref`, so assistive
+  technology reports a mixed state, and decides what it means for the other
+  choices.
+- Validation is still yours: any required marker, error message and
+  `aria-describedby` link from the input to a hint or error.
+- Layout beyond one choice per line, such as columns of choices, is still
+  yours.
+
+<!-- /package -->

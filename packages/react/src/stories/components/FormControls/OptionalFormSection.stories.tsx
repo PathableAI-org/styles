@@ -47,9 +47,7 @@ function KeyboardAndFormRetentionExample() {
           <Label>Service notes</Label>
           <Input name="serviceNotes" />
         </FormGroup>
-        <Checkbox name="followUp" value="yes">
-          Request follow-up
-        </Checkbox>
+        <Checkbox name="followUp" value="yes" label="Request follow-up" />
       </OptionalFormSection>
       <button type="submit">Save profile</button>
       <output aria-live="polite">Submit count: {submitCount}</output>

@@ -74,9 +74,10 @@
  *     is a class selector
  *     in the compiled CSS; every variant value has a `description` and a
  *     `styles` binding (`none` for the default, otherwise a modifier class of
- *     the page's class); a default variant has no modifier class, unless
+ *     the page's class, `<class>--<value>`, or an element modifier named for
+ *     the value, `<class>__<element>--<value>`); a default variant has no modifier class, unless
  *     its axis sets `default-modifier: true`, which then requires that rule; every
- *     modifier the CSS has for the class is bound by a variant value (static);
+ *     root modifier (`<class>--*`) the CSS has for the class is bound by a variant value (static);
  *     the Variants table is generated from these, so it is not compared;
  *   - the body's summary paragraph agrees with the front
  *     matter, and no page names a custom property in prose or a claim;
@@ -583,6 +584,18 @@ function checkBody(page, errors) {
   }
 }
 
+/**
+ * Whether `styles` is an element modifier named for the value:
+ * `<styles-class>__<element>--<value>`, the element a BEM element name.
+ */
+const isElementModifier = (styles, cls, value) => {
+  const prefix = `${cls}__`
+  const suffix = `--${value}`
+  if (!styles.startsWith(prefix) || !styles.endsWith(suffix)) return false
+  const element = styles.slice(prefix.length, styles.length - suffix.length)
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(element)
+}
+
 function checkVariants(page, css, errors) {
   const { data } = page
   const cls = data['styles-class']
@@ -638,9 +651,9 @@ function checkVariants(page, css, errors) {
         }
         continue
       }
-      if (styles !== modifier) {
+      if (styles !== modifier && !isElementModifier(styles, cls, entry.value)) {
         errors.push(
-          `${label}: the styles binding "${styles}" must be the value's own modifier class ${modifier}`,
+          `${label}: the styles binding "${styles}" must be the value's own modifier class ${modifier}, or an element modifier ${cls}__<element>--${entry.value}`,
         )
       } else if (!css.classes.has(styles)) {
         errors.push(`${label}: no .${styles} rule in the compiled CSS`)
