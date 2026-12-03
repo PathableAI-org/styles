@@ -1,106 +1,30 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
-import { stringify } from 'yaml'
-
 import {
-  CHECKERS,
   CONDITIONS,
   countResults,
   parseArgs,
   problemsOf,
   renderSummary,
+  RUNS,
 } from './claims.mjs'
-import { enrolled, FAMILIES, readPages } from './claims-declaration.mjs'
+import { VISUAL_FAMILIES } from './claims-visual.mjs'
+import { enrolled, readPages } from './claims-declaration.mjs'
+import {
+  cases,
+  pageMarkdown,
+  rowsOf,
+  runClaims,
+  scratchOf,
+} from './claims-probes.mjs'
 
 const SCRIPT = join(import.meta.dirname, 'claims.mjs')
-
-/** A family map: the claimed ones, every other family not applicable. */
-function families(claims) {
-  const map = {}
-  for (const { id } of FAMILIES) {
-    map[id] = claims[id] ?? { 'not-applicable': 'The probe does not claim it.' }
-  }
-  return map
-}
-
-/** A component page of kind static, with a declaration unless it is null. */
-function pageMarkdown(slug, declaration) {
-  const data = { name: slug, slug, kind: 'static' }
-  if (declaration) data.accessibility = declaration
-  return `---\n${stringify(data)}---\n\n# ${slug}\n`
-}
-
-/**
- * A scratch repository folder with `components/` and `fx/` (the fixtures).
- * `probes` maps a slug to `{ fixtures, claims, states }`; `claims` maps a
- * family to its entry. Reflow, which cannot be not applicable, defaults to
- * every fixture.
- */
-function scratchOf(probes) {
-  const scratch = mkdtempSync(join(tmpdir(), 'claims-test-'))
-  after(() => rmSync(scratch, { recursive: true, force: true }))
-  for (const [slug, probe] of Object.entries(probes)) {
-    for (const [name, html] of Object.entries(probe.fixtures)) {
-      mkdirSync(join(scratch, 'fx', slug), { recursive: true })
-      writeFileSync(join(scratch, 'fx', slug, `${name}.html`), `${html}\n`)
-    }
-    mkdirSync(join(scratch, 'components'), { recursive: true })
-    const declaration = probe.claims
-      ? {
-          ...(probe.states ? { states: probe.states } : {}),
-          families: families({
-            reflow: { cases: Object.keys(probe.fixtures) },
-            ...probe.claims,
-          }),
-        }
-      : null
-    writeFileSync(
-      join(scratch, 'components', `${slug}.md`),
-      pageMarkdown(slug, declaration),
-    )
-  }
-  return scratch
-}
-
-/** The parsed JSON report at a path, or null when none was written. */
-function readReport(path) {
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
-/** Runs the real command against a scratch folder. */
-function runClaims(scratch, args = [], env = {}) {
-  const report = join(scratch, 'report.json')
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GITHUB_STEP_SUMMARY: '',
-      FIXTURES_ROOT: join(scratch, 'fx'),
-      CLAIMS_COMPONENTS_ROOT: join(scratch, 'components'),
-      FIXTURES_CLAIMS_REPORT: report,
-      ...env,
-    },
-  })
-  return { ...result, report: readReport(report) }
-}
-
-const cases = (...names) => ({ cases: names })
 
 const PROBES = {
   good: {
@@ -323,12 +247,7 @@ function probes() {
   return probeRun
 }
 
-/** The result rows matching every given field. */
-function rows(run, match) {
-  return run.report.results.filter((row) =>
-    Object.entries(match).every(([key, value]) => row[key] === value),
-  )
-}
+const rows = rowsOf
 
 /** Asserts exactly one row matches, with its result and a detail fragment. */
 function expectRow(match, result, fragment) {
@@ -363,7 +282,21 @@ test('the JSON report holds tools, conditions and complete result rows', () => {
     report.conditions.map(({ id }) => id),
     CONDITIONS.map(({ id }) => id),
   )
+  for (const id of [
+    'forced-colours-light-width-1280',
+    'forced-colours-light-width-375',
+    'forced-colours-dark-width-1280',
+    'forced-colours-dark-width-375',
+    'reduced-motion-width-1280',
+    'reduced-motion-width-375',
+  ]) {
+    assert.ok(
+      report.conditions.some((condition) => condition.id === id),
+      id,
+    )
+  }
   assert.equal(report.base, null)
+  assert.deepEqual(report.palettes, {})
   for (const row of report.results) {
     assert.deepEqual(
       Object.keys(row),
@@ -387,13 +320,24 @@ test('a known-good page passes every structural checker', () => {
     (row) => row.result !== 'not-applicable',
   )
   for (const row of good) assert.equal(row.result, 'pass', JSON.stringify(row))
+  const structural = Object.entries(RUNS).filter(
+    ([family]) => !VISUAL_FAMILIES.includes(family),
+  )
   assert.deepEqual(
     [...new Set(good.map((row) => row.checker))].sort(),
-    [...CHECKERS].sort(),
+    [
+      ...new Set(
+        structural.flatMap(([, runs]) => runs.flatMap((run) => run.checks)),
+      ),
+    ].sort(),
   )
   assert.deepEqual(
     [...new Set(good.map((row) => row.condition))].sort(),
-    CONDITIONS.map(({ id }) => id).sort(),
+    [
+      ...new Set(
+        structural.flatMap(([, runs]) => runs.map((run) => run.condition)),
+      ),
+    ].sort(),
   )
 })
 
@@ -771,23 +715,6 @@ test('a not-applicable family is reported with its reason', () => {
   })
   assert.equal(row.result, 'not-applicable')
   assert.equal(row.detail, 'The probe does not claim it.')
-})
-
-test('a claimed family without a checker is indeterminate and exits 1', () => {
-  const scratch = scratchOf({
-    visual: {
-      fixtures: { default: '<p>Text</p>' },
-      claims: { 'text-contrast': cases('default') },
-    },
-  })
-  const run = runClaims(scratch)
-  assert.equal(run.status, 1, run.stderr)
-  const [row] = run.report.results.filter(
-    (candidate) => candidate.checker === 'text-contrast/no-checker',
-  )
-  assert.equal(row.result, 'indeterminate')
-  assert.equal(row.family, 'text-contrast')
-  assert.match(run.stderr, /text-contrast\/no-checker: indeterminate/u)
 })
 
 test('a run covers one fixture, one component or every page', () => {

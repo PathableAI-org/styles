@@ -1,0 +1,1609 @@
+/**
+ * The checks of the six visual accessibility claim families (text contrast,
+ * non-text contrast, colour not alone, focus visible, forced colours and
+ * reduced motion), imported by claims.mjs. docs/testing/accessibility-claims.md
+ * owns the pass rules; this module implements them.
+ *
+ * Computed style is read in the page wherever it gives the answer. Where it
+ * cannot, rendered pixels are measured: the page is captured at a device scale
+ * factor of 1, decoded here with node:zlib and compared in the WCAG 2.x
+ * contrast ratio. A colour or region the checks cannot resolve is
+ * indeterminate; nothing is taken on the page's word.
+ */
+
+import { Buffer } from 'node:buffer'
+import { inflateSync } from 'node:zlib'
+
+/** The families this module checks. */
+export const VISUAL_FAMILIES = [
+  'text-contrast',
+  'non-text-contrast',
+  'colour-alone',
+  'focus-visible',
+  'forced-colours',
+  'reduced-motion',
+]
+
+/** The system colours a forced-colours palette is reported by. */
+export const PALETTE_COLOURS = [
+  'Canvas',
+  'CanvasText',
+  'LinkText',
+  'VisitedText',
+  'ActiveText',
+  'ButtonFace',
+  'ButtonText',
+  'ButtonBorder',
+  'Field',
+  'FieldText',
+  'Highlight',
+  'HighlightText',
+  'SelectedItem',
+  'SelectedItemText',
+  'Mark',
+  'MarkText',
+  'GrayText',
+  'AccentColor',
+  'AccentColorText',
+]
+
+// --- Colour maths -----------------------------------------------------------
+
+const linear = (value) => {
+  const c = value / 255
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+const LINEAR = Array.from({ length: 256 }, (_, value) => linear(value))
+const lin = (value) => (Number.isInteger(value) ? LINEAR[value] : linear(value))
+
+/** WCAG 2.x relative luminance of `[r, g, b]` (0 to 255 each). */
+export const luminance = ([r, g, b]) =>
+  0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+const ratioOfLuminances = (a, b) =>
+  (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+
+/** The WCAG contrast ratio of two opaque colours; never rounded. */
+export const contrast = (a, b) => ratioOfLuminances(luminance(a), luminance(b))
+
+/** `[r, g, b, alpha 0 to 1]` over an opaque `[r, g, b]`. */
+export const over = ([r, g, b, a], [br, bg, bb]) => [
+  r * a + br * (1 - a),
+  g * a + bg * (1 - a),
+  b * a + bb * (1 - a),
+]
+
+/** The `rgb()` or `rgba()` text of a canvas reading `[r, g, b, alpha 0-255]`. */
+export const rgbText = ([r, g, b, a]) =>
+  a === 255
+    ? `rgb(${r}, ${g}, ${b})`
+    : `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`
+
+const roundedText = ([r, g, b]) =>
+  `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
+
+// --- Pixels -------------------------------------------------------------------
+
+/** Decodes an 8-bit, non-interlaced RGB or RGBA PNG into `{ width, height, data }`. */
+export function decodePng(buffer) {
+  let offset = 8
+  let header = null
+  const parts = []
+  while (offset < buffer.length) {
+    const length = buffer.readUInt32BE(offset)
+    const kind = buffer.toString('ascii', offset + 4, offset + 8)
+    const body = buffer.subarray(offset + 8, offset + 8 + length)
+    if (kind === 'IHDR') {
+      header = {
+        width: body.readUInt32BE(0),
+        height: body.readUInt32BE(4),
+        depth: body[8],
+        type: body[9],
+        interlace: body[12],
+      }
+    } else if (kind === 'IDAT') {
+      parts.push(body)
+    } else if (kind === 'IEND') {
+      break
+    }
+    offset += length + 12
+  }
+  if (
+    !header ||
+    header.depth !== 8 ||
+    (header.type !== 2 && header.type !== 6) ||
+    header.interlace !== 0
+  ) {
+    throw new Error('the screenshot is not an 8-bit RGB or RGBA PNG')
+  }
+  const { width, height, type } = header
+  const bpp = type === 6 ? 4 : 3
+  const stride = width * bpp
+  const raw = inflateSync(Buffer.concat(parts))
+  const data = new Uint8Array(width * height * 4)
+  let previous = new Uint8Array(stride)
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)]
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
+    const current = new Uint8Array(stride)
+    for (let i = 0; i < stride; i += 1) {
+      const left = i >= bpp ? current[i - bpp] : 0
+      const up = previous[i]
+      const upLeft = i >= bpp ? previous[i - bpp] : 0
+      let predicted = 0
+      if (filter === 1) predicted = left
+      else if (filter === 2) predicted = up
+      else if (filter === 3) predicted = (left + up) >> 1
+      else if (filter === 4) {
+        const p = left + up - upLeft
+        const pa = Math.abs(p - left)
+        const pb = Math.abs(p - up)
+        const pc = Math.abs(p - upLeft)
+        predicted = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft
+      }
+      current[i] = (line[i] + predicted) & 255
+    }
+    for (let x = 0; x < width; x += 1) {
+      const to = (y * width + x) * 4
+      data[to] = current[x * bpp]
+      data[to + 1] = current[x * bpp + 1]
+      data[to + 2] = current[x * bpp + 2]
+      data[to + 3] = bpp === 4 ? current[x * bpp + 3] : 255
+    }
+    previous = current
+  }
+  return { width, height, data }
+}
+
+/** The offset of a pixel in an image's data, or -1 outside the image. */
+const at = (image, x, y) =>
+  x >= 0 && y >= 0 && x < image.width && y < image.height
+    ? (y * image.width + x) * 4
+    : -1
+
+const lumAt = (data, i) =>
+  0.2126 * LINEAR[data[i]] +
+  0.7152 * LINEAR[data[i + 1]] +
+  0.0722 * LINEAR[data[i + 2]]
+
+/** Whether two pixels (image, x, y) differ by at least 3:1; false outside either. */
+function differs(a, b, x, y) {
+  const i = at(a, x, y)
+  const j = at(b, x, y)
+  if (i < 0 || j < 0) return false
+  return ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3
+}
+
+/** A box grown by `by` px on every side, rounded outward to whole px. */
+const grown = (box, by) => ({
+  left: Math.floor(box.x - by),
+  top: Math.floor(box.y - by),
+  right: Math.ceil(box.x + box.w + by),
+  bottom: Math.ceil(box.y + box.h + by),
+})
+
+/** How many pixels of `area` differ by at least 3:1 between two images. */
+function countDifferent(a, b, area) {
+  let count = 0
+  for (let y = area.top; y < area.bottom; y += 1) {
+    for (let x = area.left; x < area.right; x += 1) {
+      if (differs(a, b, x, y)) count += 1
+    }
+  }
+  return count
+}
+
+const insideImage = (image, area) =>
+  area.left >= 0 &&
+  area.top >= 0 &&
+  area.right <= image.width &&
+  area.bottom <= image.height
+
+/** The pixels of `area` as an image of their own. */
+function crop(image, area) {
+  const width = area.right - area.left
+  const height = area.bottom - area.top
+  const data = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y += 1) {
+    const from = at(image, area.left, area.top + y)
+    data.set(image.data.subarray(from, from + width * 4), y * width * 4)
+  }
+  return { width, height, data }
+}
+
+/** The enough-pixels rule: at least 4 and at least 1% of the area. */
+const enough = (count, pixels) => count >= Math.max(4, 0.01 * pixels)
+
+// --- In-page code -------------------------------------------------------------
+
+/** In page: records every transition and animation that starts, from now on. */
+export function installRecorder() {
+  const seen = new Set()
+  window.__recorded = seen
+  const record = () => {
+    for (const animation of document.getAnimations()) seen.add(animation)
+  }
+  for (const type of ['transitionrun', 'animationstart']) {
+    document.addEventListener(type, record, true)
+  }
+}
+
+/** In page: installs window.__visual after the claims helpers. */
+export function installVisual() {
+  const visual = {}
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  const read = (css, sentinel) => {
+    context.clearRect(0, 0, 1, 1)
+    context.fillStyle = sentinel
+    context.fillStyle = css
+    context.fillRect(0, 0, 1, 1)
+    return [...context.getImageData(0, 0, 1, 1).data]
+  }
+  // Any CSS colour syntax works; a colour the canvas rejects reads as the
+  // sentinel, so two different sentinels give two different readings.
+  visual.colour = (css) => {
+    const first = read(css, '#010203')
+    const second = read(css, '#fdfcfb')
+    return first.every((value, index) => value === second[index]) ? first : null
+  }
+  visual.box = (rect) => ({
+    x: rect.left + window.scrollX,
+    y: rect.top + window.scrollY,
+    w: rect.width,
+    h: rect.height,
+  })
+  // The box a pointer aims at for an element: its own when it is on the page
+  // and larger than 1 px, else the largest on-page label's, else null.
+  visual.aimRect = (el) => {
+    const usable = (node) => {
+      const rect = node.getBoundingClientRect()
+      return (
+        (rect.width > 1 || rect.height > 1) && !window.__claims.offPage(node)
+      )
+    }
+    if (usable(el)) return { node: el, rect: el.getBoundingClientRect() }
+    let best = null
+    for (const label of el.labels ?? []) {
+      if (!usable(label)) continue
+      const rect = label.getBoundingClientRect()
+      if (
+        !best ||
+        rect.width * rect.height > best.rect.width * best.rect.height
+      )
+        best = { node: label, rect }
+    }
+    return best
+  }
+  visual.hosts = []
+  visual.list = []
+  visual.owners = []
+  visual.stops = []
+  visual.target = null
+  window.__visual = visual
+}
+
+/** In page: the system colours, and whether forced colours are active. */
+export function readPalette(names) {
+  const colours = {}
+  const probe = document.createElement('span')
+  document.body.append(probe)
+  for (const name of names) {
+    probe.style.color = ''
+    probe.style.color = name
+    colours[name] = window.__visual.colour(getComputedStyle(probe).color)
+  }
+  probe.remove()
+  return {
+    active: matchMedia('(forced-colors: active)').matches,
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    colours,
+  }
+}
+
+/** In page: what is hovered or focused inside the fixture right now. */
+export function interactionState() {
+  const root = document.getElementById('fixture')
+  return {
+    hovered: [...root.querySelectorAll(':hover')].map((el) =>
+      window.__claims.path(el),
+    ),
+    focused:
+      root.contains(document.activeElement) && document.activeElement !== root
+        ? window.__claims.path(document.activeElement)
+        : null,
+  }
+}
+
+/** In page: the animations and transitions still to finish, then two frames. */
+export async function settle() {
+  const pending = document
+    .getAnimations()
+    .filter(
+      (animation) =>
+        animation.effect &&
+        Number.isFinite(animation.effect.getComputedTiming().endTime),
+    )
+    .map((animation) => animation.finished.catch(() => {}))
+  await Promise.race([
+    Promise.all(pending),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ])
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  )
+}
+
+/** In page: forgets the animations recorded so far. */
+export function clearRecorded() {
+  window.__recorded.clear()
+}
+
+/** In page: the interactive elements in the fixture, kept as the hover targets. */
+export function listHoverTargets() {
+  const claims = window.__claims
+  window.__visual.hoverTargets = claims
+    .interactive(document.getElementById('fixture'))
+    .filter((el) => window.__visual.aimRect(el) !== null)
+  return window.__visual.hoverTargets.length
+}
+
+/** In page: scrolls hover target `index` into view; its pointer position. */
+export function aimAtTarget(index) {
+  const claims = window.__claims
+  const visual = window.__visual
+  const el = visual.hoverTargets[index]
+  visual.target = el
+  const found = visual.aimRect(el)
+  found.node.scrollIntoView({ block: 'center', inline: 'center' })
+  const rect = found.node.getBoundingClientRect()
+  return {
+    path: claims.path(el),
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+    area: rect.width * rect.height,
+  }
+}
+
+/** In page: whether the hover target or one of its labels is hovered. */
+export function targetHovered() {
+  const el = window.__visual.target
+  return (
+    el.matches(':hover') ||
+    [...(el.labels ?? [])].some((label) => label.matches(':hover'))
+  )
+}
+
+/** In page: records the focused element as a Tab stop of the fixture. */
+export function focusStep() {
+  const visual = window.__visual
+  const el = document.activeElement
+  if (!el || !document.getElementById('fixture').contains(el))
+    return { step: 'outside' }
+  if (visual.stops.includes(el)) return { step: 'repeat' }
+  visual.stops.push(el)
+  visual.target = el
+  return {
+    step: 'recorded',
+    path: window.__claims.path(el),
+    visible: el.matches(':focus-visible'),
+  }
+}
+
+/** In page: whether the recorded target is inside the scope of a case. */
+export function targetInScope(selector) {
+  return window.__claims.scope(selector).contains(window.__visual.target)
+}
+
+/** In page: the text of the scope to measure, with its colours and boxes. */
+export function collectText(selector) {
+  const claims = window.__claims
+  const visual = window.__visual
+  const scope = claims.scope(selector)
+  visual.hosts = []
+  const describe = (node) =>
+    node === document.documentElement
+      ? 'html'
+      : node === document.body
+        ? 'body'
+        : claims.path(node)
+  const exempt = (el) =>
+    Boolean(
+      el.closest(':disabled, [aria-disabled="true"], fieldset:disabled'),
+    ) || Boolean(el.closest('label')?.control?.matches(':disabled'))
+  const skipped = (owner) => {
+    if (!claims.rendered(owner) || claims.offPage(owner)) return true
+    if (claims.tiny(owner)) return true
+    for (
+      let el = owner.parentElement;
+      el && el.id !== 'fixture';
+      el = el.parentElement
+    ) {
+      const style = getComputedStyle(el)
+      if (
+        claims.tiny(el) &&
+        style.display !== 'contents' &&
+        (style.overflowX !== 'visible' || style.overflowY !== 'visible')
+      )
+        return true
+    }
+    return false
+  }
+  const entryOf = (owner, textStyle, rects, sample, pseudo = null) => {
+    const reasons = []
+    const ownStyle = pseudo ? textStyle : getComputedStyle(owner)
+    if (sample === 'placeholder' && parseFloat(textStyle.opacity) < 1) {
+      reasons.push(
+        `${claims.path(owner)} has a ::placeholder with an opacity below 1`,
+      )
+    }
+    const fill = textStyle.webkitTextFillColor
+    const fg = visual.colour(
+      fill && fill !== 'currentcolor' ? fill : textStyle.color,
+    )
+    if (!fg) reasons.push('the text colour cannot be resolved')
+    if (ownStyle.textShadow !== 'none')
+      reasons.push(`${claims.path(owner)} has a text-shadow`)
+    if (parseFloat(ownStyle.webkitTextStrokeWidth) > 0)
+      reasons.push(`${claims.path(owner)} has a text stroke`)
+    const layers = []
+    const chain = pseudo
+      ? [{ style: textStyle, name: `${claims.path(owner)}${pseudo}` }]
+      : []
+    for (let node = owner; node; node = node.parentElement) {
+      chain.push({ style: getComputedStyle(node), name: describe(node) })
+    }
+    for (const { style, name } of chain) {
+      const problem = style.backgroundImage !== 'none' && 'a background-image'
+      if (problem) {
+        reasons.push(`${name} behind the text has ${problem}`)
+        break
+      }
+      const background = visual.colour(style.backgroundColor)
+      if (!background) {
+        reasons.push(`the background colour of ${name} cannot be resolved`)
+        break
+      }
+      layers.unshift(background)
+      if (background[3] === 255) break
+    }
+    // Effects compose with everything beneath, so they count on any ancestor
+    // up to the root, not only down to the first opaque background.
+    for (const { style, name } of chain) {
+      const effect =
+        (parseFloat(style.opacity) < 1 && 'an opacity below 1') ||
+        (style.filter !== 'none' && 'a filter') ||
+        (style.backdropFilter !== 'none' && 'a backdrop-filter') ||
+        (style.mixBlendMode !== 'normal' && 'a mix-blend-mode')
+      if (effect) {
+        reasons.push(`${name} has ${effect}`)
+        break
+      }
+    }
+    const size = parseFloat(textStyle.fontSize)
+    const weight = parseInt(textStyle.fontWeight, 10) || 400
+    return {
+      path: `${claims.path(owner)}${pseudo ?? ''}`,
+      sample,
+      fg,
+      layers,
+      large: size >= 24 || (size >= 18.66 && weight >= 700),
+      rects,
+      reasons,
+    }
+  }
+  const entries = []
+  let exemptCount = 0
+  for (const node of claims.textNodes(scope)) {
+    const owner = node.parentElement
+    if (
+      owner.closest(
+        'textarea, select, option, script, style, noscript, template',
+      )
+    )
+      continue
+    if (skipped(owner)) continue
+    if (exempt(owner)) {
+      exemptCount += 1
+      continue
+    }
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rects = [...range.getClientRects()]
+      .filter((rect) => rect.width > 0 && rect.height > 0)
+      .map((rect) => visual.box(rect))
+    entries.push(
+      entryOf(
+        owner,
+        getComputedStyle(owner),
+        rects,
+        node.textContent.trim().slice(0, 24),
+      ),
+    )
+  }
+  // Generated text: a rendered ::before or ::after whose content shows text.
+  const generated = (content) => {
+    if (content === 'none' || content === 'normal') return null
+    if (/\b(counters?|attr)\(/u.test(content)) return 'generated text'
+    let text = ''
+    for (const found of content.matchAll(/"((?:[^"\\]|\\.)*)"/gu))
+      text += found[1]
+    return text.trim() === '' ? null : text.trim().slice(0, 24)
+  }
+  for (const el of claims.all(scope)) {
+    for (const pseudo of ['::before', '::after']) {
+      const style = getComputedStyle(el, pseudo)
+      const sample = generated(style.content)
+      if (!sample || style.display === 'none' || style.visibility !== 'visible')
+        continue
+      if (skipped(el)) continue
+      if (exempt(el)) {
+        exemptCount += 1
+        continue
+      }
+      visual.hosts.push(el)
+      const made = entryOf(el, style, [], sample, pseudo)
+      made.hostIndex = visual.hosts.length - 1
+      made.pseudo = pseudo.slice(2)
+      entries.push(made)
+    }
+  }
+  const entry =
+    'input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=image],[type=file],[type=color]), textarea, select'
+  for (const el of claims
+    .all(scope)
+    .filter((candidate) => candidate.matches(entry))) {
+    if (skipped(el)) continue
+    // A select shows its selected option; a button input shows its value.
+    const showsLabel = el.matches(
+      'select, input[type=button], input[type=submit], input[type=reset]',
+    )
+    const showsValue = showsLabel || el.value !== ''
+    if (!showsValue && !el.placeholder) continue
+    if (exempt(el)) {
+      exemptCount += 1
+      continue
+    }
+    const style = getComputedStyle(el)
+    const rect = el.getBoundingClientRect()
+    const inset = (side) =>
+      parseFloat(style[`border${side}Width`]) +
+      parseFloat(style[`padding${side}`])
+    const content = {
+      left: rect.left + inset('Left'),
+      top: rect.top + inset('Top'),
+      width: rect.width - inset('Left') - inset('Right'),
+      height: rect.height - inset('Top') - inset('Bottom'),
+    }
+    const made = entryOf(
+      el,
+      showsValue ? style : getComputedStyle(el, '::placeholder'),
+      content.width > 0 && content.height > 0 ? [visual.box(content)] : [],
+      showsValue ? 'value' : 'placeholder',
+    )
+    if (el.localName === 'select' && (el.multiple || el.size > 1)) {
+      made.reasons.push('the options of a list box are not measured')
+    }
+    entries.push(made)
+  }
+  return { entries, exempt: exemptCount }
+}
+
+/** In page: the fields of the scope with their border boxes. */
+export function collectFields(selector) {
+  const claims = window.__claims
+  const visual = window.__visual
+  const field =
+    'select, textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color])'
+  const fields = claims
+    .all(claims.scope(selector))
+    .filter(
+      (el) => el.matches(field) && claims.rendered(el) && !claims.offPage(el),
+    )
+  visual.list = fields
+  return fields.map((el) => ({
+    path: claims.path(el),
+    box: visual.box(el.getBoundingClientRect()),
+  }))
+}
+
+/** In page: finds a region's element; its border box and kept as list[0]. */
+export function locateRegion({ selector, scope }) {
+  const claims = window.__claims
+  const visual = window.__visual
+  const el = claims.scope(selector)
+  if (!el) return { reason: `the selector "${selector}" matches nothing` }
+  const root = claims.scope(scope)
+  if (root && !root.contains(el)) return { outside: true }
+  visual.list = [el]
+  return {
+    path: claims.path(el),
+    text: [
+      el.textContent,
+      ...[el, ...el.querySelectorAll('input, select, textarea')]
+        .filter((node) => node.matches('input, select, textarea'))
+        .map((node) =>
+          node.localName === 'select'
+            ? [...node.selectedOptions].map((option) => option.label).join(' ')
+            : node.value || node.placeholder,
+        ),
+    ]
+      .join(' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
+    box: visual.box(el.getBoundingClientRect()),
+  }
+}
+
+/** In page: the focused element, its labels and the outlines they draw. */
+export function ringInfo() {
+  const claims = window.__claims
+  const visual = window.__visual
+  const el = document.activeElement
+  const labels = [...(el.labels ?? [])]
+  visual.owners = [el, ...labels]
+  const usable = (rect) => rect.width > 1 && rect.height > 1
+  let standIn = null
+  const own = el.getBoundingClientRect()
+  if (usable(own)) {
+    standIn = own
+  } else {
+    for (const label of labels) {
+      const rect = label.getBoundingClientRect()
+      if (
+        usable(rect) &&
+        (!standIn || rect.width * rect.height > standIn.width * standIn.height)
+      )
+        standIn = rect
+    }
+  }
+  const sources = []
+  visual.owners.forEach((owner, index) => {
+    for (const pseudo of [null, '::before', '::after']) {
+      const style = getComputedStyle(owner, pseudo)
+      if (pseudo && (style.content === 'none' || style.content === 'normal'))
+        continue
+      if (
+        style.outlineStyle === 'none' ||
+        !(parseFloat(style.outlineWidth) >= 1)
+      )
+        continue
+      const reference = Math.min(
+        parseFloat(style.width) || Infinity,
+        parseFloat(style.height) || Infinity,
+      )
+      const radius = Math.max(
+        0,
+        ...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map(
+          (corner) => {
+            const value = style[`border${corner}Radius`]
+            const amount = parseFloat(value) || 0
+            if (!value.includes('%')) return amount
+            return Number.isFinite(reference) ? (amount / 100) * reference : 0
+          },
+        ),
+      )
+      sources.push({
+        owner: index,
+        pseudo: pseudo && pseudo.slice(2),
+        name: `${claims.path(owner)}${pseudo ?? ''}`,
+        offset: parseFloat(style.outlineOffset) || 0,
+        width: parseFloat(style.outlineWidth),
+        radius,
+        auto: style.outlineStyle === 'auto',
+        box: pseudo ? null : visual.box(owner.getBoundingClientRect()),
+      })
+    }
+  })
+  return {
+    path: claims.path(el),
+    standIn: standIn && visual.box(standIn),
+    sources,
+  }
+}
+
+/** In page: the animations and transitions running in the scope that last over 1 ms. */
+export function collectAnimations(selector) {
+  const claims = window.__claims
+  const scope = claims.scope(selector)
+  const found = []
+  const all = new Set([...document.getAnimations(), ...window.__recorded])
+  for (const animation of all) {
+    const target = animation.effect?.target
+    if (!target || !scope.contains(target)) continue
+    const duration = animation.effect.getComputedTiming().activeDuration
+    if (!(duration > 1)) continue
+    const kind =
+      animation instanceof CSSTransition
+        ? `CSS transition of ${animation.transitionProperty}`
+        : animation instanceof CSSAnimation
+          ? `CSS animation ${animation.animationName}`
+          : 'animation'
+    found.push(
+      `${claims.path(target)}${animation.effect.pseudoElement ?? ''} runs a ${kind} lasting ${duration === Infinity ? 'for ever' : `${Math.round(duration)} ms`}`,
+    )
+  }
+  return found
+}
+
+// --- Capturing ---------------------------------------------------------------
+
+/** One decoded capture of the whole page. */
+async function capture(page) {
+  return decodePng(await page.screenshot({ fullPage: true }))
+}
+
+const FREEZE = '*, *::before, *::after { transition: none !important }'
+
+/**
+ * Takes `take()` while an injected style is in force (and, with an `index`, the
+ * element of window.__visual.list at that index is marked `data-claims-hide`);
+ * the style and the mark are removed afterwards. A hidden element loses focus
+ * and hover, so both are put back, and the page settles, before it returns.
+ */
+async function withStyle(kit, index, css, take) {
+  const { page } = kit
+  await page.evaluate(
+    ({ at: marked, css: text }) => {
+      const root = document.getElementById('fixture')
+      window.__visual.refocus = root.contains(document.activeElement)
+        ? document.activeElement
+        : null
+      if (marked !== null)
+        window.__visual.list[marked].setAttribute('data-claims-hide', '')
+      const style = document.createElement('style')
+      style.id = 'claims-probe-style'
+      style.textContent = text
+      document.head.append(style)
+    },
+    { at: index, css: `${FREEZE} ${css}` },
+  )
+  try {
+    return await take()
+  } finally {
+    await page.evaluate(() => {
+      document.getElementById('claims-probe-style')?.remove()
+      document
+        .querySelector('[data-claims-hide]')
+        ?.removeAttribute('data-claims-hide')
+      const { refocus } = window.__visual
+      if (refocus && document.activeElement !== refocus)
+        refocus.focus({ preventScroll: true })
+    })
+    if (kit.pointer) await page.mouse.move(kit.pointer.x, kit.pointer.y)
+    if (!kit.condition.motion) await page.evaluate(settle)
+  }
+}
+
+/** The border box of an element's pseudo-element in page px, by CDP, or null. */
+async function pseudoBox(kit, expression, pseudo) {
+  const { cdp, page } = kit
+  try {
+    await cdp.send('DOM.enable')
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1 })
+    const { result } = await cdp.send('Runtime.evaluate', { expression })
+    const { nodeId } = await cdp.send('DOM.requestNode', {
+      objectId: result.objectId,
+    })
+    const { node } = await cdp.send('DOM.describeNode', { nodeId, depth: 1 })
+    const found = (node.pseudoElements ?? []).find(
+      (candidate) => candidate.pseudoType === pseudo,
+    )
+    if (!found || root === undefined) return null
+    const { model } = await cdp.send('DOM.getBoxModel', {
+      backendNodeId: found.backendNodeId,
+    })
+    const xs = model.border.filter((_, index) => index % 2 === 0)
+    const ys = model.border.filter((_, index) => index % 2 === 1)
+    const scroll = await page.evaluate(() => [window.scrollX, window.scrollY])
+    return {
+      x: Math.min(...xs) + scroll[0],
+      y: Math.min(...ys) + scroll[1],
+      w: Math.max(...xs) - Math.min(...xs),
+      h: Math.max(...ys) - Math.min(...ys),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** The region's measured box in whole px, or `{ undecided }` saying why not. */
+async function regionBox(kit, decl, located, image) {
+  let box = located.box
+  if (decl.pseudo) {
+    box = await pseudoBox(kit, 'window.__visual.list[0]', decl.pseudo)
+    if (!box) {
+      return {
+        undecided: `region ${decl.id}: the ${decl.pseudo} pseudo-element of ${located.path} does not exist or has no box`,
+      }
+    }
+  }
+  const inset = decl.inset ?? 0
+  const shrunk = {
+    x: box.x + inset,
+    y: box.y + inset,
+    w: box.w - 2 * inset,
+    h: box.h - 2 * inset,
+  }
+  if (!(shrunk.w > 0 && shrunk.h > 0)) {
+    return { undecided: `region ${decl.id} has no area to measure` }
+  }
+  const area = grown(shrunk, 0)
+  if (!insideImage(image, area)) {
+    return {
+      undecided: `region ${decl.id} cannot be brought inside the page to be measured`,
+    }
+  }
+  return { area }
+}
+
+/** The CSS that hides a region's graphic. */
+function hideCss(decl) {
+  const target = `[data-claims-hide]${decl.pseudo ? `::${decl.pseudo}` : ''}`
+  return decl.hide === 'image'
+    ? `${target} { background-image: none !important; mask-image: none !important; -webkit-mask-image: none !important }`
+    : `${target} { visibility: hidden !important }`
+}
+
+// --- Measurements -------------------------------------------------------------
+
+/**
+ * A measurement returns `{ faults, undecided, checked, exempt }`: the faults
+ * found and the reasons it could not decide, as texts without the interaction,
+ * and the counts it covered.
+ */
+const newOutcome = () => ({ faults: [], undecided: [], checked: 0, exempt: 0 })
+
+const FIELD_NAMES = ['top', 'bottom', 'left', 'right']
+
+/** text-contrast/text */
+async function textMeasure(kit, item) {
+  const out = newOutcome()
+  const { entries, exempt } = await kit.page.evaluate(
+    collectText,
+    item.kase.selector,
+  )
+  out.exempt = exempt
+  out.checked = entries.length
+  const decided = []
+  for (const entry of entries) {
+    if (entry.hostIndex !== undefined) {
+      const box = await pseudoBox(
+        kit,
+        `window.__visual.hosts[${entry.hostIndex}]`,
+        entry.pseudo,
+      )
+      if (box) entry.rects = [box]
+      else entry.reasons.push('the box of the generated text cannot be read')
+    }
+    if (entry.reasons.length > 0) {
+      out.undecided.push(`${entry.path}: ${entry.reasons.join('; ')}`)
+    } else if (entry.rects.length === 0) {
+      out.undecided.push(`${entry.path}: the text has no box to sample`)
+    } else {
+      decided.push(entry)
+    }
+  }
+  if (decided.length === 0) return out
+  const image = await withStyle(
+    kit,
+    null,
+    '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
+    () => capture(kit.page),
+  )
+  for (const entry of decided) {
+    let background = [255, 255, 255]
+    for (const layer of entry.layers) {
+      background = over(
+        [layer[0], layer[1], layer[2], layer[3] / 255],
+        background,
+      )
+    }
+    const text = over(
+      [entry.fg[0], entry.fg[1], entry.fg[2], entry.fg[3] / 255],
+      background,
+    )
+    const mismatch = entry.rects.find((rect) => {
+      const i = at(
+        image,
+        Math.floor(rect.x + rect.w / 2),
+        Math.floor(rect.y + rect.h / 2),
+      )
+      if (i < 0) return true
+      const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
+      return contrast(sample, background) > 1.05
+    })
+    if (mismatch) {
+      out.undecided.push(
+        `${entry.path}: the rendered background differs from computed style (${roundedText(background)} expected)`,
+      )
+      continue
+    }
+    const ratio = contrast(text, background)
+    const required = entry.large ? 3 : 4.5
+    if (ratio < required) {
+      out.faults.push(
+        `${entry.path} ("${entry.sample}") has contrast ${ratio.toFixed(2)}:1, needs ${required}:1 (${roundedText(text)} on ${roundedText(background)})`,
+      )
+    }
+  }
+  return out
+}
+
+/** The four sides of a field that lack a boundary: `[side, share]` pairs. */
+function failingSides(shown, hidden, box) {
+  const x0 = Math.floor(box.x)
+  const y0 = Math.floor(box.y)
+  const x1 = Math.ceil(box.x + box.w)
+  const y1 = Math.ceil(box.y + box.h)
+  const drawn = (x, y) => differs(shown, hidden, x, y)
+  const share = (length, test) => {
+    let covered = 0
+    for (let i = 0; i < length; i += 1) if (test(i)) covered += 1
+    return covered / length
+  }
+  const band = (from, test) => {
+    for (let k = from - 3; k < from + 3; k += 1) if (test(k)) return true
+    return false
+  }
+  const shares = {
+    top: share(x1 - x0, (i) => band(y0, (y) => drawn(x0 + i, y))),
+    bottom: share(x1 - x0, (i) => band(y1, (y) => drawn(x0 + i, y))),
+    left: share(y1 - y0, (i) => band(x0, (x) => drawn(x, y0 + i))),
+    right: share(y1 - y0, (i) => band(x1, (x) => drawn(x, y0 + i))),
+  }
+  return FIELD_NAMES.filter((side) => shares[side] < 0.5).map((side) => [
+    side,
+    shares[side],
+  ])
+}
+
+/** non-text-contrast/fields and forced-colours/fields */
+async function fieldsMeasure(kit, item) {
+  const out = newOutcome()
+  const fields = await kit.page.evaluate(collectFields, item.kase.selector)
+  out.checked = fields.length
+  if (fields.length === 0) return out
+  const shown = await kit.shown()
+  for (const [index, field] of fields.entries()) {
+    const area = grown(field.box, 0)
+    if (!insideImage(shown, area)) {
+      out.undecided.push(
+        `${field.path} cannot be brought inside the page to be measured`,
+      )
+      continue
+    }
+    const hidden = await withStyle(
+      kit,
+      index,
+      '[data-claims-hide] { visibility: hidden !important }',
+      () => capture(kit.page),
+    )
+    const failing = failingSides(shown, hidden, field.box)
+    if (failing.length > 0) {
+      out.faults.push(
+        `${field.path} has no boundary that reaches 3:1 against what is behind it on its ${failing.map(([side, share]) => `${side} side (${Math.round(share * 100)}% covered)`).join(', ')}`,
+      )
+    }
+  }
+  return out
+}
+
+/** non-text-contrast/regions and forced-colours/regions */
+async function regionsMeasure(kit, item) {
+  const out = newOutcome()
+  for (const decl of item.regions) {
+    const located = await kit.page.evaluate(locateRegion, {
+      selector: decl.selector,
+      scope: item.kase.selector,
+    })
+    if (located.outside) continue
+    out.checked += 1
+    if (located.reason) {
+      out.undecided.push(`region ${decl.id}: ${located.reason}`)
+      continue
+    }
+    const shown = await kit.shown()
+    const { area, undecided } = await regionBox(kit, decl, located, shown)
+    if (undecided) {
+      out.undecided.push(undecided)
+      continue
+    }
+    const hidden = await withStyle(kit, 0, hideCss(decl), () =>
+      capture(kit.page),
+    )
+    const pixels = (area.right - area.left) * (area.bottom - area.top)
+    if (!enough(countDifferent(shown, hidden, area), pixels)) {
+      out.faults.push(
+        `nothing drawn in region ${decl.id} reaches 3:1 against what is behind it`,
+      )
+    }
+  }
+  return out
+}
+
+/** The points of one side of a ring's centreline, as `[x, y]` pixels. */
+function sidePoints(rect, zone) {
+  const sides = {
+    top: [rect.left + zone, rect.right - zone, 'x', rect.top],
+    bottom: [rect.left + zone, rect.right - zone, 'x', rect.bottom],
+    left: [rect.top + zone, rect.bottom - zone, 'y', rect.left],
+    right: [rect.top + zone, rect.bottom - zone, 'y', rect.right],
+  }
+  const result = {}
+  for (const [side, [from, to, axis, fixed]] of Object.entries(sides)) {
+    const along = []
+    for (let value = from; value <= to; value += 1) along.push(value)
+    if (along.length === 0) {
+      // A side shorter than its corner zones: its midpoint stands for it.
+      const mid =
+        axis === 'x'
+          ? (rect.left + rect.right) / 2
+          : (rect.top + rect.bottom) / 2
+      along.push(mid)
+    }
+    result[side] = along.map((value) =>
+      axis === 'x'
+        ? [Math.floor(value), Math.floor(fixed)]
+        : [Math.floor(fixed), Math.floor(value)],
+    )
+  }
+  return result
+}
+
+/** focus-visible/ring and forced-colours/focus-ring */
+async function ringMeasure(kit) {
+  const out = newOutcome()
+  out.checked = 1
+  const info = await kit.page.evaluate(ringInfo)
+  if (!info.standIn) {
+    out.undecided.push(
+      `${info.path} has no box of more than 1 px to measure a focus ring on`,
+    )
+    return out
+  }
+  for (const source of info.sources) {
+    if (source.pseudo) {
+      source.box = await pseudoBox(
+        kit,
+        `window.__visual.owners[${source.owner}]`,
+        source.pseudo,
+      )
+    }
+  }
+  const margin = Math.max(
+    8,
+    ...info.sources.map((source) => source.offset + source.width + 4),
+  )
+  if (!kit.restImage) {
+    out.undecided.push(
+      `${info.path}: the page at rest could not be captured to compare against`,
+    )
+    return out
+  }
+  const focused = await kit.shown()
+  const rest = kit.restImage
+  const area = grown(info.standIn, margin)
+  const changed = (x, y) => differs(rest, focused, x, y)
+  if (info.sources.length === 0) {
+    let any = false
+    for (let y = area.top; y < area.bottom && !any; y += 1) {
+      for (let x = area.left; x < area.right; x += 1) {
+        if (changed(x, y)) {
+          any = true
+          break
+        }
+      }
+    }
+    if (any) {
+      out.undecided.push(
+        `${info.path}: an indicator is drawn but computed style gives no outline, so clipping cannot be decided`,
+      )
+    } else {
+      out.faults.push(`${info.path} has no focus indicator`)
+    }
+    return out
+  }
+  const failures = []
+  const unknown = []
+  let passed = false
+  for (const source of info.sources) {
+    if (source.auto) {
+      unknown.push(
+        `the outline of ${source.name} has the style auto, which the browser draws with a geometry that cannot be sampled`,
+      )
+      continue
+    }
+    if (!source.box) {
+      unknown.push(`${source.name} has no box to take the outline from`)
+      continue
+    }
+    const reach = source.offset + source.width / 2
+    const rect = {
+      left: source.box.x - reach,
+      top: source.box.y - reach,
+      right: source.box.x + source.box.w + reach,
+      bottom: source.box.y + source.box.h + reach,
+    }
+    const zone = Math.max(0, source.offset + source.width + source.radius)
+    const weak = []
+    for (const [side, points] of Object.entries(sidePoints(rect, zone))) {
+      const share =
+        points.filter(([x, y]) => changed(x, y)).length / points.length
+      if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
+    }
+    if (weak.length === 0) passed = true
+    else
+      failures.push(
+        `the outline of ${source.name} is visible on only its ${weak.join(', ')}, 95% is needed (absent, under 3:1, clipped or covered)`,
+      )
+  }
+  if (!passed) {
+    if (failures.length > 0)
+      out.faults.push(
+        ...failures.map((text) => `${info.path} focus ring: ${text}`),
+      )
+    else out.undecided.push(...unknown)
+  }
+  return out
+}
+
+/** reduced-motion/animations */
+async function animationsMeasure(kit, item) {
+  const out = newOutcome()
+  const found = await kit.page.evaluate(collectAnimations, item.kase.selector)
+  out.checked = 1
+  out.faults.push(...found)
+  return out
+}
+
+/** The checks by checker id, with the interactions each is measured at. */
+export const VISUAL_CHECKS = {
+  'text-contrast/text': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: textMeasure,
+  },
+  'non-text-contrast/fields': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: fieldsMeasure,
+  },
+  'non-text-contrast/regions': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: regionsMeasure,
+  },
+  'colour-alone/distinct': { kinds: ['rest'], distinct: 'colour' },
+  'focus-visible/ring': { kinds: ['focus'], measure: ringMeasure },
+  'forced-colours/fields': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: fieldsMeasure,
+  },
+  'forced-colours/regions': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: regionsMeasure,
+  },
+  'forced-colours/focus-ring': { kinds: ['focus'], measure: ringMeasure },
+  'forced-colours/distinct': { kinds: ['rest'], distinct: 'forced' },
+  'reduced-motion/animations': {
+    kinds: ['rest', 'hover', 'focus'],
+    measure: animationsMeasure,
+  },
+}
+
+/** Whether a checker compares regions of a group instead of measuring a case. */
+export const isDistinctChecker = (checker) =>
+  VISUAL_CHECKS[checker]?.distinct !== undefined
+
+/** The text naming a forced-colours palette and its main system colours. */
+export const paletteText = (name, colours) =>
+  `${name} palette (Canvas ${rgbText(colours.Canvas)}, CanvasText ${rgbText(colours.CanvasText)}, GrayText ${rgbText(colours.GrayText)})`
+
+// --- Interactions ---------------------------------------------------------------
+
+const where = {
+  rest: () => 'at rest',
+  hover: (path) => `while hovering ${path}`,
+  focus: (path) => `while ${path} focused`,
+}
+
+/** The detail of a result: counts of the measurements that ran, then what was found. */
+function describeOutcome(entry, palette) {
+  const { counts, spec } = entry
+  const parts = [
+    spec.kinds.includes('rest') && 'rest',
+    spec.kinds.includes('hover') && `${counts.hover} hovered`,
+    spec.kinds.includes('focus') && `${counts.focus} focused`,
+  ].filter(Boolean)
+  const total = counts.rest + counts.hover + counts.focus
+  const ran = `${total} measurement(s) ran (${parts.join(', ')})`
+  const prefix = palette ? `${palette}: ` : ''
+  if (entry.faults.length > 0) {
+    return {
+      result: 'violation',
+      detail: `${prefix}${entry.faults.join('; ')} [${ran}]`,
+    }
+  }
+  if (entry.undecided.length > 0) {
+    return {
+      result: 'indeterminate',
+      detail: `${prefix}${entry.undecided.join('; ')} [${ran}]`,
+    }
+  }
+  const exempt = entry.exempt > 0 ? `, ${entry.exempt} exempt as inactive` : ''
+  return {
+    result: 'pass',
+    detail: `${prefix}${entry.checked} checked${exempt} [${ran}]`,
+  }
+}
+
+/** Why a page is not at rest (something hovered or focused), or null. */
+async function restFailure(page) {
+  const state = await page.evaluate(interactionState)
+  if (state.hovered.length > 0) {
+    return `the page is not at rest: ${state.hovered[0]} is hovered`
+  }
+  if (state.focused)
+    return `the page is not at rest: ${state.focused} is focused`
+  return null
+}
+
+/** Presses Tab through the page, calling `visit` on each new stop of the fixture. */
+async function walkTabStops(page, visit) {
+  await page.evaluate(() => {
+    document.activeElement?.blur()
+    window.__visual.stops = []
+  })
+  const total = await page.evaluate(
+    () => window.__claims.interactive(document.body).length,
+  )
+  let entered = false
+  for (let press = 0; press < total + 5; press += 1) {
+    await page.evaluate(clearRecorded)
+    await page.keyboard.press('Tab')
+    const stop = await page.evaluate(focusStep)
+    if (stop.step === 'repeat' || (stop.step === 'outside' && entered)) break
+    if (stop.step === 'recorded') {
+      entered = true
+      await visit(stop)
+    }
+  }
+}
+
+/**
+ * Measures the visual items of one loaded fixture at rest, at each focus stop
+ * and while each interactive element is hovered, and returns one outcome per
+ * item and checker: `{ item, checker, result, detail }`. `palette` is the
+ * `{ name, colours }` of a forced-colours condition, else null.
+ */
+export async function measureItems({ page, cdp, condition, items, palette }) {
+  const entries = []
+  for (const item of items) {
+    for (const checker of item.checks) {
+      entries.push({
+        item,
+        checker,
+        spec: VISUAL_CHECKS[checker],
+        counts: { rest: 0, hover: 0, focus: 0 },
+        faults: [],
+        undecided: [],
+        checked: 0,
+        exempt: 0,
+      })
+    }
+  }
+  const kit = {
+    page,
+    cdp,
+    condition,
+    palette,
+    cache: null,
+    restImage: null,
+    pointer: null,
+  }
+  kit.shown = () => (kit.cache ??= capture(page))
+  const named = palette && paletteText(palette.name, palette.colours)
+  const note = (entry, kind, label, outcome) => {
+    entry.counts[kind] += 1
+    entry.checked += outcome.checked ?? 0
+    entry.exempt += outcome.exempt ?? 0
+    for (const text of outcome.faults ?? []) {
+      const full = `${text} (${label})`
+      if (!entry.faults.some((known) => known.startsWith(`${text} (`)))
+        entry.faults.push(full)
+    }
+    for (const text of outcome.undecided ?? []) {
+      const full = `${text} (${label})`
+      if (!entry.undecided.some((known) => known.startsWith(`${text} (`)))
+        entry.undecided.push(full)
+    }
+  }
+  const point = async (kind, label, scoped) => {
+    kit.cache = null
+    if (kind !== 'rest' && !condition.motion) await page.evaluate(settle)
+    for (const entry of entries) {
+      if (!entry.spec.kinds.includes(kind)) continue
+      if (
+        scoped &&
+        !(await page.evaluate(targetInScope, entry.item.kase.selector))
+      )
+        continue
+      let outcome
+      try {
+        outcome = await entry.spec.measure(kit, entry.item)
+      } catch (error) {
+        outcome = { undecided: [`the measurement failed: ${error.message}`] }
+      }
+      note(entry, kind, label, outcome)
+    }
+  }
+  const undecidedFor = async (kind, label, reason, scoped) => {
+    for (const entry of entries) {
+      if (!entry.spec.kinds.includes(kind)) continue
+      if (
+        scoped &&
+        !(await page.evaluate(targetInScope, entry.item.kase.selector))
+      )
+        continue
+      note(entry, kind, label, { undecided: [reason] })
+    }
+  }
+  const uses = (kind) =>
+    entries.some((entry) => entry.spec.kinds.includes(kind))
+
+  const resting = await restFailure(page)
+  if (resting) await undecidedFor('rest', where.rest(), resting, false)
+  else await point('rest', where.rest(), false)
+
+  if (uses('focus')) {
+    if (
+      !resting &&
+      entries.some(
+        (entry) =>
+          entry.checker.endsWith('/ring') ||
+          entry.checker.endsWith('/focus-ring'),
+      )
+    ) {
+      kit.restImage = await capture(page)
+    }
+    await walkTabStops(page, async (stop) => {
+      const label = where.focus(stop.path)
+      if (!stop.visible) {
+        await undecidedFor(
+          'focus',
+          label,
+          `${stop.path} took focus but does not match :focus-visible`,
+          true,
+        )
+        return
+      }
+      await point('focus', label, true)
+    })
+  }
+
+  if (uses('hover')) {
+    await page.evaluate(() => document.activeElement?.blur())
+    const count = await page.evaluate(listHoverTargets)
+    for (let index = 0; index < count; index += 1) {
+      await page.evaluate(clearRecorded)
+      const aim = await page.evaluate(aimAtTarget, index)
+      const label = where.hover(aim.path)
+      await page.mouse.move(aim.x, aim.y)
+      kit.pointer = { x: aim.x, y: aim.y }
+      if (await page.evaluate(targetHovered)) await point('hover', label, true)
+      else
+        await undecidedFor(
+          'hover',
+          label,
+          `the pointer at the centre of ${aim.path} did not hover it`,
+          true,
+        )
+    }
+    kit.pointer = null
+    await page.mouse.move(-1, -1)
+  }
+
+  return entries.map((entry) => ({
+    item: entry.item,
+    checker: entry.checker,
+    ...describeOutcome(entry, named),
+  }))
+}
+
+// --- Distinct states ------------------------------------------------------------
+
+/** The most common colour of an image, as a pixel key. */
+function paperOf(image) {
+  const counts = new Map()
+  for (let i = 0; i < image.data.length; i += 4) {
+    const key =
+      (image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2]
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  let best = 0
+  let paper = 0
+  for (const [key, count] of counts) {
+    if (count > best) {
+      best = count
+      paper = key
+    }
+  }
+  return [(paper >> 16) & 255, (paper >> 8) & 255, paper & 255]
+}
+
+/**
+ * How many pixels of the shared top-left area differ between two captures,
+ * out of how many were compared, and how many positions were left out. In
+ * `colour` mode a pixel is ink at 3:1 or more from its region's paper, paper
+ * under 2:1 and ambiguous between; a position ambiguous in either region is
+ * left out.
+ */
+function distinctPixels(a, b, mode) {
+  const width = Math.min(a.width, b.width)
+  const height = Math.min(a.height, b.height)
+  const paperA = luminance(paperOf(a))
+  const paperB = luminance(paperOf(b))
+  const kind = (ratio) => (ratio >= 3 ? 'ink' : ratio < 2 ? 'paper' : 'unsure')
+  let count = 0
+  let skipped = 0
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * a.width + x) * 4
+      const j = (y * b.width + x) * 4
+      if (mode === 'forced') {
+        if (ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3)
+          count += 1
+      } else {
+        const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
+        const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
+        if (inkA === 'unsure' || inkB === 'unsure') skipped += 1
+        else if (inkA !== inkB) count += 1
+      }
+    }
+  }
+  return {
+    count,
+    pixels: width * height - skipped,
+    skipped,
+    total: width * height,
+  }
+}
+
+/**
+ * Compares the regions of each group at rest, for the items of one condition.
+ * `load(slug, fixture)` loads a fixture under the condition and returns why the
+ * condition did not take effect, or null. Returns one outcome per item.
+ */
+export async function measureDistinct({
+  page,
+  cdp,
+  condition,
+  items,
+  palette: getPalette,
+  load,
+}) {
+  const kit = { page, cdp, condition, pointer: null }
+  const captured = new Map()
+  const needed = new Map()
+  for (const item of items) {
+    for (const decl of item.group) {
+      needed.set(`${item.page.slug}/${decl.fixture}`, [
+        item.page.slug,
+        decl.fixture,
+      ])
+    }
+  }
+  for (const [slug, fixture] of needed.values()) {
+    const failure = (await load(slug, fixture)) ?? (await restFailure(page))
+    for (const item of items) {
+      if (item.page.slug !== slug) continue
+      for (const decl of item.group) {
+        if (decl.fixture !== fixture) continue
+        const id = `${slug}/${decl.id}`
+        if (failure) {
+          captured.set(id, { undecided: failure })
+          continue
+        }
+        const located = await page.evaluate(locateRegion, {
+          selector: decl.selector,
+          scope: null,
+        })
+        if (located.reason) {
+          captured.set(id, {
+            undecided: `region ${decl.id}: ${located.reason}`,
+          })
+          continue
+        }
+        const image = await capture(page)
+        const { area, undecided } = await regionBox(kit, decl, located, image)
+        captured.set(
+          id,
+          undecided
+            ? { undecided }
+            : { image: crop(image, area), text: located.text },
+        )
+      }
+    }
+  }
+  const palette = getPalette()
+  const named = palette && paletteText(palette.name, palette.colours)
+  return items.map((item) => {
+    const mode = VISUAL_CHECKS[item.checks[0]].distinct
+    const faults = []
+    const undecided = []
+    let pairs = 0
+    const regions = item.group.map((decl) => ({
+      decl,
+      ...captured.get(`${item.page.slug}/${decl.id}`),
+    }))
+    for (const region of regions) {
+      if (region.undecided) undecided.push(region.undecided)
+    }
+    for (let i = 0; i < regions.length; i += 1) {
+      for (let j = i + 1; j < regions.length; j += 1) {
+        const a = regions[i]
+        const b = regions[j]
+        if (a.undecided || b.undecided) continue
+        const names = `${a.decl.id} and ${b.decl.id}`
+        if (
+          Math.abs(a.image.width - b.image.width) > 1 ||
+          Math.abs(a.image.height - b.image.height) > 1
+        ) {
+          undecided.push(
+            `regions ${names} differ in size (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
+          )
+          continue
+        }
+        if (a.text !== b.text) {
+          undecided.push(
+            `regions ${names} differ in text ("${a.text}" and "${b.text}"), so they cannot be compared`,
+          )
+          continue
+        }
+        pairs += 1
+        const { count, pixels, skipped, total } = distinctPixels(
+          a.image,
+          b.image,
+          mode,
+        )
+        if (skipped > 0.1 * total) {
+          undecided.push(
+            `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
+          )
+          continue
+        }
+        if (!enough(count, pixels)) {
+          faults.push(
+            mode === 'forced'
+              ? `regions ${names} look the same in the ${palette.name} palette`
+              : `regions ${names} differ only in colour`,
+          )
+        }
+      }
+    }
+    const prefix = named ? `${named}: ` : ''
+    const ids = item.group.map((decl) => decl.id).join(', ')
+    if (faults.length > 0) {
+      return {
+        item,
+        checker: item.checks[0],
+        result: 'violation',
+        detail: `${prefix}${faults.join('; ')}`,
+      }
+    }
+    if (undecided.length > 0) {
+      return {
+        item,
+        checker: item.checks[0],
+        result: 'indeterminate',
+        detail: `${prefix}${undecided.join('; ')}`,
+      }
+    }
+    return {
+      item,
+      checker: item.checks[0],
+      result: 'pass',
+      detail: `${prefix}${pairs} pair(s) of regions differ (${ids})`,
+    }
+  })
+}

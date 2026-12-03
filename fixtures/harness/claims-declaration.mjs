@@ -15,91 +15,82 @@ import { parse } from 'yaml'
 
 import { fixturesRoot as defaultFixturesRoot } from './folders.mjs'
 
-/**
- * The closed family list: id, name, the criteria each traces to and whether
- * this repository has a checker for it yet. A claimed family without a checker
- * is reported indeterminate, never a pass.
- */
+/** The closed family list: id, name and the criteria each traces to. */
 export const FAMILIES = [
   {
     id: 'text-contrast',
     name: 'Text contrast',
     criteria: 'WCAG 2.2 1.4.3',
-    checker: false,
   },
   {
     id: 'non-text-contrast',
     name: 'Non-text contrast',
     criteria: 'WCAG 2.2 1.4.11',
-    checker: false,
   },
   {
     id: 'colour-alone',
     name: 'State not shown by colour alone',
     criteria: 'WCAG 2.2 1.4.1',
-    checker: false,
   },
   {
     id: 'focus-visible',
     name: 'Focus visible',
     criteria: 'WCAG 2.2 2.4.7, 2.4.11, 1.4.11',
-    checker: false,
   },
   {
     id: 'keyboard',
     name: 'Keyboard reach and focus order',
     criteria: 'WCAG 2.2 2.1.1, 2.4.3',
-    checker: true,
   },
   {
     id: 'name-role-state',
     name: 'Name, role, state and relationships',
     criteria: 'WCAG 2.2 4.1.2, 1.3.1',
-    checker: true,
   },
   {
     id: 'target-size',
     name: 'Target size (24 px)',
     criteria: 'WCAG 2.2 2.5.8',
-    checker: true,
   },
   {
     id: 'reflow',
     name: 'Reflow',
     criteria: 'WCAG 2.2 1.4.10',
-    checker: true,
   },
   {
     id: 'text-resize',
     name: 'Text resize',
     criteria:
       'WCAG 2.2 1.4.4 and the PathAble criterion of no sideways page scroll at 375 px',
-    checker: true,
   },
   {
     id: 'text-spacing',
     name: 'Text spacing',
     criteria: 'WCAG 2.2 1.4.12',
-    checker: true,
   },
   {
     id: 'forced-colours',
     name: 'Forced colours',
     criteria: 'PathAble criterion',
-    checker: false,
   },
   {
     id: 'reduced-motion',
     name: 'Reduced motion',
     criteria: 'PathAble criterion',
-    checker: false,
   },
 ]
 
 const FAMILY_IDS = FAMILIES.map((family) => family.id)
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 /** The keys a claimed family may add to `cases`, by family id. */
-const FAMILY_KEYS = { keyboard: ['focus-order'], 'colour-alone': ['cues'] }
+const FAMILY_KEYS = {
+  keyboard: ['focus-order'],
+  'colour-alone': ['cues', 'distinct'],
+  'non-text-contrast': ['regions'],
+  'forced-colours': ['regions', 'distinct'],
+}
+/** The keys a region adds to those of a state. */
+const REGION_KEYS = ['pseudo', 'inset', 'hide']
 
 const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -118,10 +109,16 @@ function fixtureNames(root, slug) {
     .sort()
 }
 
-/** Checks the `states` and `regions` lists; returns the ids of the states. */
+/**
+ * Checks the `states` and `regions` lists; returns the ids of the states and,
+ * for each state and region that is valid, its fixture and element.
+ */
 function checkAreas(where, declaration, context, errors) {
   const { root, slug, names } = context
   const stateIds = new Set()
+  const regionIds = new Set()
+  const states = new Map()
+  const regions = new Map()
   const seen = new Set()
   const documents = new Map()
   const document = (fixture) => {
@@ -149,9 +146,29 @@ function checkAreas(where, declaration, context, errors) {
       const { id, fixture, selector, ...rest } = entry
       const label = `${key === 'states' ? 'state' : 'region'} "${id}"`
       for (const extra of Object.keys(rest)) {
+        if (key === 'regions' && REGION_KEYS.includes(extra)) continue
         errors.push(`${where}: ${label}: unknown key "${extra}"`)
       }
-      if (typeof id === 'string' && key === 'states') stateIds.add(id)
+      if (key === 'regions') {
+        if (!['before', 'after', undefined].includes(rest.pseudo)) {
+          errors.push(
+            `${where}: ${label}: "pseudo" must be "before" or "after"`,
+          )
+        }
+        if (
+          rest.inset !== undefined &&
+          !(typeof rest.inset === 'number' && Number.isFinite(rest.inset))
+        ) {
+          errors.push(
+            `${where}: ${label}: "inset" must be a finite number of px`,
+          )
+        }
+        if (!['element', 'image', undefined].includes(rest.hide)) {
+          errors.push(`${where}: ${label}: "hide" must be "element" or "image"`)
+        }
+      }
+      if (typeof id === 'string')
+        (key === 'states' ? stateIds : regionIds).add(id)
       if (typeof id !== 'string' || !KEBAB.test(id)) {
         errors.push(`${where}: ${label}: the id must be kebab-case`)
         continue
@@ -173,27 +190,116 @@ function checkAreas(where, declaration, context, errors) {
         errors.push(`${where}: ${label}: needs a non-empty "selector"`)
         continue
       }
-      let matches
+      let found
       try {
-        matches = document(fixture).querySelectorAll(selector).length
+        found = document(fixture).querySelectorAll(selector)
       } catch {
         errors.push(
           `${where}: ${label}: selector "${selector}" is not a valid selector`,
         )
         continue
       }
-      if (matches !== 1) {
+      if (found.length !== 1) {
         errors.push(
-          `${where}: ${label}: selector "${selector}" must match exactly one element in fixtures/${slug}/${fixture}.html; it matches ${matches}`,
+          `${where}: ${label}: selector "${selector}" must match exactly one element in fixtures/${slug}/${fixture}.html; it matches ${found.length}`,
         )
+        continue
       }
+      const known = key === 'states' ? states : regions
+      known.set(id, { fixture, element: found[0] })
     }
   }
-  return stateIds
+  return { stateIds, regionIds, states, regions }
+}
+
+/** Whether a case is a declared state that failed its own checks. */
+const brokenState = (name, context) =>
+  context.stateIds.has(name) && !context.states.has(name)
+
+/** Whether a case measures a region: its fixture, or a state holding it. */
+function measures(name, region, context) {
+  if (brokenState(name, context)) return true
+  const state = context.states.get(name)
+  if (!state) return name === region.fixture
+  return (
+    state.fixture === region.fixture && state.element.contains(region.element)
+  )
+}
+
+/** Checks a family's `regions`: declared, unrepeated and measured. */
+function checkRegionList(where, entry, cases, context, errors) {
+  const list = entry.regions
+  if (list === undefined) return
+  if (!Array.isArray(list) || list.length === 0 || !list.every(isText)) {
+    errors.push(`${where}: "regions" must be a non-empty list of region ids`)
+    return
+  }
+  const seen = new Set()
+  for (const id of list) {
+    if (seen.has(id)) errors.push(`${where}: "regions" repeats "${id}"`)
+    seen.add(id)
+    const region = context.regions.get(id)
+    if (!context.regionIds.has(id)) {
+      errors.push(
+        `${where}: "regions" names "${id}", which is not a declared region`,
+      )
+    } else if (!region) {
+      // Declared but invalid: its own error already says why.
+    } else if (!cases.some((name) => measures(name, region, context))) {
+      errors.push(
+        `${where}: region "${id}" is never measured: no case of the family is the fixture "${region.fixture}" or a state whose element is or contains the region's element`,
+      )
+    }
+  }
+}
+
+/** Checks a family's `distinct` groups; returns the valid groups. */
+function checkDistinct(where, entry, context, errors) {
+  const groups = entry.distinct
+  if (groups === undefined) return []
+  if (!Array.isArray(groups) || groups.length === 0) {
+    errors.push(`${where}: "distinct" must be a non-empty list of groups`)
+    return []
+  }
+  const valid = []
+  for (const group of groups) {
+    if (
+      !Array.isArray(group) ||
+      group.length < 2 ||
+      !group.every(isText) ||
+      new Set(group).size !== group.length
+    ) {
+      errors.push(
+        `${where}: each "distinct" group must list at least two different region ids`,
+      )
+      continue
+    }
+    const undeclared = group.filter((id) => !context.regionIds.has(id))
+    for (const id of undeclared) {
+      errors.push(
+        `${where}: "distinct" names "${id}", which is not a declared region`,
+      )
+    }
+    if (group.every((id) => context.regions.has(id))) valid.push(group)
+  }
+  return valid
+}
+
+/** Whether a "distinct" group holds a region that stands for the case. */
+function covers(groups, name, context) {
+  const state = context.states.get(name)
+  const fixture = state?.fixture ?? name
+  return groups.some((group) =>
+    group.some((id) => {
+      const region = context.regions.get(id)
+      if (region.fixture !== fixture) return false
+      return state ? state.element.contains(region.element) : true
+    }),
+  )
 }
 
 /** Checks the keys a family adds to `cases`. */
-function checkExtras(where, id, entry, cases, errors) {
+function checkExtras(where, id, entry, cases, context, errors) {
   const order = entry['focus-order']
   if (order !== undefined) {
     if (!isMapping(order)) {
@@ -212,6 +318,34 @@ function checkExtras(where, id, entry, cases, errors) {
         ) {
           errors.push(
             `${where}: "focus-order" for "${name}" must be a non-empty list of selectors`,
+          )
+        }
+      }
+    }
+  }
+  checkRegionList(where, entry, cases, context, errors)
+  const groups = checkDistinct(where, entry, context, errors)
+  if (id === 'colour-alone' || id === 'forced-colours') {
+    const needing = (
+      id === 'colour-alone'
+        ? cases
+        : cases.filter((name) => context.stateIds.has(name))
+    ).filter((name) => !brokenState(name, context))
+    if (entry.distinct === undefined && needing.length > 0) {
+      errors.push(
+        id === 'colour-alone'
+          ? `${where}: a claimed colour-alone family needs "distinct"`
+          : `${where}: a claimed forced-colours family with a declared state needs "distinct"`,
+      )
+    } else if (
+      Array.isArray(entry.distinct) &&
+      groups.length > 0 &&
+      groups.length === entry.distinct.length
+    ) {
+      for (const name of needing) {
+        if (!covers(groups, name, context)) {
+          errors.push(
+            `${where}: case "${name}" is not covered by any "distinct" group: no group holds a region of its fixture${context.states.has(name) ? " inside the state's element" : ''}`,
           )
         }
       }
@@ -278,7 +412,7 @@ function checkFamily(where, id, entry, context, errors) {
       )
     }
   }
-  checkExtras(where, id, entry, cases, errors)
+  checkExtras(where, id, entry, cases, context, errors)
 }
 
 /**
@@ -309,7 +443,7 @@ export function declarationErrors(
     }
   }
   const names = fixtureNames(fixturesRoot, page.slug)
-  const stateIds = checkAreas(
+  const { stateIds, regionIds, states, regions } = checkAreas(
     where,
     declaration,
     { root: fixturesRoot, slug: page.slug, names },
@@ -343,7 +477,7 @@ export function declarationErrors(
       `${where} family "${id}"`,
       id,
       families[id],
-      { slug: page.slug, names, stateIds },
+      { slug: page.slug, names, stateIds, regionIds, states, regions },
       errors,
     )
   }

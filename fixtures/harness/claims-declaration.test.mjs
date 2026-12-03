@@ -32,7 +32,11 @@ writeFileSync(
 const declaration = (change = () => {}) => {
   const value = {
     states: [{ id: 'first-button', fixture: 'default', selector: '#first' }],
-    regions: [{ id: 'the-box', fixture: 'checked', selector: '.widget' }],
+    regions: [
+      { id: 'the-box', fixture: 'checked', selector: '.widget' },
+      { id: 'first-region', fixture: 'default', selector: '#first' },
+      { id: 'second-region', fixture: 'default', selector: '#second' },
+    ],
     families: Object.fromEntries(
       FAMILIES.map(({ id }) => [id, { cases: ['default', 'first-button'] }]),
     ),
@@ -42,6 +46,10 @@ const declaration = (change = () => {}) => {
     default: 'A label.',
     'first-button': 'A label.',
   }
+  value.families['colour-alone'].distinct = [['first-region', 'second-region']]
+  value.families['forced-colours'].distinct = [
+    ['first-region', 'second-region'],
+  ]
   value.families['text-contrast'] = { 'not-applicable': 'No text.' }
   change(value)
   return value
@@ -63,10 +71,8 @@ test('lists the twelve families, each with its criteria', () => {
   assert.equal(FAMILIES.length, 12)
   for (const family of FAMILIES) {
     assert.ok(family.id && family.name && family.criteria)
-    assert.equal(typeof family.checker, 'boolean')
+    assert.equal(family.checker, undefined)
   }
-  assert.equal(FAMILIES.find((f) => f.id === 'keyboard').checker, true)
-  assert.equal(FAMILIES.find((f) => f.id === 'forced-colours').checker, false)
 })
 
 test('a valid full declaration has no errors', () => {
@@ -295,6 +301,211 @@ test('rejects colour-alone without a cue for every case, with an empty cue or a 
       value.families.reflow.cues = {}
     }),
     'unknown key "cues"',
+  )
+})
+
+test('accepts the optional pseudo, inset and hide of a region and rejects bad values', () => {
+  const region = (extra) => (value) => {
+    Object.assign(value.regions[0], extra)
+  }
+  assert.deepEqual(errorsOf(region({ pseudo: 'before' })), [])
+  assert.deepEqual(errorsOf(region({ pseudo: 'after', inset: -2 })), [])
+  assert.deepEqual(errorsOf(region({ inset: 1.5, hide: 'image' })), [])
+  assert.deepEqual(errorsOf(region({ hide: 'element' })), [])
+  only(
+    errorsOf(region({ pseudo: 'marker' })),
+    '"pseudo" must be "before" or "after"',
+  )
+  for (const inset of ['2px', null, Number.POSITIVE_INFINITY, Number.NaN]) {
+    only(errorsOf(region({ inset })), '"inset" must be a finite number of px')
+  }
+  only(errorsOf(region({ hide: 'all' })), '"hide" must be "element" or "image"')
+  only(
+    errorsOf((value) => {
+      value.states[0].pseudo = 'before'
+    }),
+    'state "first-button": unknown key "pseudo"',
+  )
+})
+
+test('a family lists regions: declared, without repeats and measured', () => {
+  const regions = (list) => (value) => {
+    value.families['non-text-contrast'].regions = list
+  }
+  assert.deepEqual(errorsOf(regions(['first-region'])), [])
+  assert.deepEqual(errorsOf(regions(['first-region', 'second-region'])), [])
+  for (const list of [[], 'first-region', [1]]) {
+    only(
+      errorsOf(regions(list)),
+      '"regions" must be a non-empty list of region ids',
+    )
+  }
+  only(
+    errorsOf(regions(['first-region', 'first-region'])),
+    'repeats "first-region"',
+  )
+  only(errorsOf(regions(['ghost'])), '"ghost", which is not a declared region')
+  only(
+    errorsOf(regions(['first-button'])),
+    '"first-button", which is not a declared region',
+  )
+  only(errorsOf(regions(['the-box'])), 'region "the-box" is never measured')
+  assert.deepEqual(
+    errorsOf((value) => {
+      value.families['non-text-contrast'] = {
+        cases: ['checked'],
+        regions: ['the-box'],
+      }
+    }),
+    [],
+  )
+  only(
+    errorsOf((value) => {
+      value.families.reflow.regions = ['first-region']
+    }),
+    'unknown key "regions"',
+  )
+  assert.deepEqual(
+    errorsOf((value) => {
+      value.families['forced-colours'].regions = ['first-region']
+    }),
+    [],
+  )
+})
+
+test('distinct holds groups of at least two different declared regions', () => {
+  const distinct = (groups) => (value) => {
+    value.families['forced-colours'].distinct = groups
+  }
+  assert.deepEqual(errorsOf(distinct([['first-region', 'second-region']])), [])
+  for (const groups of [[], 'x']) {
+    only(
+      errorsOf(distinct(groups)),
+      '"distinct" must be a non-empty list of groups',
+    )
+  }
+  for (const group of [
+    ['first-region'],
+    ['first-region', 'first-region'],
+    [],
+    'x',
+  ]) {
+    only(
+      errorsOf(distinct([group])),
+      'each "distinct" group must list at least two different region ids',
+    )
+  }
+  only(
+    errorsOf(distinct([['first-region', 'ghost']])),
+    '"distinct" names "ghost", which is not a declared region',
+  )
+  only(
+    errorsOf((value) => {
+      value.families.reflow.distinct = [['first-region', 'second-region']]
+    }),
+    'unknown key "distinct"',
+  )
+})
+
+test('a claimed colour-alone needs distinct groups covering every case', () => {
+  only(
+    errorsOf((value) => {
+      delete value.families['colour-alone'].distinct
+    }),
+    'a claimed colour-alone family needs "distinct"',
+  )
+})
+
+test('a distinct group must hold a region of each fixture case, and inside each state', () => {
+  const alone = (change) => (value) => {
+    Object.assign(value.families['colour-alone'], change)
+  }
+  // A region of a different fixture does not cover the default fixture.
+  const errors = errorsOf(
+    alone({
+      cases: ['default'],
+      cues: { default: 'A label.' },
+      distinct: [['the-box', 'first-region']],
+    }),
+  )
+  assert.deepEqual(errors, [])
+  const uncovered = errorsOf((value) => {
+    value.regions.push({
+      id: 'other-box',
+      fixture: 'checked',
+      selector: '.widget',
+    })
+    alone({
+      cases: ['default'],
+      cues: { default: 'A label.' },
+      distinct: [['the-box', 'other-box']],
+    })(value)
+  })
+  only(uncovered, 'case "default" is not covered by any "distinct" group')
+  // The state's element is #first: a group of regions beside it does not cover it.
+  const outside = errorsOf((value) => {
+    value.states[0].selector = '.twin:first-of-type'
+    value.states[0].selector = '#second'
+    value.families['colour-alone'].distinct = [['first-region', 'the-box']]
+  })
+  assert.ok(
+    outside.some((error) =>
+      error.includes('case "first-button" is not covered'),
+    ),
+    outside.join('\n'),
+  )
+})
+
+test('a claimed forced-colours with a declared state needs distinct covering it', () => {
+  only(
+    errorsOf((value) => {
+      delete value.families['forced-colours'].distinct
+    }),
+    'a claimed forced-colours family with a declared state needs "distinct"',
+  )
+  assert.deepEqual(
+    errorsOf((value) => {
+      value.families['forced-colours'] = { cases: ['default'] }
+    }),
+    [],
+  )
+  only(
+    errorsOf((value) => {
+      value.states[0].selector = '#second'
+      value.families['forced-colours'].distinct = [['first-region', 'the-box']]
+    }),
+    'case "first-button" is not covered by any "distinct" group',
+  )
+})
+
+test('a declared but invalid region reports only its own error', () => {
+  only(
+    errorsOf((value) => {
+      value.regions[1].selector = '.nothing'
+      value.families['non-text-contrast'].regions = ['first-region']
+    }),
+    'region "first-region": selector ".nothing" must match exactly one element',
+  )
+  only(
+    errorsOf((value) => {
+      value.regions[1].fixture = 'ghost'
+      value.families['forced-colours'].distinct = [
+        ['first-region', 'second-region'],
+      ]
+    }),
+    'region "first-region": fixtures/widget/ghost.html does not exist',
+  )
+})
+
+test('a region is measured by a whole fixture case or a state that holds it', () => {
+  const only_ = (cases, region) => (value) => {
+    value.families['non-text-contrast'] = { cases, regions: [region] }
+  }
+  assert.deepEqual(errorsOf(only_(['first-button'], 'first-region')), [])
+  assert.deepEqual(errorsOf(only_(['default'], 'second-region')), [])
+  only(
+    errorsOf(only_(['first-button'], 'second-region')),
+    'region "second-region" is never measured',
   )
 })
 
