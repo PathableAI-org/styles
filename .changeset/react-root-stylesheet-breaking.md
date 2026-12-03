@@ -2,8 +2,8 @@
 '@pathableai/react': minor
 ---
 
-**Breaking change**: Removes every component export except `ThemeProvider`
-from `@pathableai/react`, and the entry point no longer loads any CSS.
+**Breaking change**: Removes every component export from
+`@pathableai/react`, and the entry point no longer loads any CSS.
 
 - Importing `@pathableai/react` no longer brings in the theme tokens, fonts,
   component CSS or utility CSS.

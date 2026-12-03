@@ -1,6 +1,6 @@
 ---
 name: drift-review
-description: Review one area of the PathAble design system (tokens, utilities, component wrappers, React primitives, React theming, agent guidance, Storybook infrastructure) for slow drift from its current owning documents, verify and cap the findings, and file or update GitHub issues labelled drift. Read-only on the repository. Use for the scheduled drift review or when a person asks for a drift review of an area.
+description: Review one area of the PathAble design system (tokens, utilities, component wrappers, React primitives, agent guidance, Storybook infrastructure) for slow drift from its current owning documents, verify and cap the findings, and file or update GitHub issues labelled drift. Read-only on the repository. Use for the scheduled drift review or when a person asks for a drift review of an area.
 ---
 
 # Drift review
@@ -101,8 +101,7 @@ checks:
 - **wrapper-styling**: search `packages/react/src` for inline styles, CSS
   imports and class strings outside the `.pathable-*` contract.
 - **token-usage**: search the area for raw colour, size and shadow values, and
-  compare the tokens [Token vocabulary](../../../docs/theming/token-vocabulary.md)
-  lists with the tokens the build defines.
+  for Sass variables without a published custom property.
 - **story-contract** and **accessibility**: for each documented state and
   keyboard promise, find the named story and interaction test that covers it.
   Re-read each entry in `scripts/accessibility-exceptions.mjs` that touches

@@ -27,7 +27,7 @@ tests at the reviewed commit, and looks for:
 | `source-first`        | React API whose visual behaviour has no `packages/styles` class, token or documented pattern behind it                                                    |
 | `wrapper-styling`     | Private CSS or style objects in `packages/react` that change visual semantics outside the `@pathableai/styles` contract                                   |
 | `naming-parity`       | A React component whose name no longer matches the CamelCase form of its styles component name                                                            |
-| `token-usage`         | Raw values that have a semantic token, Sass variables without a published custom property, or tokens the theming vocabulary lists that no longer exist    |
+| `token-usage`         | Raw values that have a semantic token, or Sass variables without a published custom property                                                              |
 | `story-contract`      | A supported state with no deterministic named story, or stories that drifted from the component's documented states                                       |
 | `accessibility`       | A documented keyboard, focus or ARIA promise no interaction story exercises, or an accessibility exception whose rationale no longer applies              |
 | `guidance-drift`      | Consumer agent guidance that no longer matches the public API                                                                                             |
@@ -106,7 +106,7 @@ order below. It skips an area with no commit since its last review. When every
 area is unchanged, the run records that on the tracking issue and stops.
 
 During the current static styles refactor, scheduled selection also skips
-`react-primitives`, `react-theming` and `react-agent-guidance`.
+`react-primitives` and `react-agent-guidance`.
 Review one only when the maintainer explicitly requests that deferred area.
 This keeps existing code visible without allowing drift review to turn it into
 active modernization work; the boundary is owned by
@@ -185,16 +185,6 @@ The `@pathableai/react` components, their internals and entry point.
   - `packages/react/src/index.ts`
   - `packages/react/package.json`
   - `docs/testing`
-
-### `react-theming`
-
-`createTheme`, `ThemeProvider` and the overridable tokens.
-
-- Owners: [Theming consumer guide](../theming/consumer-guide.md),
-  [Token vocabulary](../theming/token-vocabulary.md)
-- Paths:
-  - `docs/theming`
-  - `packages/react/src/theme`
 
 ### `agent-guidance`
 

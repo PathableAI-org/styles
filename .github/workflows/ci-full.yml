@@ -106,14 +106,13 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
             # pnpm lint:styles lints packages/styles/src/**/*.scss; the token
-            # lint also reads the styles stories and the React theme files.
+            # lint also reads the styles stories.
             stylelint:
               - 'packages/**/*.scss'
               - 'packages/**/*.sass'
               - 'packages/**/*.css'
               - 'packages/styles/src/**'
               - 'packages/styles/scripts/lint-tokens.mjs'
-              - 'packages/react/src/theme/**'
               - 'packages/**/.stylelintrc*'
               - '.stylelintrc.json'
               - 'package.json'

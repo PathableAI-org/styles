@@ -4,26 +4,6 @@
 // once for the base and utility CSS. Each official component imports the
 // per-component CSS it renders.
 
-// Export theme vocabulary
-export { themeColorToken } from './theme/index.js'
-export type { ThemeColors, ThemeConfig } from './theme/index.js'
-
-// Export theme data layer
-export { defaultTheme, createTheme } from './theme/index.js'
-export type { DeepPartial } from './theme/index.js'
-
-// Export theme provider
-export { ThemeProvider } from './theme/index.js'
-export type { ThemeProviderProps, ColorScheme } from './theme/index.js'
-
-// Export semantic tone and elevation types
-export type {
-  TextTone,
-  SurfaceTone,
-  BorderTone,
-} from './internal/resolvers/tone.js'
-export type { SurfaceElevation } from './internal/resolvers/surface.js'
-
 // Export official components
 export { TextInput } from './components/TextInput/index.js'
 export { Icon } from './components/Icon/index.js'

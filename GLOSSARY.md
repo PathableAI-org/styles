@@ -131,12 +131,6 @@ A CSS custom property the compiled CSS declares for its own rules to read. It
 is internal and not part of the styles contract; no component page names one.
 _Avoid_: Semantic token, color token, public token, token
 
-**Theme colour**:
-A key of the React package's theme that maps to one runtime custom property
-and that React consumers may override. It is part of the React contract, not
-the styles contract.
-_Avoid_: Public color token, color token
-
 **USWDS deviation**:
 A local departure from USWDS, allowed only for an approved PathAble brand
 choice that USWDS settings cannot express or for a demonstrated accessibility

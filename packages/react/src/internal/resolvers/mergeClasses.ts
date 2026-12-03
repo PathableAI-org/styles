@@ -1,13 +1,13 @@
 /**
- * Composes class strings in the fixed merge order:
- * required component classes → resolved semantic classes → consumer className.
+ * Composes class strings in order: component classes first, then the
+ * consumer className.
  *
  * Each source may be a string, `undefined`, or `null`. Empty/undefined/null
  * sources are filtered out. Returns `undefined` when all sources are empty.
  *
  * Example:
- *   mergeClasses("pathable-card", widthClass("full"), consumerClassName)
- *   // → "pathable-card pathable-width-full my-custom"
+ *   mergeClasses("pathable-card", consumerClassName)
+ *   // → "pathable-card my-custom"
  */
 export function mergeClasses(
   ...sources: (string | undefined | null)[]

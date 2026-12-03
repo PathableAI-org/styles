@@ -120,7 +120,7 @@ the published body.
 <!-- Which published contracts change, in source-first order:
 1. @pathableai/styles compiled CSS: tokens, static .pathable-* classes, assets, component-page guarantees, or "none".
 2. @pathableai/styles consumer agent guidance: installed component pages, package-wide selection or bug-reporting guidance, or "none".
-3. Retained/deferred surfaces: @pathableai/react API or React consumer guidance, but only when this issue explicitly puts one in scope; otherwise "none". Exception: a change to a runtime custom property that a React theme colour maps to is always listed here, even when React is not in scope.
+3. Retained/deferred surfaces: @pathableai/react API or React consumer guidance, but only when this issue explicitly puts one in scope; otherwise "none".
 Say whether each change is additive, a visible change, or a removal or rename. Static styles work must not expand into a retained/deferred surface. If an explicitly scoped React change needs a styles contract that does not exist yet, the styles change lands first.
 Name contracts, never file locations. No file paths or code snippets anywhere in this issue. -->
 
