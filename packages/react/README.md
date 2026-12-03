@@ -429,17 +429,9 @@ function App() {
           </FormGroup>
         </Fieldset>
 
-        <RadioGroup legend="What is the participant's employment goal?">
-          <Radio
-            name="employmentGoal"
-            value="job-search"
-            label="Job search skills"
-          />
-          <Radio
-            name="employmentGoal"
-            value="training"
-            label="Vocational training"
-          />
+        <RadioGroup legend="How should the case worker contact the participant?">
+          <Radio name="contactMethod" value="phone" label="Phone call" />
+          <Radio name="contactMethod" value="email" label="Email" />
         </RadioGroup>
         <Checkbox
           name="sessionReminders"
