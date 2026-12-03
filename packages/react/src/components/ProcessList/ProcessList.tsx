@@ -19,24 +19,28 @@ export type ProcessListItem = {
 
 export type ProcessListProps = Omit<
   OlHTMLAttributes<HTMLOListElement>,
-  'children' | 'start' | 'reversed' | 'type'
+  'children' | 'start' | 'reversed' | 'type' | 'dangerouslySetInnerHTML'
 > & {
   /** The steps, top step first. At least one. */
   items: readonly [ProcessListItem, ...ProcessListItem[]]
   /** The heading level of every step title, chosen for the page outline. */
   headingLevel: ProcessListHeadingLevel
+  /** Refused: the steps render the list's content. */
+  dangerouslySetInnerHTML?: never
   ref?: Ref<HTMLOListElement>
 }
 
 /**
  * A numbered sequence of steps joined by a vertical line. Other `<ol>`
- * attributes pass through, except `start`, `reversed` and `type`: the
- * stylesheet draws the numbers, always from 1.
+ * attributes pass through, except `start`, `reversed` and `type`, because the
+ * stylesheet draws the numbers, always from 1, and `dangerouslySetInnerHTML`,
+ * which is not accepted.
  */
 export function ProcessList({
   items,
   headingLevel,
   className,
+  dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: ProcessListProps) {
   const Heading = headingLevel === 'p' ? 'p' : (`h${headingLevel}` as const)

@@ -163,7 +163,8 @@ utility in that item's `iconClassName`.
 - Put utilities on the item with `className`, on the icon wrapper with
   `iconClassName`, on the content with `contentClassName` and on the title
   with `titleClassName`. Other `<ul>` attributes and `className` pass
-  through, except `role`; `className` is added after the component classes.
+  through, except `role` and `dangerouslySetInnerHTML`, which are not accepted;
+  `className` is added after the component classes.
 - JavaScript is not part of this component. Nothing here filters, copies or
   toggles items.
 

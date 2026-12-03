@@ -40,7 +40,7 @@ export type IconListItem = IconListPlainItem | IconListTitledItem
 
 type IconListBaseProps = Omit<
   HTMLAttributes<HTMLUListElement>,
-  'children' | 'role' | 'aria-label'
+  'children' | 'role' | 'aria-label' | 'dangerouslySetInnerHTML'
 > & {
   /** The name of the list. Required: the list adds no name of its own. */
   'aria-label': string
@@ -48,6 +48,8 @@ type IconListBaseProps = Omit<
   size?: IconListSize
   /** The URL the sprite is served from. Defaults to Icon's own default. */
   sprite?: string
+  /** Refused: the items render the list's content. */
+  dangerouslySetInnerHTML?: never
   ref?: Ref<HTMLUListElement>
 }
 
@@ -69,7 +71,8 @@ export type IconListProps = IconListBaseProps &
 /**
  * A list whose items each start with a hidden icon beside a block of text.
  * Other `<ul>` attributes pass through, except `role`, which is always
- * `list`; `className` is added after the component classes.
+ * `list`, and `dangerouslySetInnerHTML`, which is not accepted; `className`
+ * is added after the component classes.
  */
 export function IconList({
   items,
@@ -77,6 +80,7 @@ export function IconList({
   size,
   sprite,
   className,
+  dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: IconListProps) {
   const Heading = `h${headingLevel ?? 2}` as const

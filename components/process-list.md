@@ -163,8 +163,9 @@ its lightest grade (`#e6ebef`).
 - The markers are placed against the list's left edge. Do not add left padding
   to the list with `className`, or the markers and the line come apart.
 - Other `<ol>` attributes and `className` pass through, except `start`,
-  `reversed` and `type`, which the numbering ignores; `className` is added
-  after the component class.
+  `reversed`, `type` and `dangerouslySetInnerHTML`, which are not accepted (the
+  numbering ignores the first three); `className` is added after the component
+  class.
 
 <!-- /package -->
 

@@ -219,7 +219,8 @@ The Nunito font is used throughout. The bar and label colours are PathAble Blue
   drawn by the stylesheet, so the labels carry no number.
 - With `labels="no-labels"` the component puts `aria-hidden="true"` on the
   `<ol>` and leaves `aria-current` off, so the heading carries the state.
-- Other div attributes and `className` pass through to the block `<div>`.
+- Other div attributes and `className` pass through to the block `<div>`,
+  except `dangerouslySetInnerHTML`, which is not accepted.
 - Interactive steps, such as links to earlier steps or a button that moves on,
   are not part of this component.
 

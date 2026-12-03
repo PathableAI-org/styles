@@ -48,7 +48,7 @@ export type StepIndicatorVariantProps =
 
 export type StepIndicatorProps = Omit<
   HTMLAttributes<HTMLDivElement>,
-  'children'
+  'children' | 'dangerouslySetInnerHTML'
 > & {
   /** The steps in order. At least one. */
   steps: readonly [StepIndicatorStep, ...StepIndicatorStep[]]
@@ -58,13 +58,16 @@ export type StepIndicatorProps = Omit<
   headingLevel: StepIndicatorHeadingLevel
   /** The hidden and counter text, in the page's language. */
   statusText: StepIndicatorStatusText
+  /** Refused: the component renders the bar and heading itself. */
+  dangerouslySetInnerHTML?: never
   ref?: Ref<HTMLDivElement>
 } & StepIndicatorVariantProps
 
 /**
  * A horizontal progress bar for a multi-step process. It derives each step's
  * state, the hidden status text and the heading from `steps` and
- * `currentStep`. Other `<div>` attributes pass through.
+ * `currentStep`. Other `<div>` attributes pass through, except
+ * `dangerouslySetInnerHTML`, which is not accepted.
  *
  * @throws {RangeError} When `currentStep` is not a whole number from 1 to the
  * number of steps.
@@ -78,6 +81,7 @@ export function StepIndicator({
   align,
   labels,
   className,
+  dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: StepIndicatorProps) {
   if (

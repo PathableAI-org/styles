@@ -50,4 +50,10 @@ describe('StepIndicatorProps types', () => {
       Omit<Base, 'headingLevel'> & { headingLevel: 1 }
     >().not.toExtend<StepIndicatorProps>()
   })
+
+  it('refuses dangerouslySetInnerHTML', () => {
+    expectTypeOf<
+      Base & { dangerouslySetInnerHTML: { __html: string } }
+    >().not.toExtend<StepIndicatorProps>()
+  })
 })
