@@ -14,7 +14,8 @@
  * from a public component, or one that no public component reaches but whose
  * module imports @pathableai/styles CSS, listed as not yet used by a public
  * component; a part built ahead of its component), with the
- * component page and fixture folder it realises or the public components that
+ * component pages and fixture folders it realises (more than one when pages
+ * are realised through its props, slugs sorted) or the public components that
  * use it, and the @pathableai/styles CSS files its own module imports. The
  * table sits between the react-inventory markers; the rest of the README is
  * hand-written. Discovery errors exit 1 in both modes.
@@ -164,8 +165,12 @@ const reachable = (start) => {
   return seen
 }
 
-/** Component pages by declared React export: Map(name -> slug). */
-const pageExports = async (root, errors) => {
+/**
+ * Component pages by declared React export: Map(name -> sorted slugs). More
+ * than one page may declare an export, when a page is realised through the
+ * props of another page's component.
+ */
+const pageExports = async (root) => {
   const exportsBySlug = new Map()
   const dir = join(root, 'components')
   if (!existsSync(dir)) return exportsBySlug
@@ -175,12 +180,9 @@ const pageExports = async (root, errors) => {
       : []
     for (const name of [data.react?.export, ...additional]) {
       if (typeof name !== 'string') continue
-      if (exportsBySlug.has(name)) {
-        errors.push(
-          `Component pages ${exportsBySlug.get(name)} and ${slug} both declare the React export ${name} (react.export or react.additional-exports).`,
-        )
-      }
-      exportsBySlug.set(name, slug)
+      const slugs = exportsBySlug.get(name) ?? []
+      if (!slugs.includes(slug)) slugs.push(slug)
+      exportsBySlug.set(name, slugs.sort())
     }
   }
   return exportsBySlug
@@ -199,7 +201,7 @@ export const collectInventory = async (root) => {
   const componentsDir = `${join(src, 'components')}/`
   const internalDir = `${join(src, 'internal')}/`
   const index = join(src, 'index.ts')
-  const pages = await pageExports(root, errors)
+  const pages = await pageExports(root)
 
   const publics = []
   for (const name of ownValueExports(index).concat(reExports(index))) {
@@ -210,12 +212,17 @@ export const collectInventory = async (root) => {
   const rows = []
   const parts = new Map()
   for (const { name, file } of publics) {
-    const slug = pages.get(name)
-    if (slug) {
+    const slugs = pages.get(name)
+    if (slugs) {
       rows.push({
         name,
         visibility: 'public',
-        realises: `page \`components/${slug}.md\`, fixtures \`fixtures/${slug}/\``,
+        realises: slugs
+          .map(
+            (slug) =>
+              `page \`components/${slug}.md\`, fixtures \`fixtures/${slug}/\``,
+          )
+          .join('; '),
         css: cssImports(file),
       })
     } else if (file.startsWith(componentsDir)) {
@@ -223,7 +230,7 @@ export const collectInventory = async (root) => {
         `Public component ${name} has no component page declaring the React export ${name} (react.export or react.additional-exports).`,
       )
     }
-    if (!slug && !file.startsWith(componentsDir)) {
+    if (!slugs && !file.startsWith(componentsDir)) {
       rows.push({
         name,
         visibility: 'public',

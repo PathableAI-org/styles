@@ -9,6 +9,7 @@ import '@pathableai/styles/css/shared-form-control.css'
 import '@pathableai/styles/css/shared-form-control-box.css'
 import '@pathableai/styles/css/shared-input.css'
 import '@pathableai/styles/css/input.css'
+import '@pathableai/styles/css/input-prefix-suffix.css'
 import '@pathableai/styles/css/textarea.css'
 import { FormFieldErrorMessage } from '../../internal/form-field/error-message.js'
 import { fieldDescription } from '../../internal/form-field/field-description.js'
@@ -44,6 +45,9 @@ type OwnedAttributes =
   | 'aria-describedby'
   | 'aria-invalid'
   | 'dangerouslySetInnerHTML'
+  // The native `prefix` attribute (RDFa) is not offered: the prop of that name
+  // is the decorative affix inside the input group.
+  | 'prefix'
 
 interface TextInputFieldProps {
   /** The visible label and the control's accessible name. */
@@ -87,9 +91,34 @@ interface TextInputSuccessState {
   error?: never
 }
 
-/** A single-line `<input class="pathable-input">`. */
+/** Content shown inside the input group, before or after the input. */
+type TextInputAffix =
+  | {
+      /**
+       * Decorative content before the input, such as an icon or a currency
+       * symbol. It is hidden from assistive technology, so the label names
+       * what it shows. Give a prefix or a suffix, not both.
+       */
+      prefix?: ReactNode
+      suffix?: never
+    }
+  | {
+      /**
+       * Decorative content after the input, such as a unit. It is hidden from
+       * assistive technology, so the label names what it shows. Give a prefix
+       * or a suffix, not both.
+       */
+      suffix?: ReactNode
+      prefix?: never
+    }
+
+/**
+ * A single-line `<input class="pathable-input">`, or, with a `prefix` or
+ * `suffix`, the input inside a `pathable-input-group`.
+ */
 export type TextInputSingleLineProps = TextInputFieldProps &
   (TextInputDefaultState | TextInputErrorState | TextInputSuccessState) &
+  TextInputAffix &
   Omit<InputHTMLAttributes<HTMLInputElement>, OwnedAttributes> & {
     multiline?: false
     /** The width modifier sized to the expected value. */
@@ -104,10 +133,26 @@ export type TextInputMultilineProps = TextInputFieldProps &
     state?: 'default'
     error?: never
     width?: never
+    prefix?: never
+    suffix?: never
     ref?: Ref<HTMLTextAreaElement>
   }
 
 export type TextInputProps = TextInputSingleLineProps | TextInputMultilineProps
+
+/** An affix shows unless it is empty: undefined, null or a boolean. */
+function hasAffix(affix: ReactNode): boolean {
+  return affix !== undefined && affix !== null && typeof affix !== 'boolean'
+}
+
+function modifierClass(
+  block: string,
+  modifier: TextInputWidth | TextInputState | undefined,
+): string | undefined {
+  return modifier === undefined || modifier === 'default'
+    ? undefined
+    : `${block}--${modifier}`
+}
 
 function inputClassName(
   width: TextInputWidth | undefined,
@@ -116,12 +161,8 @@ function inputClassName(
 ): string | undefined {
   return mergeClasses(
     'pathable-input',
-    width === undefined || width === 'default'
-      ? undefined
-      : `pathable-input--${width}`,
-    state === undefined || state === 'default'
-      ? undefined
-      : `pathable-input--${state}`,
+    modifierClass('pathable-input', width),
+    modifierClass('pathable-input', state),
     className,
   )
 }
@@ -131,6 +172,10 @@ function inputClassName(
  * the control, wrapped in the error form group when the field has an error.
  * React generates the IDs and wires `for`, `aria-describedby` and
  * `aria-invalid`.
+ *
+ * A `prefix` or `suffix` puts the input in a `pathable-input-group` with the
+ * affix inside its border. The group takes the width and state modifiers, and
+ * the error field is not wrapped in the error form group.
  */
 export function TextInput(props: TextInputProps) {
   const generatedId = useId()
@@ -147,6 +192,9 @@ export function TextInput(props: TextInputProps) {
       ? 'success'
       : undefined
 
+  const grouped =
+    !props.multiline && (hasAffix(props.prefix) || hasAffix(props.suffix))
+
   let control: ReactNode
   if (props.multiline) {
     const {
@@ -156,6 +204,8 @@ export function TextInput(props: TextInputProps) {
       state: _state,
       error: _error,
       width: _width,
+      prefix: _prefix,
+      suffix: _suffix,
       multiline: _multiline,
       'aria-describedby': _ariaDescribedBy,
       'aria-invalid': _ariaInvalid,
@@ -178,6 +228,8 @@ export function TextInput(props: TextInputProps) {
       state: _state,
       error: _error,
       width,
+      prefix,
+      suffix,
       multiline: _multiline,
       'aria-describedby': _ariaDescribedBy,
       'aria-invalid': _ariaInvalid,
@@ -185,15 +237,42 @@ export function TextInput(props: TextInputProps) {
       type = 'text',
       ...attributes
     } = props
-    control = (
+    const input = (
       <input
         {...attributes}
-        className={inputClassName(width, shownState, className)}
+        className={
+          grouped
+            ? mergeClasses('pathable-input', className)
+            : inputClassName(width, shownState, className)
+        }
         id={id}
         type={type}
         aria-invalid={description['aria-invalid']}
         aria-describedby={description['aria-describedby']}
       />
+    )
+    control = grouped ? (
+      <div
+        className={mergeClasses(
+          'pathable-input-group',
+          modifierClass('pathable-input-group', width),
+          modifierClass('pathable-input-group', shownState),
+        )}
+      >
+        {hasAffix(prefix) ? (
+          <div className="pathable-input-prefix" aria-hidden="true">
+            {prefix}
+          </div>
+        ) : null}
+        {input}
+        {hasAffix(suffix) ? (
+          <div className="pathable-input-suffix" aria-hidden="true">
+            {suffix}
+          </div>
+        ) : null}
+      </div>
+    ) : (
+      input
     )
   }
 
@@ -201,7 +280,7 @@ export function TextInput(props: TextInputProps) {
   // the parts keeps their text apart, as in the HTML examples.
   const field = (
     <>
-      <FormFieldLabel htmlFor={id} error={hasError}>
+      <FormFieldLabel htmlFor={id} error={hasError && !grouped}>
         {props.label}
         {props.required ? (
           <>
@@ -228,5 +307,9 @@ export function TextInput(props: TextInputProps) {
     </>
   )
 
-  return hasError ? <FormFieldGroup error>{field}</FormFieldGroup> : field
+  return hasError && !grouped ? (
+    <FormFieldGroup error>{field}</FormFieldGroup>
+  ) : (
+    field
+  )
 }

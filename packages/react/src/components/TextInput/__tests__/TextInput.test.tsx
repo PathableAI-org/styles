@@ -95,3 +95,115 @@ describe('TextInput required marker', () => {
     expect(container.querySelector('abbr')).toBeNull()
   })
 })
+
+describe('TextInput prefix and suffix', () => {
+  afterEach(cleanup)
+
+  it('renders a prefix before the input inside the group', () => {
+    const { container } = render(
+      <TextInput label="Wage" id="wage" prefix="$" className="mine" />,
+    )
+    const group = container.querySelector('.pathable-input-group') as Element
+    expect(group.className).toBe('pathable-input-group')
+    expect(group.children).toHaveLength(2)
+    const prefix = group.children[0] as HTMLElement
+    expect(prefix.className).toBe('pathable-input-prefix')
+    expect(prefix.getAttribute('aria-hidden')).toBe('true')
+    expect(prefix.textContent).toBe('$')
+    const input = group.children[1] as HTMLElement
+    expect(input.tagName).toBe('INPUT')
+    expect(input.className).toBe('pathable-input mine')
+  })
+
+  it('renders a suffix after the input inside the group', () => {
+    const { container } = render(<TextInput label="Hours" suffix="hrs." />)
+    const group = container.querySelector('.pathable-input-group') as Element
+    expect(group.children[0]?.tagName).toBe('INPUT')
+    const suffix = group.children[1] as HTMLElement
+    expect(suffix.className).toBe('pathable-input-suffix')
+    expect(suffix.getAttribute('aria-hidden')).toBe('true')
+    expect(suffix.textContent).toBe('hrs.')
+  })
+
+  it('shows a numeric 0 affix but not an empty one', () => {
+    const zero = render(<TextInput label="A" prefix={0} />)
+    expect(
+      zero.container.querySelector('.pathable-input-prefix'),
+    ).not.toBeNull()
+    cleanup()
+    for (const empty of [undefined, null, false, true]) {
+      const { container } = render(<TextInput label="A" prefix={empty} />)
+      expect(container.querySelector('.pathable-input-group')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('puts width and state on the group, not the input', () => {
+    const { container } = render(
+      <TextInput
+        label="Wage"
+        prefix="$"
+        width="md"
+        state="success"
+        hint="Checked"
+      />,
+    )
+    expect(container.querySelector('.pathable-input-group')?.className).toBe(
+      'pathable-input-group pathable-input-group--md pathable-input-group--success',
+    )
+    expect(container.querySelector('input')?.className).toBe('pathable-input')
+  })
+
+  it('has no form group or label modifier in the error state', () => {
+    const { container, getByRole } = render(
+      <TextInput
+        label="Wage"
+        id="wage"
+        prefix="$"
+        state="error"
+        error="Too low"
+      />,
+    )
+    expect(container.querySelector('.pathable-form-group')).toBeNull()
+    expect(container.querySelector('.pathable-label--error')).toBeNull()
+    expect(container.querySelector('.pathable-input-group')?.className).toBe(
+      'pathable-input-group pathable-input-group--error',
+    )
+    const input = getByRole('textbox', { name: 'Wage' })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe('wage-error')
+    expect(container.querySelector('.pathable-error-message')).not.toBeNull()
+  })
+
+  it('strips both affixes from a multiline field', () => {
+    const { container } = render(
+      <TextInput
+        {...untyped({
+          label: 'Note',
+          multiline: true,
+          prefix: '$',
+          suffix: 'x',
+        })}
+      />,
+    )
+    expect(container.querySelector('.pathable-input-group')).toBeNull()
+    const textarea = container.querySelector('textarea') as HTMLElement
+    expect(textarea.hasAttribute('prefix')).toBe(false)
+    expect(textarea.hasAttribute('suffix')).toBe(false)
+  })
+
+  it('renders the same markup as before without an affix', () => {
+    const { container } = render(
+      <TextInput
+        label="Name"
+        id="name"
+        width="sm"
+        state="error"
+        error="Wrong"
+      />,
+    )
+    expect(container.innerHTML).toBe(
+      '<div class="pathable-form-group pathable-form-group--error"><label class="pathable-label pathable-label--error" for="name">Name</label> <span class="pathable-error-message" id="name-error">Wrong</span> <input class="pathable-input pathable-input--sm pathable-input--error" id="name" aria-invalid="true" aria-describedby="name-error" type="text"></div>',
+    )
+  })
+})

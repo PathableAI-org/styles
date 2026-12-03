@@ -81,4 +81,40 @@ describe('TextInputProps types', () => {
       'default' | 'error' | 'success'
     >()
   })
+
+  it('accepts a prefix or a suffix, never both', () => {
+    expectTypeOf<{ label: string; prefix: string }>().toExtend<TextInputProps>()
+    expectTypeOf<{ label: string; suffix: string }>().toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      prefix: string
+      suffix: string
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('refuses a prefix or suffix on a multiline field', () => {
+    expectTypeOf<{
+      label: string
+      multiline: true
+      prefix: string
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      multiline: true
+      suffix: string
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('keeps the state refusals with an affix', () => {
+    expectTypeOf<{
+      label: string
+      prefix: string
+      state: 'error'
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      suffix: string
+      state: 'success'
+    }>().not.toExtend<TextInputProps>()
+  })
 })
