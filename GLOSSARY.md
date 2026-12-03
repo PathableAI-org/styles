@@ -134,7 +134,8 @@ _Avoid_: Semantic token, color token, public token, token
 **USWDS deviation**:
 A local departure from USWDS, allowed only for an approved PathAble brand
 choice that USWDS settings cannot express or for a demonstrated accessibility
-defect.
+defect. Each is recorded in the deviation register with its reason and an
+upstream reference.
 _Avoid_: Fix, override
 
 **Source-first**:

@@ -54,6 +54,7 @@
 // style and offset stay as usa-checkbox sets them. A disabled tile is white,
 // not tinted, and keeps the default ring. The selector is more specific than
 // usa-checkbox's `:focus` rule, so it wins whatever the source order.
+// USWDS deviation DEV-001.
 .pathable-checkbox__input--tile:is(
     :checked,
     :indeterminate,
@@ -61,4 +62,50 @@
   ):not(:disabled, [aria-disabled='true']):focus
   + [class*='__label']::before {
   outline-color: #{color('ink')};
+}
+
+// In forced colours, usa-checkbox fills a disabled or aria-disabled checked or
+// indeterminate box GrayText and draws the dark `-alt` mark images, so the mark
+// is 1.28:1 or 1.50:1 against the fill in a light palette and the checked and
+// indeterminate boxes look alike (#661). Here the box keeps the disabled fill
+// usa-checkbox uses outside forced colours (gray-50, #757575) and the white
+// mark images, which `forced-color-adjust: none` stops the browser replacing.
+// The mark is then about 4.6:1 on the fill, and the fill is at least 3:1
+// against a white or a black Canvas. Size and position are the usa-checkbox
+// ones, which these rules do not change. The selector has the specificity of
+// usa-checkbox's GrayText rule and comes after it. USWDS deviation DEV-002.
+@media (forced-colors: active) {
+  .pathable-checkbox__input:is(
+      :checked,
+      :indeterminate,
+      [data-indeterminate]
+    ):is(:disabled, [aria-disabled='true'])
+    + [class*='__label']::before {
+    background-color: #{color('gray-50')};
+    background-image:
+      url('#{$theme-image-path}/correct8.svg'),
+      linear-gradient(transparent, transparent);
+    forced-color-adjust: none;
+  }
+
+  .pathable-checkbox__input:is(:indeterminate, [data-indeterminate]):is(
+      :disabled,
+      [aria-disabled='true']
+    )
+    + [class*='__label']::before {
+    background-image:
+      url('#{$theme-image-path}/checkbox-indeterminate.svg'),
+      linear-gradient(transparent, transparent);
+  }
+
+  // forced-color-adjust: none above also frees the ring from the system
+  // colours, so it takes CanvasText.
+  .pathable-checkbox__input:is(
+      :checked,
+      :indeterminate,
+      [data-indeterminate]
+    ):is(:disabled, [aria-disabled='true']):focus
+    + [class*='__label']::before {
+    outline-color: CanvasText;
+  }
 }

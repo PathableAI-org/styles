@@ -3,9 +3,11 @@
 A static component page can declare the accessibility claims it makes, and the
 claims runner decides each one in a browser. This document owns the list of
 claim families, the declaration format, the checks and the commands.
-Rendering the claims and the criteria they trace to on the component page for
-consumers arrives with the first enrolled component
-([#830](https://github.com/PathableAI-org/styles/issues/830)); consumers are
+An enrolled page shows its claims, their criteria, its non-colour cues and the
+families it does not claim in an Accessibility section, generated from the
+declaration by `<!-- accessibility -->`. The section is the same on the
+installed page and in Storybook, and the React guidance has none. The raw
+declaration is removed from the rendered pages' front matter, so consumers are
 not shown how the claims are checked.
 
 ## Standing rules
@@ -16,6 +18,13 @@ not shown how the claims are checked.
 - Declaring claims enrolls a component. A declaration present on the base
   branch cannot be removed, and a family claimed there cannot be dropped or
   marked not applicable.
+- Claims come from one source, the page's declaration, and read the same on
+  every surface that shows them.
+- Every component page states what the consumer owns, including what the checks
+  leave to the application, such as contrast against a surface it supplies.
+- Every USWDS deviation a fix makes is recorded in the
+  [deviation register](../../packages/styles/DEVIATIONS.md) with its reason and
+  an upstream reference, and its override cites it.
 - Every declared claim passes on every enrolled fixture in every release.
 - Each release's evidence names what it covers: the claims, fixtures,
   conditions, tool versions and results, and every component that is not
@@ -294,7 +303,9 @@ joined with `+` as the fixture and `-` as the state. The regions of a group
 must have the same size within 1 px each way and the same text (trimmed,
 whitespace collapsed, plus the displayed value of each form control in the
 region: an input's value, a select's selected labels, or the placeholder when
-empty), else the check is indeterminate. Each capture is reduced to ink and
+empty). For a region declared with `pseudo`, the compared text is the
+pseudo-element's own generated text (its string `content`), not its host's
+text. If the regions differ in size or text, the check is indeterminate. Each capture is reduced to ink and
 paper: paper is its most common colour, ink is every pixel at least 3:1 from
 paper, and a pixel under 2:1 from paper is paper; in between it is ambiguous.
 A position ambiguous in either region is left out, and if more than 10% of the
@@ -548,10 +559,22 @@ report as not enrolled, never as passing.
 
 1. Add the `accessibility` field to the static page's front matter, with every
    family claimed or marked not applicable, and any `states` the claims need.
-2. Run `check:claims <slug>` and read each violation and indeterminate result.
-3. Fix the cause in the CSS or the fixture's markup, as the page and fixtures
+   Add the `<!-- accessibility -->` placeholder as the last block of
+   `## Guarantees`.
+2. Make sure a fixture shows every declared state. Add a choice to a fixture
+   if one is missing, and mirror it in the folder's `.jsx` React example when
+   the folder has one.
+3. Declare a box region large enough to hold the boundary as drawn in every
+   condition, for example grown by the forced colours outline band (`inset: -4`
+   for checkbox), and a mark region inside the box with `hide: image`. The
+   regions of a `distinct` group must be the same size and have the same text.
+4. Run `check:claims <slug>` and read each violation and indeterminate result.
+5. Fix the cause in the CSS or the fixture's markup, as the page and fixtures
    are the specification. Do not narrow the declaration, add an exception or
-   mark a family not applicable to get a pass.
-4. Run `check:claims --base origin/main` and the component page checks, then
+   mark a family not applicable to get a pass. When a fix departs from USWDS,
+   add an entry to the [deviation register](../../packages/styles/DEVIATIONS.md)
+   and cite its id in the SCSS.
+6. Add to The consumer owns what the claims leave to the application.
+7. Run `check:claims --base origin/main` and the component page checks, then
    open the pull request. CI requires the `accessibility-claims` job through
    `CI result`.
