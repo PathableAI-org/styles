@@ -1814,3 +1814,198 @@ describe('component docs: command line', () => {
     await assert.rejects(runCli(['nope']), /usage: cli\.mjs/u)
   })
 })
+
+describe('component docs: accessibility placeholder', () => {
+  const accessibility = {
+    states: [{ id: 'on', fixture: 'loud', selector: 'p' }],
+    families: {
+      'text-contrast': { cases: ['loud', 'quiet'] },
+      'colour-alone': {
+        cases: ['loud', 'on'],
+        cues: { loud: 'A | mark', on: 'A tick' },
+        distinct: [['a', 'b']],
+      },
+      keyboard: { cases: ['loud'], 'focus-order': { loud: ['p'] } },
+      reflow: { cases: ['loud'] },
+      'target-size': { 'not-applicable': 'Nothing to press.' },
+      'forced-colours': { 'not-applicable': 'No colour of its own.' },
+    },
+  }
+  const data = { name: 'Widget', kind: 'utility', accessibility }
+  const body =
+    '# Widget\n\n## Guarantees\n\n- One.\n\n<!-- accessibility -->\n\n## The consumer owns\n\nStuff.\n'
+  const source = (text = body, overrides = {}) =>
+    pageWith(text, { ...data, ...overrides })
+  const withFiles = { ...covered, cssFiles: ['base.css'] }
+  const styles = { ...stylesOnly, cssFiles: ['base.css'] }
+  const css = (text) => text
+  const section = [
+    '## Accessibility',
+    'Each release of this package checks these claims on the examples on this page, in Chromium, and is not published when one fails. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
+    [
+      '| Claim | Criterion | Examples |',
+      '| --- | --- | --- |',
+      '| Text contrast | WCAG 2.2 1.4.3 | Loud, Quiet |',
+      '| State not shown by colour alone | WCAG 2.2 1.4.1 | Loud, On |',
+      '| Keyboard reach and focus order | WCAG 2.2 2.1.1, 2.4.3 | Loud |',
+      '| Reflow | WCAG 2.2 1.4.10 | Loud |',
+    ].join('\n'),
+    'Each state is shown by more than colour:',
+    '- Loud: A | mark\n- On: A tick',
+    'Not claimed:',
+    '- Target size (24 px): Nothing to press.\n- Forced colours: No colour of its own.',
+  ].join('\n\n')
+
+  it('renders the section after Guarantees on the styles page', () => {
+    const out = render(source(css(body)), 'styles', styles)
+    assert.ok(out.includes(`- One.\n\n${section}\n\n## The consumer owns`))
+    assert.doesNotMatch(out, /accessibility:|<!-- accessibility/u)
+    assert.doesNotMatch(out, /selector|focus-order|distinct/u)
+  })
+
+  it('renders it in the Storybook page', () => {
+    const { mdx } = render(source(css(body)), 'storybook', styles)
+    assert.ok(mdx.includes('## Accessibility'))
+    assert.ok(mdx.includes('Each state is shown by more than colour:'))
+    assert.doesNotMatch(mdx, /<!-- accessibility/u)
+  })
+
+  it('renders nothing on the react page and drops the declaration', () => {
+    const out = render(source(body), 'react', withFiles)
+    assert.doesNotMatch(out, /Accessibility|accessibility|Not claimed/u)
+    assert.ok(out.startsWith('---\nname: Widget\nkind: utility\n---\n'))
+  })
+
+  it('lists only claimed families and omits empty lists', () => {
+    const small = {
+      families: { 'text-contrast': { cases: ['loud'] } },
+    }
+    const out = render(
+      source(css(body), { accessibility: small }),
+      'styles',
+      styles,
+    )
+    assert.ok(out.includes('| Text contrast | WCAG 2.2 1.4.3 | Loud |'))
+    assert.doesNotMatch(out, /Not claimed|more than colour/u)
+  })
+
+  it('drops the accessibility key from the styles front matter only', () => {
+    const text = `---
+name: Widget
+kind: utility
+accessibility:
+  families:
+    text-contrast:
+      cases:
+        - loud
+other: kept
+---
+`
+    const pageData = {
+      name: 'Widget',
+      kind: 'utility',
+      accessibility: { families: { 'text-contrast': { cases: ['loud'] } } },
+      other: 'kept',
+    }
+    const both = {
+      ...source(css(body)),
+      markdown: `${text}${css(body)}`,
+      data: pageData,
+    }
+    const kept = '---\nname: Widget\nkind: utility\nother: kept\n---\n'
+    assert.ok(render(both, 'styles', styles).startsWith(kept))
+    assert.ok(
+      render(
+        { ...both, markdown: `${text}${body}` },
+        'react',
+        withFiles,
+      ).startsWith(kept),
+    )
+    const flow = text.replace(
+      /accessibility:[\s\S]*other/u,
+      'accessibility: {}\nother',
+    )
+    assert.match(
+      problems(() =>
+        render({ ...both, markdown: `${flow}${css(body)}` }, 'styles', styles),
+      ).join('\n'),
+      /differs from the page data/u,
+    )
+  })
+
+  it('needs exactly one placeholder on an enrolled page', () => {
+    const none = '# Widget\n\n## Guarantees\n\n- One.\n'
+    const two = body.replace(
+      '\n## The consumer owns',
+      '\n<!-- accessibility -->\n\n## The consumer owns',
+    )
+    for (const [text, found] of [
+      [none, 0],
+      [two, 2],
+    ]) {
+      for (const target of ['styles', 'react', 'storybook']) {
+        assert.match(
+          problems(() =>
+            render(
+              source(target === 'styles' ? css(text) : text),
+              target,
+              target === 'react' ? withFiles : styles,
+            ),
+          ).join('\n'),
+          new RegExp(
+            `needs exactly one "<!-- accessibility -->"; found ${found}`,
+            'u',
+          ),
+        )
+      }
+    }
+  })
+
+  it('refuses the placeholder on a page without the declaration', () => {
+    const plain = { name: 'Widget', kind: 'utility' }
+    for (const target of ['styles', 'react', 'storybook']) {
+      assert.match(
+        problems(() =>
+          render(
+            pageWith(target === 'styles' ? css(body) : body, plain),
+            target,
+            target === 'react' ? withFiles : styles,
+          ),
+        ).join('\n'),
+        /"<!-- accessibility -->" is only for pages with an "accessibility"/u,
+      )
+    }
+  })
+
+  it('must be the last block of the Guarantees section', () => {
+    const early = body.replace(
+      '- One.\n\n<!-- accessibility -->',
+      '<!-- accessibility -->\n\n- One.',
+    )
+    const elsewhere = body.replace('## Guarantees', '## Other')
+    for (const text of [early, elsewhere]) {
+      assert.match(
+        problems(() => render(source(css(text)), 'styles', styles)).join('\n'),
+        /must be the last block of the "## Guarantees" section/u,
+      )
+    }
+    const atEnd =
+      '# Widget\n\n## Guarantees\n\n- One.\n\n<!-- accessibility -->\n'
+    assert.ok(render(source(css(atEnd)), 'styles', styles).includes(section))
+  })
+
+  it('stays inside no package block and takes no argument', () => {
+    const inside = body.replace(
+      '<!-- accessibility -->',
+      '<!-- package: styles -->\n\n<!-- accessibility -->\n\n<!-- /package -->',
+    )
+    assert.match(
+      problems(() => segment(inside)).join('\n'),
+      /put <!-- accessibility --> at the top level/u,
+    )
+    assert.match(
+      problems(() => segment('<!-- accessibility: all -->\n')).join('\n'),
+      /takes no argument/u,
+    )
+  })
+})
