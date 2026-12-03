@@ -108,8 +108,10 @@ them. The sections, in order:
   Each axis in `variants` has a `default` and a `values` list. Every value is
   an object with a `value`, a `description` (what it is for, one non-empty
   sentence) and a `styles` binding: `none` for the axis default, otherwise the
-  value's own modifier class, exactly `<styles-class>--<value>`, which
-  is a class rule in the compiled CSS. Every modifier the CSS has for the
+  value's own modifier class, exactly `<styles-class>--<value>`, or an
+  element modifier named for the value, `<styles-class>__<element>--<value>`
+  (as Checkbox's tile is on the input), which is a class rule in the compiled
+  CSS. Every root modifier (`<styles-class>--<value>`) the CSS has for the
   class must be bound by some value. A value that lacks a `description` or a
   `styles` binding fails the build and the checker. An alias such as `small`
   for `sm` is its own value with its own binding.

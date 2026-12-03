@@ -345,6 +345,43 @@ test("a styles binding must be the value's own modifier class", () => {
   )
 })
 
+test('a styles binding may be an element modifier named for the value', () => {
+  const element = page(
+    frontMatter.replace(
+      'styles: pathable-widget--loud',
+      'styles: pathable-widget__input--loud',
+    ) + body.replace('pathable-widget--loud', 'pathable-widget__input--loud'),
+  )
+  const withElement = readCss(
+    '.pathable-widget { color: red; }\n.pathable-widget__input--loud { }',
+  )
+  assert.deepEqual(checkPage(element, facts({ css: withElement })), [])
+
+  const wrongValue = page(
+    frontMatter.replace(
+      'styles: pathable-widget--loud',
+      'styles: pathable-widget__input--quiet',
+    ) + body,
+  )
+  assert.ok(
+    includes(
+      checkPage(
+        wrongValue,
+        facts({ css: css('.pathable-widget__input--quiet { }') }),
+      ),
+      'variant "tone=loud": the styles binding "pathable-widget__input--quiet" must be',
+    ),
+  )
+
+  const noRule = checkPage(element, facts())
+  assert.ok(
+    includes(
+      noRule,
+      'variant "tone=loud": no .pathable-widget__input--loud rule',
+    ),
+  )
+})
+
 test('a styles binding must be a modifier rule in the CSS', () => {
   const errors = checkPage(
     page(),
