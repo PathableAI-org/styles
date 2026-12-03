@@ -37,9 +37,9 @@ separate dependency can resolve a different styles version.
 `@pathableai/react/package.json` is exported, so tooling can locate the
 installed package and resolve the `@pathableai/styles` copy it uses.
 
-Package CSS sits in cascade layers, so application-owned CSS outside a layer,
-such as `:root` token declarations, overrides it regardless of stylesheet
-order.
+Package CSS sits in cascade layers, so application-owned CSS outside a layer
+overrides it regardless of stylesheet order. Do not use the package's CSS
+custom properties: they are internal and can change in any release.
 
 Do not import a private `dist` stylesheet path or add a bundler asset
 workaround.
@@ -91,10 +91,7 @@ Every component accepts a `className` prop. Use it with a class name from the
 `@pathableai/styles` utility catalog when no prop covers what you need:
 
 ```tsx
-<CardGroup
-  aria-label="Services"
-  className="pathable-margin-y-4 pathable-border-2"
-/>
+<CardGroup aria-label="Services" className="margin-y-4 border-2px" />
 ```
 
 The consumer `className` appears last in the class attribute, after the
