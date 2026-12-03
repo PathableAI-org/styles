@@ -134,6 +134,7 @@ import {
   Pagination,
   ProcessList,
   Radio,
+  RadioGroup,
   Range,
   Search,
   SegmentedControl,
@@ -428,12 +429,18 @@ function App() {
           </FormGroup>
         </Fieldset>
 
-        <Radio
-          name="employmentGoal"
-          value="job-search"
-          label="Job search skills"
-          defaultChecked
-        />
+        <RadioGroup legend="What is the participant's employment goal?">
+          <Radio
+            name="employmentGoal"
+            value="job-search"
+            label="Job search skills"
+          />
+          <Radio
+            name="employmentGoal"
+            value="training"
+            label="Vocational training"
+          />
+        </RadioGroup>
         <Checkbox
           name="sessionReminders"
           value="enabled"

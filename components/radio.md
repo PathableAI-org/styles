@@ -186,9 +186,12 @@ With React, `Radio` and `RadioGroup` change some of this:
 - `RadioGroup`'s native fieldset attributes, `ref` and `className` go to the
   `<fieldset>`.
 - Which choice is selected first, and the checked, disabled and
-  `aria-disabled` state, are still yours. `aria-disabled="true"` only changes
-  how the choice looks and is announced, so the application must stop the
-  change itself.
+  `aria-disabled` state, are still yours. Leave all choices unselected unless
+  a default is right for most people, because once one is selected a person
+  cannot clear it; with React, do not pass `defaultChecked` or `checked` to
+  any choice unless such a default applies. `aria-disabled="true"` only
+  changes how the choice looks and is announced, so the application must stop
+  the change itself.
 - Validation is still yours: any required marker, error message and
   `aria-describedby` link from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices, is still
