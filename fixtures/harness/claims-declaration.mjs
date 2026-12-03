@@ -212,13 +212,19 @@ function checkAreas(where, declaration, context, errors) {
   return { stateIds, regionIds, states, regions }
 }
 
-/** The fixture a case runs in: the fixture itself, or a state's fixture. */
-const fixtureOfCase = (name, context) =>
-  context.states.get(name)?.fixture ?? name
-
 /** Whether a case is a declared state that failed its own checks. */
 const brokenState = (name, context) =>
   context.stateIds.has(name) && !context.states.has(name)
+
+/** Whether a case measures a region: its fixture, or a state holding it. */
+function measures(name, region, context) {
+  if (brokenState(name, context)) return true
+  const state = context.states.get(name)
+  if (!state) return name === region.fixture
+  return (
+    state.fixture === region.fixture && state.element.contains(region.element)
+  )
+}
 
 /** Checks a family's `regions`: declared, unrepeated and measured. */
 function checkRegionList(where, entry, cases, context, errors) {
@@ -228,11 +234,6 @@ function checkRegionList(where, entry, cases, context, errors) {
     errors.push(`${where}: "regions" must be a non-empty list of region ids`)
     return
   }
-  const fixtures = new Set(
-    cases
-      .filter((name) => !brokenState(name, context))
-      .map((name) => fixtureOfCase(name, context)),
-  )
   const seen = new Set()
   for (const id of list) {
     if (seen.has(id)) errors.push(`${where}: "regions" repeats "${id}"`)
@@ -244,9 +245,9 @@ function checkRegionList(where, entry, cases, context, errors) {
       )
     } else if (!region) {
       // Declared but invalid: its own error already says why.
-    } else if (!fixtures.has(region.fixture)) {
+    } else if (!cases.some((name) => measures(name, region, context))) {
       errors.push(
-        `${where}: region "${id}" is never measured: no case of the family runs in fixture "${region.fixture}"`,
+        `${where}: region "${id}" is never measured: no case of the family is the fixture "${region.fixture}" or a state whose element is or contains the region's element`,
       )
     }
   }

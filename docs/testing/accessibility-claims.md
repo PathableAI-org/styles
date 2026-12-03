@@ -191,9 +191,10 @@ its interaction, such as "while hovering `#fixture > a.x`" or "while
 
 - Rest: nothing inside `#fixture` matches `:hover` and nothing in it has focus;
   otherwise the rest measurement is indeterminate.
-- Hovered: each interactive element in scope that is on the page, with the
-  pointer at the centre of its box (of its largest label's box when its own box
-  is 1 px or smaller). The element or that label must match `:hover`, else that
+- Hovered: each interactive element in scope, with the pointer at the centre of
+  its box, or of its largest on-page label's box when its own box is off the
+  page or 1 px or smaller (such as an off-screen native checkbox). An element
+  with neither an on-page box nor an on-page label is not a hover target. The element or that label must match `:hover`, else that
   measurement is indeterminate. Running transitions are awaited, up to 3 s, before the page is
   measured, except under reduced motion, which reads them as they start.
 - Focused: each Tab stop in scope, reached by pressing Tab as the keyboard
@@ -219,7 +220,14 @@ non-whitespace text whose element is rendered, larger than 1 by 1 px and on the
 page, and the value (when empty, the `::placeholder`) of each text-entry
 `input` and `textarea` in scope, the selected option's label of each `select`
 (a list box is indeterminate) and the value of each `button`, `submit` and
-`reset` input, each in the control's own colour on its own background. Text inside a disabled control, a
+`reset` input, each in the control's own colour on its own background. A rendered `::before`
+or `::after` in scope whose `content` shows text (a string with non-whitespace
+characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
+an image) is measured too: its computed colour over the background found from
+its host element (its own background first), sampled at the centre of its box
+from the Chrome DevTools Protocol, large text decided from its own size and
+weight; a pseudo-element whose box cannot be read is indeterminate. A
+`::placeholder` with an `opacity` below 1 is indeterminate. Text inside a disabled control, a
 `[aria-disabled="true"]` element or a disabled fieldset, and the label of a
 disabled control, is exempt (WCAG exempts inactive components) and counted in
 the detail.
@@ -280,10 +288,15 @@ Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
 (see [Declaration](#declaration)), and its row names the group's fixtures
 joined with `+` as the fixture and `-` as the state. The regions of a group
 must have the same size within 1 px each way and the same text (trimmed,
-whitespace collapsed), else the check is indeterminate. Each capture is reduced
-to ink and paper: paper is its most common colour and ink is every pixel at
-least 3:1 from paper. Two regions differ when their ink masks differ at enough
-pixels of the shared top-left area; otherwise it is a violation: "regions <a>
+whitespace collapsed, plus the displayed value of each form control in the
+region: an input's value, a select's selected labels, or the placeholder when
+empty), else the check is indeterminate. Each capture is reduced to ink and
+paper: paper is its most common colour, ink is every pixel at least 3:1 from
+paper, and a pixel under 2:1 from paper is paper; in between it is ambiguous.
+A position ambiguous in either region is left out, and if more than 10% of the
+shared top-left area is left out the check is indeterminate ("too many pixels
+lie between ink and paper"). Two regions differ when their ink masks differ at
+enough of the remaining pixels; otherwise it is a violation: "regions <a>
 and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
 `distinct`, and every case must be covered by a group.
 
@@ -443,7 +456,9 @@ anything when it reports an error. A declaration is an error when:
 - `regions` is on a family other than `non-text-contrast` and `forced-colours`,
   is not a non-empty list, repeats an id, names an id that is not a declared
   region (a state id is not one), or lists a region whose fixture is that of
-  none of the family's cases ("region <id> is never measured");
+  none of the family's cases: a case measures a region when it is the whole
+  fixture of the region, or a state whose element is or contains the region's
+  element ("region <id> is never measured");
 - `distinct` is on a family other than `colour-alone` and `forced-colours`, is
   not a non-empty list of groups, or has a group of fewer than two region ids,
   with a repeated id or with an id that is not a declared region;

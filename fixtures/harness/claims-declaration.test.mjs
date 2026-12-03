@@ -349,10 +349,7 @@ test('a family lists regions: declared, without repeats and measured', () => {
     errorsOf(regions(['first-button'])),
     '"first-button", which is not a declared region',
   )
-  only(
-    errorsOf(regions(['the-box'])),
-    'region "the-box" is never measured: no case of the family runs in fixture "checked"',
-  )
+  only(errorsOf(regions(['the-box'])), 'region "the-box" is never measured')
   assert.deepEqual(
     errorsOf((value) => {
       value.families['non-text-contrast'] = {
@@ -497,6 +494,18 @@ test('a declared but invalid region reports only its own error', () => {
       ]
     }),
     'region "first-region": fixtures/widget/ghost.html does not exist',
+  )
+})
+
+test('a region is measured by a whole fixture case or a state that holds it', () => {
+  const only_ = (cases, region) => (value) => {
+    value.families['non-text-contrast'] = { cases, regions: [region] }
+  }
+  assert.deepEqual(errorsOf(only_(['first-button'], 'first-region')), [])
+  assert.deepEqual(errorsOf(only_(['default'], 'second-region')), [])
+  only(
+    errorsOf(only_(['first-button'], 'second-region')),
+    'region "second-region" is never measured',
   )
 })
 

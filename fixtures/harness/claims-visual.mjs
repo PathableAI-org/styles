@@ -255,6 +255,29 @@ export function installVisual() {
     w: rect.width,
     h: rect.height,
   })
+  // The box a pointer aims at for an element: its own when it is on the page
+  // and larger than 1 px, else the largest on-page label's, else null.
+  visual.aimRect = (el) => {
+    const usable = (node) => {
+      const rect = node.getBoundingClientRect()
+      return (
+        (rect.width > 1 || rect.height > 1) && !window.__claims.offPage(node)
+      )
+    }
+    if (usable(el)) return { node: el, rect: el.getBoundingClientRect() }
+    let best = null
+    for (const label of el.labels ?? []) {
+      if (!usable(label)) continue
+      const rect = label.getBoundingClientRect()
+      if (
+        !best ||
+        rect.width * rect.height > best.rect.width * best.rect.height
+      )
+        best = { node: label, rect }
+    }
+    return best
+  }
+  visual.hosts = []
   visual.list = []
   visual.owners = []
   visual.stops = []
@@ -323,7 +346,7 @@ export function listHoverTargets() {
   const claims = window.__claims
   window.__visual.hoverTargets = claims
     .interactive(document.getElementById('fixture'))
-    .filter((el) => !claims.offPage(el))
+    .filter((el) => window.__visual.aimRect(el) !== null)
   return window.__visual.hoverTargets.length
 }
 
@@ -333,14 +356,9 @@ export function aimAtTarget(index) {
   const visual = window.__visual
   const el = visual.hoverTargets[index]
   visual.target = el
-  el.scrollIntoView({ block: 'center', inline: 'center' })
-  let rect = el.getBoundingClientRect()
-  if (rect.width <= 1 && rect.height <= 1) {
-    for (const label of el.labels ?? []) {
-      const other = label.getBoundingClientRect()
-      if (other.width * other.height > rect.width * rect.height) rect = other
-    }
-  }
+  const found = visual.aimRect(el)
+  found.node.scrollIntoView({ block: 'center', inline: 'center' })
+  const rect = found.node.getBoundingClientRect()
   return {
     path: claims.path(el),
     x: rect.left + rect.width / 2,
@@ -384,6 +402,7 @@ export function collectText(selector) {
   const claims = window.__claims
   const visual = window.__visual
   const scope = claims.scope(selector)
+  visual.hosts = []
   const describe = (node) =>
     node === document.documentElement
       ? 'html'
@@ -412,9 +431,14 @@ export function collectText(selector) {
     }
     return false
   }
-  const entryOf = (owner, textStyle, rects, sample) => {
+  const entryOf = (owner, textStyle, rects, sample, pseudo = null) => {
     const reasons = []
-    const ownStyle = getComputedStyle(owner)
+    const ownStyle = pseudo ? textStyle : getComputedStyle(owner)
+    if (sample === 'placeholder' && parseFloat(textStyle.opacity) < 1) {
+      reasons.push(
+        `${claims.path(owner)} has a ::placeholder with an opacity below 1`,
+      )
+    }
     const fill = textStyle.webkitTextFillColor
     const fg = visual.colour(
       fill && fill !== 'currentcolor' ? fill : textStyle.color,
@@ -425,18 +449,21 @@ export function collectText(selector) {
     if (parseFloat(ownStyle.webkitTextStrokeWidth) > 0)
       reasons.push(`${claims.path(owner)} has a text stroke`)
     const layers = []
+    const chain = pseudo
+      ? [{ style: textStyle, name: `${claims.path(owner)}${pseudo}` }]
+      : []
     for (let node = owner; node; node = node.parentElement) {
-      const style = getComputedStyle(node)
+      chain.push({ style: getComputedStyle(node), name: describe(node) })
+    }
+    for (const { style, name } of chain) {
       const problem = style.backgroundImage !== 'none' && 'a background-image'
       if (problem) {
-        reasons.push(`${describe(node)} behind the text has ${problem}`)
+        reasons.push(`${name} behind the text has ${problem}`)
         break
       }
       const background = visual.colour(style.backgroundColor)
       if (!background) {
-        reasons.push(
-          `the background colour of ${describe(node)} cannot be resolved`,
-        )
+        reasons.push(`the background colour of ${name} cannot be resolved`)
         break
       }
       layers.unshift(background)
@@ -444,22 +471,21 @@ export function collectText(selector) {
     }
     // Effects compose with everything beneath, so they count on any ancestor
     // up to the root, not only down to the first opaque background.
-    for (let node = owner; node; node = node.parentElement) {
-      const style = getComputedStyle(node)
+    for (const { style, name } of chain) {
       const effect =
         (parseFloat(style.opacity) < 1 && 'an opacity below 1') ||
         (style.filter !== 'none' && 'a filter') ||
         (style.backdropFilter !== 'none' && 'a backdrop-filter') ||
         (style.mixBlendMode !== 'normal' && 'a mix-blend-mode')
       if (effect) {
-        reasons.push(`${describe(node)} has ${effect}`)
+        reasons.push(`${name} has ${effect}`)
         break
       }
     }
     const size = parseFloat(textStyle.fontSize)
     const weight = parseInt(textStyle.fontWeight, 10) || 400
     return {
-      path: claims.path(owner),
+      path: `${claims.path(owner)}${pseudo ?? ''}`,
       sample,
       fg,
       layers,
@@ -496,6 +522,33 @@ export function collectText(selector) {
         node.textContent.trim().slice(0, 24),
       ),
     )
+  }
+  // Generated text: a rendered ::before or ::after whose content shows text.
+  const generated = (content) => {
+    if (content === 'none' || content === 'normal') return null
+    if (/\b(counters?|attr)\(/u.test(content)) return 'generated text'
+    let text = ''
+    for (const found of content.matchAll(/"((?:[^"\\]|\\.)*)"/gu))
+      text += found[1]
+    return text.trim() === '' ? null : text.trim().slice(0, 24)
+  }
+  for (const el of claims.all(scope)) {
+    for (const pseudo of ['::before', '::after']) {
+      const style = getComputedStyle(el, pseudo)
+      const sample = generated(style.content)
+      if (!sample || style.display === 'none' || style.visibility !== 'visible')
+        continue
+      if (skipped(el)) continue
+      if (exempt(el)) {
+        exemptCount += 1
+        continue
+      }
+      visual.hosts.push(el)
+      const made = entryOf(el, style, [], sample, pseudo)
+      made.hostIndex = visual.hosts.length - 1
+      made.pseudo = pseudo.slice(2)
+      entries.push(made)
+    }
   }
   const entry =
     'input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=image],[type=file],[type=color]), textarea, select'
@@ -567,7 +620,19 @@ export function locateRegion({ selector, scope }) {
   visual.list = [el]
   return {
     path: claims.path(el),
-    text: el.textContent.replace(/\s+/gu, ' ').trim(),
+    text: [
+      el.textContent,
+      ...[el, ...el.querySelectorAll('input, select, textarea')]
+        .filter((node) => node.matches('input, select, textarea'))
+        .map((node) =>
+          node.localName === 'select'
+            ? [...node.selectedOptions].map((option) => option.label).join(' ')
+            : node.value || node.placeholder,
+        ),
+    ]
+      .join(' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
     box: visual.box(el.getBoundingClientRect()),
   }
 }
@@ -804,6 +869,15 @@ async function textMeasure(kit, item) {
   out.checked = entries.length
   const decided = []
   for (const entry of entries) {
+    if (entry.hostIndex !== undefined) {
+      const box = await pseudoBox(
+        kit,
+        `window.__visual.hosts[${entry.hostIndex}]`,
+        entry.pseudo,
+      )
+      if (box) entry.rects = [box]
+      else entry.reasons.push('the box of the generated text cannot be read')
+    }
     if (entry.reasons.length > 0) {
       out.undecided.push(`${entry.path}: ${entry.reasons.join('; ')}`)
     } else if (entry.rects.length === 0) {
@@ -1357,13 +1431,21 @@ function paperOf(image) {
   return [(paper >> 16) & 255, (paper >> 8) & 255, paper & 255]
 }
 
-/** How many pixels of the shared top-left area differ between two captures. */
+/**
+ * How many pixels of the shared top-left area differ between two captures,
+ * out of how many were compared, and how many positions were left out. In
+ * `colour` mode a pixel is ink at 3:1 or more from its region's paper, paper
+ * under 2:1 and ambiguous between; a position ambiguous in either region is
+ * left out.
+ */
 function distinctPixels(a, b, mode) {
   const width = Math.min(a.width, b.width)
   const height = Math.min(a.height, b.height)
   const paperA = luminance(paperOf(a))
   const paperB = luminance(paperOf(b))
+  const kind = (ratio) => (ratio >= 3 ? 'ink' : ratio < 2 ? 'paper' : 'unsure')
   let count = 0
+  let skipped = 0
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * a.width + x) * 4
@@ -1372,13 +1454,19 @@ function distinctPixels(a, b, mode) {
         if (ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3)
           count += 1
       } else {
-        const inkA = ratioOfLuminances(lumAt(a.data, i), paperA) >= 3
-        const inkB = ratioOfLuminances(lumAt(b.data, j), paperB) >= 3
-        if (inkA !== inkB) count += 1
+        const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
+        const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
+        if (inkA === 'unsure' || inkB === 'unsure') skipped += 1
+        else if (inkA !== inkB) count += 1
       }
     }
   }
-  return { count, pixels: width * height }
+  return {
+    count,
+    pixels: width * height - skipped,
+    skipped,
+    total: width * height,
+  }
 }
 
 /**
@@ -1473,7 +1561,17 @@ export async function measureDistinct({
           continue
         }
         pairs += 1
-        const { count, pixels } = distinctPixels(a.image, b.image, mode)
+        const { count, pixels, skipped, total } = distinctPixels(
+          a.image,
+          b.image,
+          mode,
+        )
+        if (skipped > 0.1 * total) {
+          undecided.push(
+            `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
+          )
+          continue
+        }
         if (!enough(count, pixels)) {
           faults.push(
             mode === 'forced'

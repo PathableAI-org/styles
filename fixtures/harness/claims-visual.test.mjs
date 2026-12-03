@@ -114,6 +114,58 @@ const PROBES = {
       },
     },
   },
+  'label-text': probe('text-contrast', {
+    hidden:
+      '<style>.cb { position: absolute; left: -999em; width: 1px; height: 1px } label { color: #1b1b1b } label:hover { color: #cccccc }</style><input type="checkbox" id="c" class="cb" /><label for="c">Accept</label>',
+  }),
+  'label-motion': probe('reduced-motion', {
+    hidden:
+      '<style>.cb { position: absolute; left: -999em; width: 1px; height: 1px } label { transition: color 200ms } label:hover { color: #333333 }</style><input type="checkbox" id="c" class="cb" /><label for="c">Accept</label>',
+  }),
+  'text-placeholder': probe('text-contrast', {
+    faded:
+      '<style>input::placeholder { color: #000000; opacity: 0.2 }</style><input type="text" aria-label="Name" placeholder="Name" />',
+  }),
+  'text-generated': probe('text-contrast', {
+    pale: '<style>.r::before { content: "Required"; color: #cccccc }</style><span class="r"></span>',
+    dark: '<style>.r::before { content: "Required"; color: #1b1b1b }</style><span class="r"></span>',
+    blank:
+      '<style>.r::before { content: " "; color: #cccccc }</style><span class="r"></span>',
+  }),
+  'alone-values': {
+    fixtures: {
+      inputs:
+        '<input type="button" id="one" value="Yes" style="width: 100px; height: 36px" /> <input type="button" id="two" value="No" style="width: 100px; height: 36px" />',
+    },
+    regions: [
+      { id: 'one-input', fixture: 'inputs', selector: '#one' },
+      { id: 'two-input', fixture: 'inputs', selector: '#two' },
+    ],
+    claims: {
+      'colour-alone': {
+        cases: ['inputs'],
+        cues: { inputs: 'Values differ.' },
+        distinct: [['one-input', 'two-input']],
+      },
+    },
+  },
+  'alone-near': {
+    fixtures: {
+      squares:
+        '<style>.sq { display: inline-block; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid #000000 }</style><span id="dim" class="sq" style="background: #595959"></span><span id="lit" class="sq" style="background: #5a5a5a"></span>',
+    },
+    regions: [
+      { id: 'dim-square', fixture: 'squares', selector: '#dim' },
+      { id: 'lit-square', fixture: 'squares', selector: '#lit' },
+    ],
+    claims: {
+      'colour-alone': {
+        cases: ['squares'],
+        cues: { squares: 'Fill only.' },
+        distinct: [['dim-square', 'lit-square']],
+      },
+    },
+  },
   'ntc-fields': probe('non-text-contrast', {
     strong:
       '<input type="text" aria-label="Name" style="border: 2px solid #565c65; background: #ffffff" />',
@@ -612,6 +664,73 @@ test('forced-colours: same-label states told apart by a border look different', 
       new RegExp(`${palette} palette.*1 pair\\(s\\) of regions differ`, 'u'),
     )
   }
+})
+
+test('a checkbox hidden off the page is hovered through its label', () => {
+  expectRow(
+    {
+      component: 'label-text',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'violation',
+    /while hovering #fixture > input#c/u,
+  )
+  expectRow(
+    {
+      component: 'label-motion',
+      condition: 'reduced-motion-width-1280',
+      checker: 'reduced-motion/animations',
+    },
+    'violation',
+    /CSS transition of color lasting 200 ms \(while hovering #fixture > input#c/u,
+  )
+})
+
+test('text-contrast: a placeholder with an opacity below 1 is indeterminate', () => {
+  expectRow(
+    {
+      component: 'text-placeholder',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'indeterminate',
+    /::placeholder with an opacity below 1/u,
+  )
+})
+
+test('text-contrast: generated text is measured; blank generated content is not', () => {
+  const match = (fixture) => ({
+    component: 'text-generated',
+    fixture,
+    condition: 'width-1280',
+    checker: 'text-contrast/text',
+  })
+  expectRow(match('pale'), 'violation', /span\.r::before.*contrast 1\.6\d:1/u)
+  expectRow(match('dark'), 'pass', /1 checked/u)
+  expectRow(match('blank'), 'pass', /0 checked/u)
+})
+
+test('colour-alone: regions with different control values are indeterminate', () => {
+  expectRow(
+    {
+      component: 'alone-values',
+      condition: 'width-1280',
+      checker: 'colour-alone/distinct',
+    },
+    'indeterminate',
+    /differ in text/u,
+  )
+})
+
+test('colour-alone: near-identical fills are never a pass', () => {
+  const [row] = rowsOf(probes(), {
+    component: 'alone-near',
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  assert.notEqual(row.result, 'pass', row.detail)
+  assert.match(row.detail, /between ink and paper|differ only in colour/u)
 })
 
 test('forced-colours: the report names each palette and its system colours', () => {
