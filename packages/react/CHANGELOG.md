@@ -1,5 +1,13 @@
 # @pathableai/react
 
+## 0.6.1
+
+### Patch Changes
+
+- [#1071](https://github.com/PathableAI-org/styles/pull/1071) [`c0eca90`](https://github.com/PathableAI-org/styles/commit/c0eca90dc45162ab8604acf56bda8a42b7a5e8be) - `IconList`, `ProcessList` and `StepIndicator` now refuse
+  `dangerouslySetInnerHTML` in their types and ignore it at runtime, instead of
+  accepting it and throwing when they render.
+
 ## 0.6.0
 
 ### Minor Changes
