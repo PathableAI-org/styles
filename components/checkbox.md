@@ -202,6 +202,11 @@ With React, `Checkbox` and `CheckboxGroup` change some of this:
 - `Checkbox` renders the label and wires its `for` to the input's `id`. It
   generates the `id` unless you pass one, and a passed `id` must be unique on
   the page. The `name` and `value` that are submitted are still yours.
+- Native input attributes, `ref` and `className` go to the input, which is
+  moved off-screen, so a utility class there has no visible effect. For
+  spacing or layout around a choice, wrap it in your own element.
+- `CheckboxGroup`'s native fieldset attributes, `ref` and `className` go to
+  the `<fieldset>`.
 - The checked, disabled and `aria-disabled` state is still yours.
   `aria-disabled="true"` only changes how the choice looks and is announced, so
   the application must stop the change itself.
