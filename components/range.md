@@ -5,6 +5,17 @@ kind: static
 summary: A native slider for choosing a number within a range, drawn as a rounded track with a round thumb.
 styles-class: pathable-range
 variants: []
+react:
+  export: RangeSlider
+  props:
+    - name: label
+      description: The visible label and the slider's accessible name.
+    - name: id
+      description: The input's ID; a generated ID when omitted. The hint ID derives from it.
+    - name: hint
+      description: Helper text shown between the label and the slider.
+    - name: ref
+      description: A ref to the input element.
 guarantees:
   - id: track
     claim: The slider fills its container up to 480 px, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
@@ -74,6 +85,8 @@ exact drawing differs a little between browsers.
 
 ## Composition
 
+<!-- package: styles -->
+
 - `pathable-label`: names the slider; connect it with `for` and the input's
   `id`.
 - `pathable-form-group`: wraps the label, hint and slider of one field.
@@ -81,6 +94,20 @@ exact drawing differs a little between browsers.
 - A `disabled` slider cannot be focused; use `aria-disabled="true"` instead to
   keep it in the tab order.
 - The element has no element classes.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- `RangeSlider` renders the label, with `for` pointing at the input's `id`, and
+  the slider. Pass the text as `label`.
+- With a `hint`, `RangeSlider` wraps the field in `pathable-form-group` and
+  renders the hint (`pathable-hint`) between the label and the slider.
+- A `disabled` slider cannot be focused; use `aria-disabled="true"` instead to
+  keep it in the tab order.
+- The element has no element classes.
+
+<!-- /package -->
 
 ## Guarantees
 
@@ -91,6 +118,8 @@ The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
 ## The consumer owns
+
+<!-- package: styles -->
 
 - The label, with `for` matching the input's `id`, on every slider.
 - The `min`, `max`, `step` and `value` attributes.
@@ -104,3 +133,30 @@ assume a 16 px root font size.
   looks and is announced, so the application must stop the value changing
   itself: arrow keys, Home and End, dragging, and the submitted value.
 - Explaining why a control is disabled in nearby visible text.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+- The `label` on every slider. `RangeSlider` points its `for` at the input's
+  `id`.
+- An `id`, only when something else must link to the field. Otherwise
+  `RangeSlider` generates one. An `id` you pass must be unique on the page.
+- The `min`, `max`, `step` and `value` attributes. The examples use
+  `defaultValue`; a `value` needs an `onChange` in a client component, or the
+  slider cannot be moved.
+- The hint text, through `hint`. `RangeSlider` puts its id in
+  `aria-describedby`. Do not pass `aria-describedby` or `aria-invalid`
+  yourself: `RangeSlider` owns them, its types refuse them, and it drops any
+  value passed anyway.
+- A visible value readout where the person needs to see the number. The package
+  ships no JavaScript readout, so the page must update one itself.
+- `aria-valuetext` when the number alone is not meaningful, such as "20 hours
+  per week" or "Medium", and keeping it in step with the value.
+- The disabled and `aria-disabled` state. `disabled` removes the slider from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: arrow keys, Home and End, dragging, and the submitted value.
+- Explaining why a control is disabled in nearby visible text.
+
+<!-- /package -->
