@@ -149,8 +149,7 @@ The lead keeps:
   needs a judgment the lead has not made yet. It settles these before
   briefing, not by handing over an open task.
 - the code behind a [High trigger](git-workflow.md#triggers): keyboard, focus
-  and ARIA behaviour, removed or renamed public API, entry points and the
-  theming API
+  and ARIA behaviour, removed or renamed public API and entry points
 - answering reviewer findings. Once it has decided a fix, it hands that fix
   over as a task.
 

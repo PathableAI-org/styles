@@ -267,11 +267,9 @@ hands the decision to a person.
 
 Only the default theme must follow the brand book. The default theme is
 `@pathableai/styles` as it ships, with the values in
-`packages/styles/src/theme-default.scss`, and React components with no
-`theme` or a `ThemeProvider` that overrides nothing. A story that applies any
-other theme, such as a `ThemeProvider` with overrides, a consumer theme
-example, or a dark or high-contrast candidate, is captured with theme
-`other`.
+`packages/styles/src/theme-default.scss`. A story that applies any other
+theme, such as a consumer theme example or a dark or high-contrast candidate,
+is captured with theme `other`.
 
 - Default-theme stories are judged against every priority above, including
   [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md): its palette, colour

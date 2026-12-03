@@ -31,9 +31,9 @@ const makeRoot = () => {
   write(
     root,
     `${src}/index.ts`,
-    "export { ThemeProvider } from './theme/index.js'\nexport { TextInput } from './components/TextInput/index.js'\nexport type { Foo } from './components/Foo/index.js'\n",
+    "export { Widget } from './extras/index.js'\nexport { TextInput } from './components/TextInput/index.js'\nexport type { Foo } from './components/Foo/index.js'\n",
   )
-  write(root, `${src}/theme/index.ts`, 'export const ThemeProvider = 1\n')
+  write(root, `${src}/extras/index.ts`, 'export const Widget = 1\n')
   write(
     root,
     `${src}/components/TextInput/index.ts`,
@@ -80,7 +80,7 @@ describe('react inventory', () => {
         css: ['css/input.css'],
       },
       {
-        name: 'ThemeProvider',
+        name: 'Widget',
         visibility: 'public',
         realises: 'no component page',
         css: [],
@@ -167,7 +167,7 @@ describe('react inventory', () => {
       rows.filter((row) => row.realises === 'no component page'),
       [
         {
-          name: 'ThemeProvider',
+          name: 'Widget',
           visibility: 'public',
           realises: 'no component page',
           css: [],
