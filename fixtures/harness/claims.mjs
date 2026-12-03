@@ -387,8 +387,11 @@ function installHelpers(interactiveSelector) {
     const rect = el.getBoundingClientRect()
     return rect.width <= 1 && rect.height <= 1
   }
+  // A box with no size (an empty element, or `display: contents`) is never
+  // off the page, so its descendants are still checked.
   claims.onPage = (el) => {
     const rect = el.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) return true
     return rect.right + window.scrollX > 0 && rect.bottom + window.scrollY > 0
   }
   claims.offPage = (el) => {
@@ -549,13 +552,19 @@ function overlapCheck(selector) {
       if (claims.tiny(el)) hidden = true
     }
     if (hidden || claims.offPage(owner)) continue
-    const lineHeight = parseFloat(getComputedStyle(owner).lineHeight)
+    const style = getComputedStyle(owner)
+    // The line box, but never less than the font's em box: a line height
+    // pinned below the font size draws its glyphs over the next line.
+    const lineHeight = Math.max(
+      parseFloat(style.lineHeight),
+      parseFloat(style.fontSize),
+    )
     const range = document.createRange()
     range.selectNodeContents(node)
     for (const client of range.getClientRects()) {
       if (client.width <= 0 || client.height <= 0) continue
-      // Clamp the font's content area to the line box: a line height L
-      // smaller than the rect leaves (h - L) / 2 above and below it.
+      // Clamp the font's content area to that height L: an L smaller than
+      // the rect leaves (h - L) / 2 above and below it.
       const inset =
         lineHeight < client.height ? (client.height - lineHeight) / 2 : 0
       const rect = {

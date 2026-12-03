@@ -287,6 +287,22 @@ const PROBES = {
     },
     claims: { 'text-resize': cases('default') },
   },
+  'pinned-line-height': {
+    fixtures: {
+      default:
+        '<p style="font-size: 1rem; line-height: 16px; margin: 0">First paragraph</p><p style="font-size: 1rem; line-height: 16px; margin: 0">Second paragraph</p>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  contents: {
+    fixtures: {
+      default: `<div style="display: contents"><p style="width: 20px; height: 20px; overflow: hidden; margin: 0">Clipped text here</p><button type="button" style="width: 10px; height: 10px; padding: 0">A</button><button type="button" style="width: 10px; height: 10px; padding: 0">B</button></div>`,
+    },
+    claims: {
+      'target-size': cases('default'),
+      'text-resize': cases('default'),
+    },
+  },
   'paragraph-spacing': {
     fixtures: {
       default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
@@ -651,6 +667,39 @@ test('stacked blocks with a tight line height do not overlap at 200% text', () =
       'pass',
     )
   }
+})
+
+test('a line height pinned in px overlaps the next line at 200% text', () => {
+  expectRow(
+    {
+      component: 'pinned-line-height',
+      condition: 'text-200-width-375',
+      checker: 'text-resize/overlap',
+    },
+    'violation',
+    /overlaps text of/u,
+  )
+})
+
+test('a display: contents wrapper does not hide its content from the checks', () => {
+  expectRow(
+    {
+      component: 'contents',
+      condition: 'width-375',
+      checker: 'target-size/minimum',
+    },
+    'violation',
+    /under 24 × 24 px/u,
+  )
+  expectRow(
+    {
+      component: 'contents',
+      condition: 'text-200-width-375',
+      checker: 'text-resize/clipped',
+    },
+    'violation',
+    /clips its text/u,
+  )
 })
 
 test('paragraph spacing and font doubling that did not take effect are indeterminate', () => {

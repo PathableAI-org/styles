@@ -135,14 +135,16 @@ Runs at 200% text, at 1280 px and 375 px. Checks:
   hidden text, and elements off the page are skipped.
 - `text-resize/overlap`: no text of one element overlaps text of another by
   more than 1 px in both directions, unless one contains the other. Each text
-  rectangle is clamped to its line box: when the element's computed line height
-  is a length smaller than the rectangle's height, the rectangle is shrunk by
-  half the difference at top and bottom (a `normal` line height leaves it as it
-  is). Text inside an element of 1 by 1 px or smaller, or inside an element off
+  rectangle is clamped to its line box: when the larger of the element's
+  computed line height and its font size is a length smaller than the
+  rectangle's height, the rectangle is shrunk by half the difference at top and
+  bottom (a `normal` line height leaves it as it is), so a line height pinned
+  below the font size still overlaps. Text inside an element of 1 by 1 px or smaller, or inside an element off
   the page, is skipped.
 
-An element is off the page when its box lies entirely at a negative page x or a
-negative page y, where no scrolling can bring it into view.
+An element is off the page when its box has a size and lies entirely at a
+negative page x or a negative page y, where no scrolling can bring it into view.
+A box with no size, such as `display: contents`, is never off the page.
 
 ### Text spacing
 
