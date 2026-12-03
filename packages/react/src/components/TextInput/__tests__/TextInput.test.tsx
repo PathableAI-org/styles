@@ -131,11 +131,23 @@ describe('TextInput prefix and suffix', () => {
       zero.container.querySelector('.pathable-input-prefix'),
     ).not.toBeNull()
     cleanup()
-    for (const empty of [undefined, null, false, true]) {
+    for (const empty of [undefined, null, false, true, '']) {
       const { container } = render(<TextInput label="A" prefix={empty} />)
       expect(container.querySelector('.pathable-input-group')).toBeNull()
       cleanup()
+      const suffixed = render(<TextInput label="A" suffix={empty} />)
+      expect(
+        suffixed.container.querySelector('.pathable-input-group'),
+      ).toBeNull()
+      cleanup()
     }
+    const error = render(
+      <TextInput label="A" id="a" state="error" prefix="" error="Bad" />,
+    )
+    expect(error.container.innerHTML).toBe(
+      render(<TextInput label="A" id="a" state="error" error="Bad" />).container
+        .innerHTML,
+    )
   })
 
   it('puts width and state on the group, not the input', () => {

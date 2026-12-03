@@ -42,18 +42,32 @@ const formatVersions = (peerDependencies) => {
   return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }
 
-const formatPages = (componentPages) =>
-  componentPages.length === 0
-    ? 'No component has a page in this version.'
-    : [...componentPages]
-        .sort((a, b) =>
-          a.export < b.export ? -1 : a.export > b.export ? 1 : 0,
-        )
-        .map(
-          ({ slug, export: exportName }) =>
-            `- [\`${exportName}\`](references/components/${slug}.md)`,
-        )
-        .join('\n')
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+// An export listed for more than one page names the page in each line.
+const formatPages = (componentPages) => {
+  if (componentPages.length === 0) {
+    return 'No component has a page in this version.'
+  }
+  const counts = new Map()
+  for (const { export: exportName } of componentPages) {
+    counts.set(exportName, (counts.get(exportName) ?? 0) + 1)
+  }
+  return [...componentPages]
+    .sort(
+      (a, b) =>
+        compare(a.export, b.export) ||
+        (counts.get(a.export) > 1 ? compare(a.name, b.name) : 0),
+    )
+    .map(({ slug, export: exportName, name }) => {
+      const label =
+        counts.get(exportName) > 1
+          ? `\`${exportName}\` (${name})`
+          : `\`${exportName}\``
+      return `- [${label}](references/components/${slug}.md)`
+    })
+    .join('\n')
+}
 
 /** The problems with the `{{…}}` tokens of the rendered text for `target`. */
 function tokenProblems(text, target) {

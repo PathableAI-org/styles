@@ -1486,6 +1486,28 @@ describe('component docs: consumer entry point', () => {
       assert.ok(front.startsWith('name: pathable-react\n'))
     })
 
+    it('names the page on each line of an export listed for more than one page', () => {
+      const out = render(
+        tokens,
+        facts(peers, [
+          { slug: 'text-input', export: 'TextInput', name: 'Text input' },
+          { slug: 'alert', export: 'Alert', name: 'Alert' },
+          {
+            slug: 'input-prefix-suffix',
+            export: 'TextInput',
+            name: 'Input prefix/suffix',
+          },
+        ]),
+      )
+      assert.ok(
+        out.includes(
+          '- [`Alert`](references/components/alert.md)\n' +
+            '- [`TextInput` (Input prefix/suffix)](references/components/input-prefix-suffix.md)\n' +
+            '- [`TextInput` (Text input)](references/components/text-input.md)',
+        ),
+      )
+    })
+
     it('states the peer ranges, in key order, and follows a change', () => {
       assert.ok(
         render(tokens, facts(peers)).includes(

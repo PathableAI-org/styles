@@ -58,7 +58,10 @@ an error, and either of them left in the styles output is too:
   ``- [`Export`](references/components/<slug>.md)`` line for each covered page,
   sorted by export, or a sentence saying no component has a page. The line is a
   bare link with no summary, so the entry point stays under 8 KiB for the whole
-  catalog.
+  catalog. An export listed for more than one page appears once for each page,
+  with the page name in parentheses inside the link text, as
+  ``- [`TextInput` (Input prefix/suffix)](references/components/input-prefix-suffix.md)``,
+  sorted by export and then page name.
 
 The React checks are `pnpm check:agent-guidance`, which checks the guidance in
 the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which

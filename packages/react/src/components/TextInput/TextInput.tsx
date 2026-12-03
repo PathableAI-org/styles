@@ -12,7 +12,10 @@ import '@pathableai/styles/css/input.css'
 import '@pathableai/styles/css/input-prefix-suffix.css'
 import '@pathableai/styles/css/textarea.css'
 import { FormFieldErrorMessage } from '../../internal/form-field/error-message.js'
-import { fieldDescription } from '../../internal/form-field/field-description.js'
+import {
+  fieldDescription,
+  isPresent,
+} from '../../internal/form-field/field-description.js'
 import { FormFieldGroup } from '../../internal/form-field/form-group.js'
 import { FormFieldHint } from '../../internal/form-field/hint.js'
 import { FormFieldLabel } from '../../internal/form-field/label.js'
@@ -140,9 +143,9 @@ export type TextInputMultilineProps = TextInputFieldProps &
 
 export type TextInputProps = TextInputSingleLineProps | TextInputMultilineProps
 
-/** An affix shows unless it is empty: undefined, null or a boolean. */
+/** An affix shows unless it is empty: undefined, null, a boolean or ''. */
 function hasAffix(affix: ReactNode): boolean {
-  return affix !== undefined && affix !== null && typeof affix !== 'boolean'
+  return isPresent(affix) && affix !== true
 }
 
 function modifierClass(

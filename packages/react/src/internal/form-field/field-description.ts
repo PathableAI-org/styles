@@ -13,7 +13,7 @@ export interface FieldDescription {
   'aria-invalid': true | undefined
 }
 
-function isPresent(value: ReactNode | undefined): boolean {
+export function isPresent(value: ReactNode | undefined): boolean {
   return (
     value !== undefined && value !== null && value !== false && value !== ''
   )
