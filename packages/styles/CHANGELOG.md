@@ -1,5 +1,29 @@
 # @pathableai/styles
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1052](https://github.com/PathableAI-org/styles/pull/1052) [`3e5328e`](https://github.com/PathableAI-org/styles/commit/3e5328e34dd7e0276934b4b124fc371729266b26) - **Breaking change**: the shared form-control rules leave `css/button.css` for two new files, `css/shared-form-control.css` and `css/shared-form-control-box.css`. Form components no longer require `css/button.css`, because those rules style their markup, not the button's.
+
+  **Migration**: an application that imports single module files imports `css/shared-form-control.css` and, for input, input prefix and suffix, range, select and textarea, `css/shared-form-control-box.css`, where the component page lists them, in manifest order. It no longer needs `css/button.css` for form components. An application that imported only `css/button.css` to style form components must add the new files. No rule or rendering changes.
+
+### Patch Changes
+
+- [#1056](https://github.com/PathableAI-org/styles/pull/1056) [`5918814`](https://github.com/PathableAI-org/styles/commit/5918814ead5a128d1fe0f56e795305e1623becbe) - The installed Checkbox page now has a Variants table that lists the tile modifier, `pathable-checkbox__input--tile`, which goes on the input of each choice.
+
+- [#1060](https://github.com/PathableAI-org/styles/pull/1060) [`3579cad`](https://github.com/PathableAI-org/styles/commit/3579cad117e65a775c527f4fe1a1654084771731) - The Form component page's error example now marks the invalid date input with `aria-invalid="true"` and drops `role="alert"` from its error message, matching the Text input page's error example.
+
+- [#1034](https://github.com/PathableAI-org/styles/pull/1034) [`7e4d056`](https://github.com/PathableAI-org/styles/commit/7e4d056ccb4e9477a963f39356cc5fae5310b9bb) - The installed Icon list component page and its examples now put `focusable="false"` on each icon `<svg>`, as the Icon page describes for a decorative icon. The CSS is unchanged.
+
+- [#1057](https://github.com/PathableAI-org/styles/pull/1057) [`dfa926b`](https://github.com/PathableAI-org/styles/commit/dfa926bc56fd3cdb275e765e501082a8c030830d) - The installed Radio buttons page now has a Variants table that lists the tile modifier, `pathable-radio__input--tile`, which goes on the input of each choice.
+
+- [#992](https://github.com/PathableAI-org/styles/pull/992) [`a5b2979`](https://github.com/PathableAI-org/styles/commit/a5b29795963beaac96f616011030320de6e9725b) - The package README now tells React applications to import
+  `@pathableai/react/styles.css` once instead of adding `@pathableai/styles`,
+  because the `@pathableai/react` entry point no longer loads any CSS.
+
+- [#1003](https://github.com/PathableAI-org/styles/pull/1003) [`71d3dd1`](https://github.com/PathableAI-org/styles/commit/71d3dd1a251ac7e763247ca54e7002d2b009e734) - The installed component pages now generate each Variants table from a description and a styles class declared for every variant value on the page, so the table always matches the modifier classes in the CSS.
+
 ## 0.6.1
 
 ### Patch Changes
