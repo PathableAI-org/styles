@@ -39,6 +39,8 @@ react:
       props:
         - name: legend
           description: The question the group answers, shown as the fieldset's legend.
+        - name: required
+          description: Adds the visible required marker, an `<abbr title="required">*</abbr>`, to the end of the legend. It is not passed to the fieldset.
         - name: children
           description: The `Radio` choices.
         - name: ref
@@ -192,8 +194,10 @@ With React, `Radio` and `RadioGroup` change some of this:
   any choice unless such a default applies. `aria-disabled="true"` only
   changes how the choice looks and is announced, so the application must stop
   the change itself.
-- Validation is still yours: any required marker, error message and
-  `aria-describedby` link from the input to a hint or error.
+- Set `required` on `RadioGroup` to add the visible required marker to the
+  legend. The native `required` attribute on a `Radio` is still yours, as are
+  the error message and the `aria-describedby` link from the input to a hint
+  or error.
 - Layout beyond one choice per line, such as columns of choices, is still
   yours.
 

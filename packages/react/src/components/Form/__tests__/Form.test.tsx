@@ -1,5 +1,5 @@
 import { createRef } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { Form } from '../Form'
 
@@ -53,7 +53,15 @@ describe('Form', () => {
     const marker = note.querySelector('abbr') as HTMLElement
     expect(marker.getAttribute('title')).toBe('required')
     expect(marker.className).toBe('pathable-hint pathable-hint--required')
-    expect(form.querySelector('requiredNote')).toBeNull()
-    expect(form.hasAttribute('requirednote')).toBe(false)
+  })
+
+  it('does not pass requiredNote to the DOM, so React logs nothing', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      render(<Form requiredNote />)
+      expect(error).not.toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+    }
   })
 })

@@ -127,10 +127,14 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 - Set `requiredNote` on `Form` when any field is required. It renders the
   note "Required fields are marked with an asterisk (\*)." as the form's first
   child, before the first field.
-- Set the native `required` attribute on each required `TextInput`. It adds the
-  visible marker, an `<abbr title="required">*</abbr>`, to the end of the
-  label and passes `required` to the control. The asterisk is visible text, so
-  the marker does not depend on colour.
+- `TextInput` and `RadioGroup` render the marker, an
+  `<abbr title="required">*</abbr>`, at the end of the label or legend. Set the
+  native `required` attribute on a required `TextInput`, which also passes it
+  to the control. Set `required` on a `RadioGroup` for the marker, and the
+  native `required` on a `Radio` for validation. The asterisk is visible text,
+  so the marker does not depend on colour.
+- `Select`, `Checkbox`, `CheckboxGroup` and `MemorableDate` render no required
+  marker yet; add the visible marker to their label or legend yourself.
 
 <!-- /package -->
 
@@ -184,8 +188,9 @@ The guarantees are the list in the front matter at the top of this page.
 <!-- package: react -->
 
 - The form's action, method, field names and validation. Set the native
-  `required` attribute on `TextInput`, which adds the visible required marker,
-  and set `requiredNote` on `Form`, as the examples do.
+  `required` attribute on `TextInput` and `required` on `RadioGroup`, which add
+  the visible required marker, and set `requiredNote` on `Form`, as the
+  examples do. The other field components render no marker yet.
 - Each field's label, hint and error text, through the field components'
   `label`, `hint` and `error` props. `TextInput` wires `for` on the label,
   `aria-describedby` on the control listing the hint and error ids, and

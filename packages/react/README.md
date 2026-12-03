@@ -1444,7 +1444,7 @@ the component catalog.
 | `FormFieldHint`           | internal   | used by `MemorableDate`, `Select`, `TextInput`                             | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
 | `FormFieldLabel`          | internal   | used by `MemorableDate`, `Select`, `TextInput`                             | `css/label.css`                                                                                                                                       |
 | `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                     | `css/legend.css`                                                                                                                                      |
-| `FormFieldRequiredMarker` | internal   | used by `Form`, `TextInput`                                                | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
+| `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                  | `css/hint.css`, `css/shared-form-control.css`                                                                                                         |
 
 <!-- react-inventory:end -->
 

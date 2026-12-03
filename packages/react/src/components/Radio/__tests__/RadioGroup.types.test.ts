@@ -15,6 +15,7 @@ describe('RadioGroupProps types', () => {
       className: string
       disabled: true
       name: string
+      required: true
     }>().toExtend<RadioGroupProps>()
   })
 
