@@ -135,7 +135,6 @@ import {
   ProcessList,
   Radio,
   RadioGroup,
-  Range,
   Search,
   SegmentedControl,
   SiteAlert,
@@ -419,7 +418,9 @@ function App() {
           <FormGroup>
             <Label>Session duration</Label>
             <Hint>Choose a duration from 15 to 120 minutes.</Hint>
-            <Range
+            <input
+              type="range"
+              className="pathable-range"
               name="sessionDuration"
               min={15}
               max={120}
@@ -1116,7 +1117,7 @@ Any other standard div attributes, including `aria-*`, `data-*`, and event handl
 
 #### FormGroup Accessibility
 
-Compose one `Input`, `Textarea`, or `Range` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
+Compose one `Input` or `Textarea` directly with one `Label` and any `Hint` or `ErrorMessage` children. FormGroup generates hydration-stable IDs when needed, connects the Label through `htmlFor`, and lists Hint and ErrorMessage IDs in `aria-describedby` source order. Fragment children are supported. Generated IDs are implementation details and should not be used as durable selectors.
 
 Explicit non-empty control IDs, Label `htmlFor`, and description IDs are preserved, as are control ARIA attributes. A non-empty `aria-labelledby` opts out of automatic Label wiring. An explicit `aria-describedby`, including an empty string, opts out of automatic description wiring; other ARIA attributes do not disable the remaining defaults. FormGroup replaces missing, empty, or invalid association IDs so generated relationships remain usable. It does not infer `aria-invalid`, `role="alert"`, validation state, or announcement timing.
 
@@ -1253,28 +1254,6 @@ Any other standard span attributes, including `aria-*`, `data-*`, and event hand
 #### ErrorMessage Accessibility
 
 Provide specific recovery guidance. FormGroup associates a direct ErrorMessage with its supported control automatically; wire standalone or custom-wrapped messages explicitly. Use `aria-invalid="true"` on the associated control when application validation identifies an error. Choose `role="alert"` or `aria-live` only when the validation flow should announce the message immediately.
-
-### Range Props
-
-`Range` wraps a native `<input type="range">` with the `pathable-range` class. It forwards supported native input attributes while fixing `type` to `range`; it does not render a label, displayed value, tick labels, or application state.
-
-| Prop           | Type               | Default | Description                                                                  |
-| -------------- | ------------------ | ------- | ---------------------------------------------------------------------------- |
-| min            | `number \| string` | `0`     | Inclusive native lower bound.                                                |
-| max            | `number \| string` | `100`   | Inclusive native upper bound.                                                |
-| step           | `number \| string` | `1`     | Native increment between valid values.                                       |
-| value          | `string \| number` | —       | Controlled current value; use with `onChange`.                               |
-| defaultValue   | `string \| number` | —       | Initial value for an uncontrolled slider.                                    |
-| disabled       | `boolean`          | —       | Prevents pointer and keyboard interaction and excludes the field from forms. |
-| name           | `string`           | —       | Native form field name.                                                      |
-| className      | `string`           | —       | Additional class names appended after `pathable-range`.                      |
-| aria-valuetext | `string`           | —       | Human-readable value when the numeric value alone is insufficient.           |
-
-Any other supported native range input attributes, including `id`, `form`, `list`, `aria-*`, `data-*`, and event handlers, are forwarded to the underlying input. The wrapper does not clamp, normalize, format, or announce values; those behaviors remain native or consumer-owned.
-
-#### Range Accessibility
-
-Provide a visible associated `Label` whenever possible. FormGroup supplies missing Label and description associations for direct Range compositions; wire standalone or custom-wrapped compositions explicitly. Show the current value when users need precision. Use `aria-valuetext` for units or qualitative meanings, such as `45 minutes` or `moderate`, while keeping the numeric `value`, `min`, `max`, and `step` coherent. Avoid repeating the same value through both `aria-describedby` and `aria-valuetext`. Native arrow keys and Home/End behavior are preserved.
 
 ### Toast Props
 
