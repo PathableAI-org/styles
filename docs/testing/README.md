@@ -27,3 +27,23 @@ The project uses several complementary forms of evidence:
 
 No single row replaces the others. Use the smallest test layer that can prove
 the requirement without coupling the test to irrelevant implementation detail.
+
+## React unit tests
+
+The `react-unit` job in CI Full runs `pnpm --filter @pathableai/react test:unit`
+after `pnpm --filter @pathableai/styles build`. It is the check for the
+**Supported React versions** guarantee in
+[`components/react/guarantees.md`](../../components/react/guarantees.md),
+next to the checks for the other React guarantees in
+[React examples](fixtures.md#react-examples). Its supported-version tests check
+that the React version the package README states matches the `react` and
+`react-dom` peer ranges and the README's peer dependency list. The whole suite
+runs against the single React version in the lockfile; no test yet checks that
+version against the declared range.
+
+It runs when a pull request changes the React package (source, tests,
+manifest or test configuration), the styles package (the React source imports
+its built CSS), `fixtures/`, the root manifest, the lockfile, the workspace
+file, the shared setup action or the workflow, and on every manual
+(`workflow_dispatch`) run. `CI result` requires it, and treats it as passing
+when the path filter skips it.
