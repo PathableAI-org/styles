@@ -22,7 +22,7 @@ import {
   problemsOf,
   renderSummary,
 } from './claims.mjs'
-import { FAMILIES } from './claims-declaration.mjs'
+import { enrolled, FAMILIES, readPages } from './claims-declaration.mjs'
 
 const SCRIPT = join(import.meta.dirname, 'claims.mjs')
 
@@ -901,7 +901,10 @@ test('--base fails when a declaration the base had is gone, and passes when kept
   )
 })
 
-test('the real repository exits 0 and reports every static page as not enrolled', () => {
+// The real pages' own claims are check:claims's job, so this asserts only
+// what holds whatever is enrolled: each static page without a declaration is
+// reported not enrolled, and no enrolled page is.
+test('the real repository reports each static page without a declaration as not enrolled', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'claims-real-'))
   after(() => rmSync(scratch, { recursive: true, force: true }))
   const report = join(scratch, 'report.json')
@@ -913,10 +916,20 @@ test('the real repository exits 0 and reports every static page as not enrolled'
   delete env.FIXTURES_ROOT
   delete env.CLAIMS_COMPONENTS_ROOT
   const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env })
-  assert.equal(run.status, 0, run.stdout + run.stderr)
+  assert.ok([0, 1].includes(run.status), run.stdout + run.stderr)
   const { results } = JSON.parse(readFileSync(report, 'utf8'))
-  assert.ok(results.length > 0)
-  for (const row of results) assert.equal(row.result, 'not-enrolled')
+  const notEnrolled = new Set(
+    results
+      .filter((row) => row.result === 'not-enrolled')
+      .map((row) => row.component),
+  )
+  const pages = readPages(join(import.meta.dirname, '..', '..', 'components'))
+  const statics = pages.filter((page) => page.data.kind === 'static')
+  assert.ok(statics.length > 0)
+  for (const page of statics) {
+    assert.equal(notEnrolled.has(page.slug), !enrolled(page), page.slug)
+  }
+  assert.equal(notEnrolled.size, statics.filter((p) => !enrolled(p)).length)
 })
 
 test('arguments name an optional base ref and the targets', () => {
