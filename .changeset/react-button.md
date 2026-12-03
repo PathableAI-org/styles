@@ -1,5 +1,0 @@
----
-'@pathableai/react': minor
----
-
-Adds the official `Button` component: a native `<button>` with the PathAble button styles. Choose the colour with `variant` (`default`, `secondary`, `accent-cool`, `accent-warm`, `base`, `outline` or `unstyled`), the size with `size="big"`, and an outline button on a dark surface with `variant="outline"` and `surface="inverse"`; the types refuse `surface="inverse"` without the outline variant. With `href` Button renders an `<a>` with the same classes, and the types refuse the button-only attributes such as `type`, `disabled` and `name` with it. Button no longer sets `type="button"` for you: pass `type` yourself, because a button with no type inside a form submits it. The legacy `primary`, `save`, `continue`, `review`, `destructive`, `low-emphasis` and `inverse` variants and the `width` and `maxWidth` props are gone; use the default variant, `variant="outline" surface="inverse"`, and width utility classes through `className`. It renders as a server component without client JavaScript and imports its own CSS.
