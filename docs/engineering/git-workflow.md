@@ -481,10 +481,10 @@ workflow:
   with a maintainer's acceptance and a tracking issue.
 
 The `@pathableai/react` package is retained but deferred (see
-[GLOSSARY.md](../../GLOSSARY.md)), and CI runs only the React checks in
-`ci-full.yml`: the `agent-guidance`, `bundler-smoke` and `react-inventory`
-jobs, which also cover the styles package or the component pages, and the two
-React jobs below. The `react-unit` job builds the styles package and runs the
+[GLOSSARY.md](../../GLOSSARY.md)). CI runs its checks in `ci-full.yml`, in the
+`agent-guidance`, `bundler-smoke` and `react-inventory` jobs, which also cover
+the styles package or the component pages, and in the two React jobs below;
+`fixtures.yml` also builds it for the contract check on React examples. The `react-unit` job builds the styles package and runs the
 React unit tests, including the supported React versions tests
 ([React unit tests](../testing/README.md#react-unit-tests)). It runs when a
 pull request touches `packages/react/`, `packages/styles/`, `fixtures/`, the
