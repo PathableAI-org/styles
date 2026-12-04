@@ -234,7 +234,8 @@ pixel figures on this page assume a 16 px root font size.
 - The touch-target height and the width classes are set on `pathable-button`.
 - From 30em each button has a 0.5rem margin on its right. Two buttons side by
   side are 0.5rem apart with no other markup; the last button in a row leaves
-  0.5rem beyond it. Below 30em a button fills its row with no margin. Use a
+  0.5rem beyond it. Below 30em a button has no margin: a full-width button
+  fills its row, and two buttons a width class puts side by side touch. Use a
   `pathable-button-group` to lay several buttons out, so the row stacks on a
   phone and wraps when it runs out of room.
 - Set the width with a width class, such as `width-full` or
@@ -258,7 +259,8 @@ pixel figures on this page assume a 16 px root font size.
 - The touch-target height and the width classes are set on `pathable-button`.
 - From 30em each button has a 0.5rem margin on its right. Two buttons side by
   side are 0.5rem apart with no other markup; the last button in a row leaves
-  0.5rem beyond it. Below 30em a button fills its row with no margin. Use a
+  0.5rem beyond it. Below 30em a button has no margin: a full-width button
+  fills its row, and two buttons a width class puts side by side touch. Use a
   `ButtonGroup` to lay several buttons out, so the row stacks on a phone and
   wraps when it runs out of room.
 - Set the width with a width class in `className`, such as `width-full` or
