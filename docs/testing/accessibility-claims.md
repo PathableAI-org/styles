@@ -237,8 +237,11 @@ page, and the value (when empty, the `::placeholder`) of each text-entry
 the browser's default label), each in the control's own colour on its own
 background. A control that displays no text, such as an empty text-entry field
 without a placeholder, a `select` with no options or a blank selected option,
-or a `button` input with no value, or a text-entry field whose value or placeholder is only whitespace, is skipped. An option's label is its `label` attribute when that is not blank, else its text. A failure names the text that
-was measured. A rendered `::before`
+a `button` input with no value, or a text-entry field whose value or placeholder
+is only whitespace, is skipped; a password field shows a bullet for each
+character of its value, spaces included, so it is measured. An option's label
+is its `label` attribute when that is not blank, else its text. A failure names
+the text that was measured. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
@@ -307,7 +310,8 @@ Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
 joined with `+` as the fixture and `-` as the state. The regions of a group
 must have the same size within 1 px each way and the same text (trimmed,
 whitespace collapsed, plus the text each form control in the region
-displays: a text field's value or, when empty, its placeholder, a select's
+displays: a text field's value (a password field's as bullets) or, when empty,
+its placeholder, a select's
 selected option labels, a button input's value; a checkbox, radio, range,
 color, hidden, file or image input adds nothing). For a region declared with `pseudo`, the compared text is the
 pseudo-element's own generated text (its string `content`), not its host's

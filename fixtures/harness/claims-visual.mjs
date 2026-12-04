@@ -601,14 +601,10 @@ export function collectText(selector) {
       entries.push(made)
     }
   }
-  const entry =
-    'input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=image],[type=file],[type=color]), textarea, select'
-  for (const el of claims
-    .all(scope)
-    .filter((candidate) => candidate.matches(entry))) {
-    if (skipped(el)) continue
+  // visual.shownText decides which controls show text, and what it is.
+  for (const el of claims.all(scope)) {
     const shown = visual.shownText(el)
-    if (!shown) continue
+    if (!shown || skipped(el)) continue
     const { isListBox, isPlaceholder } = shown
     if (exempt(el)) {
       exemptCount += 1
