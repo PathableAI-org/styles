@@ -72,7 +72,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** target-size
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
 - **USWDS does:** Leaves a contact link an inline box, about 22 px tall, with the stacked links touching.
-- **PathAble changes:** A contact link is `inline-block` with block padding, at least 24 px tall, with a negative block margin that cancels the padding, so links and row heights do not move. Below mobile-lg the contact items are also spaced `1rem` apart.
+- **PathAble changes:** A contact link is `inline-block` with block padding, at least 24 px tall, with a negative block margin that cancels the padding, so links and row heights do not move. Contact links that wrap onto separate rows are spaced `1rem` apart, at every width in the default and big footers and below mobile-lg in the slim footer, whose address row USWDS already spaces from mobile-lg up.
 - **Reason:** The links were under 24 px and each covered the other's 4 px focus ring.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
