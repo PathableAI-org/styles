@@ -233,7 +233,12 @@ non-whitespace text whose element is rendered, larger than 1 by 1 px and on the
 page, and the value (when empty, the `::placeholder`) of each text-entry
 `input` and `textarea` in scope, the selected option's label of each `select`
 (a list box is indeterminate) and the value of each `button`, `submit` and
-`reset` input, each in the control's own colour on its own background. A rendered `::before`
+`reset` input (a `submit` or `reset` input without a `value` attribute shows
+the browser's default label), each in the control's own colour on its own
+background. A control that displays no text, such as an empty text-entry field
+without a placeholder, a `select` with no options or a blank selected option,
+or a `button` input with no value, is skipped. A failure names the text that
+was measured. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from

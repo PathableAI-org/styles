@@ -431,10 +431,17 @@ export function collectText(selector) {
     }
     return false
   }
-  const entryOf = (owner, textStyle, rects, sample, pseudo = null) => {
+  const entryOf = (
+    owner,
+    textStyle,
+    rects,
+    sample,
+    pseudo = null,
+    isPlaceholder = false,
+  ) => {
     const reasons = []
     const ownStyle = pseudo ? textStyle : getComputedStyle(owner)
-    if (sample === 'placeholder' && parseFloat(textStyle.opacity) < 1) {
+    if (isPlaceholder && parseFloat(textStyle.opacity) < 1) {
       reasons.push(
         `${claims.path(owner)} has a ::placeholder with an opacity below 1`,
       )
@@ -556,12 +563,38 @@ export function collectText(selector) {
     .all(scope)
     .filter((candidate) => candidate.matches(entry))) {
     if (skipped(el)) continue
-    // A select shows its selected option; a button input shows its value.
-    const showsLabel = el.matches(
-      'select, input[type=button], input[type=submit], input[type=reset]',
+    // The text the control displays. A drop-down select shows its selected
+    // option, a list box its options, a button input its value (a submit or
+    // reset input without a value attribute, the browser's default label).
+    const isSelect = el.localName === 'select'
+    const isListBox = isSelect && (el.multiple || el.size > 1)
+    const isButton = el.matches(
+      'input[type=button], input[type=submit], input[type=reset]',
     )
-    const showsValue = showsLabel || el.value !== ''
-    if (!showsValue && !el.placeholder) continue
+    let shown
+    if (isListBox) {
+      shown = [...el.options].map((option) => option.label).join(' ')
+    } else if (isSelect) {
+      shown = el.selectedOptions[0]?.label ?? ''
+    } else if (isButton) {
+      shown =
+        el.hasAttribute('value') || el.type === 'button'
+          ? el.value
+          : el.type === 'reset'
+            ? 'Reset'
+            : 'Submit'
+    } else if (el.type === 'password') {
+      shown = '•'.repeat(el.value.length)
+    } else {
+      shown = el.value
+    }
+    shown = shown.trim()
+    const showsValue = isSelect || isButton || el.value !== ''
+    if (isSelect || isButton) {
+      if (shown === '') continue
+    } else if (!showsValue && !el.placeholder) {
+      continue
+    }
     if (exempt(el)) {
       exemptCount += 1
       continue
@@ -581,9 +614,11 @@ export function collectText(selector) {
       el,
       showsValue ? style : getComputedStyle(el, '::placeholder'),
       content.width > 0 && content.height > 0 ? [visual.box(content)] : [],
-      showsValue ? 'value' : 'placeholder',
+      (showsValue ? shown : el.placeholder.trim()).slice(0, 24),
+      null,
+      !showsValue,
     )
-    if (el.localName === 'select' && (el.multiple || el.size > 1)) {
+    if (isListBox) {
       made.reasons.push('the options of a list box are not measured')
     }
     entries.push(made)

@@ -54,6 +54,22 @@ const PROBES = {
       '<select aria-label="Pick" style="color: #1b1b1b; background: #ffffff"><option>Dark option</option></select>',
     'submit-pale':
       '<input type="submit" value="Send" style="color: #cccccc; background: #ffffff" />',
+    'select-blank':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"><option></option><option>Other</option></select>',
+    'select-empty':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"></select>',
+    'button-empty':
+      '<input type="button" style="color: #cccccc; background: #ffffff" />',
+    'submit-default':
+      '<input type="submit" style="color: #cccccc; background: #ffffff" />',
+    'submit-blank':
+      '<input type="submit" value="" style="color: #cccccc; background: #ffffff" />',
+    'text-value':
+      '<input type="text" aria-label="Name" value="Ada" style="color: #cccccc; background: #ffffff" />',
+    'text-hint':
+      '<input type="text" aria-label="Name" placeholder="Your name" style="color: #1b1b1b; background: #ffffff" />',
+    'text-hint-pale':
+      '<style>input::placeholder { color: #cccccc; opacity: 1 }</style><input type="text" aria-label="Name" placeholder="Your name" style="background: #ffffff" />',
   }),
   'state-text': {
     fixtures: {
@@ -635,14 +651,47 @@ test('text-contrast: a select label and a submit value are measured', () => {
   expectRow(
     match('select-pale'),
     'violation',
-    /contrast 1\.6\d:1, needs 4\.5:1/u,
+    /\("Pale option"\) has contrast 1\.6\d:1, needs 4\.5:1/u,
   )
   expectRow(match('select-dark'), 'pass', /3 checked/u)
   expectRow(
     match('submit-pale'),
     'violation',
-    /contrast 1\.6\d:1, needs 4\.5:1/u,
+    /\("Send"\) has contrast 1\.6\d:1, needs 4\.5:1/u,
   )
+  expectRow(
+    match('submit-default'),
+    'violation',
+    /\("Submit"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(
+    match('text-value'),
+    'violation',
+    /\("Ada"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(
+    match('text-hint-pale'),
+    'violation',
+    /\("Your name"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(match('text-hint'), 'pass')
+})
+
+test('text-contrast: a select or button input that shows no text is not measured', () => {
+  const match = (fixture) => ({
+    component: 'text-controls',
+    fixture,
+    condition: 'width-1280',
+    checker: 'text-contrast/text',
+  })
+  for (const fixture of [
+    'select-blank',
+    'select-empty',
+    'button-empty',
+    'submit-blank',
+  ]) {
+    expectRow(match(fixture), 'pass', /0 checked/u)
+  }
 })
 
 test('a state scopes text contrast to its element', () => {
