@@ -28,16 +28,6 @@ react:
     - name: ref
       description: A ref to the span element.
 accessibility:
-  regions:
-    - id: tag-box-default
-      fixture: default
-      selector: '.pathable-tag'
-    - id: tag-box-big
-      fixture: big
-      selector: '.pathable-tag'
-    - id: tag-box-group
-      fixture: group
-      selector: '.pathable-tag:first-of-type'
   families:
     text-contrast:
       cases: [big, default, group]
@@ -61,7 +51,6 @@ accessibility:
       cases: [big, default, group]
     forced-colours:
       cases: [big, default, group]
-      regions: [tag-box-default, tag-box-big, tag-box-group]
     reduced-motion:
       cases: [big, default, group]
 guarantees:

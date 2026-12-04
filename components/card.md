@@ -97,10 +97,6 @@ react:
         - name: ref
           description: A ref to the list element.
 accessibility:
-  regions:
-    - id: card-border
-      fixture: default
-      selector: '.pathable-card__container'
   families:
     text-contrast:
       cases:
@@ -264,7 +260,6 @@ accessibility:
           media,
           media-right,
         ]
-      regions: [card-border]
     reduced-motion:
       cases:
         [

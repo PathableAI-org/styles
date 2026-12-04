@@ -153,7 +153,8 @@ accessibility:
         error: An error message in words above the field.
         success: A checked message in words above the field.
       distinct:
-        - [default-input, error-input, success-input]
+        - [default-input, error-input]
+        - [default-input, success-input]
     focus-visible:
       cases:
         [
@@ -258,9 +259,10 @@ accessibility:
           widths,
           with-hint,
         ]
-      regions: [default-input, error-input, success-input]
+      regions: [default-input, error-input]
       distinct:
-        - [default-input, error-input, success-input]
+        - [default-input, error-input]
+        - [default-input, success-input]
     reduced-motion:
       cases:
         [

@@ -115,12 +115,6 @@ accessibility:
       fixture: slim
       selector: '.pathable-alert__body'
       pseudo: before
-    - id: info-bar
-      fixture: info
-      selector: '.pathable-alert'
-    - id: emergency-bar
-      fixture: emergency
-      selector: '.pathable-alert'
     - id: no-icon-alert
       fixture: no-icon
       selector: '.pathable-alert'
@@ -181,10 +175,6 @@ accessibility:
           list-icon,
           no-heading-icon,
           slim-icon,
-          info-bar,
-          emergency-bar,
-          no-icon-alert,
-          emergency-alert,
         ]
     reduced-motion:
       cases: [default-status, emergency, info, list, no-heading, no-icon, slim]

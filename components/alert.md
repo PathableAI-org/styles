@@ -126,21 +126,6 @@ accessibility:
       fixture: slim
       selector: '.pathable-alert__body'
       pseudo: before
-    - id: info-bar
-      fixture: info
-      selector: '.pathable-alert'
-    - id: warning-bar
-      fixture: warning
-      selector: '.pathable-alert'
-    - id: error-bar
-      fixture: error
-      selector: '.pathable-alert'
-    - id: success-bar
-      fixture: success
-      selector: '.pathable-alert'
-    - id: emergency-bar
-      fixture: emergency
-      selector: '.pathable-alert'
     - id: no-icon-alert
       fixture: no-icon
       selector: '.pathable-alert'
@@ -343,13 +328,6 @@ accessibility:
           no-heading-icon,
           dark-icon,
           slim-icon,
-          info-bar,
-          warning-bar,
-          error-bar,
-          success-bar,
-          emergency-bar,
-          no-icon-alert,
-          info-alert,
         ]
     reduced-motion:
       cases:

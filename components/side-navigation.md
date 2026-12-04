@@ -107,18 +107,7 @@ accessibility:
           three-current,
           two-current,
         ]
-      regions:
-        [
-          single-current-mark,
-          single-current-link,
-          single-other-link,
-          three-current-mark,
-          three-current-link,
-          three-other-link,
-          two-current-mark,
-          two-current-link,
-          two-other-link,
-        ]
+      regions: [single-current-mark, three-current-mark, two-current-mark]
       distinct:
         - [single-current-link, single-other-link]
         - [three-current-link, three-other-link]

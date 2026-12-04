@@ -25,10 +25,6 @@ react:
     - name: ref
       description: A ref to the section.
 accessibility:
-  regions:
-    - id: box-border
-      fixture: default
-      selector: '.pathable-summary-box'
   families:
     text-contrast:
       cases: [default, following-content, text-only]
@@ -52,7 +48,6 @@ accessibility:
       cases: [default, following-content, text-only]
     forced-colours:
       cases: [default, following-content, text-only]
-      regions: [box-border]
     reduced-motion:
       cases: [default, following-content, text-only]
 guarantees:

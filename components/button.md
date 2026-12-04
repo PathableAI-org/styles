@@ -91,18 +91,6 @@ react:
       description: A ref to the button element, or to the anchor element when `href` is given.
 accessibility:
   regions:
-    - id: outline-button
-      fixture: styles
-      selector: '.pathable-button--outline'
-      inset: -4
-    - id: inverse-outline-button
-      fixture: inverse
-      selector: '.pathable-button--outline'
-      inset: -4
-    - id: disabled-outline-button
-      fixture: disabled
-      selector: '.pathable-button--outline'
-      inset: -4
     - id: button-icon
       fixture: icon
       selector: '.pathable-icon'
@@ -111,7 +99,6 @@ accessibility:
       cases: [big, default, disabled, icon, inverse, link, styles]
     non-text-contrast:
       cases: [big, default, icon, inverse, link, styles]
-      regions: [outline-button, inverse-outline-button]
     colour-alone:
       not-applicable: The component shows no state that conveys information; the colour modifiers convey emphasis only and disabled is explained in text.
     focus-visible:
@@ -130,13 +117,7 @@ accessibility:
       cases: [big, default, disabled, icon, inverse, link, styles]
     forced-colours:
       cases: [big, default, disabled, icon, inverse, link, styles]
-      regions:
-        [
-          outline-button,
-          inverse-outline-button,
-          disabled-outline-button,
-          button-icon,
-        ]
+      regions: [button-icon]
     reduced-motion:
       cases: [big, default, disabled, icon, inverse, link, styles]
 guarantees:

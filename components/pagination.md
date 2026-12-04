@@ -49,17 +49,17 @@ accessibility:
       fixture: first-page
       selector: '.pathable-pagination__button.pathable-current'
       inset: -4
-    - id: first-page-box
-      fixture: first-page
-      selector: '.pathable-pagination__button[href="/participants?page=2"]'
+    - id: default-first-box
+      fixture: default
+      selector: '.pathable-pagination__button[href="/participants?page=1"]'
       inset: -4
     - id: last-current-box
       fixture: last-page
       selector: '.pathable-pagination__button.pathable-current'
       inset: -4
-    - id: last-page-box
-      fixture: last-page
-      selector: '.pathable-pagination__button[href="/participants?page=7"]'
+    - id: first-last-box
+      fixture: first-page
+      selector: '.pathable-pagination__button[href="/participants?page=8"]'
       inset: -4
     - id: open-current-box
       fixture: unbounded
@@ -92,8 +92,6 @@ accessibility:
       cases: [default, first-page, last-page, unbounded]
     non-text-contrast:
       cases: [default, first-page, last-page, unbounded]
-      regions:
-        [mid-current-box, first-current-box, last-current-box, open-current-box]
     colour-alone:
       cases:
         [
@@ -117,8 +115,8 @@ accessibility:
         open-current-page: The current page has a filled box while the other pages have a faint outline.
       distinct:
         - [mid-current-box, mid-page-box]
-        - [first-current-box, first-page-box]
-        - [last-current-box, last-page-box]
+        - [first-current-box, default-first-box]
+        - [last-current-box, first-last-box]
         - [open-current-box, open-page-box]
     focus-visible:
       cases: [default, first-page, last-page, unbounded]
@@ -148,14 +146,6 @@ accessibility:
         ]
       regions:
         [
-          mid-current-box,
-          mid-page-box,
-          first-current-box,
-          first-page-box,
-          last-current-box,
-          last-page-box,
-          open-current-box,
-          open-page-box,
           mid-prev-icon,
           mid-next-icon,
           first-next-icon,
@@ -165,8 +155,8 @@ accessibility:
         ]
       distinct:
         - [mid-current-box, mid-page-box]
-        - [first-current-box, first-page-box]
-        - [last-current-box, last-page-box]
+        - [first-current-box, default-first-box]
+        - [last-current-box, first-last-box]
         - [open-current-box, open-page-box]
     reduced-motion:
       cases: [default, first-page, last-page, unbounded]

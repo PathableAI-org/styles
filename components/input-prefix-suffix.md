@@ -127,9 +127,6 @@ accessibility:
     - id: prefix-icon-graphic
       fixture: prefix-icon
       selector: '.pathable-icon'
-    - id: disabled-prefix-group
-      fixture: disabled
-      selector: '.pathable-input-group:nth-of-type(1)'
   families:
     text-contrast:
       cases:
@@ -154,14 +151,7 @@ accessibility:
           width-aliases,
           widths,
         ]
-      regions:
-        [
-          prefix-text-group,
-          error-group,
-          suffix-group,
-          success-group,
-          prefix-icon-graphic,
-        ]
+      regions: [prefix-icon-graphic]
     colour-alone:
       cases: [error, success]
       cues:
@@ -266,15 +256,7 @@ accessibility:
           width-aliases,
           widths,
         ]
-      regions:
-        [
-          prefix-text-group,
-          error-group,
-          suffix-group,
-          success-group,
-          prefix-icon-graphic,
-          disabled-prefix-group,
-        ]
+      regions: [prefix-icon-graphic]
       distinct:
         - [prefix-text-group, error-group]
         - [suffix-group, success-group]

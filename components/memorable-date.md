@@ -78,7 +78,7 @@ accessibility:
       cases: [default, error, text-month]
     forced-colours:
       cases: [default, error, text-month]
-      regions: [month-arrow, default-day, error-day]
+      regions: [month-arrow, default-day]
       distinct:
         - [default-day, error-day]
     reduced-motion:

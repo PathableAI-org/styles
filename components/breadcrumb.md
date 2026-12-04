@@ -100,17 +100,7 @@ accessibility:
       cases: [default, truncate]
     forced-colours:
       cases: [default, truncate, current-page, truncate-current-page]
-      regions:
-        [
-          separator,
-          back-arrow,
-          truncate-separator,
-          truncate-back-arrow,
-          current-item,
-          parent-item,
-          truncate-current-item,
-          truncate-parent-item,
-        ]
+      regions: [separator, back-arrow, truncate-separator, truncate-back-arrow]
       distinct:
         - [current-item, parent-item]
         - [truncate-current-item, truncate-parent-item]

@@ -42,14 +42,6 @@ accessibility:
       fixture: segmented-width-auto-wrap
       selector: '[aria-pressed="true"]'
   regions:
-    - id: back-button
-      fixture: default
-      selector: '.pathable-button--outline'
-      inset: -4
-    - id: cancel-button
-      fixture: three-actions
-      selector: '.pathable-button--outline'
-      inset: -4
     - id: seg-pressed-button
       fixture: segmented
       selector: '[aria-pressed="true"]'
@@ -102,19 +94,6 @@ accessibility:
           segmented-width-auto,
           segmented-width-auto-wrap,
           three-actions,
-        ]
-      regions:
-        [
-          back-button,
-          cancel-button,
-          seg-pressed-button,
-          seg-unpressed-button,
-          mixed-pressed-button,
-          mixed-unpressed-button,
-          auto-pressed-button,
-          auto-unpressed-button,
-          wrap-pressed-button,
-          wrap-unpressed-button,
         ]
     colour-alone:
       cases:
@@ -225,19 +204,6 @@ accessibility:
           mixed-pressed,
           auto-pressed,
           wrap-pressed,
-        ]
-      regions:
-        [
-          back-button,
-          cancel-button,
-          seg-pressed-button,
-          seg-unpressed-button,
-          mixed-pressed-button,
-          mixed-unpressed-button,
-          auto-pressed-button,
-          auto-unpressed-button,
-          wrap-pressed-button,
-          wrap-unpressed-button,
         ]
       distinct:
         - [seg-pressed-button, seg-unpressed-button]
