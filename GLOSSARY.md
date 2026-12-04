@@ -51,10 +51,21 @@ The canonical HTML for one example of a component, which consumers copy and the
 checks and documentation are built from.
 _Avoid_: Canonical snippet, example HTML, copyable HTML
 
+**React example**:
+The canonical React source for one example of a component, which React
+consumers copy and the React checks and documentation are built from.
+_Avoid_: JSX example, React fixture
+
 **Example**:
-One named rendering of a component that a single fixture shows, such as a
-card's flag layout, a card list or a card inside prose.
+One named rendering of a component, such as a card's flag layout, a card list
+or a card inside prose, shown by a fixture, a React example or both under the
+same name.
 _Avoid_: State, fixture state
+
+**Fixture folder**:
+The folder that holds one component page's fixtures and React examples,
+named after the page's slug. Token, utility and component pages each have one.
+_Avoid_: Component folder, state folder
 
 **Variant**:
 One value of a variant axis declared on a component page, such as the flag
