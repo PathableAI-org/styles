@@ -1,6 +1,9 @@
 import { useId } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import '@pathableai/styles/css/footer.css'
+// The big example renders the styles-only `pathable-paragraph` in the sign-up
+// area; it has no React component.
+import '@pathableai/styles/css/paragraph.css'
 import { List } from '../List/index.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
