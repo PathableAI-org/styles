@@ -277,6 +277,50 @@ export function installVisual() {
     }
     return best
   }
+  // The text a form control displays, or null when it shows none. Inputs of
+  // type hidden, checkbox, radio, range, image, file and color draw no text.
+  // The text is trimmed; whitespace-only counts as none, and a non-empty
+  // value hides the placeholder as in Chromium.
+  visual.optionLabel = (option) =>
+    option.getAttribute('label')?.trim() || option.text.trim()
+  visual.shownText = (el) => {
+    const optionLabel = visual.optionLabel
+    let text
+    let isPlaceholder = false
+    let isListBox = false
+    if (el.localName === 'select') {
+      isListBox = el.multiple || el.size > 1
+      text = isListBox
+        ? [...el.options].map(optionLabel).join(' ')
+        : el.selectedOptions[0]
+          ? optionLabel(el.selectedOptions[0])
+          : ''
+    } else if (
+      el.matches(
+        'textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=image],[type=file],[type=color])',
+      )
+    ) {
+      if (
+        el.matches('input[type=button], input[type=submit], input[type=reset]')
+      ) {
+        text =
+          el.hasAttribute('value') || el.type === 'button'
+            ? el.value
+            : el.type === 'reset'
+              ? 'Reset'
+              : 'Submit'
+      } else if (el.value !== '') {
+        text = el.type === 'password' ? '•'.repeat(el.value.length) : el.value
+      } else {
+        text = el.placeholder
+        isPlaceholder = true
+      }
+    } else {
+      return null
+    }
+    text = text.trim()
+    return text === '' ? null : { text, isPlaceholder, isListBox }
+  }
   visual.hosts = []
   visual.list = []
   visual.owners = []
@@ -563,38 +607,9 @@ export function collectText(selector) {
     .all(scope)
     .filter((candidate) => candidate.matches(entry))) {
     if (skipped(el)) continue
-    // The text the control displays. A drop-down select shows its selected
-    // option, a list box its options, a button input its value (a submit or
-    // reset input without a value attribute, the browser's default label).
-    const isSelect = el.localName === 'select'
-    const isListBox = isSelect && (el.multiple || el.size > 1)
-    const isButton = el.matches(
-      'input[type=button], input[type=submit], input[type=reset]',
-    )
-    let shown
-    if (isListBox) {
-      shown = [...el.options].map((option) => option.label).join(' ')
-    } else if (isSelect) {
-      shown = el.selectedOptions[0]?.label ?? ''
-    } else if (isButton) {
-      shown =
-        el.hasAttribute('value') || el.type === 'button'
-          ? el.value
-          : el.type === 'reset'
-            ? 'Reset'
-            : 'Submit'
-    } else if (el.type === 'password') {
-      shown = '•'.repeat(el.value.length)
-    } else {
-      shown = el.value
-    }
-    shown = shown.trim()
-    const showsValue = isSelect || isButton || el.value !== ''
-    if (isSelect || isButton) {
-      if (shown === '') continue
-    } else if (!showsValue && !el.placeholder) {
-      continue
-    }
+    const shown = visual.shownText(el)
+    if (!shown) continue
+    const { isListBox, isPlaceholder } = shown
     if (exempt(el)) {
       exemptCount += 1
       continue
@@ -612,11 +627,11 @@ export function collectText(selector) {
     }
     const made = entryOf(
       el,
-      showsValue ? style : getComputedStyle(el, '::placeholder'),
+      isPlaceholder ? getComputedStyle(el, '::placeholder') : style,
       content.width > 0 && content.height > 0 ? [visual.box(content)] : [],
-      (showsValue ? shown : el.placeholder.trim()).slice(0, 24),
+      shown.text.slice(0, 24),
       null,
-      !showsValue,
+      isPlaceholder,
     )
     if (isListBox) {
       made.reasons.push('the options of a list box are not measured')
@@ -670,8 +685,8 @@ export function locateRegion({ selector, scope, pseudo }) {
         .filter((node) => node.matches('input, select, textarea'))
         .map((node) =>
           node.localName === 'select'
-            ? [...node.selectedOptions].map((option) => option.label).join(' ')
-            : node.value || node.placeholder,
+            ? [...node.selectedOptions].map(visual.optionLabel).join(' ')
+            : (visual.shownText(node)?.text ?? ''),
         ),
     ]
       .join(' ')
