@@ -37,8 +37,8 @@ the React pages leave it out. The styles build writes it to
   build replaces the token with its package's title (`PathAble Styles`,
   `PathAble React`). The token must appear exactly once.
 - It routes to `index.md` and states package-wide rules only: choosing a page,
-  loading the CSS, the accessibility boundary, what `unmet` and `unverified`
-  mean, a link to the brand rules and how to report a bug. Never put component
+  loading the CSS, the accessibility boundary, a link to the brand rules and
+  how to report a bug. Never put component
   prose in it; that belongs on the component's page.
 - The styles check verifies that its links resolve inside the package and that
   its imports resolve through `exports`.

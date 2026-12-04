@@ -213,13 +213,6 @@ You own:
 
 <!-- /package -->
 
-A guarantee marked `status: unmet` is expected behaviour that the package does
-not have yet: do not rely on it, and work around it in your own code if you
-need it. A guarantee marked `status: unverified` was read from the package
-source and is believed true, but no test checks it yet: rely on it, and
-check it in your own product if it matters. A guarantee with no `status` is
-met and tested.
-
 <!-- package: styles -->
 
 ## Accessibility evidence
