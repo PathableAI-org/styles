@@ -1,0 +1,15 @@
+// packages/styles/src/pathable-component-wrappers/_pathable-forced-colors-mixins.scss
+//
+// Mixins for drawing graphics in forced colours, shared by the wrappers that
+// need them. Each caller supplies the selector and the `forced-colors: active`
+// media query.
+
+// Forced colours replace a background colour with the palette's Canvas, so a
+// graphic drawn by a background colour, or by a mask over one, disappears. This
+// draws that one graphic in a system colour instead. Do not pass
+// `currentColor`: under `forced-color-adjust: none` it resolves to the author
+// colour, not the forced one.
+@mixin graphic-fill($system-colour) {
+  background-color: $system-colour;
+  forced-color-adjust: none;
+}

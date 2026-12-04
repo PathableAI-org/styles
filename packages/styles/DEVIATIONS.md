@@ -32,3 +32,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** <https://github.com/PathableAI-org/styles/issues/661>
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-checkbox/src/styles/_usa-checkbox.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-003: External link icon in forced colours
+
+- **Component:** link
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
+- **USWDS does:** Draws the external link launch icon as a CSS mask over a `currentColor` background, which forced colours replace with Canvas, so the icon is not drawn.
+- **PathAble changes:** In forced colours the icon's pseudo-element takes `forced-color-adjust: none` and a `LinkText` background, so the icon is drawn in the link's forced text colour.
+- **Reason:** <https://github.com/PathableAI-org/styles/issues/665>
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/external-link.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

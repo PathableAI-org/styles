@@ -5,6 +5,7 @@
 // selector; the site alert uses a doubled class to outrank its own rules.
 
 @use 'uswds-core' as *;
+@use 'pathable-forced-colors-mixins' as forced;
 
 // usa-alert draws the status icon as a `position: absolute` `::before` on the
 // body. axe cannot tell what is behind text whose ancestor has an absolutely
@@ -36,6 +37,5 @@
 // Forced colours drop the icon's mask fill, which leaves the icon blank and
 // its indent empty. Draw it in the text colour of the forced palette.
 @mixin forced-colors-icon-fill {
-  background-color: CanvasText;
-  forced-color-adjust: none;
+  @include forced.graphic-fill(CanvasText);
 }
