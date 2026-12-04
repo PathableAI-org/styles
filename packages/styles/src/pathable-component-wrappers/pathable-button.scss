@@ -15,6 +15,15 @@
   // Brand opinion: PathAble Blue primary CTA
   background-color: var(--pathable-color-action-primary-bg);
   color: var(--pathable-color-action-primary-text);
+
+  // Below mobile-lg USWDS makes the button 100% wide, so its right margin
+  // pushed the margin box past the container and the page scrolled sideways.
+  // Keep the USWDS right margin only from the width rule's boundary.
+  margin-right: 0;
+
+  @include at-media('mobile-lg') {
+    margin-right: units(1);
+  }
 }
 
 // USWDS keeps an icon inside a button from shrinking with `.usa-button

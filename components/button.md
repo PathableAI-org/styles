@@ -91,7 +91,7 @@ react:
       description: A ref to the button element, or to the anchor element when `href` is given.
 guarantees:
   - id: box
-    claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right and no margin elsewhere.
+    claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right from a viewport width of 30em, no margin below 30em and no margin elsewhere.
   - id: width
     claim: Below a viewport width of 30em (480 px at a 16 px root font size) a button fills the width of its container, and from 30em it is as wide as its content, unless a width class such as width-auto sets another width, which then wins at every viewport width.
   - id: touch-target
@@ -232,10 +232,11 @@ pixel figures on this page assume a 16 px root font size.
   `pathable-icon` `<svg>`, hidden from assistive technology; the button puts
   0.5rem between them and centres the pair.
 - The touch-target height and the width classes are set on `pathable-button`.
-- Each button has a 0.5rem margin on its right. Two buttons side by side are
-  0.5rem apart with no other markup; the last button in a row leaves 0.5rem
-  beyond it. Use a `pathable-button-group` to lay several buttons out, so the
-  row stacks on a phone and wraps when it runs out of room.
+- From 30em each button has a 0.5rem margin on its right. Two buttons side by
+  side are 0.5rem apart with no other markup; the last button in a row leaves
+  0.5rem beyond it. Below 30em a button fills its row with no margin. Use a
+  `pathable-button-group` to lay several buttons out, so the row stacks on a
+  phone and wraps when it runs out of room.
 - Set the width with a width class, such as `width-full` or
   `width-auto`. It beats the full-width rule that applies below 30em.
 - An inverse outline button needs a dark surface behind it, such as
@@ -255,10 +256,11 @@ pixel figures on this page assume a 16 px root font size.
   `Icon`, which hides itself from assistive technology; the button puts 0.5rem
   between them and centres the pair.
 - The touch-target height and the width classes are set on `pathable-button`.
-- Each button has a 0.5rem margin on its right. Two buttons side by side are
-  0.5rem apart with no other markup; the last button in a row leaves 0.5rem
-  beyond it. Use a `ButtonGroup` to lay several buttons out, so the row stacks
-  on a phone and wraps when it runs out of room.
+- From 30em each button has a 0.5rem margin on its right. Two buttons side by
+  side are 0.5rem apart with no other markup; the last button in a row leaves
+  0.5rem beyond it. Below 30em a button fills its row with no margin. Use a
+  `ButtonGroup` to lay several buttons out, so the row stacks on a phone and
+  wraps when it runs out of room.
 - Set the width with a width class in `className`, such as `width-full` or
   `width-auto`. It beats the full-width rule that applies below 30em.
 - An inverse outline button needs a dark surface behind it, such as
