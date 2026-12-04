@@ -33,6 +33,32 @@ react:
       description: The id of the element that names the list. Required with `marker="unstyled"` unless `aria-label` is set.
     - name: ref
       description: A ref to the list element.
+accessibility:
+  families:
+    text-contrast:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    non-text-contrast:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      not-applicable: The component has no interactive element and no scroll container.
+    keyboard:
+      not-applicable: The component has no interactive element and no scroll container.
+    name-role-state:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    target-size:
+      not-applicable: The component has no interactive element and no scroll container.
+    reflow:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    text-resize:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    text-spacing:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    forced-colours:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    reduced-motion:
+      cases: [inside-prose, ordered, unordered, unstyled]
 guarantees:
   - id: block-spacing
     claim: The list has a top and bottom margin of 1em, and a list that is the last child of its parent has no bottom margin.
@@ -132,6 +158,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 The 68ex limit applies to each item, not to the list, so the list itself can be
 as wide as its container.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

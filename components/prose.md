@@ -14,6 +14,32 @@ react:
       description: The content, written as plain headings, paragraphs, lists and tables that are direct children.
     - name: ref
       description: A ref to the container element.
+accessibility:
+  families:
+    text-contrast:
+      cases: [article, headings, nested-lists, with-table]
+    non-text-contrast:
+      cases: [article, headings, nested-lists, with-table]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [article, headings, nested-lists, with-table]
+    keyboard:
+      cases: [article, headings, nested-lists, with-table]
+    name-role-state:
+      cases: [article, headings, nested-lists, with-table]
+    target-size:
+      cases: [article, headings, nested-lists, with-table]
+    reflow:
+      cases: [article, headings, nested-lists, with-table]
+    text-resize:
+      cases: [article, headings, nested-lists, with-table]
+    text-spacing:
+      cases: [article, headings, nested-lists, with-table]
+    forced-colours:
+      cases: [article, headings, nested-lists, with-table]
+    reduced-motion:
+      cases: [article, headings, nested-lists, with-table]
 guarantees:
   - id: base-type
     claim: The container sets the body typeface, Nunito, at 1rem (the sm size) with a line height of 1.6 for the text inside it.
@@ -146,6 +172,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 The 68ex limit applies to each paragraph and list item, not to the container,
 so the container can be as wide as its parent.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

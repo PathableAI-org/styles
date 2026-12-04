@@ -14,6 +14,117 @@ react:
       description: The top-level links as `{ href, label, current?, items? }` objects. At least one. `items` nests the next level, up to three levels.
     - name: ref
       description: A ref to the nav element.
+accessibility:
+  states:
+    - id: single-current
+      fixture: default
+      selector: 'a[aria-current="page"]'
+    - id: three-current
+      fixture: three-levels
+      selector: 'a[aria-current="page"]'
+    - id: two-current
+      fixture: two-levels
+      selector: 'a[aria-current="page"]'
+  regions:
+    - id: single-current-mark
+      fixture: default
+      selector: 'a[aria-current="page"]'
+      pseudo: after
+    - id: single-current-link
+      fixture: default
+      selector: 'a[aria-current="page"]'
+    - id: single-other-link
+      fixture: default
+      selector: 'a[href="/account/profile"]'
+    - id: three-current-mark
+      fixture: three-levels
+      selector: 'a[aria-current="page"]'
+      pseudo: after
+    - id: three-current-link
+      fixture: three-levels
+      selector: 'a[aria-current="page"]'
+    - id: three-other-link
+      fixture: three-levels
+      selector: 'a[href="/help"]'
+    - id: two-current-mark
+      fixture: two-levels
+      selector: 'a[aria-current="page"]'
+      pseudo: after
+    - id: two-current-link
+      fixture: two-levels
+      selector: 'a[aria-current="page"]'
+    - id: two-other-link
+      fixture: two-levels
+      selector: 'a[href="/pathways"]'
+  families:
+    text-contrast:
+      cases: [default, three-levels, two-levels]
+    non-text-contrast:
+      cases: [default, three-levels, two-levels]
+      regions: [single-current-mark, three-current-mark, two-current-mark]
+    colour-alone:
+      cases:
+        [
+          default,
+          three-levels,
+          two-levels,
+          single-current,
+          three-current,
+          two-current,
+        ]
+      cues:
+        default: The current link has a bar at its left edge.
+        three-levels: The current link has a bar at its left edge.
+        two-levels: The current link has a bar at its left edge.
+        single-current: The current link has a bar at its left edge.
+        three-current: The current link has a bar at its left edge.
+        two-current: The current link has a bar at its left edge.
+      distinct:
+        - [single-current-link, single-other-link]
+        - [three-current-link, three-other-link]
+        - [two-current-link, two-other-link]
+    focus-visible:
+      cases: [default, three-levels, two-levels]
+    keyboard:
+      cases: [default, three-levels, two-levels]
+    name-role-state:
+      cases: [default, three-levels, two-levels]
+    target-size:
+      cases: [default, three-levels, two-levels]
+    reflow:
+      cases: [default, three-levels, two-levels]
+    text-resize:
+      cases: [default, three-levels, two-levels]
+    text-spacing:
+      cases: [default, three-levels, two-levels]
+    forced-colours:
+      cases:
+        [
+          default,
+          three-levels,
+          two-levels,
+          single-current,
+          three-current,
+          two-current,
+        ]
+      regions:
+        [
+          single-current-mark,
+          single-current-link,
+          single-other-link,
+          three-current-mark,
+          three-current-link,
+          three-other-link,
+          two-current-mark,
+          two-current-link,
+          two-other-link,
+        ]
+      distinct:
+        - [single-current-link, single-other-link]
+        - [three-current-link, three-other-link]
+        - [two-current-link, two-other-link]
+    reduced-motion:
+      cases: [default, three-levels, two-levels]
 guarantees:
   - id: list
     claim: The list has no bullets, margin or padding, and a 1 px light grey border below the last item.
@@ -136,6 +247,8 @@ is expected behaviour.
 
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

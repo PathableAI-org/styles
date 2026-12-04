@@ -42,6 +42,47 @@ react:
       description: The link text.
     - name: ref
       description: A ref to the anchor element.
+accessibility:
+  regions:
+    - id: external-icon
+      fixture: external
+      selector: '.pathable-link--external'
+      pseudo: after
+    - id: new-tab-icon
+      fixture: external-new-tab
+      selector: '.pathable-link--external'
+      pseudo: after
+    - id: dark-external-icon
+      fixture: dark-background
+      selector: '.pathable-link--external'
+      pseudo: after
+  families:
+    text-contrast:
+      cases: [dark-background, default, external-new-tab, external]
+    non-text-contrast:
+      cases: [dark-background, default, external-new-tab, external]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    colour-alone:
+      not-applicable: The component shows no state; a visited link keeps the link colour.
+    focus-visible:
+      cases: [dark-background, default, external-new-tab, external]
+    keyboard:
+      cases: [dark-background, default, external-new-tab, external]
+    name-role-state:
+      cases: [dark-background, default, external-new-tab, external]
+    target-size:
+      cases: [dark-background, default, external-new-tab, external]
+    reflow:
+      cases: [dark-background, default, external-new-tab, external]
+    text-resize:
+      cases: [dark-background, default, external-new-tab, external]
+    text-spacing:
+      cases: [dark-background, default, external-new-tab, external]
+    forced-colours:
+      cases: [dark-background, default, external-new-tab, external]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    reduced-motion:
+      cases: [dark-background, default, external-new-tab, external]
 guarantees:
   - id: link-colour
     claim: 'A link, visited or not, is underlined and takes the colour Tech Teal, #015a76.'
@@ -178,6 +219,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 The icon and the hidden label are drawn by the stylesheet, so they are not in
 the markup and they are not in the page language.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

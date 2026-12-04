@@ -22,6 +22,154 @@ react:
       description: "The URL the arrow icons' sprite is served from, passed to `Icon`."
     - name: ref
       description: 'A ref to the nav element.'
+accessibility:
+  states:
+    - id: mid-current-page
+      fixture: default
+      selector: '.pathable-pagination__button.pathable-current'
+    - id: first-current-page
+      fixture: first-page
+      selector: '.pathable-pagination__button.pathable-current'
+    - id: last-current-page
+      fixture: last-page
+      selector: '.pathable-pagination__button.pathable-current'
+    - id: open-current-page
+      fixture: unbounded
+      selector: '.pathable-pagination__button.pathable-current'
+  regions:
+    - id: mid-current-box
+      fixture: default
+      selector: '.pathable-pagination__button.pathable-current'
+      inset: -4
+    - id: mid-page-box
+      fixture: default
+      selector: '.pathable-pagination__button[href="/participants?page=9"]'
+      inset: -4
+    - id: first-current-box
+      fixture: first-page
+      selector: '.pathable-pagination__button.pathable-current'
+      inset: -4
+    - id: first-page-box
+      fixture: first-page
+      selector: '.pathable-pagination__button[href="/participants?page=2"]'
+      inset: -4
+    - id: last-current-box
+      fixture: last-page
+      selector: '.pathable-pagination__button.pathable-current'
+      inset: -4
+    - id: last-page-box
+      fixture: last-page
+      selector: '.pathable-pagination__button[href="/participants?page=7"]'
+      inset: -4
+    - id: open-current-box
+      fixture: unbounded
+      selector: '.pathable-pagination__button.pathable-current'
+      inset: -4
+    - id: open-page-box
+      fixture: unbounded
+      selector: '.pathable-pagination__button[href="/participants?page=11"]'
+      inset: -4
+    - id: mid-prev-icon
+      fixture: default
+      selector: '.pathable-pagination__previous-page .pathable-icon'
+    - id: mid-next-icon
+      fixture: default
+      selector: '.pathable-pagination__next-page .pathable-icon'
+    - id: first-next-icon
+      fixture: first-page
+      selector: '.pathable-pagination__next-page .pathable-icon'
+    - id: last-prev-icon
+      fixture: last-page
+      selector: '.pathable-pagination__previous-page .pathable-icon'
+    - id: open-prev-icon
+      fixture: unbounded
+      selector: '.pathable-pagination__previous-page .pathable-icon'
+    - id: open-next-icon
+      fixture: unbounded
+      selector: '.pathable-pagination__next-page .pathable-icon'
+  families:
+    text-contrast:
+      cases: [default, first-page, last-page, unbounded]
+    non-text-contrast:
+      cases: [default, first-page, last-page, unbounded]
+      regions:
+        [mid-current-box, first-current-box, last-current-box, open-current-box]
+    colour-alone:
+      cases:
+        [
+          default,
+          first-page,
+          last-page,
+          unbounded,
+          mid-current-page,
+          first-current-page,
+          last-current-page,
+          open-current-page,
+        ]
+      cues:
+        default: The current page has a filled box while the other pages have a faint outline.
+        first-page: The current page has a filled box while the other pages have a faint outline.
+        last-page: The current page has a filled box while the other pages have a faint outline.
+        unbounded: The current page has a filled box while the other pages have a faint outline.
+        mid-current-page: The current page has a filled box while the other pages have a faint outline.
+        first-current-page: The current page has a filled box while the other pages have a faint outline.
+        last-current-page: The current page has a filled box while the other pages have a faint outline.
+        open-current-page: The current page has a filled box while the other pages have a faint outline.
+      distinct:
+        - [mid-current-box, mid-page-box]
+        - [first-current-box, first-page-box]
+        - [last-current-box, last-page-box]
+        - [open-current-box, open-page-box]
+    focus-visible:
+      cases: [default, first-page, last-page, unbounded]
+    keyboard:
+      cases: [default, first-page, last-page, unbounded]
+    name-role-state:
+      cases: [default, first-page, last-page, unbounded]
+    target-size:
+      cases: [default, first-page, last-page, unbounded]
+    reflow:
+      cases: [default, first-page, last-page, unbounded]
+    text-resize:
+      cases: [default, first-page, last-page, unbounded]
+    text-spacing:
+      cases: [default, first-page, last-page, unbounded]
+    forced-colours:
+      cases:
+        [
+          default,
+          first-page,
+          last-page,
+          unbounded,
+          mid-current-page,
+          first-current-page,
+          last-current-page,
+          open-current-page,
+        ]
+      regions:
+        [
+          mid-current-box,
+          mid-page-box,
+          first-current-box,
+          first-page-box,
+          last-current-box,
+          last-page-box,
+          open-current-box,
+          open-page-box,
+          mid-prev-icon,
+          mid-next-icon,
+          first-next-icon,
+          last-prev-icon,
+          open-prev-icon,
+          open-next-icon,
+        ]
+      distinct:
+        - [mid-current-box, mid-page-box]
+        - [first-current-box, first-page-box]
+        - [last-current-box, last-page-box]
+        - [open-current-box, open-page-box]
+    reduced-motion:
+      cases: [default, first-page, last-page, unbounded]
 guarantees:
   - id: row-layout
     claim: The list is a centred row with no list markers or left padding that wraps onto further centred rows, 8 px apart, when it does not fit its container, and each list item is 40 px tall and at least 40 px wide with 4 px of margin on each side.
@@ -197,6 +345,8 @@ unbounded result set differ in which items the markup holds, not in classes.
 The guarantees are the list in the front matter at the top of this page. The
 pixel figures assume a 16 px root font size, and the breakpoint follows the
 viewport.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

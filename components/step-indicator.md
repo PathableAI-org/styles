@@ -69,6 +69,292 @@ react:
       description: 'The text in the page''s language: `step` (the hidden word before the number), `completed`, `notCompleted` and `totalSteps(total)` (the text after the number, such as "of 4"). Required.'
     - name: ref
       description: A ref to the div element.
+accessibility:
+  states:
+    - id: centered-current
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--current'
+    - id: centered-complete
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--complete'
+    - id: counters-small-current
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--current'
+    - id: counters-small-complete
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--complete'
+    - id: counters-current
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--current'
+    - id: counters-complete
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--complete'
+    - id: default-current
+      fixture: default
+      selector: '.pathable-step-indicator__segment--current'
+    - id: default-complete
+      fixture: default
+      selector: '.pathable-step-indicator__segment--complete'
+    - id: no-labels-current
+      fixture: no-labels
+      selector: '.pathable-step-indicator__segment--current'
+    - id: no-labels-complete
+      fixture: no-labels
+      selector: '.pathable-step-indicator__segment--complete'
+  regions:
+    - id: centered-complete-bar
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: after
+    - id: centered-current-bar
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: after
+    - id: centered-upcoming-bar
+      fixture: centered
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: after
+    - id: centered-complete-circle
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: before
+    - id: centered-current-circle
+      fixture: centered
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: before
+    - id: centered-upcoming-circle
+      fixture: centered
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: before
+    - id: counters-small-complete-bar
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: after
+    - id: counters-small-current-bar
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: after
+    - id: counters-small-upcoming-bar
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: after
+    - id: counters-small-complete-circle
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: before
+    - id: counters-small-current-circle
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: before
+    - id: counters-small-upcoming-circle
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: before
+    - id: counters-complete-bar
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: after
+    - id: counters-current-bar
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: after
+    - id: counters-upcoming-bar
+      fixture: counters
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: after
+    - id: counters-complete-circle
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: before
+    - id: counters-current-circle
+      fixture: counters
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: before
+    - id: counters-upcoming-circle
+      fixture: counters
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: before
+    - id: default-complete-bar
+      fixture: default
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: after
+    - id: default-current-bar
+      fixture: default
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: after
+    - id: default-upcoming-bar
+      fixture: default
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: after
+    - id: no-labels-complete-bar
+      fixture: no-labels
+      selector: '.pathable-step-indicator__segment--complete'
+      pseudo: after
+    - id: no-labels-current-bar
+      fixture: no-labels
+      selector: '.pathable-step-indicator__segment--current'
+      pseudo: after
+    - id: no-labels-upcoming-bar
+      fixture: no-labels
+      selector: '.pathable-step-indicator__segment:nth-child(3)'
+      pseudo: after
+  families:
+    text-contrast:
+      cases: [centered, counters-small, counters, default, no-labels]
+    non-text-contrast:
+      cases: [centered, counters-small, counters, default, no-labels]
+      regions:
+        [
+          centered-complete-bar,
+          centered-current-bar,
+          centered-upcoming-bar,
+          centered-complete-circle,
+          centered-current-circle,
+          centered-upcoming-circle,
+          counters-small-complete-bar,
+          counters-small-current-bar,
+          counters-small-upcoming-bar,
+          counters-small-complete-circle,
+          counters-small-current-circle,
+          counters-small-upcoming-circle,
+          counters-complete-bar,
+          counters-current-bar,
+          counters-upcoming-bar,
+          counters-complete-circle,
+          counters-current-circle,
+          counters-upcoming-circle,
+          default-complete-bar,
+          default-current-bar,
+          default-upcoming-bar,
+          no-labels-complete-bar,
+          no-labels-current-bar,
+          no-labels-upcoming-bar,
+        ]
+    colour-alone:
+      cases:
+        [
+          centered,
+          counters-small,
+          counters,
+          default,
+          no-labels,
+          centered-current,
+          centered-complete,
+          counters-small-current,
+          counters-small-complete,
+          counters-current,
+          counters-complete,
+          default-current,
+          default-complete,
+          no-labels-current,
+          no-labels-complete,
+        ]
+      cues:
+        centered: The heading below the bar gives the current step number and name.
+        counters-small: The heading below the bar gives the current step number and name.
+        counters: The heading below the bar gives the current step number and name.
+        default: The heading below the bar gives the current step number and name.
+        no-labels: The heading below the bar gives the current step number and name.
+        centered-current: The heading below the bar gives the current step number and name.
+        centered-complete: A completed step has hidden text saying completed, and should show a visible mark besides its darker fill.
+        counters-small-current: The heading below the bar gives the current step number and name.
+        counters-small-complete: A completed step has hidden text saying completed, and should show a visible mark besides its darker fill.
+        counters-current: The heading below the bar gives the current step number and name.
+        counters-complete: A completed step has hidden text saying completed, and should show a visible mark besides its darker fill.
+        default-current: The heading below the bar gives the current step number and name.
+        default-complete: A completed step has hidden text saying completed, and should show a visible mark besides its darker fill.
+        no-labels-current: The heading below the bar gives the current step number and name.
+        no-labels-complete: A completed step has hidden text saying completed, and should show a visible mark besides its darker fill.
+      distinct:
+        - [centered-complete-bar, centered-current-bar, centered-upcoming-bar]
+        - [
+            counters-small-complete-bar,
+            counters-small-current-bar,
+            counters-small-upcoming-bar,
+          ]
+        - [counters-complete-bar, counters-current-bar, counters-upcoming-bar]
+        - [default-complete-bar, default-current-bar, default-upcoming-bar]
+        - [
+            no-labels-complete-bar,
+            no-labels-current-bar,
+            no-labels-upcoming-bar,
+          ]
+    focus-visible:
+      not-applicable: The component has no interactive element.
+    keyboard:
+      not-applicable: The component has no interactive element.
+    name-role-state:
+      cases: [centered, counters-small, counters, default, no-labels]
+    target-size:
+      not-applicable: The component has no interactive element.
+    reflow:
+      cases: [centered, counters-small, counters, default, no-labels]
+    text-resize:
+      cases: [centered, counters-small, counters, default, no-labels]
+    text-spacing:
+      cases: [centered, counters-small, counters, default, no-labels]
+    forced-colours:
+      cases:
+        [
+          centered,
+          counters-small,
+          counters,
+          default,
+          no-labels,
+          centered-current,
+          centered-complete,
+          counters-small-current,
+          counters-small-complete,
+          counters-current,
+          counters-complete,
+          default-current,
+          default-complete,
+          no-labels-current,
+          no-labels-complete,
+        ]
+      regions:
+        [
+          centered-complete-bar,
+          centered-current-bar,
+          centered-upcoming-bar,
+          centered-complete-circle,
+          centered-current-circle,
+          centered-upcoming-circle,
+          counters-small-complete-bar,
+          counters-small-current-bar,
+          counters-small-upcoming-bar,
+          counters-small-complete-circle,
+          counters-small-current-circle,
+          counters-small-upcoming-circle,
+          counters-complete-bar,
+          counters-current-bar,
+          counters-upcoming-bar,
+          counters-complete-circle,
+          counters-current-circle,
+          counters-upcoming-circle,
+          default-complete-bar,
+          default-current-bar,
+          default-upcoming-bar,
+          no-labels-complete-bar,
+          no-labels-current-bar,
+          no-labels-upcoming-bar,
+        ]
+      distinct:
+        - [centered-complete-bar, centered-current-bar, centered-upcoming-bar]
+        - [
+            counters-small-complete-bar,
+            counters-small-current-bar,
+            counters-small-upcoming-bar,
+          ]
+        - [counters-complete-bar, counters-current-bar, counters-upcoming-bar]
+        - [default-complete-bar, default-current-bar, default-upcoming-bar]
+        - [
+            no-labels-complete-bar,
+            no-labels-current-bar,
+            no-labels-upcoming-bar,
+          ]
+    reduced-motion:
+      cases: [centered, counters-small, counters, default, no-labels]
 guarantees:
   - id: equal-segments
     claim: Segments share the row's width equally, each at most 15rem wide, with a 1 px margin on either side.
@@ -232,6 +518,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 Because segments stop at 15rem, a short process in a wide container leaves the
 row's right-hand part empty.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

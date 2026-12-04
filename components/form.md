@@ -14,6 +14,52 @@ react:
       description: Renders the note that explains the required marker, as the form's first child. Set it when any field in the form is required.
     - name: ref
       description: A ref to the form element.
+accessibility:
+  regions:
+    - id: form-radio-circle
+      fixture: default
+      selector: 'label[for="form-default-contact-email"]'
+      pseudo: before
+      inset: -4
+    - id: valid-input
+      fixture: error
+      selector: '#form-error-participant'
+    - id: error-input
+      fixture: error
+      selector: '#form-error-date'
+  families:
+    text-contrast:
+      cases: [default, error, link-button]
+    non-text-contrast:
+      cases: [default, error, link-button]
+      regions: [form-radio-circle]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in words above the field.
+      distinct:
+        - [valid-input, error-input]
+    focus-visible:
+      cases: [default, error, link-button]
+    keyboard:
+      cases: [default, error, link-button]
+    name-role-state:
+      cases: [default, error, link-button]
+    target-size:
+      cases: [default, error, link-button]
+    reflow:
+      cases: [default, error, link-button]
+    text-resize:
+      cases: [default, error, link-button]
+    text-spacing:
+      cases: [default, error, link-button]
+    forced-colours:
+      cases: [default, error, link-button]
+      regions: [form-radio-circle, valid-input, error-input]
+      distinct:
+        - [valid-input, error-input]
+    reduced-motion:
+      cases: [default, error, link-button]
 guarantees:
   - id: max-width
     claim: From a viewport 480 px wide upward the form is at most 320 px wide; below that it fills its container.
@@ -160,6 +206,8 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

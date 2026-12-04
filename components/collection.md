@@ -33,6 +33,128 @@ react:
       description: The id of a visible heading that names the list. Required unless `aria-label` is given.
     - name: ref
       description: A ref to the ul element.
+accessibility:
+  regions:
+    - id: calendar-date
+      fixture: calendar-date
+      selector: '.pathable-collection__item:first-child .pathable-collection__calendar-date'
+    - id: meta-icon
+      fixture: condensed
+      selector: '.pathable-collection__meta-item .pathable-icon'
+  families:
+    text-contrast:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    keyboard:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    name-role-state:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    target-size:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    reflow:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    text-resize:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    text-spacing:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+    forced-colours:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
+      regions: [calendar-date, meta-icon]
+    reduced-motion:
+      cases:
+        [
+          calendar-date,
+          condensed,
+          default,
+          inside-prose,
+          long-words,
+          thumbnails,
+        ]
 guarantees:
   - id: item-rule
     claim: Every item, the first included, has a 1px solid top border in the current text colour, a top margin of 1rem and 1rem of padding between the border and the content, and every item but the last has a bottom margin of 1rem; the last item has none.
@@ -206,6 +328,8 @@ outside it, so the list padding and item spacing do not change there.
 
 The heading is set in the brand heading typeface, Fredoka, at weight 400
 (Regular), as the brand rules require.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

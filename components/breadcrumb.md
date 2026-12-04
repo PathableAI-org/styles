@@ -31,6 +31,91 @@ react:
       description: The current page's name. It is the last item and is not a link.
     - name: ref
       description: A ref to the nav element.
+accessibility:
+  states:
+    - id: current-page
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item.pathable-current'
+    - id: truncate-current-page
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item.pathable-current'
+  regions:
+    - id: separator
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item:first-child'
+      pseudo: after
+    - id: back-arrow
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2) .pathable-breadcrumb__link'
+      pseudo: before
+    - id: current-item
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item.pathable-current'
+    - id: parent-item
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2)'
+    - id: truncate-separator
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item:first-child'
+      pseudo: after
+    - id: truncate-back-arrow
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2) .pathable-breadcrumb__link'
+      pseudo: before
+    - id: truncate-current-item
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item.pathable-current'
+    - id: truncate-parent-item
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2)'
+  families:
+    text-contrast:
+      cases: [default, truncate]
+    non-text-contrast:
+      cases: [default, truncate]
+      regions: [separator, back-arrow, truncate-separator, truncate-back-arrow]
+    colour-alone:
+      cases: [default, truncate, current-page, truncate-current-page]
+      cues:
+        default: The current page is plain text while the other items are underlined links.
+        truncate: The current page is plain text while the other items are underlined links.
+        current-page: The current page is plain text, not an underlined link.
+        truncate-current-page: The current page is plain text, not an underlined link.
+      distinct:
+        - [current-item, parent-item]
+        - [truncate-current-item, truncate-parent-item]
+    focus-visible:
+      cases: [default, truncate]
+    keyboard:
+      cases: [default, truncate]
+    name-role-state:
+      cases: [default, truncate]
+    target-size:
+      cases: [default, truncate]
+    reflow:
+      cases: [default, truncate]
+    text-resize:
+      cases: [default, truncate]
+    text-spacing:
+      cases: [default, truncate]
+    forced-colours:
+      cases: [default, truncate, current-page, truncate-current-page]
+      regions:
+        [
+          separator,
+          back-arrow,
+          truncate-separator,
+          truncate-back-arrow,
+          current-item,
+          parent-item,
+          truncate-current-item,
+          truncate-parent-item,
+        ]
+      distinct:
+        - [current-item, parent-item]
+        - [truncate-current-item, truncate-parent-item]
+    reduced-motion:
+      cases: [default, truncate]
 guarantees:
   - id: wrapping
     claim: From a viewport width of 480 px the trail wraps onto further lines when it is wider than its container, each item but the last is followed by a chevron separator, and lines are 1.5 times the font size apart.
@@ -164,6 +249,8 @@ aria-current="page">` and holds the current page's name in a `<span>`, not a
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour. The full text of every item stays in the document, also
 when the truncate modifier cuts it off on screen.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

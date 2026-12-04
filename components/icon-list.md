@@ -33,6 +33,46 @@ react:
       description: The URL the sprite is served from, passed to every icon. Defaults to the Icon default.
     - name: ref
       description: A ref to the ul element.
+accessibility:
+  regions:
+    - id: default-icon
+      fixture: default
+      selector: '.pathable-icon-list__item:first-child .pathable-icon'
+    - id: long-words-icon
+      fixture: long-words
+      selector: '.pathable-icon-list__item:first-child .pathable-icon'
+    - id: rich-icon
+      fixture: rich
+      selector: '.pathable-icon-list__item:first-child .pathable-icon'
+    - id: size-lg-icon
+      fixture: size-lg
+      selector: '.pathable-icon-list__item:first-child .pathable-icon'
+  families:
+    text-contrast:
+      cases: [default, long-words, rich, size-lg]
+    non-text-contrast:
+      cases: [default, long-words, rich, size-lg]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      not-applicable: The component has no interactive element.
+    keyboard:
+      not-applicable: The component has no interactive element.
+    name-role-state:
+      cases: [default, long-words, rich, size-lg]
+    target-size:
+      not-applicable: The component has no interactive element.
+    reflow:
+      cases: [default, long-words, rich, size-lg]
+    text-resize:
+      cases: [default, long-words, rich, size-lg]
+    text-spacing:
+      cases: [default, long-words, rich, size-lg]
+    forced-colours:
+      cases: [default, long-words, rich, size-lg]
+      regions: [default-icon, long-words-icon, rich-icon, size-lg-icon]
+    reduced-motion:
+      cases: [default, long-words, rich, size-lg]
 guarantees:
   - id: list-reset
     claim: The list has no bullets, no margin and no left padding, a body font of 1rem (the sm size, 16 px at a 16 px root) with 1.6 line height, and a maximum width of 72ex.
@@ -174,6 +214,8 @@ utility in that item's `iconClassName`.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

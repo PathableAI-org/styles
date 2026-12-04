@@ -110,6 +110,186 @@ react:
       description: Decorative content before the input, such as an icon or a currency symbol; give a prefix or a suffix, not both.
     - name: suffix
       description: Decorative content after the input, such as a unit; give a prefix or a suffix, not both.
+accessibility:
+  regions:
+    - id: prefix-text-group
+      fixture: prefix-text
+      selector: '.pathable-input-group'
+    - id: error-group
+      fixture: error
+      selector: '.pathable-input-group'
+    - id: suffix-group
+      fixture: suffix
+      selector: '.pathable-input-group'
+    - id: success-group
+      fixture: success
+      selector: '.pathable-input-group'
+    - id: prefix-icon
+      fixture: prefix-icon
+      selector: '.pathable-icon'
+    - id: disabled-prefix-group
+      fixture: disabled
+      selector: '.pathable-input-group:nth-of-type(1)'
+  families:
+    text-contrast:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+      regions:
+        [
+          prefix-text-group,
+          error-group,
+          suffix-group,
+          success-group,
+          prefix-icon,
+        ]
+    colour-alone:
+      cases: [error, success]
+      cues:
+        error: An error message in words above the field.
+        success: A checked message in words above the field.
+      distinct:
+        - [prefix-text-group, error-group]
+        - [suffix-group, success-group]
+    focus-visible:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    keyboard:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    name-role-state:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    target-size:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    reflow:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    text-resize:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    text-spacing:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+    forced-colours:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
+      regions:
+        [
+          prefix-text-group,
+          error-group,
+          suffix-group,
+          success-group,
+          prefix-icon,
+          disabled-prefix-group,
+        ]
+      distinct:
+        - [prefix-text-group, error-group]
+        - [suffix-group, success-group]
+    reduced-motion:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          width-aliases,
+          widths,
+        ]
 guarantees:
   - id: group-box
     claim: The group is a flex row, 2.5rem (40 px at a 16 px root) tall, at most 30rem (480 px) wide, with a 1 px border in the input border colour, a 0.5rem top margin and no padding, and its input has no border of its own.
@@ -256,6 +436,8 @@ The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
 The pixel figures assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

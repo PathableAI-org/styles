@@ -89,6 +89,96 @@ react:
       description: Utility classes on the paragraph that holds the message. Not with `list`.
     - name: ref
       description: A ref to the section.
+accessibility:
+  regions:
+    - id: info-icon
+      fixture: info
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: emergency-icon
+      fixture: emergency
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: default-icon
+      fixture: default-status
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: list-icon
+      fixture: list
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: no-heading-icon
+      fixture: no-heading
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: slim-icon
+      fixture: slim
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: info-bar
+      fixture: info
+      selector: '.pathable-alert'
+    - id: emergency-bar
+      fixture: emergency
+      selector: '.pathable-alert'
+  families:
+    text-contrast:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    non-text-contrast:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+      regions:
+        [
+          info-icon,
+          emergency-icon,
+          default-icon,
+          list-icon,
+          no-heading-icon,
+          slim-icon,
+        ]
+    colour-alone:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+      cues:
+        default-status: The info icon beside the heading.
+        emergency: The error icon beside the heading.
+        info: The info icon beside the heading.
+        list: The error icon beside the heading.
+        no-heading: The error icon and a bold lead-in in the text.
+        no-icon: A bold lead-in in the text, since the icon is hidden.
+        slim: The error icon and a bold lead-in in the text.
+      distinct:
+        - [info-icon, emergency-icon]
+        - [default-icon, list-icon]
+        - [info-icon, no-heading-icon]
+        - [info-icon, slim-icon]
+    focus-visible:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    keyboard:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    name-role-state:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    target-size:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    reflow:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    text-resize:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    text-spacing:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    forced-colours:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+      regions:
+        [
+          info-icon,
+          emergency-icon,
+          default-icon,
+          list-icon,
+          no-heading-icon,
+          slim-icon,
+          info-bar,
+          emergency-bar,
+        ]
+    reduced-motion:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
 guarantees:
   - id: body-font
     claim: The site alert is a block that fills the width of its container and sets its text in the PathAble body font.
@@ -263,6 +353,8 @@ the body, as in the list state.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

@@ -110,6 +110,170 @@ react:
       description: Decorative content before the input, inside a pathable-input-group, such as an icon or a currency symbol; give a prefix or a suffix, not both, and not with multiline.
     - name: suffix
       description: Decorative content after the input, inside a pathable-input-group, such as a unit; give a prefix or a suffix, not both, and not with multiline.
+accessibility:
+  regions:
+    - id: default-input
+      fixture: default
+      selector: '#text-input-default-name'
+    - id: error-input
+      fixture: error
+      selector: '#text-input-error-employer'
+    - id: success-input
+      fixture: success
+      selector: '#text-input-success-email'
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    colour-alone:
+      cases: [error, success]
+      cues:
+        error: An error message in words above the field.
+        success: A checked message in words above the field.
+      distinct:
+        - [default-input, error-input, success-input]
+    focus-visible:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+      regions: [default-input, error-input, success-input]
+      distinct:
+        - [default-input, error-input, success-input]
+    reduced-motion:
+      cases:
+        [
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.
@@ -222,6 +386,8 @@ page assume a 16 px root font size.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

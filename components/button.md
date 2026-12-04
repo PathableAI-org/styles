@@ -89,6 +89,56 @@ react:
       description: 'The destination. With it, Button renders an `<a>` with the same classes; `type`, `disabled`, `name`, `value` and the other button-only attributes are refused.'
     - name: ref
       description: A ref to the button element, or to the anchor element when `href` is given.
+accessibility:
+  regions:
+    - id: outline-button
+      fixture: styles
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: inverse-outline-button
+      fixture: inverse
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: disabled-outline-button
+      fixture: disabled
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: button-icon
+      fixture: icon
+      selector: '.pathable-icon'
+  families:
+    text-contrast:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    non-text-contrast:
+      cases: [big, default, icon, inverse, link, styles]
+      regions: [outline-button, inverse-outline-button]
+    colour-alone:
+      not-applicable: The component shows no state that conveys information; the colour modifiers convey emphasis only and disabled is explained in text.
+    focus-visible:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    keyboard:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    name-role-state:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    target-size:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    reflow:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    text-resize:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    text-spacing:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    forced-colours:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+      regions:
+        [
+          outline-button,
+          inverse-outline-button,
+          disabled-outline-button,
+          button-icon,
+        ]
+    reduced-motion:
+      cases: [big, default, disabled, icon, inverse, link, styles]
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right from a viewport width of 30em, no margin below 30em and no margin elsewhere.
@@ -274,6 +324,8 @@ pixel figures on this page assume a 16 px root font size.
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

@@ -88,6 +88,274 @@ react:
       description: Utility classes on the paragraph that holds the message.
     - name: ref
       description: A ref to the root element.
+accessibility:
+  regions:
+    - id: info-icon
+      fixture: info
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: warning-icon
+      fixture: warning
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: error-icon
+      fixture: error
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: success-icon
+      fixture: success
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: emergency-icon
+      fixture: emergency
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: default-icon
+      fixture: default-status
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: no-heading-icon
+      fixture: no-heading
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: dark-icon
+      fixture: on-dark-background
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: slim-icon
+      fixture: slim
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: info-bar
+      fixture: info
+      selector: '.pathable-alert'
+    - id: warning-bar
+      fixture: warning
+      selector: '.pathable-alert'
+    - id: error-bar
+      fixture: error
+      selector: '.pathable-alert'
+    - id: success-bar
+      fixture: success
+      selector: '.pathable-alert'
+    - id: emergency-bar
+      fixture: emergency
+      selector: '.pathable-alert'
+  families:
+    text-contrast:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+      regions:
+        [
+          info-icon,
+          warning-icon,
+          error-icon,
+          success-icon,
+          emergency-icon,
+          default-icon,
+          no-heading-icon,
+          dark-icon,
+          slim-icon,
+        ]
+    colour-alone:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+      cues:
+        default-status: The info icon beside the heading, which opens with "Information:".
+        emergency: The error icon beside the heading, which opens with the alert type.
+        error: The error icon beside the heading, which opens with "Error:".
+        info: The info icon beside the heading, which opens with "Information:".
+        no-heading: The warning icon and a bold "Warning:" lead-in in the text.
+        no-icon: A bold "Information:" lead-in in the text, since the icon is hidden.
+        on-dark-background: The info icon beside the heading, which opens with "Information:".
+        slim: The info icon and a bold "Information:" lead-in in the text.
+        success: The check icon beside the heading, which opens with "Success:".
+        warning: The warning icon beside the heading, which opens with "Warning:".
+      distinct:
+        - [info-icon, warning-icon, error-icon, success-icon, emergency-icon]
+        - [default-icon, warning-icon]
+        - [no-heading-icon, info-icon]
+        - [dark-icon, error-icon]
+        - [slim-icon, warning-icon]
+    focus-visible:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    keyboard:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    name-role-state:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    target-size:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    reflow:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    text-resize:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    text-spacing:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    forced-colours:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+      regions:
+        [
+          info-icon,
+          warning-icon,
+          error-icon,
+          success-icon,
+          emergency-icon,
+          default-icon,
+          no-heading-icon,
+          dark-icon,
+          slim-icon,
+          info-bar,
+          warning-bar,
+          error-bar,
+          success-bar,
+          emergency-bar,
+        ]
+    reduced-motion:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
 guarantees:
   - id: surface-and-bar
     claim: An alert has a status surface and an 8 px bar on its left edge in the status colour, and fills the width of its container.
@@ -288,6 +556,8 @@ soon". Colour and the icon are never the only cue.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

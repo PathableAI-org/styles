@@ -24,6 +24,37 @@ react:
       description: Utility classes on the text.
     - name: ref
       description: A ref to the section.
+accessibility:
+  regions:
+    - id: box-border
+      fixture: default
+      selector: '.pathable-summary-box'
+  families:
+    text-contrast:
+      cases: [default, following-content, text-only]
+    non-text-contrast:
+      cases: [default, following-content, text-only]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [default, following-content, text-only]
+    keyboard:
+      cases: [default, following-content, text-only]
+    name-role-state:
+      cases: [default, following-content, text-only]
+    target-size:
+      cases: [default, following-content, text-only]
+    reflow:
+      cases: [default, following-content, text-only]
+    text-resize:
+      cases: [default, following-content, text-only]
+    text-spacing:
+      cases: [default, following-content, text-only]
+    forced-colours:
+      cases: [default, following-content, text-only]
+      regions: [box-border]
+    reduced-motion:
+      cases: [default, following-content, text-only]
 guarantees:
   - id: box-surface
     claim: The box has 24 px of padding on every side, a 1 px solid border and 4 px rounded corners, on a light information-blue background with the theme text colour.
@@ -164,6 +195,8 @@ class.
 The guarantees are the list in the front matter at the top of this page. The
 colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

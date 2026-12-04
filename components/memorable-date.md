@@ -38,6 +38,51 @@ react:
       description: The controls that are wrong, any of month, day and year; all three by default. Only in the error state.
     - name: ref
       description: A ref to the fieldset element.
+accessibility:
+  regions:
+    - id: month-arrow
+      fixture: default
+      selector: '#memorable-date-default-month'
+      hide: image
+    - id: default-day
+      fixture: default
+      selector: '#memorable-date-default-day'
+    - id: error-day
+      fixture: error
+      selector: '#memorable-date-error-day'
+  families:
+    text-contrast:
+      cases: [default, error, text-month]
+    non-text-contrast:
+      cases: [default, error, text-month]
+      regions: [month-arrow]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in words between the hint and the controls.
+      distinct:
+        - [default-day, error-day]
+    focus-visible:
+      cases: [default, error, text-month]
+    keyboard:
+      cases: [default, error, text-month]
+    name-role-state:
+      cases: [default, error, text-month]
+    target-size:
+      cases: [default, error, text-month]
+    reflow:
+      cases: [default, error, text-month]
+    text-resize:
+      cases: [default, error, text-month]
+    text-spacing:
+      cases: [default, error, text-month]
+    forced-colours:
+      cases: [default, error, text-month]
+      regions: [month-arrow, default-day, error-day]
+      distinct:
+        - [default-day, error-day]
+    reduced-motion:
+      cases: [default, error, text-month]
 guarantees:
   - id: layout
     claim: The memorable date is a flex container that wraps, so the month, day and year groups sit in one row and move onto further lines when the container is too narrow.
@@ -163,6 +208,8 @@ is expected behaviour.
 
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

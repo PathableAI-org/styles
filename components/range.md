@@ -16,6 +16,45 @@ react:
       description: Helper text shown between the label and the slider.
     - name: ref
       description: A ref to the input element.
+accessibility:
+  regions:
+    - id: range-control
+      fixture: default
+      selector: '#range-default-hours'
+    - id: disabled-range-control
+      fixture: disabled
+      selector: '#range-disabled-hours'
+    - id: aria-disabled-range-control
+      fixture: aria-disabled
+      selector: '#range-aria-disabled-hours'
+  families:
+    text-contrast:
+      cases: [default, disabled, aria-disabled, with-hint]
+    non-text-contrast:
+      cases: [default, with-hint]
+      regions: [range-control]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [default, disabled, aria-disabled, with-hint]
+    keyboard:
+      cases: [default, disabled, aria-disabled, with-hint]
+    name-role-state:
+      cases: [default, disabled, aria-disabled, with-hint]
+    target-size:
+      cases: [default, disabled, aria-disabled, with-hint]
+    reflow:
+      cases: [default, disabled, aria-disabled, with-hint]
+    text-resize:
+      cases: [default, disabled, aria-disabled, with-hint]
+    text-spacing:
+      cases: [default, disabled, aria-disabled, with-hint]
+    forced-colours:
+      cases: [default, disabled, aria-disabled, with-hint]
+      regions:
+        [range-control, disabled-range-control, aria-disabled-range-control]
+    reduced-motion:
+      cases: [default, disabled, aria-disabled, with-hint]
 guarantees:
   - id: track
     claim: The slider fills its container up to 480 px, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
@@ -116,6 +155,8 @@ is expected behaviour.
 
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

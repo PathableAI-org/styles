@@ -45,6 +45,95 @@ react:
           description: The `Radio` choices.
         - name: ref
           description: A ref to the fieldset element.
+accessibility:
+  regions:
+    - id: empty-circle
+      fixture: checked
+      selector: 'label[for="radio-checked-training"]'
+      pseudo: before
+      inset: -4
+    - id: checked-circle
+      fixture: checked
+      selector: 'label[for="radio-checked-job-search"]'
+      pseudo: before
+      inset: -4
+    - id: checked-dot
+      fixture: checked
+      selector: 'label[for="radio-checked-job-search"]'
+      pseudo: before
+      inset: 4
+    - id: disabled-empty-circle
+      fixture: disabled
+      selector: 'label[for="radio-disabled-home"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-checked-circle
+      fixture: disabled
+      selector: 'label[for="radio-disabled-office"]'
+      pseudo: before
+      inset: -4
+    - id: tile-checked-circle
+      fixture: tile
+      selector: 'label[for="radio-tile-standard"]'
+      pseudo: before
+      inset: -4
+    - id: tile-empty-circle
+      fixture: tile
+      selector: 'label[for="radio-tile-intensive"]'
+      pseudo: before
+      inset: -4
+  families:
+    text-contrast:
+      cases: [default, checked, disabled, tile, yes-no]
+    non-text-contrast:
+      cases: [default, checked, tile, yes-no]
+      regions:
+        [
+          empty-circle,
+          checked-circle,
+          checked-dot,
+          tile-checked-circle,
+          tile-empty-circle,
+        ]
+    colour-alone:
+      cases: [checked, tile]
+      cues:
+        checked: A filled dot inside the circle.
+        tile: A filled dot inside the circle.
+      distinct:
+        - [empty-circle, checked-circle]
+        - [tile-empty-circle, tile-checked-circle]
+    focus-visible:
+      cases: [default, checked, disabled, tile, yes-no]
+    keyboard:
+      cases: [default, checked, disabled, tile, yes-no]
+    name-role-state:
+      cases: [default, checked, disabled, tile, yes-no]
+    target-size:
+      cases: [default, checked, disabled, tile, yes-no]
+    reflow:
+      cases: [default, checked, disabled, tile, yes-no]
+    text-resize:
+      cases: [default, checked, disabled, tile, yes-no]
+    text-spacing:
+      cases: [default, checked, disabled, tile, yes-no]
+    forced-colours:
+      cases: [default, checked, disabled, tile, yes-no]
+      regions:
+        [
+          empty-circle,
+          checked-circle,
+          checked-dot,
+          disabled-empty-circle,
+          disabled-checked-circle,
+          tile-checked-circle,
+          tile-empty-circle,
+        ]
+      distinct:
+        - [empty-circle, checked-circle]
+        - [tile-empty-circle, tile-checked-circle]
+    reduced-motion:
+      cases: [default, checked, disabled, tile, yes-no]
 guarantees:
   - id: input-hidden
     claim: The native input is moved off-screen (position absolute, 999em to the left) but stays in the tab order, and the label draws the visible control.
@@ -152,6 +241,8 @@ The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
 The pixel figures on this page assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

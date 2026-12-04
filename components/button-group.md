@@ -27,6 +27,233 @@ react:
       description: 'The buttons. Each child is wrapped in its own item, so a fragment counts as one item; `null` and `false` children are dropped.'
     - name: ref
       description: A ref to the `<ul>`.
+accessibility:
+  states:
+    - id: pressed
+      fixture: segmented
+      selector: '[aria-pressed="true"]'
+    - id: mixed-pressed
+      fixture: segmented-mixed-widths
+      selector: '[aria-pressed="true"]'
+    - id: auto-pressed
+      fixture: segmented-width-auto
+      selector: '[aria-pressed="true"]'
+    - id: wrap-pressed
+      fixture: segmented-width-auto-wrap
+      selector: '[aria-pressed="true"]'
+  regions:
+    - id: back-button
+      fixture: default
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: cancel-button
+      fixture: three-actions
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: seg-pressed
+      fixture: segmented
+      selector: '[aria-pressed="true"]'
+      inset: -4
+    - id: seg-unpressed
+      fixture: segmented
+      selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
+      inset: -4
+    - id: mixed-pressed
+      fixture: segmented-mixed-widths
+      selector: '[aria-pressed="true"]'
+      inset: -4
+    - id: mixed-unpressed
+      fixture: segmented-mixed-widths
+      selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
+      inset: -4
+    - id: auto-pressed
+      fixture: segmented-width-auto
+      selector: '[aria-pressed="true"]'
+      inset: -4
+    - id: auto-unpressed
+      fixture: segmented-width-auto
+      selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
+      inset: -4
+    - id: wrap-pressed
+      fixture: segmented-width-auto-wrap
+      selector: '[aria-pressed="true"]'
+      inset: -4
+    - id: wrap-unpressed
+      fixture: segmented-width-auto-wrap
+      selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
+      inset: -4
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+      regions:
+        [
+          back-button,
+          cancel-button,
+          seg-pressed,
+          seg-unpressed,
+          mixed-pressed,
+          mixed-unpressed,
+          auto-pressed,
+          auto-unpressed,
+          wrap-pressed,
+          wrap-unpressed,
+        ]
+    colour-alone:
+      cases:
+        [
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          pressed,
+          mixed-pressed,
+          auto-pressed,
+          wrap-pressed,
+        ]
+      cues:
+        segmented: The pressed button is filled and the others are outlined.
+        segmented-mixed-widths: The pressed button is filled and the others are outlined.
+        segmented-width-auto: The pressed button is filled and the others are outlined.
+        segmented-width-auto-wrap: The pressed button is filled and the others are outlined.
+        pressed: The pressed button is filled and the others are outlined.
+        mixed-pressed: The pressed button is filled and the others are outlined.
+        auto-pressed: The pressed button is filled and the others are outlined.
+        wrap-pressed: The pressed button is filled and the others are outlined.
+      distinct:
+        - [seg-pressed, seg-unpressed]
+        - [mixed-pressed, mixed-unpressed]
+        - [auto-pressed, auto-unpressed]
+        - [wrap-pressed, wrap-unpressed]
+    focus-visible:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+          pressed,
+          mixed-pressed,
+          auto-pressed,
+          wrap-pressed,
+        ]
+      regions:
+        [
+          back-button,
+          cancel-button,
+          seg-pressed,
+          seg-unpressed,
+          mixed-pressed,
+          mixed-unpressed,
+          auto-pressed,
+          auto-unpressed,
+          wrap-pressed,
+          wrap-unpressed,
+        ]
+      distinct:
+        - [seg-pressed, seg-unpressed]
+        - [mixed-pressed, mixed-unpressed]
+        - [auto-pressed, auto-unpressed]
+        - [wrap-pressed, wrap-unpressed]
+    reduced-motion:
+      cases:
+        [
+          default,
+          segmented,
+          segmented-mixed-widths,
+          segmented-width-auto,
+          segmented-width-auto-wrap,
+          three-actions,
+        ]
 guarantees:
   - id: stacks-narrow
     claim: Below a viewport width of 480 px the children stack in one column in DOM order, each stretched to the width of the group.
@@ -225,6 +452,8 @@ filled and the alternatives use `variant="outline"`.
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

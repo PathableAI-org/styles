@@ -22,6 +22,53 @@ react:
       description: The option and optgroup elements, passed to the select.
     - name: ref
       description: A ref to the select element.
+accessibility:
+  regions:
+    - id: select-arrow
+      fixture: default
+      selector: '#select-default-pathway'
+      hide: image
+    - id: error-select
+      fixture: error
+      selector: '#select-error-training'
+      hide: image
+    - id: disabled-select-arrow
+      fixture: disabled
+      selector: '#select-disabled-cohort'
+      hide: image
+  families:
+    text-contrast:
+      cases: [default, disabled, error, with-hint]
+    non-text-contrast:
+      cases: [default, error, with-hint]
+      regions: [select-arrow]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in words above the select.
+      distinct:
+        - [select-arrow, error-select]
+    focus-visible:
+      cases: [default, disabled, error, with-hint]
+    keyboard:
+      cases: [default, disabled, error, with-hint]
+    name-role-state:
+      cases: [default, disabled, error, with-hint]
+    target-size:
+      cases: [default, disabled, error, with-hint]
+    reflow:
+      cases: [default, disabled, error, with-hint]
+    text-resize:
+      cases: [default, disabled, error, with-hint]
+    text-spacing:
+      cases: [default, disabled, error, with-hint]
+    forced-colours:
+      cases: [default, disabled, error, with-hint]
+      regions: [select-arrow, error-select, disabled-select-arrow]
+      distinct:
+        - [select-arrow, error-select]
+    reduced-motion:
+      cases: [default, disabled, error, with-hint]
 guarantees:
   - id: box
     claim: The select is a block 40 px tall that fills its container up to 480 px, with a 1 px border, a white background, square corners, an 8 px top margin and 32 px of padding on the right for the arrow.
@@ -141,6 +188,8 @@ is expected behaviour.
 
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

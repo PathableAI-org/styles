@@ -95,6 +95,142 @@ react:
       description: Wraps the table in the focusable scrolling container. Defaults to false.
     - name: ref
       description: A ref to the table element.
+accessibility:
+  families:
+    text-contrast:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    keyboard:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    name-role-state:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    target-size:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    reflow:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    text-resize:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    text-spacing:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    forced-colours:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    reduced-motion:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
 guarantees:
   - id: type
     claim: The table text is Nunito at 1rem (the sm size) with a line height of 1.6 in dark blue (#00365c), and header cells have a line height of 1.4.
@@ -245,6 +381,8 @@ is expected behaviour.
 
 The rem figures scale with the root font size. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

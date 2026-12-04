@@ -96,6 +96,191 @@ react:
           description: The id of the element that names the list. Required unless `aria-label` is set.
         - name: ref
           description: A ref to the list element.
+accessibility:
+  regions:
+    - id: card-border
+      fixture: default
+      selector: '.pathable-card__container'
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+      regions: [card-border]
+    reduced-motion:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
 guarantees:
   - id: group
     claim: The card group is a list with no bullets, margin or padding, and its cards are its direct list items.
@@ -317,6 +502,8 @@ The pixel figures on this page assume a 16 px root font size.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is the contract of the component.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

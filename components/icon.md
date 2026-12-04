@@ -69,6 +69,41 @@ react:
       description: The SVG's ID; none when omitted. The title's ID derives from it.
     - name: ref
       description: A ref to the SVG element.
+accessibility:
+  regions:
+    - id: labelled-icon
+      fixture: labelled
+      selector: 'svg.pathable-icon'
+    - id: default-icon
+      fixture: default
+      selector: 'svg.pathable-icon'
+  families:
+    text-contrast:
+      cases: [default, labelled, sizes]
+    non-text-contrast:
+      cases: [default, labelled, sizes]
+      regions: [labelled-icon]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      not-applicable: The component has no interactive element.
+    keyboard:
+      not-applicable: The component has no interactive element.
+    name-role-state:
+      cases: [default, labelled, sizes]
+    target-size:
+      not-applicable: The component has no interactive element.
+    reflow:
+      cases: [default, labelled, sizes]
+    text-resize:
+      cases: [default, labelled, sizes]
+    text-spacing:
+      cases: [default, labelled, sizes]
+    forced-colours:
+      cases: [default, labelled, sizes]
+      regions: [labelled-icon, default-icon]
+    reduced-motion:
+      cases: [default, labelled, sizes]
 guarantees:
   - id: em-size
     claim: The icon is 1em square, the font size of the icon element, whatever width and height attributes the SVG carries.
@@ -208,6 +243,8 @@ is expected behaviour.
 
 The size guarantee is about the icon's box, not the drawing inside it: artwork
 that does not fill its own view box looks smaller.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

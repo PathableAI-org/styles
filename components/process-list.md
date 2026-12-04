@@ -14,6 +14,63 @@ react:
       description: The heading level of every step title, `2` to `6`, or `'p'` for a title that is not a heading. Required; choose the level that fits the page outline.
     - name: ref
       description: A ref to the ol element.
+accessibility:
+  regions:
+    - id: marker-custom-size
+      fixture: custom-size
+      selector: '.pathable-process-list__item:first-child'
+      pseudo: before
+    - id: marker-default
+      fixture: default
+      selector: '.pathable-process-list__item:first-child'
+      pseudo: before
+    - id: marker-heading-level
+      fixture: heading-level
+      selector: '.pathable-process-list__item:first-child'
+      pseudo: before
+    - id: marker-no-body-text
+      fixture: no-body-text
+      selector: '.pathable-process-list__item:first-child'
+      pseudo: before
+  families:
+    text-contrast:
+      cases: [custom-size, default, heading-level, no-body-text]
+    non-text-contrast:
+      cases: [custom-size, default, heading-level, no-body-text]
+      regions:
+        [
+          marker-custom-size,
+          marker-default,
+          marker-heading-level,
+          marker-no-body-text,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      not-applicable: The component has no interactive element and no scroll container.
+    keyboard:
+      not-applicable: The component has no interactive element and no scroll container.
+    name-role-state:
+      cases: [custom-size, default, heading-level, no-body-text]
+    target-size:
+      not-applicable: The component has no interactive element and no scroll container.
+    reflow:
+      cases: [custom-size, default, heading-level, no-body-text]
+    text-resize:
+      cases: [custom-size, default, heading-level, no-body-text]
+    text-spacing:
+      cases: [custom-size, default, heading-level, no-body-text]
+    forced-colours:
+      cases: [custom-size, default, heading-level, no-body-text]
+      regions:
+        [
+          marker-custom-size,
+          marker-default,
+          marker-heading-level,
+          marker-no-body-text,
+        ]
+    reduced-motion:
+      cases: [custom-size, default, heading-level, no-body-text]
 guarantees:
   - id: numbered-marker
     claim: Each item shows its position in the list, starting at 1, as a number centred in a white circle 2.5rem across overall, including its 0.25rem PathAble Blue border.
@@ -176,6 +233,8 @@ marker is sized as border-box so its 0.25rem border sits inside the 2.5rem,
 which centres the connector line on it; a list directly inside `pathable-prose`
 is given the same rules as one outside it; and the heading takes the Fredoka
 Regular typeface. The pixel figures on this page assume a 16 px root font size.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

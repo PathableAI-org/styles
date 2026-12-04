@@ -45,6 +45,41 @@ variants:
         react:
           prop: size
           value: small
+accessibility:
+  regions:
+    - id: default-icon
+      fixture: default
+      selector: '.pathable-search__submit-icon'
+    - id: small-icon
+      fixture: small
+      selector: '.pathable-search__submit-icon'
+  families:
+    text-contrast:
+      cases: [default, big, small, long-label]
+    non-text-contrast:
+      cases: [default, big, small, long-label]
+      regions: [default-icon, small-icon]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [default, big, small, long-label]
+    keyboard:
+      cases: [default, big, small, long-label]
+    name-role-state:
+      cases: [default, big, small, long-label]
+    target-size:
+      cases: [default, big, small, long-label]
+    reflow:
+      cases: [default, big, small, long-label]
+    text-resize:
+      cases: [default, big, small, long-label]
+    text-spacing:
+      cases: [default, big, small, long-label]
+    forced-colours:
+      cases: [default, big, small, long-label]
+      regions: [default-icon, small-icon]
+    reduced-motion:
+      cases: [default, big, small, long-label]
 guarantees:
   - id: row-layout
     claim: A pathable-search form that has role="search" lays its children out in one flex row, so the field and the button sit side by side.
@@ -180,6 +215,8 @@ Add at most one size modifier to `pathable-search`.
 The guarantees are the list in the front matter at the top of this page. The
 pixel figures assume a 16 px root font size, and the breakpoints follow the
 viewport.
+
+<!-- accessibility -->
 
 ## The consumer owns
 

@@ -27,6 +27,43 @@ react:
       description: The tag text, one to three words in normal case.
     - name: ref
       description: A ref to the span element.
+accessibility:
+  regions:
+    - id: tag-box-default
+      fixture: default
+      selector: '.pathable-tag'
+    - id: tag-box-big
+      fixture: big
+      selector: '.pathable-tag'
+    - id: tag-box-group
+      fixture: group
+      selector: '.pathable-tag:first-of-type'
+  families:
+    text-contrast:
+      cases: [big, default, group]
+    non-text-contrast:
+      cases: [big, default, group]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      not-applicable: The component has no interactive element and no scroll container.
+    keyboard:
+      not-applicable: The component has no interactive element and no scroll container.
+    name-role-state:
+      cases: [big, default, group]
+    target-size:
+      not-applicable: The component has no interactive element and no scroll container.
+    reflow:
+      cases: [big, default, group]
+    text-resize:
+      cases: [big, default, group]
+    text-spacing:
+      cases: [big, default, group]
+    forced-colours:
+      cases: [big, default, group]
+      regions: [tag-box-default, tag-box-big, tag-box-group]
+    reduced-motion:
+      cases: [big, default, group]
 guarantees:
   - id: font-size
     claim: The tag text is uppercase Nunito at 0.88rem (the 2xs size) by default and 1rem (the sm size) at big, which is 14.08 px and 16 px at a 16 px root font size.
@@ -150,6 +187,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 The rem figures scale with the root font size; the pixel figures are those at
 a 16 px root.
+
+<!-- accessibility -->
 
 ## The consumer owns
 
