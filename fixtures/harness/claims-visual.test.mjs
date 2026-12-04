@@ -42,6 +42,8 @@ const PROBES = {
   'text-scrolled': probe('text-contrast', {
     wide: scrolledTable('#1b1b1b'),
     pale: scrolledTable('#bbbbbb'),
+    direct:
+      '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; overflow-x: auto; white-space: nowrap; background: #ffffff; color: #1b1b1b">A long line of text that runs well past the right edge of its own scrolling box.</div></div>',
   }),
   'text-bad': probe('text-contrast', {
     pale: '<p style="color: #999999">Pale text.</p>',
@@ -497,6 +499,15 @@ test('text-contrast: text scrolled out of an overflow container is measured wher
       },
       'pass',
       /36 checked/u,
+    )
+    expectRow(
+      {
+        component: 'text-scrolled',
+        fixture: 'direct',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'pass',
     )
     expectRow(
       {

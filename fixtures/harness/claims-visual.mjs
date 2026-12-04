@@ -448,6 +448,29 @@ export function collectText(selector) {
   const scope = claims.scope(selector)
   visual.hosts = []
   visual.sources = []
+  visual.scrollersOf = (start) => {
+    const found = []
+    for (let el = start; el; el = el.parentElement) {
+      const style = getComputedStyle(el)
+      if (
+        /^(auto|scroll)$/u.test(style.overflowX) ||
+        /^(auto|scroll)$/u.test(style.overflowY)
+      )
+        found.push(el)
+    }
+    return found
+  }
+  visual.visibleBox = (el) => {
+    const box = el.getBoundingClientRect()
+    const left = box.left + el.clientLeft
+    const top = box.top + el.clientTop
+    return {
+      left,
+      top,
+      right: left + el.clientWidth,
+      bottom: top + el.clientHeight,
+    }
+  }
   const describe = (node) =>
     node === document.documentElement
       ? 'html'
@@ -563,9 +586,11 @@ export function collectText(selector) {
     }
     const range = document.createRange()
     range.selectNodeContents(node)
-    const rects = [...range.getClientRects()]
-      .filter((rect) => rect.width > 0 && rect.height > 0)
-      .map((rect) => visual.box(rect))
+    const read = () =>
+      [...range.getClientRects()]
+        .filter((rect) => rect.width > 0 && rect.height > 0)
+        .map((rect) => visual.box(rect))
+    const rects = read()
     const made = entryOf(
       owner,
       getComputedStyle(owner),
@@ -573,13 +598,7 @@ export function collectText(selector) {
       node.textContent.trim().slice(0, 24),
     )
     made.source = visual.sources.length
-    visual.sources.push({
-      owner,
-      read: () =>
-        [...range.getClientRects()]
-          .filter((rect) => rect.width > 0 && rect.height > 0)
-          .map((rect) => visual.box(rect)),
-    })
+    visual.sources.push({ start: owner, read })
     entries.push(made)
   }
   // Generated text: a rendered ::before or ::after whose content shows text.
@@ -642,7 +661,7 @@ export function collectText(selector) {
     }
     made.source = visual.sources.length
     visual.sources.push({
-      owner: el,
+      start: el.parentElement,
       read: () => {
         const now = el.getBoundingClientRect()
         return [
@@ -668,31 +687,14 @@ export function collectText(selector) {
  */
 export function textView(index) {
   const visual = window.__visual
-  const { owner, read } = visual.sources[index]
-  const scrollers = []
-  for (let el = owner.parentElement; el; el = el.parentElement) {
-    const style = getComputedStyle(el)
-    if (
-      /^(auto|scroll)$/u.test(style.overflowX) ||
-      /^(auto|scroll)$/u.test(style.overflowY)
-    )
-      scrollers.push(el)
-  }
+  const { start, read } = visual.sources[index]
+  const scrollers = visual.scrollersOf(start)
   const rects = read()
-  const visible = (el) => {
-    const box = el.getBoundingClientRect()
-    return {
-      left: box.left + el.clientLeft,
-      top: box.top + el.clientTop,
-      right: box.left + el.clientLeft + el.clientWidth,
-      bottom: box.top + el.clientTop + el.clientHeight,
-    }
-  }
   const inside = rects.every((rect) => {
     const x = rect.x - window.scrollX + rect.w / 2
     const y = rect.y - window.scrollY + rect.h / 2
     return scrollers.every((el) => {
-      const view = visible(el)
+      const view = visual.visibleBox(el)
       return (
         x >= view.left && x < view.right && y >= view.top && y < view.bottom
       )
@@ -709,23 +711,15 @@ export function textView(index) {
 export function bringIntoView(index) {
   const visual = window.__visual
   visual.scrolled ??= new Map()
-  const { owner, read } = visual.sources[index]
-  for (let el = owner.parentElement; el; el = el.parentElement) {
-    const style = getComputedStyle(el)
-    if (
-      !/^(auto|scroll)$/u.test(style.overflowX) &&
-      !/^(auto|scroll)$/u.test(style.overflowY)
-    )
-      continue
+  const { start, read } = visual.sources[index]
+  for (const el of visual.scrollersOf(start)) {
     if (!visual.scrolled.has(el))
       visual.scrolled.set(el, [el.scrollLeft, el.scrollTop])
     const [rect] = read()
     if (!rect) break
     const x = rect.x - window.scrollX + rect.w / 2
     const y = rect.y - window.scrollY + rect.h / 2
-    const box = el.getBoundingClientRect()
-    const left = box.left + el.clientLeft
-    const top = box.top + el.clientTop
+    const { left, top } = visual.visibleBox(el)
     // Centre the rect in the box, clear of an outline drawn at its edge.
     if (x < left || x >= left + el.clientWidth)
       el.scrollLeft += Math.round(x - left - el.clientWidth / 2)
@@ -1065,7 +1059,13 @@ async function textMeasure(kit, item) {
     const view = await kit.page.evaluate(textView, entry.source)
     if (view.scrollers > 0 && !view.inside) pending.push(entry)
   }
-  const judged = (image, entry, rects) => {
+  const judged = (image, entry, rects, unreachable = false) => {
+    if (unreachable) {
+      out.undecided.push(
+        `${entry.path}: the text cannot be scrolled into view of its scroll container`,
+      )
+      return
+    }
     let background = [255, 255, 255]
     for (const layer of entry.layers) {
       background = over(
@@ -1077,18 +1077,16 @@ async function textMeasure(kit, item) {
       [entry.fg[0], entry.fg[1], entry.fg[2], entry.fg[3] / 255],
       background,
     )
-    const mismatch =
-      rects.length === 0 ||
-      rects.find((rect) => {
-        const i = at(
-          image,
-          Math.floor(rect.x + rect.w / 2),
-          Math.floor(rect.y + rect.h / 2),
-        )
-        if (i < 0) return true
-        const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
-        return contrast(sample, background) > 1.05
-      })
+    const mismatch = rects.find((rect) => {
+      const i = at(
+        image,
+        Math.floor(rect.x + rect.w / 2),
+        Math.floor(rect.y + rect.h / 2),
+      )
+      if (i < 0) return true
+      const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
+      return contrast(sample, background) > 1.05
+    })
     if (mismatch) {
       out.undecided.push(
         `${entry.path}: the rendered background differs from computed style (${roundedText(background)} expected)`,
@@ -1119,7 +1117,7 @@ async function textMeasure(kit, item) {
       const waiting = []
       for (const [i, entry] of pending.entries()) {
         if (views[i].inside) judged(image, entry, views[i].rects)
-        else if (entry === pick) judged(image, entry, [])
+        else if (entry === pick) judged(image, entry, [], true)
         else waiting.push(entry)
       }
       pending = waiting
