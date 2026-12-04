@@ -76,16 +76,21 @@ import { Button, Footer, Form, TextInput } from '@pathableai/react'
   signUp={{
     heading: 'Get pathway updates',
     form: (
-      <Form>
-        <TextInput
-          id="footer-big-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          label="Your email address"
-        />
-        <Button type="submit">Sign up</Button>
-      </Form>
+      <>
+        <p className="pathable-paragraph">
+          One email a month about new pathways. Unsubscribe at any time.
+        </p>
+        <Form>
+          <TextInput
+            id="footer-big-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            label="Your email address"
+          />
+          <Button type="submit">Sign up</Button>
+        </Form>
+      </>
     ),
   }}
 />

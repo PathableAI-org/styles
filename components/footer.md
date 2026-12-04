@@ -53,6 +53,69 @@ react:
       description: "The URL the social icons' sprite is served from. Default `/assets/img/sprite.svg`. The `slim` size refuses it."
     - name: ref
       description: 'A ref to the footer element.'
+accessibility:
+  regions:
+    - id: social-linkedin-icon
+      fixture: default
+      selector: '.pathable-footer__social-links > :nth-child(1) .pathable-social-link__icon'
+    - id: social-facebook-icon
+      fixture: default
+      selector: '.pathable-footer__social-links > :nth-child(2) .pathable-social-link__icon'
+    - id: social-youtube-icon
+      fixture: default
+      selector: '.pathable-footer__social-links > :nth-child(3) .pathable-social-link__icon'
+    - id: social-instagram-icon
+      fixture: default
+      selector: '.pathable-footer__social-links > :nth-child(4) .pathable-social-link__icon'
+    - id: social-rss-icon
+      fixture: default
+      selector: '.pathable-footer__social-links > :nth-child(5) .pathable-social-link__icon'
+    - id: big-social-linkedin-icon
+      fixture: big
+      selector: '.pathable-footer__social-links > :nth-child(1) .pathable-social-link__icon'
+  families:
+    text-contrast:
+      cases: [big, default, slim]
+    non-text-contrast:
+      cases: [big, default, slim]
+      regions:
+        [
+          social-linkedin-icon,
+          social-facebook-icon,
+          social-youtube-icon,
+          social-instagram-icon,
+          social-rss-icon,
+          big-social-linkedin-icon,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [big, default, slim]
+    keyboard:
+      cases: [big, default, slim]
+    name-role-state:
+      cases: [big, default, slim]
+    target-size:
+      cases: [big, default, slim]
+    reflow:
+      cases: [big, default, slim]
+    text-resize:
+      cases: [big, default, slim]
+    text-spacing:
+      cases: [big, default, slim]
+    forced-colours:
+      cases: [big, default, slim]
+      regions:
+        [
+          social-linkedin-icon,
+          social-facebook-icon,
+          social-youtube-icon,
+          social-instagram-icon,
+          social-rss-icon,
+          big-social-linkedin-icon,
+        ]
+    reduced-motion:
+      cases: [big, default, slim]
 guarantees:
   - id: text
     claim: The footer text is set in Nunito at the theme's body size.
@@ -222,6 +285,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -237,6 +302,15 @@ assume a 16 px root font size.
 - The return-to-top target and the sign-up form's handling of submission.
 - Collapsing the big footer's link groups on narrow screens, if the
   application wants it.
+- On another surface behind the footer, or on recoloured sections, checking the
+  contrast of text, links, icons and focus rings: the claims hold on the white
+  page surface the fixtures use and on the grey footer sections as the package
+  draws them.
+- Meaningful link text and social icon names.
+- The logo image's own contrast.
+- The sign-up form's validation and error messages.
+- The keyboard reach of any narrow-screen collapsing of big footer groups it
+  adds.
 
 <!-- /package -->
 
@@ -253,5 +327,14 @@ assume a 16 px root font size.
 - Footer renders the `role="list"` of each big footer group's list and names
   it by the group heading, with a generated heading ID that `headingId`
   overrides.
+- On another surface behind the footer, or on recoloured sections, checking the
+  contrast of text, links, icons and focus rings: the claims hold on the white
+  page surface the fixtures use and on the grey footer sections as the package
+  draws them.
+- Meaningful link text and social icon names.
+- The logo image's own contrast.
+- The sign-up form's validation and error messages.
+- The keyboard reach of any narrow-screen collapsing of big footer groups it
+  adds.
 
 <!-- /package -->

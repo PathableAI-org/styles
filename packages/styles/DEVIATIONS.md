@@ -43,3 +43,69 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** <https://github.com/PathableAI-org/styles/issues/665>
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/general/external-link.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-004: Footer section link focus ring colour
+
+- **Component:** footer
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Draws the focus ring of a footer link in Bright Blue Brooks.
+- **PathAble changes:** Links in the primary and secondary sections take the PathAble ink colour for the ring. Width, style and offset stay as USWDS sets them.
+- **Reason:** The sections are light grey surfaces where Bright Blue Brooks is under 3:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-005: Footer contact address wrapping
+
+- **Component:** footer
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Leaves a contact link to break only at spaces.
+- **PathAble changes:** A contact link takes `overflow-wrap: anywhere`.
+- **Reason:** A long address pushed the page sideways at 200% text (<https://github.com/PathableAI-org/styles/issues/708>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-006: Footer contact link box
+
+- **Component:** footer
+- **Claim family:** target-size
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Leaves a contact link an inline box, about 22 px tall, with the stacked links touching.
+- **PathAble changes:** A contact link is `inline-block` with block padding, at least 24 px tall, and stacked links are spaced below mobile-lg.
+- **Reason:** The links were under 24 px and each covered the other's 4 px focus ring.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-007: Big footer secondary link box
+
+- **Component:** footer
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Leaves a big footer secondary link inline.
+- **PathAble changes:** The link is `inline-block`.
+- **Reason:** A link wrapped onto two lines drew its outline per line fragment, not as one rectangle.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-008: Footer nav gutters below mobile-lg
+
+- **Component:** footer
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Gives the nav's row a negative side margin and each primary-content item side padding at every width.
+- **PathAble changes:** Below mobile-lg the nav takes `padding-inline: 0.5rem` (the grid gutter, in rem), which absorbs the row's negative side margin. From mobile-lg up nothing changes.
+- **Reason:** The nav has no container padding below mobile-lg, so the row poked past the page edge and the default and slim footers scrolled sideways at 375 px with 200% text.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-009: Social link focus ring in forced colours
+
+- **Component:** footer
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Sets `forced-color-adjust: none` on a social link, so the footer's ink ring stays #00365c.
+- **PathAble changes:** In forced colours a focused social link takes a `CanvasText` outline colour.
+- **Reason:** Ink is under 3:1 on a black Canvas.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

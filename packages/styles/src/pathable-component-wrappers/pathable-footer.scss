@@ -132,6 +132,7 @@
 
 // The footer sections are Shilling Silver family surfaces, where Bright Blue
 // Brooks is under 3:1, so focus is drawn in PathAble Blue.
+// USWDS deviation DEV-004
 .pathable-footer__primary-section,
 .pathable-footer__secondary-section {
   --pathable-surface-focus-ring: var(--pathable-color-text);
@@ -150,8 +151,35 @@
 }
 
 // Lets the address wrap instead of pushing the page sideways at 200% text.
+// USWDS deviation DEV-005
 .pathable-footer__contact-info a {
   overflow-wrap: anywhere;
+
+  // The link is a box of at least 24 px, with room between stacked links so
+  // neither covers the other's focus ring.
+  // USWDS deviation DEV-006
+  display: inline-block;
+  padding-block: units(0.5);
+}
+
+.pathable-footer__contact-info {
+  row-gap: units(0.5);
+}
+
+// A wrapped link is one box with one rectangular focus ring.
+// USWDS deviation DEV-007
+.pathable-footer__secondary-link a {
+  display: inline-block;
+}
+
+// Below mobile-lg the nav has no container padding, so the grid row's negative
+// side margin pokes past the page edge. The nav takes half the gutter, so it
+// absorbs that margin at every text size.
+// USWDS deviation DEV-008
+@include at-media-max('mobile-lg') {
+  .pathable-footer__nav {
+    padding-inline: units(1);
+  }
 }
 
 // USWDS spreads the secondary section's row with space-between, which would
@@ -161,4 +189,13 @@
   > .grid-container
   > .pathable-footer__logo {
   justify-content: flex-start;
+}
+
+// USWDS gives a social link forced-color-adjust: none, so the ink ring would
+// sit on a black Canvas under 3:1.
+// USWDS deviation DEV-009
+@media (forced-colors: active) {
+  .pathable-footer__secondary-section a.pathable-social-link:focus {
+    outline-color: CanvasText;
+  }
 }
