@@ -148,6 +148,14 @@ delivery explicitly puts it in scope. Applies to the React package and its
 consumer guidance.
 _Avoid_: Legacy, deprecated
 
+**Workspace**:
+A package in this repository's pnpm workspace, private or published, that
+holds one set of concerns apart from the others, such as the component pages,
+the fixtures, the component docs generator or the styles package. What it
+offers other workspaces is its interface; only what a published workspace
+promises consumers is a contract.
+_Avoid_: Internal package, module (for a whole workspace)
+
 ## Audiences
 
 **Consumer**:
