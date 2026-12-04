@@ -54,6 +54,30 @@ const PROBES = {
       '<select aria-label="Pick" style="color: #1b1b1b; background: #ffffff"><option>Dark option</option></select>',
     'submit-pale':
       '<input type="submit" value="Send" style="color: #cccccc; background: #ffffff" />',
+    'select-blank':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"><option></option><option>Other</option></select>',
+    'select-empty':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"></select>',
+    'button-empty':
+      '<input type="button" style="color: #cccccc; background: #ffffff" />',
+    'submit-default':
+      '<input type="submit" style="color: #cccccc; background: #ffffff" />',
+    'submit-blank':
+      '<input type="submit" value="" style="color: #cccccc; background: #ffffff" />',
+    'text-value':
+      '<input type="text" aria-label="Name" value="Ada" style="color: #cccccc; background: #ffffff" />',
+    'text-hint':
+      '<style>input::placeholder { color: #1b1b1b; opacity: 1 }</style><input type="text" aria-label="Name" placeholder="Your name" style="background: #ffffff" />',
+    'option-label-blank':
+      '<select aria-label="Pick" style="color: #cccccc; background: #ffffff"><option label="">Pale option</option></select>',
+    'text-space-value':
+      '<input type="text" aria-label="Name" value="   " placeholder="Your name" style="color: #cccccc; background: #ffffff" />',
+    'text-space-value-bare':
+      '<input type="text" aria-label="Name" value="   " style="color: #cccccc; background: #ffffff" />',
+    'text-space-hint':
+      '<input type="text" aria-label="Name" placeholder="   " style="color: #cccccc; background: #ffffff" />',
+    'text-hint-pale':
+      '<style>input::placeholder { color: #cccccc; opacity: 1 }</style><input type="text" aria-label="Name" placeholder="Your name" style="background: #ffffff" />',
   }),
   'state-text': {
     fixtures: {
@@ -146,6 +170,30 @@ const PROBES = {
         cases: ['inputs'],
         cues: { inputs: 'Values differ.' },
         distinct: [['one-input', 'two-input']],
+      },
+    },
+  },
+  'alone-silent': {
+    fixtures: {
+      radios:
+        '<label id="one"><input type="radio" name="r" value="1" /> Option</label> <label id="two"><input type="radio" name="r" value="2" checked /> Option</label>',
+      ranges:
+        '<input type="range" id="one" min="0" max="100" value="20" style="width: 200px" /> <input type="range" id="two" min="0" max="100" value="80" style="width: 200px" />',
+    },
+    regions: [
+      { id: 'one-radio', fixture: 'radios', selector: '#one' },
+      { id: 'two-radio', fixture: 'radios', selector: '#two' },
+      { id: 'one-range', fixture: 'ranges', selector: '#one' },
+      { id: 'two-range', fixture: 'ranges', selector: '#two' },
+    ],
+    claims: {
+      'colour-alone': {
+        cases: ['radios', 'ranges'],
+        cues: { radios: 'Mark.', ranges: 'Thumb.' },
+        distinct: [
+          ['one-radio', 'two-radio'],
+          ['one-range', 'two-range'],
+        ],
       },
     },
   },
@@ -635,14 +683,55 @@ test('text-contrast: a select label and a submit value are measured', () => {
   expectRow(
     match('select-pale'),
     'violation',
-    /contrast 1\.6\d:1, needs 4\.5:1/u,
+    /\("Pale option"\) has contrast 1\.6\d:1, needs 4\.5:1/u,
   )
   expectRow(match('select-dark'), 'pass', /3 checked/u)
   expectRow(
     match('submit-pale'),
     'violation',
-    /contrast 1\.6\d:1, needs 4\.5:1/u,
+    /\("Send"\) has contrast 1\.6\d:1, needs 4\.5:1/u,
   )
+  expectRow(
+    match('submit-default'),
+    'violation',
+    /\("Submit"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(
+    match('text-value'),
+    'violation',
+    /\("Ada"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(
+    match('text-hint-pale'),
+    'violation',
+    /\("Your name"\) has contrast 1\.6\d:1/u,
+  )
+  expectRow(match('text-hint'), 'pass', /3 checked/u)
+  expectRow(
+    match('option-label-blank'),
+    'violation',
+    /\("Pale option"\) has contrast 1\.6\d:1/u,
+  )
+})
+
+test('text-contrast: a select or button input that shows no text is not measured', () => {
+  const match = (fixture) => ({
+    component: 'text-controls',
+    fixture,
+    condition: 'width-1280',
+    checker: 'text-contrast/text',
+  })
+  for (const fixture of [
+    'select-blank',
+    'select-empty',
+    'button-empty',
+    'submit-blank',
+    'text-space-value',
+    'text-space-value-bare',
+    'text-space-hint',
+  ]) {
+    expectRow(match(fixture), 'pass', /0 checked/u)
+  }
 })
 
 test('a state scopes text contrast to its element', () => {
@@ -745,6 +834,18 @@ test('colour-alone: regions with different control values are indeterminate', ()
     'indeterminate',
     /differ in text/u,
   )
+})
+
+test('colour-alone: controls that display no text add nothing to region text', () => {
+  for (const fixture of ['radios', 'ranges']) {
+    const [row] = rowsOf(probes(), {
+      component: 'alone-silent',
+      fixture,
+      condition: 'width-1280',
+      checker: 'colour-alone/distinct',
+    })
+    assert.doesNotMatch(row.detail, /differ in text/u, row.detail)
+  }
 })
 
 test('colour-alone: pseudo regions compare their generated text, not the host text', () => {

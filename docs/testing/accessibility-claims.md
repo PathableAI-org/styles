@@ -233,7 +233,15 @@ non-whitespace text whose element is rendered, larger than 1 by 1 px and on the
 page, and the value (when empty, the `::placeholder`) of each text-entry
 `input` and `textarea` in scope, the selected option's label of each `select`
 (a list box is indeterminate) and the value of each `button`, `submit` and
-`reset` input, each in the control's own colour on its own background. A rendered `::before`
+`reset` input (a `submit` or `reset` input without a `value` attribute shows
+the browser's default label), each in the control's own colour on its own
+background. A control that displays no text, such as an empty text-entry field
+without a placeholder, a `select` with no options or a blank selected option,
+a `button` input with no value, or a text-entry field whose value or placeholder
+is only whitespace, is skipped; a password field shows a bullet for each
+character of its value, spaces included, so it is measured. An option's label
+is its `label` attribute when that is not blank, else its text. A failure names
+the text that was measured. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
@@ -301,9 +309,11 @@ Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
 (see [Declaration](#declaration)), and its row names the group's fixtures
 joined with `+` as the fixture and `-` as the state. The regions of a group
 must have the same size within 1 px each way and the same text (trimmed,
-whitespace collapsed, plus the displayed value of each form control in the
-region: an input's value, a select's selected labels, or the placeholder when
-empty). For a region declared with `pseudo`, the compared text is the
+whitespace collapsed, plus the text each form control in the region
+displays: a text field's value (a password field's as bullets) or, when empty,
+its placeholder, a select's
+selected option labels, a button input's value; a checkbox, radio, range,
+color, hidden, file or image input adds nothing). For a region declared with `pseudo`, the compared text is the
 pseudo-element's own generated text (its string `content`), not its host's
 text. If the regions differ in size or text, the check is indeterminate. Each capture is reduced to ink and
 paper: paper is its most common colour, ink is every pixel at least 3:1 from
