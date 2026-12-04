@@ -12,8 +12,10 @@ on:
         required: true
         type: string
 
+# Release runs and repair runs sit in separate groups, so a pending one of one
+# kind never cancels the other; each repair run is grouped by its version.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ inputs.version || github.ref }}
 
 permissions:
   contents: read
