@@ -102,6 +102,23 @@ export function reportProblems({ exitCode, reportPath, slugs }) {
   return problems
 }
 
+/** Runs the claims check and returns the reasons its report is not good. */
+function gateProblems({ run, reportPath, componentsDir, env }) {
+  rmSync(reportPath, { force: true })
+  const check = run(
+    'pnpm',
+    ['--filter', '@pathableai/fixtures', 'check:claims'],
+    {
+      env: { ...env, FIXTURES_CLAIMS_REPORT: reportPath },
+    },
+  )
+  return reportProblems({
+    exitCode: check.status,
+    reportPath,
+    slugs: staticSlugs(componentsDir),
+  })
+}
+
 /**
  * Runs the claims check, validates its report, then publishes. Returns the
  * exit code; publishes nothing unless the evidence is good.
@@ -113,19 +130,7 @@ export function publish({
   env = process.env,
   stderr = (text) => process.stderr.write(text),
 } = {}) {
-  rmSync(reportPath, { force: true })
-  const check = run(
-    'pnpm',
-    ['--filter', '@pathableai/fixtures', 'check:claims'],
-    {
-      env: { ...env, FIXTURES_CLAIMS_REPORT: reportPath },
-    },
-  )
-  const problems = reportProblems({
-    exitCode: check.status,
-    reportPath,
-    slugs: staticSlugs(componentsDir),
-  })
+  const problems = gateProblems({ run, reportPath, componentsDir, env })
   if (problems.length > 0) {
     stderr(
       `Release refused: no package was published.\n${problems.map((problem) => `- ${problem}\n`).join('')}`,
@@ -135,41 +140,19 @@ export function publish({
   return run('pnpm', ['exec', 'changeset', 'publish'], { env }).status
 }
 
-/** Uploads the report to the styles release and checks the entry point's link. */
-export function attach({
-  run = runCommand,
-  reportPath = RELEASE_REPORT_PATH,
-  env = process.env,
-  stdout = (text) => process.stdout.write(text),
-  stderr = (text) => process.stderr.write(text),
-} = {}) {
-  let packages
-  try {
-    packages = JSON.parse(env.PUBLISHED_PACKAGES || '[]')
-  } catch {
-    stderr('PUBLISHED_PACKAGES is not valid JSON\n')
-    return 1
-  }
-  const styles = packages.find((item) => item.name === '@pathableai/styles')
-  if (!styles) {
-    stdout('@pathableai/styles was not published; nothing to attach.\n')
-    return 0
-  }
-  const { tag, reportUrl } = releaseLinks(styles.version)
-  if (!existsSync(reportPath)) {
-    stderr(`No report at ${reportPath} to attach to ${tag}\n`)
-    return 1
-  }
+const ATTEMPTS = 3
+const realSleep = (seconds) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000)
+
+/** One upload and download-URL check; returns an error message or undefined. */
+function attachOnce({ run, env, tag, reportUrl, reportPath }) {
   const upload = run(
     'gh',
     ['release', 'upload', tag, reportPath, '--clobber'],
-    {
-      env,
-    },
+    { env },
   )
   if (upload.status !== 0) {
-    stderr(`Uploading the report to ${tag} failed\n`)
-    return 1
+    return `Uploading the report to ${tag} failed`
   }
   const release = run(
     'gh',
@@ -192,21 +175,128 @@ export function attach({
     actual === undefined ||
     decodeURIComponent(actual) !== decodeURIComponent(reportUrl)
   ) {
+    return `The report's download URL is ${actual ?? 'missing'}, not ${reportUrl}, the URL the entry point links to`
+  }
+  return undefined
+}
+
+/** Attaches the report to one styles version's release, retrying on failure. */
+function attachVersion({
+  version,
+  run,
+  reportPath,
+  env,
+  stdout,
+  stderr,
+  sleep,
+}) {
+  const { tag, reportUrl } = releaseLinks(version)
+  if (!existsSync(reportPath)) {
+    stderr(`No report at ${reportPath} to attach to ${tag}\n`)
+    return 1
+  }
+  let failure
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
+    failure = attachOnce({ run, env, tag, reportUrl, reportPath })
+    if (failure === undefined) {
+      stdout(`Attached the accessibility report to ${tag}.\n`)
+      return 0
+    }
+    stderr(`${failure} (attempt ${attempt} of ${ATTEMPTS})\n`)
+    if (attempt < ATTEMPTS) sleep(10 * attempt)
+  }
+  stderr(
+    `The report was not attached to ${tag}. Repair it by running the Release workflow by hand (workflow_dispatch) with version ${version}.\n`,
+  )
+  return 1
+}
+
+/** Uploads the report to the styles release and checks the entry point's link. */
+export function attach({
+  run = runCommand,
+  reportPath = RELEASE_REPORT_PATH,
+  env = process.env,
+  stdout = (text) => process.stdout.write(text),
+  stderr = (text) => process.stderr.write(text),
+  sleep = realSleep,
+} = {}) {
+  let packages
+  try {
+    packages = JSON.parse(env.PUBLISHED_PACKAGES || '[]')
+  } catch {
+    stderr('PUBLISHED_PACKAGES is not valid JSON\n')
+    return 1
+  }
+  const styles = packages.find((item) => item.name === '@pathableai/styles')
+  if (!styles) {
+    stdout('@pathableai/styles was not published; nothing to attach.\n')
+    return 0
+  }
+  return attachVersion({
+    version: styles.version,
+    run,
+    reportPath,
+    env,
+    stdout,
+    stderr,
+    sleep,
+  })
+}
+
+const SEMVER = /^\d+\.\d+\.\d+$/u
+
+/**
+ * Re-attaches the report for an already published styles version
+ * (`STYLES_VERSION`). Runs the same claims gate as `publish`, never publishes.
+ */
+export function reattach({
+  run = runCommand,
+  reportPath = RELEASE_REPORT_PATH,
+  componentsDir = COMPONENTS_DIR,
+  env = process.env,
+  stdout = (text) => process.stdout.write(text),
+  stderr = (text) => process.stderr.write(text),
+  sleep = realSleep,
+  stylesPackagePath = join(root, 'packages/styles/package.json'),
+} = {}) {
+  const version = env.STYLES_VERSION ?? ''
+  if (!SEMVER.test(version)) {
+    stderr(`STYLES_VERSION "${version}" is not a plain semver version\n`)
+    return 1
+  }
+  const checkedOut = JSON.parse(readFileSync(stylesPackagePath, 'utf8')).version
+  if (checkedOut !== version) {
     stderr(
-      `The report's download URL is ${actual ?? 'missing'}, not ${reportUrl}, the URL the entry point links to\n`,
+      `STYLES_VERSION ${version} differs from the checked-out @pathableai/styles ${checkedOut}\n`,
     )
     return 1
   }
-  stdout(`Attached the accessibility report to ${tag}.\n`)
-  return 0
+  const problems = gateProblems({ run, reportPath, componentsDir, env })
+  if (problems.length > 0) {
+    stderr(
+      `Reattach refused: nothing was attached.\n${problems.map((problem) => `- ${problem}\n`).join('')}`,
+    )
+    return 1
+  }
+  return attachVersion({
+    version,
+    run,
+    reportPath,
+    env,
+    stdout,
+    stderr,
+    sleep,
+  })
 }
 
-const COMMANDS = { publish, attach }
+const COMMANDS = { publish, attach, reattach }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const command = COMMANDS[process.argv[2]]
   if (!command) {
-    process.stderr.write('usage: node scripts/release.mjs publish|attach\n')
+    process.stderr.write(
+      'usage: node scripts/release.mjs publish|attach|reattach\n',
+    )
     process.exit(2)
   }
   process.exit(command())
