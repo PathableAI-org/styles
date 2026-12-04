@@ -1840,7 +1840,7 @@ describe('component docs: accessibility placeholder', () => {
   const styles = { ...stylesOnly, cssFiles: ['base.css'] }
   const section = [
     '## Accessibility',
-    'Each release of this package checks these claims on the examples on this page, in Chromium, and is not published when one fails. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
+    'Each release of this package checks these claims on the examples on this page, in Chromium only, and is not published when one fails. The claims say nothing about Firefox, Safari or other browser engines. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
     [
       '| Claim | Criterion | Examples |',
       '| --- | --- | --- |',

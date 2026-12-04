@@ -62,6 +62,13 @@ const HEIGHT = 800
 const TEXT_200 = { standard: 32, fixed: 26 }
 const DEFAULT_FONT_SIZES = { standard: 16, fixed: 13 }
 
+/** What the evidence covers: one browser engine, nothing claimed about others. */
+export const REPORT_SCOPE = {
+  engines: ['chromium'],
+  statement:
+    'The checks ran in Chromium only. They claim nothing about Firefox, Safari or any other browser engine.',
+}
+
 /** The browser conditions a check can run under. */
 export const CONDITIONS = [
   { id: 'width-1280', width: 1280 },
@@ -1268,6 +1275,7 @@ async function main(argv) {
     ? removedDeclarations(pagesAtRef(base, repoRootOf(dir)), pages)
     : []
   const report = {
+    scope: REPORT_SCOPE,
     tools: null,
     conditions: CONDITIONS,
     palettes: {},

@@ -229,7 +229,9 @@ and attaches the check's report to its GitHub release. The report for this
 version is {{accessibility-report}}. It names the claims (families and
 checkers), fixtures, conditions, tool versions and each result. A component
 whose page declares no claims is listed as `not-enrolled`, which means nothing
-was checked, never that it passed.
+was checked, never that it passed. The checks run in Chromium only and claim
+nothing about Firefox, Safari or any other browser engine; the report states
+this in its `scope` entry.
 
 ## Follow the brand rules
 

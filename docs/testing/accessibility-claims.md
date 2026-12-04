@@ -27,8 +27,9 @@ not shown how the claims are checked.
   an upstream reference, and its override cites it.
 - Every declared claim passes on every enrolled fixture in every release.
 - Each release's evidence names what it covers: the claims, fixtures,
-  conditions, tool versions and results, and every component that is not
-  enrolled.
+  conditions, tool versions, the browser engine (Chromium only) and results,
+  and every component that is not enrolled. The checks claim nothing about
+  Firefox, Safari or any other browser engine.
 
 ## Families
 
@@ -510,9 +511,11 @@ The run exits 1 on any declaration error, removed declaration, violation or
 indeterminate result. It prints one line to stderr for each, a summary line to
 stdout, and a Markdown summary to the job summary in CI. It writes a JSON
 report to `fixtures/.cache/claims-report.json`, or to the path in
-`FIXTURES_CLAIMS_REPORT`, holding the tool versions (`tools`), the
-`conditions`, the forced colours `palettes` used, the `base`, the `targets`,
-the `declarationErrors`, the `removed` declarations and the `results`.
+`FIXTURES_CLAIMS_REPORT`, holding the `scope` (the engine, Chromium only, and
+a statement that the checks claim nothing about Firefox, Safari or any other
+browser engine), the tool versions (`tools`), the `conditions`, the forced
+colours `palettes` used, the `base`, the `targets`, the `declarationErrors`,
+the `removed` declarations and the `results`.
 
 ## Running the checks
 

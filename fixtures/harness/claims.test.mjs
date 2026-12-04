@@ -12,6 +12,7 @@ import {
   parseArgs,
   problemsOf,
   renderSummary,
+  REPORT_SCOPE,
   RUNS,
 } from './claims.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
@@ -275,6 +276,11 @@ test('the probe run exits 1 and reports every result kind', () => {
 
 test('the JSON report holds tools, conditions and complete result rows', () => {
   const { report } = probes()
+  assert.deepEqual(Object.keys(report)[0], 'scope')
+  assert.deepEqual(report.scope, REPORT_SCOPE)
+  assert.deepEqual(report.scope.engines, ['chromium'])
+  assert.match(report.scope.statement, /Chromium only/u)
+  assert.match(report.scope.statement, /Firefox, Safari/u)
   for (const tool of ['node', 'playwright', 'chromium', 'axe']) {
     assert.match(report.tools[tool], /\d+\.\d+/u, tool)
   }
