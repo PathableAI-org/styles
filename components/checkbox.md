@@ -395,10 +395,5 @@ With React, `Checkbox` and `CheckboxGroup` change some of this:
   `aria-describedby` link from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices, is still
   yours.
-- The disabled and `aria-disabled` state is shown by colour alone, a grey label
-  and box, so the application says in text why a choice is unavailable.
-- The surface: the accessibility claims hold on a white page background. On
-  another background the application checks the contrast of the box, the mark,
-  the focus ring and the label text.
 
 <!-- /package -->

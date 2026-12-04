@@ -1838,7 +1838,6 @@ describe('component docs: accessibility placeholder', () => {
     pageWith(text, { ...data, ...overrides })
   const withFiles = { ...covered, cssFiles: ['base.css'] }
   const styles = { ...stylesOnly, cssFiles: ['base.css'] }
-  const css = (text) => text
   const section = [
     '## Accessibility',
     'Each release of this package checks these claims on the examples on this page, in Chromium, and is not published when one fails. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
@@ -1857,14 +1856,14 @@ describe('component docs: accessibility placeholder', () => {
   ].join('\n\n')
 
   it('renders the section after Guarantees on the styles page', () => {
-    const out = render(source(css(body)), 'styles', styles)
+    const out = render(source(body), 'styles', styles)
     assert.ok(out.includes(`- One.\n\n${section}\n\n## The consumer owns`))
     assert.doesNotMatch(out, /accessibility:|<!-- accessibility/u)
     assert.doesNotMatch(out, /selector|focus-order|distinct/u)
   })
 
   it('renders it in the Storybook page', () => {
-    const { mdx } = render(source(css(body)), 'storybook', styles)
+    const { mdx } = render(source(body), 'storybook', styles)
     assert.ok(mdx.includes('## Accessibility'))
     assert.ok(mdx.includes('Each state is shown by more than colour:'))
     assert.doesNotMatch(mdx, /<!-- accessibility/u)
@@ -1880,16 +1879,12 @@ describe('component docs: accessibility placeholder', () => {
     const small = {
       families: { 'text-contrast': { cases: ['loud'] } },
     }
-    const out = render(
-      source(css(body), { accessibility: small }),
-      'styles',
-      styles,
-    )
+    const out = render(source(body, { accessibility: small }), 'styles', styles)
     assert.ok(out.includes('| Text contrast | WCAG 2.2 1.4.3 | Loud |'))
     assert.doesNotMatch(out, /Not claimed|more than colour/u)
   })
 
-  it('drops the accessibility key from the styles front matter only', () => {
+  it('drops the accessibility key from the front matter of every target', () => {
     const text = `---
 name: Widget
 kind: utility
@@ -1908,8 +1903,8 @@ other: kept
       other: 'kept',
     }
     const both = {
-      ...source(css(body)),
-      markdown: `${text}${css(body)}`,
+      ...source(body),
+      markdown: `${text}${body}`,
       data: pageData,
     }
     const kept = '---\nname: Widget\nkind: utility\nother: kept\n---\n'
@@ -1927,7 +1922,7 @@ other: kept
     )
     assert.match(
       problems(() =>
-        render({ ...both, markdown: `${flow}${css(body)}` }, 'styles', styles),
+        render({ ...both, markdown: `${flow}${body}` }, 'styles', styles),
       ).join('\n'),
       /differs from the page data/u,
     )
@@ -1947,7 +1942,7 @@ other: kept
         assert.match(
           problems(() =>
             render(
-              source(target === 'styles' ? css(text) : text),
+              source(text),
               target,
               target === 'react' ? withFiles : styles,
             ),
@@ -1967,7 +1962,7 @@ other: kept
       assert.match(
         problems(() =>
           render(
-            pageWith(target === 'styles' ? css(body) : body, plain),
+            pageWith(body, plain),
             target,
             target === 'react' ? withFiles : styles,
           ),
@@ -1985,13 +1980,13 @@ other: kept
     const elsewhere = body.replace('## Guarantees', '## Other')
     for (const text of [early, elsewhere]) {
       assert.match(
-        problems(() => render(source(css(text)), 'styles', styles)).join('\n'),
+        problems(() => render(source(text), 'styles', styles)).join('\n'),
         /must be the last block of the "## Guarantees" section/u,
       )
     }
     const atEnd =
       '# Widget\n\n## Guarantees\n\n- One.\n\n<!-- accessibility -->\n'
-    assert.ok(render(source(css(atEnd)), 'styles', styles).includes(section))
+    assert.ok(render(source(atEnd), 'styles', styles).includes(section))
   })
 
   it('stays inside no package block and takes no argument', () => {

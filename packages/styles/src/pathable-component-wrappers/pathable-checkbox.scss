@@ -71,9 +71,12 @@
 // usa-checkbox uses outside forced colours (gray-50, #757575) and the white
 // mark images, which `forced-color-adjust: none` stops the browser replacing.
 // The mark is then about 4.6:1 on the fill, and the fill is at least 3:1
-// against a white or a black Canvas. Size and position are the usa-checkbox
-// ones, which these rules do not change. The selector has the specificity of
-// usa-checkbox's GrayText rule and comes after it. USWDS deviation DEV-002.
+// against a white or a black Canvas. With adjustment off, usa-checkbox's 2 px
+// #757575 box-shadow would paint and its transparent outline would draw no
+// ring, so the box would be 24 px wide with no ring. The shadow is removed and
+// the outline is GrayText, the 2 px ring the unchecked boxes beside it draw.
+// The selector has the specificity of usa-checkbox's GrayText rule and comes
+// after it. USWDS deviation DEV-002.
 @media (forced-colors: active) {
   .pathable-checkbox__input:is(
       :checked,
@@ -82,10 +85,10 @@
     ):is(:disabled, [aria-disabled='true'])
     + [class*='__label']::before {
     background-color: #{color('gray-50')};
-    background-image:
-      url('#{$theme-image-path}/correct8.svg'),
-      linear-gradient(transparent, transparent);
+    @include add-background-svg('correct8');
+    box-shadow: none;
     forced-color-adjust: none;
+    outline-color: GrayText;
   }
 
   .pathable-checkbox__input:is(:indeterminate, [data-indeterminate]):is(
@@ -93,9 +96,7 @@
       [aria-disabled='true']
     )
     + [class*='__label']::before {
-    background-image:
-      url('#{$theme-image-path}/checkbox-indeterminate.svg'),
-      linear-gradient(transparent, transparent);
+    @include add-background-svg('checkbox-indeterminate');
   }
 
   // forced-color-adjust: none above also frees the ring from the system
