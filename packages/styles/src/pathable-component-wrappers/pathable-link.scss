@@ -6,6 +6,7 @@
 // Requires .usa-* on DOM: No
 
 @use 'uswds-core' as *;
+@use 'pathable-forced-colors-mixins' as forced;
 
 @use 'usa-link/src/styles';
 
@@ -49,4 +50,14 @@
 // changes, to a white one; with masks, the icon is the text colour either way.
 .pathable-link--alt {
   @extend .usa-link--alt;
+}
+
+// USWDS draws the external link's launch icon as a mask over a `currentColor`
+// background, which forced colours replace with Canvas, so the icon is not
+// drawn. Draw it in the link's forced text colour. USWDS deviation DEV-003.
+@media (forced-colors: active) {
+  .pathable-link--external::after,
+  .pathable-link--external.pathable-link--alt::after {
+    @include forced.graphic-fill(LinkText);
+  }
 }

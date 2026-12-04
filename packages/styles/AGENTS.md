@@ -204,6 +204,18 @@ Agents MUST NOT hardcode brand values throughout application code when a documen
 
 Inside component SCSS, agents MUST reference only custom properties that exist. `pnpm lint:tokens` fails on any `var(--*)` reference without a fallback, prefixed (`--pathable-*`) or not (`--elevation-*`), that the token source files do not define and no SCSS source file declares. References inside comments are checked too, so a comment that names a token must name one that exists. There are no exceptions by name.
 
+## Forced Colours
+
+In forced colours the browser replaces background colours with the palette's Canvas. A graphic or state mark drawn with a background colour, or with a mask over one, disappears. A `url()` background image keeps its fixed colours, which may not show against the palette. Borders, outlines and text take system colours and stay visible.
+
+Shapes (an icon, separator, arrow or mark drawn by a mask or background): inside `@media (forced-colors: active)`, on that one element or pseudo-element only, never a container that holds text, include the `graphic-fill` mixin from [`_pathable-forced-colors-mixins.scss`](src/pathable-component-wrappers/_pathable-forced-colors-mixins.scss). Pass the system colour of the text the graphic goes with: `LinkText` in a link, `ButtonText` in a button, `GrayText` when disabled, `CanvasText` otherwise. Keep the mask so the shape stays. Never pass `currentColor`: under `forced-color-adjust: none` it resolves to the author colour, not the forced one. The external link icon in `pathable-link.scss` is the example.
+
+Solid bars, segments and fills that mark a state (a current-page bar, a progress segment, a selected segment): draw the mark with a border or outline instead of a background, so forced colours keep it in a system colour without `forced-color-adjust: none`. Where the mark must look different from another state, make it differ in width or style, or use `Highlight` for the current or selected one.
+
+An override that corrects a rule inherited from USWDS is a USWDS deviation. Give it a [`DEVIATIONS.md`](DEVIATIONS.md) entry whose claim family is `forced-colours`, and cite it in an SCSS comment, as DEV-003 does for the link. A graphic PathAble draws itself is not a deviation.
+
+Prove it with the `forced-colours/regions` check of the component's claims, with a region on the graphic (`hide: image` for a mask). See [accessibility claims](../../docs/testing/accessibility-claims.md#forced-colours).
+
 ## USWDS Token Usage
 
 This package configures the USWDS v3.x theme color families with the exact brand hex values (see "USWDS Theme Colors" in BRAND_RULES.md). When creating or editing SCSS that references brand colors:
