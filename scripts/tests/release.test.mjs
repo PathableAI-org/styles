@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { releaseLinks } from '../component-docs/entry-point.mjs'
-import { attach, publish, staticSlugs } from '../release.mjs'
+import { attach, publish, reattach, staticSlugs } from '../release.mjs'
 
 const root = join(import.meta.dirname, '../..')
 
@@ -201,6 +201,7 @@ describe('release: attach', () => {
     if (exists) writeFileSync(paths.reportPath, '{}')
     const calls = []
     const errors = []
+    const sleeps = []
     const run = (command, args) => {
       calls.push([command, ...args])
       return {
@@ -221,8 +222,9 @@ describe('release: attach', () => {
       env: { PUBLISHED_PACKAGES: packages },
       stdout: () => {},
       stderr: (text) => errors.push(text),
+      sleep: (seconds) => sleeps.push(seconds),
     })
-    return { code, calls, errors, paths }
+    return { code, calls, errors, paths, sleeps }
   }
 
   it('skips when styles was not published', () => {
@@ -273,5 +275,126 @@ describe('release: attach', () => {
     const { code, errors } = attachWith({ url: 'https://example.com/x.json' })
     assert.equal(code, 1)
     assert.match(errors.join(''), /not https:\/\/github\.com/u)
+  })
+
+  it('retries a failed upload and then succeeds', () => {
+    const paths = setup()
+    writeFileSync(paths.reportPath, '{}')
+    let uploads = 0
+    const sleeps = []
+    const code = attach({
+      run: (command, args) => {
+        if (args[0] === 'release') {
+          uploads += 1
+          return { status: uploads < 3 ? 1 : 0, stdout: '' }
+        }
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            assets: [
+              {
+                name: 'accessibility-claims-report.json',
+                browser_download_url: reportUrl,
+              },
+            ],
+          }),
+        }
+      },
+      reportPath: paths.reportPath,
+      env: { PUBLISHED_PACKAGES: published },
+      stdout: () => {},
+      stderr: () => {},
+      sleep: (seconds) => sleeps.push(seconds),
+    })
+    assert.equal(code, 0)
+    assert.equal(uploads, 3)
+    assert.equal(sleeps.length, 2)
+  })
+
+  it('gives up after three attempts and says how to repair', () => {
+    const { code, calls, errors, sleeps } = attachWith({
+      url: 'https://example.com/x.json',
+    })
+    assert.equal(code, 1)
+    assert.equal(calls.filter((call) => call[1] === 'release').length, 3)
+    assert.equal(sleeps.length, 2)
+    assert.match(errors.join(''), /workflow_dispatch/u)
+  })
+})
+
+describe('release: reattach', () => {
+  const version = '1.2.3'
+  const { reportUrl } = releaseLinks(version)
+  const reattachWith = ({
+    env = { STYLES_VERSION: version },
+    pkgVersion = version,
+    report = goodReport(),
+  } = {}) => {
+    const paths = setup()
+    const stylesPackagePath = join(paths.dir, 'package.json')
+    writeFileSync(stylesPackagePath, JSON.stringify({ version: pkgVersion }))
+    const calls = []
+    const errors = []
+    const run = (command, args) => {
+      calls.push([command, ...args])
+      if (args.includes('check:claims')) {
+        writeFileSync(paths.reportPath, JSON.stringify(report))
+        return { status: 0, stdout: '' }
+      }
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          assets: [
+            {
+              name: 'accessibility-claims-report.json',
+              browser_download_url: reportUrl,
+            },
+          ],
+        }),
+      }
+    }
+    const code = reattach({
+      run,
+      ...paths,
+      stylesPackagePath,
+      env,
+      stdout: () => {},
+      stderr: (text) => errors.push(text),
+      sleep: () => {},
+    })
+    return { code, calls, errors }
+  }
+
+  it('gates, then attaches, and never publishes', () => {
+    const { code, calls } = reattachWith()
+    assert.equal(code, 0)
+    assert.ok(calls[0].includes('check:claims'))
+    assert.deepEqual(calls[1].slice(0, 3), ['gh', 'release', 'upload'])
+    assert.equal(calls.filter((call) => call.includes('changeset')).length, 0)
+  })
+
+  it('refuses a version that is not plain semver', () => {
+    for (const value of [undefined, '', '1.2', '1.2.3-beta.1', '1.2.3; rm']) {
+      const { code, calls } = reattachWith({
+        env: { STYLES_VERSION: value },
+      })
+      assert.equal(code, 1, String(value))
+      assert.equal(calls.length, 0)
+    }
+  })
+
+  it('refuses a version that differs from the checked-out package', () => {
+    const { code, calls, errors } = reattachWith({ pkgVersion: '1.2.4' })
+    assert.equal(code, 1)
+    assert.equal(calls.length, 0)
+    assert.match(errors.join(''), /differs/u)
+  })
+
+  it('refuses when the gate finds a problem and attaches nothing', () => {
+    const { code, calls } = reattachWith({
+      report: { ...goodReport(), results: [row('alpha', 'violation')] },
+    })
+    assert.equal(code, 1)
+    assert.equal(calls.filter((call) => call[0] === 'gh').length, 0)
   })
 })

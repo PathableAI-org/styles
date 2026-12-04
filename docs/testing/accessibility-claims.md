@@ -562,8 +562,17 @@ The gate blocks the whole publish, including `@pathableai/react`. When it
 passes, the report, unchanged, is attached to the `@pathableai/styles` GitHub
 release as `accessibility-claims-report.json`. The consumer entry point of that
 version links to the asset, and the attach step fails if the uploaded asset's
-download URL differs from that link once percent-encoding is decoded. A `not-enrolled` component appears in the
+download URL differs from that link once percent-encoding is decoded. The
+upload and that check are tried up to three times, with a pause between
+attempts, before the step fails. A `not-enrolled` component appears in the
 report as not enrolled, never as passing.
+
+When the attach step still fails after a publish, repair it by running the
+Release workflow by hand (`workflow_dispatch`) with the published
+`@pathableai/styles` version. The repair run checks out that version's tag,
+builds, runs the same gate as a release and attaches the report. It refuses a
+version that is not plain semver or differs from the checked-out package, and
+it never publishes.
 
 ## Enrolling a component
 
