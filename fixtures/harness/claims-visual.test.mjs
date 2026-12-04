@@ -149,6 +149,30 @@ const PROBES = {
       },
     },
   },
+  'alone-pseudo': {
+    fixtures: {
+      plain:
+        '<style>.m::after { content: ""; display: inline-block; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid #000000 } #on::after { background: #000000 } #off::after { background: #ffffff }</style><label id="on" class="m">Alpha</label> <label id="off" class="m">Beta</label>',
+      texted:
+        '<style>.m::after { display: inline-block; width: 60px; height: 24px; color: #000000 } #on::after { content: "Yes" } #off::after { content: "No" }</style><label id="on" class="m">Alpha</label> <label id="off" class="m">Beta</label>',
+    },
+    regions: [
+      { id: 'on-plain', fixture: 'plain', selector: '#on', pseudo: 'after' },
+      { id: 'off-plain', fixture: 'plain', selector: '#off', pseudo: 'after' },
+      { id: 'on-text', fixture: 'texted', selector: '#on', pseudo: 'after' },
+      { id: 'off-text', fixture: 'texted', selector: '#off', pseudo: 'after' },
+    ],
+    claims: {
+      'colour-alone': {
+        cases: ['plain', 'texted'],
+        cues: { plain: 'Fill.', texted: 'Words.' },
+        distinct: [
+          ['on-plain', 'off-plain'],
+          ['on-text', 'off-text'],
+        ],
+      },
+    },
+  },
   'alone-near': {
     fixtures: {
       squares:
@@ -721,6 +745,19 @@ test('colour-alone: regions with different control values are indeterminate', ()
     'indeterminate',
     /differ in text/u,
   )
+})
+
+test('colour-alone: pseudo regions compare their generated text, not the host text', () => {
+  const match = (fixture) => ({
+    component: 'alone-pseudo',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  const [plain] = rowsOf(probes(), match('plain'))
+  assert.notEqual(plain.result, 'indeterminate', plain.detail)
+  assert.doesNotMatch(plain.detail, /differ in text/u)
+  expectRow(match('texted'), 'indeterminate', /differ in text/u)
 })
 
 test('colour-alone: near-identical fills are never a pass', () => {

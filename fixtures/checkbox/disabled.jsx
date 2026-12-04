@@ -23,4 +23,12 @@ import { Checkbox, CheckboxGroup } from '@pathableai/react'
     label="Health coverage"
     aria-disabled="true"
   />
+  <Checkbox
+    id="checkbox-disabled-employment"
+    name="benefits[]"
+    value="employment"
+    label="Employment services"
+    indeterminate
+    disabled
+  />
 </CheckboxGroup>

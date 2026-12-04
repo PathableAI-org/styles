@@ -45,6 +45,173 @@ react:
           description: The `Checkbox` choices.
         - name: ref
           description: A ref to the fieldset element.
+accessibility:
+  regions:
+    - id: empty-box
+      fixture: default
+      selector: 'label[for="checkbox-default-transportation"]'
+      pseudo: before
+      inset: -4
+    - id: checked-box
+      fixture: checked
+      selector: 'label[for="checkbox-checked-transportation"]'
+      pseudo: before
+      inset: -4
+    - id: check-mark
+      fixture: checked
+      selector: 'label[for="checkbox-checked-transportation"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: indeterminate-box
+      fixture: indeterminate
+      selector: 'label[for="checkbox-indeterminate-all"]'
+      pseudo: before
+      inset: -4
+    - id: dash
+      fixture: indeterminate
+      selector: 'label[for="checkbox-indeterminate-all"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: disabled-empty-box
+      fixture: disabled
+      selector: 'label[for="checkbox-disabled-housing"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-checked-box
+      fixture: disabled
+      selector: 'label[for="checkbox-disabled-snap"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-check-mark
+      fixture: disabled
+      selector: 'label[for="checkbox-disabled-snap"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: disabled-indeterminate-box
+      fixture: disabled
+      selector: 'label[for="checkbox-disabled-employment"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-dash
+      fixture: disabled
+      selector: 'label[for="checkbox-disabled-employment"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: tile-checked-box
+      fixture: tile
+      selector: 'label[for="checkbox-tile-text"]'
+      pseudo: before
+      inset: -4
+    - id: tile-check-mark
+      fixture: tile
+      selector: 'label[for="checkbox-tile-text"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: tile-indeterminate-box
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-documents"]'
+      pseudo: before
+      inset: -4
+    - id: tile-dash
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-documents"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: tile-disabled-checked-box
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-eligibility"]'
+      pseudo: before
+      inset: -4
+    - id: tile-disabled-check-mark
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-eligibility"]'
+      pseudo: before
+      inset: 2
+      hide: image
+    - id: tile-disabled-indeterminate-box
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-referrals"]'
+      pseudo: before
+      inset: -4
+    - id: tile-disabled-dash
+      fixture: tile-states
+      selector: 'label[for="checkbox-tile-states-referrals"]'
+      pseudo: before
+      inset: 2
+      hide: image
+  families:
+    text-contrast:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    non-text-contrast:
+      cases: [default, checked, indeterminate, tile, tile-states]
+      regions:
+        [
+          empty-box,
+          checked-box,
+          check-mark,
+          indeterminate-box,
+          dash,
+          tile-checked-box,
+          tile-check-mark,
+          tile-indeterminate-box,
+          tile-dash,
+        ]
+    colour-alone:
+      cases: [checked, indeterminate]
+      cues:
+        checked: A check mark inside the box.
+        indeterminate: A dash inside the box.
+      distinct:
+        - [empty-box, checked-box, indeterminate-box]
+    focus-visible:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    keyboard:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    name-role-state:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    target-size:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    reflow:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    text-resize:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    text-spacing:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+    forced-colours:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
+      regions:
+        [
+          empty-box,
+          checked-box,
+          check-mark,
+          indeterminate-box,
+          dash,
+          disabled-empty-box,
+          disabled-checked-box,
+          disabled-check-mark,
+          disabled-indeterminate-box,
+          disabled-dash,
+          tile-checked-box,
+          tile-check-mark,
+          tile-indeterminate-box,
+          tile-dash,
+          tile-disabled-checked-box,
+          tile-disabled-check-mark,
+          tile-disabled-indeterminate-box,
+          tile-disabled-dash,
+        ]
+      distinct:
+        - [empty-box, checked-box, indeterminate-box]
+        - [disabled-empty-box, disabled-checked-box, disabled-indeterminate-box]
+        - [tile-disabled-checked-box, tile-disabled-indeterminate-box]
+    reduced-motion:
+      cases: [default, checked, indeterminate, disabled, tile, tile-states]
 guarantees:
   - id: input-hidden
     claim: The native input is moved off-screen (position absolute, 999em to the left) but stays in the tab order, and the label draws the visible control.
@@ -68,6 +235,8 @@ guarantees:
     claim: With pathable-checkbox__input--tile on the input, the label is a box with a 2 px border in a light grey, 4 px rounded corners, 0.5rem (8 px) top margin and padding of 0.75rem (12 px) above and below, 1rem (16 px) at the end and 2.5rem (40 px) at the start, with the check box drawn inside the start padding.
   - id: tile-checked
     claim: 'A checked or indeterminate tile has a #015a76 border and a background of #015a76 at 10 percent opacity; a disabled tile has a lighter border and a white background.'
+  - id: forced-colours-disabled
+    claim: 'Under forced colours, a disabled or aria-disabled checked or indeterminate box keeps its #757575 fill and its white check mark or dash, so the mark stays visible and the two states look different in any palette.'
 ---
 
 # Checkbox
@@ -173,6 +342,8 @@ is expected behaviour.
 
 The pixel figures on this page assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -190,6 +361,11 @@ The pixel figures on this page assume a 16 px root font size.
 - Validation: any required marker, error message and `aria-describedby` link
   from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices.
+- The disabled and `aria-disabled` state is shown by colour alone, a grey label
+  and box, so the application says in text why a choice is unavailable.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the box, the mark,
+  the focus ring and the label text.
 
 <!-- /package -->
 

@@ -10,6 +10,10 @@
  *                                 page only; top level, not in a package block)
  *   <!-- variants -->           the Variants table, generated from the front
  *                                 matter (top level, not in a package block)
+ *   <!-- accessibility -->      the Accessibility section, generated from the
+ *                                 `accessibility` front matter (top level, not
+ *                                 in a package block; the last block of the
+ *                                 `## Guarantees` section)
  *   <!-- package: styles -->    content for one package only, up to
  *   <!-- package: react -->       the next <!-- /package -->
  *   <!-- /package -->
@@ -23,6 +27,7 @@
  *   { type: 'examples', line }
  *   { type: 'css-files', line }
  *   { type: 'variants', line }
+ *   { type: 'accessibility', line }
  *   { type: 'package', name, segments, line }
  */
 
@@ -66,6 +71,13 @@ export function readPlaceholder(value) {
     return text === 'variants'
       ? { type: 'variants' }
       : { error: `"<!-- variants -->" takes no argument; found "${value}"` }
+  }
+  if (keyword === 'accessibility') {
+    return text === 'accessibility'
+      ? { type: 'accessibility' }
+      : {
+          error: `"<!-- accessibility -->" takes no argument; found "${value}"`,
+        }
   }
   if (keyword === 'example') {
     const state = text.match(/^example:\s*(\S+)$/u)?.[1]
@@ -187,7 +199,12 @@ export function segment(markdown) {
       current = root
     } else {
       const { type, state } = placeholder
-      if ((type === 'css-files' || type === 'variants') && open) {
+      if (
+        (type === 'css-files' ||
+          type === 'variants' ||
+          type === 'accessibility') &&
+        open
+      ) {
         problems.push(
           `line ${line}: put <!-- ${type} --> at the top level, outside package blocks`,
         )

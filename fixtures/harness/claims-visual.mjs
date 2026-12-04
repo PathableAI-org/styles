@@ -610,7 +610,7 @@ export function collectFields(selector) {
 }
 
 /** In page: finds a region's element; its border box and kept as list[0]. */
-export function locateRegion({ selector, scope }) {
+export function locateRegion({ selector, scope, pseudo }) {
   const claims = window.__claims
   const visual = window.__visual
   const el = claims.scope(selector)
@@ -618,6 +618,15 @@ export function locateRegion({ selector, scope }) {
   const root = claims.scope(scope)
   if (root && !root.contains(el)) return { outside: true }
   visual.list = [el]
+  if (pseudo) {
+    const content = getComputedStyle(el, `::${pseudo}`).content
+    const quoted = /^(["'])(.*)\1$/su.exec(content)
+    return {
+      path: claims.path(el),
+      text: quoted ? quoted[2].replace(/\s+/gu, ' ').trim() : '',
+      box: visual.box(el.getBoundingClientRect()),
+    }
+  }
   return {
     path: claims.path(el),
     text: [
@@ -1507,6 +1516,7 @@ export async function measureDistinct({
         const located = await page.evaluate(locateRegion, {
           selector: decl.selector,
           scope: null,
+          pseudo: decl.pseudo,
         })
         if (located.reason) {
           captured.set(id, {

@@ -30,6 +30,14 @@ Use these rules when creating or editing PathAble UI, documentation, prototypes,
 > automated or visual evidence. General redesign and convenience divergence are
 > out of scope.
 
+Every USWDS deviation has an entry in
+[`DEVIATIONS.md`](DEVIATIONS.md), with the fields that file uses, and its SCSS
+override cites it in a comment of the form `USWDS deviation DEV-nnn`. An
+accessibility remediation that departs from USWDS adds an entry. The styles
+build runs `check:deviations`, which fails when either side lacks the other or
+an entry's USWDS version differs from the installed one, so a USWDS version
+bump reviews every entry and updates its version.
+
 ## Required Source Of Truth
 
 Agents MUST use the tokens and rules from `@pathableai/styles`.

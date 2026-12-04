@@ -107,8 +107,13 @@ them. The sections, in order:
   marking each value as a brand choice or the USWDS default; **Utilities**
   lists the class suffixes that encode the values, linking to the utility
   pages.
-- `static`: When to use, Example, Variants, Composition, Guarantees, The
-  consumer owns. An axis in the `variants` front matter may set
+- `static`: When to use, Example, Variants, Composition, Guarantees,
+  Accessibility, The consumer owns. **Accessibility** is generated, from
+  `<!-- accessibility -->` placed as the last block of `## Guarantees`; it is
+  required exactly once on a page with an `accessibility` declaration and
+  forbidden on any other, and the React target does not show it. Every
+  page's The consumer owns names what the accessibility checks leave to the
+  application. An axis in the `variants` front matter may set
   `default-modifier: true` when its default value also has a modifier class
   that gives the same look, kept for markup that names the status. The
   checker then requires that class's rule, and the default's `styles`
@@ -368,6 +373,7 @@ source page still renders cleanly on GitHub:
 | `<!-- examples -->`         | Every fixture in the folder, in file-name order, each under a `###` heading with its description                                                                                         |
 | `<!-- css-files -->`        | The `@import` lines for `base.css`, the CSS modules the page's fixtures need and `utilities.css`, from `dist/css/manifest.json` (styles page only; the React page and Storybook omit it) |
 | `<!-- variants -->`         | The Variants table (axis, value, class, what it is for), generated from the `variants` front matter on every target; the React page adds a React column (`width="2xs"`)                  |
+| `<!-- accessibility -->`    | The Accessibility section, generated from the page's `accessibility` declaration on the styles page and in Storybook; nothing on the React page                                          |
 | `<!-- package: styles -->`  | Content up to `<!-- /package -->` that only the styles page shows                                                                                                                        |
 | `<!-- package: react -->`   | Content up to `<!-- /package -->` that only the React page shows, and the Storybook page (labelled "React (@pathableai/react) only") when the fixture folder has React examples          |
 
@@ -407,6 +413,13 @@ Rules:
   section (the nearest `##` heading before it, outside code blocks, is
   `## Variants`), or the build fails. Write the rest of the section
   (the notes on how modifiers combine) by hand.
+- `<!-- accessibility -->` takes no argument and goes at the top level, never
+  inside a package block, as the last block of the `## Guarantees` section. A
+  `kind: static` page with an `accessibility` declaration has it exactly once;
+  any other page must not have it. The section lists the claimed families with
+  their criteria, the non-colour cues and the families not claimed. The
+  `accessibility` declaration itself is removed from the front matter of the
+  styles and React pages.
 - Each state's description comes from the fixture's optional leading
   `<!-- description: … -->` comment. The example shows the rest of the fixture
   verbatim.

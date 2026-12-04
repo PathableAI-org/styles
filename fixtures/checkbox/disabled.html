@@ -1,4 +1,4 @@
-<!-- description: Disabled choices, checked and unchecked, and a choice marked aria-disabled, which keeps focus and is announced as disabled. -->
+<!-- description: Disabled choices, checked, unchecked and indeterminate, and a choice marked aria-disabled, which keeps focus and is announced as disabled. -->
 <fieldset class="pathable-fieldset">
   <legend class="pathable-legend">
     Which benefits has the participant applied for?
@@ -41,6 +41,20 @@
     />
     <label class="pathable-checkbox__label" for="checkbox-disabled-medicaid"
       >Health coverage</label
+    >
+  </div>
+  <div class="pathable-checkbox">
+    <input
+      class="pathable-checkbox__input"
+      id="checkbox-disabled-employment"
+      type="checkbox"
+      name="benefits[]"
+      value="employment"
+      data-indeterminate
+      disabled
+    />
+    <label class="pathable-checkbox__label" for="checkbox-disabled-employment"
+      >Employment services</label
     >
   </div>
 </fieldset>

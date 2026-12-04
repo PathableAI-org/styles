@@ -39,6 +39,18 @@
  * On the react target the table gains a React column (`width="2xs"`) from each
  * value's `react: { prop, value }` binding.
  *
+ * `<!-- accessibility -->` renders the page's `## Accessibility` section from
+ * the `accessibility` front matter on the styles and storybook targets, and
+ * nothing on the react target: an intro, a table of the claimed families
+ * (FAMILIES order) with their criteria and examples, the non-colour cues of the
+ * colour-alone claim and the families not claimed with their reasons. It shows
+ * no selectors, regions or check names. A page whose front matter has
+ * `accessibility` must have exactly one placeholder, a page without it none,
+ * and it must be the last block of the page's `## Guarantees` section;
+ * otherwise the render throws ComponentDocsError. Every target also drops the
+ * top-level `accessibility` key from the front matter it writes
+ * (stripDeclarations).
+ *
  * A covered `kind: static` page declares its React side in the `react` front
  * matter (`export`, and `props`: a list of { name, description }), and every
  * variant value binds a React prop and value. The React target throws
@@ -53,7 +65,7 @@
  * the pathable-* classes it renders, which the class index credits to it),
  * shown after the main export's table.
  * The styles target does not show them: it removes the top-level `react` front
- * matter key and every `react` key inside a variant value (stripReactDeclarations),
+ * matter key and every `react` key inside a variant value (stripDeclarations),
  * line by line, so the rest of the front matter stays byte for byte, and the
  * installed styles page keeps its text. It parses the result and compares it
  * with the page data minus those keys, and throws ComponentDocsError for a
@@ -70,6 +82,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { parse } from 'yaml'
 
+import { FAMILIES } from '../../fixtures/harness/claims-declaration.mjs'
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
@@ -339,6 +352,94 @@ function variantsTable(page, target) {
   ].join('\n')
 }
 
+/** The lines of `<!-- accessibility -->` placeholders not last in `## Guarantees`. */
+function misplacedAccessibility(markdown) {
+  const lines = []
+  const nodes = fromMarkdown(markdown).children
+  let heading
+  nodes.forEach((node, index) => {
+    if (node.type === 'heading' && node.depth === 2) {
+      heading = (node.children ?? []).map((child) => child.value ?? '').join('')
+    }
+    if (
+      node.type !== 'html' ||
+      !/^<!--\s*accessibility\s*-->$/u.test(node.value.trim())
+    ) {
+      return
+    }
+    const next = nodes[index + 1]
+    const last = !next || (next.type === 'heading' && next.depth === 2)
+    if (heading !== 'Guarantees' || !last) lines.push(node.position.start.line)
+  })
+  return lines
+}
+
+/** Problems with the page's `<!-- accessibility -->` placeholders. */
+function accessibilityProblems(page, segments) {
+  const found = segments.filter((item) => item.type === 'accessibility')
+  const enrolled = page.data?.accessibility !== undefined
+  const problems = []
+  if (enrolled && found.length !== 1) {
+    problems.push(
+      `a page with an accessibility declaration needs exactly one "<!-- accessibility -->"; found ${found.length}`,
+    )
+  }
+  if (!enrolled && found.length > 0) {
+    problems.push(
+      `line ${found[0].line}: "<!-- accessibility -->" is only for pages with an "accessibility" front matter declaration`,
+    )
+  }
+  for (const line of misplacedAccessibility(page.markdown)) {
+    problems.push(
+      `line ${line}: "<!-- accessibility -->" must be the last block of the "## Guarantees" section`,
+    )
+  }
+  return problems
+}
+
+/** The `## Accessibility` section: what the page claims, without how it is checked. */
+function accessibilitySection(page) {
+  const { families } = page.data.accessibility
+  const claimed = FAMILIES.filter((family) => families[family.id]?.cases)
+  const notClaimed = FAMILIES.filter(
+    (family) => families[family.id]?.['not-applicable'] !== undefined,
+  )
+  const titles = (cases) => cases.map(stateTitle)
+  const parts = [
+    '## Accessibility',
+    'Each release of this package checks these claims on the examples on this page, in Chromium, and is not published when one fails. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
+    [
+      '| Claim | Criterion | Examples |',
+      '| --- | --- | --- |',
+      ...claimed.map(
+        (family) =>
+          `| ${escapeCell(family.name)} | ${escapeCell(family.criteria)} | ${escapeCell(titles(families[family.id].cases).join(', '))} |`,
+      ),
+    ].join('\n'),
+  ]
+  const cues = families['colour-alone']?.cues
+  if (families['colour-alone']?.cases && cues) {
+    parts.push(
+      'Each state is shown by more than colour:',
+      Object.entries(cues)
+        .map(([state, cue]) => `- ${stateTitle(state)}: ${plain(cue)}`)
+        .join('\n'),
+    )
+  }
+  if (notClaimed.length > 0) {
+    parts.push(
+      'Not claimed:',
+      notClaimed
+        .map(
+          (family) =>
+            `- ${family.name}: ${plain(families[family.id]['not-applicable'])}`,
+        )
+        .join('\n'),
+    )
+  }
+  return parts.join('\n\n')
+}
+
 const plain = (text) => text.replace(/\s+/gu, ' ').trim()
 
 /**
@@ -547,27 +648,49 @@ function withoutReactDeclarations(data) {
   }
 }
 
+/** The page's data without the `accessibility` declaration. */
+function withoutAccessibility(data) {
+  const { accessibility: _declared, ...rest } = data
+  return rest
+}
+
 /**
- * The Markdown text (default: the page's) without its `react` front matter
- * declarations (styles target). A page that declares none is returned as is. Block-form `react:`
- * keys are dropped with their deeper-indented lines; the stripped front matter
- * is parsed and compared with the data minus those keys, so a form this cannot
+ * The Markdown text (default: the page's) without the front matter
+ * declarations a target does not show. Every target drops the top-level
+ * `accessibility` key (its content is rendered into the Accessibility
+ * section); the styles target (`react: true`) also drops the `react` keys. A
+ * page that declares none of them is returned as is. Block-form keys are
+ * dropped with their deeper-indented lines; the stripped front matter is
+ * parsed and compared with the data minus those keys, so a form this cannot
  * strip throws ComponentDocsError.
  */
-function stripReactDeclarations(page, markdown = page.markdown) {
-  if (!hasReactDeclaration(page.data)) return markdown
+function stripDeclarations(
+  page,
+  markdown = page.markdown,
+  { react = false } = {},
+) {
+  const dropReact = react && hasReactDeclaration(page.data)
+  const dropAccessibility = page.data?.accessibility !== undefined
+  if (!dropReact && !dropAccessibility) return markdown
+  const names = [
+    ...(dropReact ? ['"react"'] : []),
+    ...(dropAccessibility ? ['"accessibility"'] : []),
+  ].join(' and ')
   const match = markdown.match(FRONT_MATTER)
   const fail = (why) =>
     new ComponentDocsError([
-      `${page.slug}: the styles page cannot drop the "react" front matter declarations (${why}); write "react" in block form, not in flow style and not first in a list item`,
+      `${page.slug}: the page cannot drop the ${names} front matter declarations (${why}); write ${names} in block form, not in flow style and not first in a list item`,
     ])
   if (!match) throw fail('no front matter')
   const indentOf = (line) => line.length - line.trimStart().length
+  const dropped = (line) =>
+    (dropReact && /^\s*react:\s*(#.*)?$/u.test(line)) ||
+    (dropAccessibility && /^accessibility:\s*(#.*)?$/u.test(line))
   const lines = match[1].split('\n')
   const kept = []
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]
-    if (!/^\s*react:\s*(#.*)?$/u.test(line)) {
+    if (!dropped(line)) {
       kept.push(line)
       continue
     }
@@ -587,7 +710,10 @@ function stripReactDeclarations(page, markdown = page.markdown) {
   } catch {
     throw fail('the stripped front matter does not parse')
   }
-  if (!isDeepStrictEqual(parsed, withoutReactDeclarations(page.data))) {
+  const expected = withoutAccessibility(
+    dropReact ? withoutReactDeclarations(page.data) : page.data,
+  )
+  if (!isDeepStrictEqual(parsed, expected)) {
     throw fail('the stripped front matter differs from the page data')
   }
   return `---\n${stripped}\n---\n${markdown.slice(match[0].length)}`
@@ -597,11 +723,12 @@ function stripReactDeclarations(page, markdown = page.markdown) {
 function renderMarkdown(source, target, sources) {
   const page = source
   const finish = (text) =>
-    target === 'styles' ? stripReactDeclarations(page, text) : text
+    stripDeclarations(page, text, { react: target === 'styles' })
   const segments = segment(page.markdown)
   const problems = [
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
+    ...accessibilityProblems(page, segments),
     ...(target === 'react' && sources.examples && page.data?.kind === 'static'
       ? reactDeclarationProblems(page, true)
       : []),
@@ -634,6 +761,9 @@ function renderMarkdown(source, target, sources) {
         return target === 'styles' ? [cssFilesBlock(sources.cssFiles)] : []
       }
       if (item.type === 'variants') return [variantsTable(page, target)]
+      if (item.type === 'accessibility') {
+        return target === 'react' ? [] : [accessibilitySection(page)]
+      }
       if (item.type === 'example') return [code(item.state)]
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)
@@ -646,7 +776,7 @@ function renderMarkdown(source, target, sources) {
     })
 
   const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
-  return target === 'react' ? reactPage(page, output, sources) : finish(output)
+  return finish(target === 'react' ? reactPage(page, output, sources) : output)
 }
 
 /** Lines of Markdown with whether each is inside a fenced code block. */
@@ -866,7 +996,10 @@ function renderMdx(page, name, sources) {
   if (segments[0]?.type === 'markdown') {
     segments[0] = { ...segments[0], text: stripFrontMatter(segments[0].text) }
   }
-  const problems = variantsProblems(page, segments)
+  const problems = [
+    ...variantsProblems(page, segments),
+    ...accessibilityProblems(page, segments),
+  ]
   if (problems.length > 0) throw new ComponentDocsError(problems)
   const resolved = resolveAll(segments, page.slug, 'storybook', sources)
 
@@ -914,6 +1047,8 @@ function renderMdx(page, name, sources) {
       if (item.type === 'css-files') return []
       if (item.type === 'variants')
         return markdown(variantsTable(page, 'storybook'))
+      if (item.type === 'accessibility')
+        return markdown(accessibilitySection(page))
       if (item.type === 'example') return example(item.state)
       return resolved.get(item).flatMap((state) => {
         const { description } = sources.fixtures.get(state)
