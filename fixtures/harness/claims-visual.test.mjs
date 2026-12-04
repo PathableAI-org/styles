@@ -16,6 +16,18 @@ const svgIcon = (stroke) =>
   `<svg id="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11" stroke="${stroke}" stroke-width="3" fill="none"/></svg>`
 const pad = (html) => `<div style="padding: 16px">${html}</div>`
 
+/** A wide table in a narrow overflow-x container on a differently coloured surround. */
+const scrolledTable = (ink) => {
+  const cells = (tag, background) =>
+    `<tr>${[1, 2, 3, 4, 5, 6]
+      .map(
+        (n) =>
+          `<${tag} style="width: 150px; padding: 8px; text-align: left; color: ${ink}; background: ${background}">Cell ${n}</${tag}>`,
+      )
+      .join('')}</tr>`
+  return `<div style="padding: 16px; background: #c9d6e2"><div style="width: 220px; overflow-x: auto"><table style="border-collapse: collapse; width: 900px"><thead>${cells('th', '#eef0f4')}</thead><tbody>${cells('td', '#ffffff')}${cells('td', '#ffffff')}</tbody></table></div></div>`
+}
+
 /** A probe component of one family: its fixtures, regions and claim. */
 const probe = (family, fixtures, claim, extra = {}) => ({
   fixtures,
@@ -26,6 +38,10 @@ const probe = (family, fixtures, claim, extra = {}) => ({
 const PROBES = {
   'text-good': probe('text-contrast', {
     good: '<p style="color: #1b1b1b">Dark text on white.</p><p style="color: #949494; font-size: 24px">Large text at three to one.</p>',
+  }),
+  'text-scrolled': probe('text-contrast', {
+    wide: scrolledTable('#1b1b1b'),
+    pale: scrolledTable('#bbbbbb'),
   }),
   'text-bad': probe('text-contrast', {
     pale: '<p style="color: #999999">Pale text.</p>',
@@ -466,6 +482,31 @@ test('text-contrast: dark text and large 3:1 text pass', () => {
       { component: 'text-good', condition, checker: 'text-contrast/text' },
       'pass',
       /2 checked/u,
+    )
+  }
+})
+
+test('text-contrast: text scrolled out of an overflow container is measured where it is painted', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-scrolled',
+        fixture: 'wide',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'pass',
+      /36 checked/u,
+    )
+    expectRow(
+      {
+        component: 'text-scrolled',
+        fixture: 'pale',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /\("Cell 6"\) has contrast 1\.[69]\d:1, needs 4\.5:1/u,
     )
   }
 })

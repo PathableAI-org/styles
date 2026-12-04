@@ -447,6 +447,7 @@ export function collectText(selector) {
   const visual = window.__visual
   const scope = claims.scope(selector)
   visual.hosts = []
+  visual.sources = []
   const describe = (node) =>
     node === document.documentElement
       ? 'html'
@@ -565,14 +566,21 @@ export function collectText(selector) {
     const rects = [...range.getClientRects()]
       .filter((rect) => rect.width > 0 && rect.height > 0)
       .map((rect) => visual.box(rect))
-    entries.push(
-      entryOf(
-        owner,
-        getComputedStyle(owner),
-        rects,
-        node.textContent.trim().slice(0, 24),
-      ),
+    const made = entryOf(
+      owner,
+      getComputedStyle(owner),
+      rects,
+      node.textContent.trim().slice(0, 24),
     )
+    made.source = visual.sources.length
+    visual.sources.push({
+      owner,
+      read: () =>
+        [...range.getClientRects()]
+          .filter((rect) => rect.width > 0 && rect.height > 0)
+          .map((rect) => visual.box(rect)),
+    })
+    entries.push(made)
   }
   // Generated text: a rendered ::before or ::after whose content shows text.
   const generated = (content) => {
@@ -632,9 +640,109 @@ export function collectText(selector) {
     if (isListBox) {
       made.reasons.push('the options of a list box are not measured')
     }
+    made.source = visual.sources.length
+    visual.sources.push({
+      owner: el,
+      read: () => {
+        const now = el.getBoundingClientRect()
+        return [
+          visual.box({
+            left: now.left + inset('Left'),
+            top: now.top + inset('Top'),
+            width: content.width,
+            height: content.height,
+          }),
+        ]
+      },
+    })
     entries.push(made)
   }
   return { entries, exempt: exemptCount }
+}
+
+/**
+ * In page: where the text of entry `index` is now. `rects` are its page boxes
+ * and `inside` says whether every rect's centre is within the visible padding
+ * box of each ancestor that scrolls (computed overflow-x or overflow-y of auto
+ * or scroll), innermost first. `scrollers` counts those ancestors.
+ */
+export function textView(index) {
+  const visual = window.__visual
+  const { owner, read } = visual.sources[index]
+  const scrollers = []
+  for (let el = owner.parentElement; el; el = el.parentElement) {
+    const style = getComputedStyle(el)
+    if (
+      /^(auto|scroll)$/u.test(style.overflowX) ||
+      /^(auto|scroll)$/u.test(style.overflowY)
+    )
+      scrollers.push(el)
+  }
+  const rects = read()
+  const visible = (el) => {
+    const box = el.getBoundingClientRect()
+    return {
+      left: box.left + el.clientLeft,
+      top: box.top + el.clientTop,
+      right: box.left + el.clientLeft + el.clientWidth,
+      bottom: box.top + el.clientTop + el.clientHeight,
+    }
+  }
+  const inside = rects.every((rect) => {
+    const x = rect.x - window.scrollX + rect.w / 2
+    const y = rect.y - window.scrollY + rect.h / 2
+    return scrollers.every((el) => {
+      const view = visible(el)
+      return (
+        x >= view.left && x < view.right && y >= view.top && y < view.bottom
+      )
+    })
+  })
+  return { rects, inside, scrollers: scrollers.length }
+}
+
+/**
+ * In page: scrolls the ancestors of entry `index`, innermost first, so its
+ * first rect's centre is inside each one's visible box, remembering the
+ * original positions for restoreScroll.
+ */
+export function bringIntoView(index) {
+  const visual = window.__visual
+  visual.scrolled ??= new Map()
+  const { owner, read } = visual.sources[index]
+  for (let el = owner.parentElement; el; el = el.parentElement) {
+    const style = getComputedStyle(el)
+    if (
+      !/^(auto|scroll)$/u.test(style.overflowX) &&
+      !/^(auto|scroll)$/u.test(style.overflowY)
+    )
+      continue
+    if (!visual.scrolled.has(el))
+      visual.scrolled.set(el, [el.scrollLeft, el.scrollTop])
+    const [rect] = read()
+    if (!rect) break
+    const x = rect.x - window.scrollX + rect.w / 2
+    const y = rect.y - window.scrollY + rect.h / 2
+    const box = el.getBoundingClientRect()
+    const left = box.left + el.clientLeft
+    const top = box.top + el.clientTop
+    // Centre the rect in the box, clear of an outline drawn at its edge.
+    if (x < left || x >= left + el.clientWidth)
+      el.scrollLeft += Math.round(x - left - el.clientWidth / 2)
+    if (y < top || y >= top + el.clientHeight)
+      el.scrollTop += Math.round(y - top - el.clientHeight / 2)
+  }
+}
+
+/** In page: puts every container bringIntoView scrolled back where it was. */
+export function restoreScroll() {
+  const { scrolled } = window.__visual
+  if (!scrolled) return
+  for (const [el, [left, top]] of scrolled) {
+    el.scrollLeft = left
+    el.scrollTop = top
+  }
+  scrolled.clear()
 }
 
 /** In page: the fields of the scope with their border boxes. */
@@ -942,13 +1050,22 @@ async function textMeasure(kit, item) {
     }
   }
   if (decided.length === 0) return out
-  const image = await withStyle(
-    kit,
-    null,
-    '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
-    () => capture(kit.page),
-  )
+  const transparent = () =>
+    withStyle(
+      kit,
+      null,
+      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
+      () => capture(kit.page),
+    )
+  // Text clipped by a scroll container is measured where it is painted: it
+  // waits (`pending`) for a capture with its containers scrolled to it.
+  let pending = []
   for (const entry of decided) {
+    if (entry.source === undefined) continue
+    const view = await kit.page.evaluate(textView, entry.source)
+    if (view.scrollers > 0 && !view.inside) pending.push(entry)
+  }
+  const judged = (image, entry, rects) => {
     let background = [255, 255, 255]
     for (const layer of entry.layers) {
       background = over(
@@ -960,21 +1077,23 @@ async function textMeasure(kit, item) {
       [entry.fg[0], entry.fg[1], entry.fg[2], entry.fg[3] / 255],
       background,
     )
-    const mismatch = entry.rects.find((rect) => {
-      const i = at(
-        image,
-        Math.floor(rect.x + rect.w / 2),
-        Math.floor(rect.y + rect.h / 2),
-      )
-      if (i < 0) return true
-      const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
-      return contrast(sample, background) > 1.05
-    })
+    const mismatch =
+      rects.length === 0 ||
+      rects.find((rect) => {
+        const i = at(
+          image,
+          Math.floor(rect.x + rect.w / 2),
+          Math.floor(rect.y + rect.h / 2),
+        )
+        if (i < 0) return true
+        const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
+        return contrast(sample, background) > 1.05
+      })
     if (mismatch) {
       out.undecided.push(
         `${entry.path}: the rendered background differs from computed style (${roundedText(background)} expected)`,
       )
-      continue
+      return
     }
     const ratio = contrast(text, background)
     const required = entry.large ? 3 : 4.5
@@ -983,6 +1102,30 @@ async function textMeasure(kit, item) {
         `${entry.path} ("${entry.sample}") has contrast ${ratio.toFixed(2)}:1, needs ${required}:1 (${roundedText(text)} on ${roundedText(background)})`,
       )
     }
+  }
+  const first = await transparent()
+  for (const entry of decided) {
+    if (!pending.includes(entry)) judged(first, entry, entry.rects)
+  }
+  try {
+    // Each round settles the entry it scrolls to, so the loop ends.
+    while (pending.length > 0) {
+      const [pick] = pending
+      await kit.page.evaluate(bringIntoView, pick.source)
+      const views = await Promise.all(
+        pending.map((entry) => kit.page.evaluate(textView, entry.source)),
+      )
+      const image = await transparent()
+      const waiting = []
+      for (const [i, entry] of pending.entries()) {
+        if (views[i].inside) judged(image, entry, views[i].rects)
+        else if (entry === pick) judged(image, entry, [])
+        else waiting.push(entry)
+      }
+      pending = waiting
+    }
+  } finally {
+    await kit.page.evaluate(restoreScroll)
   }
   return out
 }

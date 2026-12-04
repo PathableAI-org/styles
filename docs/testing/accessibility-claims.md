@@ -270,7 +270,13 @@ the detail.
   the computed background within a ratio of 1.05, else that text is
   indeterminate ("the rendered background differs from computed style"). A
   backdrop that computed style does not see, such as a positioned
-  pseudo-element, is caught here.
+  pseudo-element, is caught here. Text clipped by an ancestor that scrolls
+  (computed `overflow-x` or `overflow-y` of `auto` or `scroll`) is sampled where
+  it is painted: the runner scrolls those containers, innermost first, to bring
+  the text's centre into their visible box, captures again (one capture serves
+  every text that is then visible), samples, and restores the scroll positions.
+  Text that cannot be brought into view, or that `overflow: hidden` or `clip`
+  clips, is sampled in place and so stays indeterminate.
 - Threshold: at least 4.5:1, or 3:1 for large text (computed size of at least
   24 px, or at least 18.66 px with weight of at least 700), at the default text
   size. A violation names the element, the ratio to two decimals, the required
