@@ -132,6 +132,7 @@
 
 // The footer sections are Shilling Silver family surfaces, where Bright Blue
 // Brooks is under 3:1, so focus is drawn in PathAble Blue.
+// USWDS deviation DEV-004
 .pathable-footer__primary-section,
 .pathable-footer__secondary-section {
   --pathable-surface-focus-ring: var(--pathable-color-text);
@@ -150,8 +151,54 @@
 }
 
 // Lets the address wrap instead of pushing the page sideways at 200% text.
+// USWDS deviation DEV-005
 .pathable-footer__contact-info a {
   overflow-wrap: anywhere;
+
+  // The link is a box of at least 24 px; the negative margin cancels the
+  // padding so links and row heights stay where they were.
+  // USWDS deviation DEV-006
+  display: inline-block;
+  margin-block: calc(-1 * #{units(0.5)});
+  padding-block: units(0.5);
+}
+
+// Contact links that wrap onto separate rows are far enough apart (the gap
+// less 8 px of negative margin leaves 8 px) that neither covers the other's
+// focus ring. The gap applies only between wrapped rows. The slim footer
+// stacks its links in the address row, which from mobile-lg up USWDS already
+// spaces with contact-info padding, so its gap stays below mobile-lg.
+// USWDS deviation DEV-006
+.pathable-footer__contact-info {
+  row-gap: units(2);
+}
+
+@include at-media-max('mobile-lg') {
+  .pathable-footer__address > .grid-row {
+    row-gap: units(2);
+  }
+}
+
+// A wrapped link is one box with one rectangular focus ring.
+// USWDS deviation DEV-007
+.pathable-footer__secondary-link a {
+  display: inline-block;
+}
+
+// Below mobile-lg the nav has no container padding, so the grid row's negative
+// side margin pokes past the page edge. The margin and the items' matching
+// padding cancel, so removing both leaves every box where it was. The grid
+// utilities sit in the later pathable.utilities cascade layer, so a component
+// rule overrides them only with !important.
+// USWDS deviation DEV-008
+@include at-media-max('mobile-lg') {
+  .pathable-footer__nav > .grid-row.grid-gap {
+    margin-inline: 0 !important;
+
+    > .pathable-footer__primary-content {
+      padding-inline: 0 !important;
+    }
+  }
 }
 
 // USWDS spreads the secondary section's row with space-between, which would
@@ -161,4 +208,13 @@
   > .grid-container
   > .pathable-footer__logo {
   justify-content: flex-start;
+}
+
+// USWDS gives a social link forced-color-adjust: none, so the ink ring would
+// sit on a black Canvas under 3:1.
+// USWDS deviation DEV-009
+@media (forced-colors: active) {
+  .pathable-footer__secondary-section a.pathable-social-link:focus {
+    outline-color: CanvasText;
+  }
 }
