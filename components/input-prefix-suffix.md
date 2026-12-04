@@ -124,7 +124,7 @@ accessibility:
     - id: success-group
       fixture: success
       selector: '.pathable-input-group'
-    - id: prefix-icon
+    - id: prefix-icon-graphic
       fixture: prefix-icon
       selector: '.pathable-icon'
     - id: disabled-prefix-group
@@ -160,7 +160,7 @@ accessibility:
           error-group,
           suffix-group,
           success-group,
-          prefix-icon,
+          prefix-icon-graphic,
         ]
     colour-alone:
       cases: [error, success]
@@ -272,7 +272,7 @@ accessibility:
           error-group,
           suffix-group,
           success-group,
-          prefix-icon,
+          prefix-icon-graphic,
           disabled-prefix-group,
         ]
       distinct:

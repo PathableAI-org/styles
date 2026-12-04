@@ -50,35 +50,35 @@ accessibility:
       fixture: three-actions
       selector: '.pathable-button--outline'
       inset: -4
-    - id: seg-pressed
+    - id: seg-pressed-button
       fixture: segmented
       selector: '[aria-pressed="true"]'
       inset: -4
-    - id: seg-unpressed
+    - id: seg-unpressed-button
       fixture: segmented
       selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
       inset: -4
-    - id: mixed-pressed
+    - id: mixed-pressed-button
       fixture: segmented-mixed-widths
       selector: '[aria-pressed="true"]'
       inset: -4
-    - id: mixed-unpressed
+    - id: mixed-unpressed-button
       fixture: segmented-mixed-widths
       selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
       inset: -4
-    - id: auto-pressed
+    - id: auto-pressed-button
       fixture: segmented-width-auto
       selector: '[aria-pressed="true"]'
       inset: -4
-    - id: auto-unpressed
+    - id: auto-unpressed-button
       fixture: segmented-width-auto
       selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
       inset: -4
-    - id: wrap-pressed
+    - id: wrap-pressed-button
       fixture: segmented-width-auto-wrap
       selector: '[aria-pressed="true"]'
       inset: -4
-    - id: wrap-unpressed
+    - id: wrap-unpressed-button
       fixture: segmented-width-auto-wrap
       selector: '.pathable-button-group__item:nth-child(2) .pathable-button'
       inset: -4
@@ -107,14 +107,14 @@ accessibility:
         [
           back-button,
           cancel-button,
-          seg-pressed,
-          seg-unpressed,
-          mixed-pressed,
-          mixed-unpressed,
-          auto-pressed,
-          auto-unpressed,
-          wrap-pressed,
-          wrap-unpressed,
+          seg-pressed-button,
+          seg-unpressed-button,
+          mixed-pressed-button,
+          mixed-unpressed-button,
+          auto-pressed-button,
+          auto-unpressed-button,
+          wrap-pressed-button,
+          wrap-unpressed-button,
         ]
     colour-alone:
       cases:
@@ -138,10 +138,10 @@ accessibility:
         auto-pressed: The pressed button is filled and the others are outlined.
         wrap-pressed: The pressed button is filled and the others are outlined.
       distinct:
-        - [seg-pressed, seg-unpressed]
-        - [mixed-pressed, mixed-unpressed]
-        - [auto-pressed, auto-unpressed]
-        - [wrap-pressed, wrap-unpressed]
+        - [seg-pressed-button, seg-unpressed-button]
+        - [mixed-pressed-button, mixed-unpressed-button]
+        - [auto-pressed-button, auto-unpressed-button]
+        - [wrap-pressed-button, wrap-unpressed-button]
     focus-visible:
       cases:
         [
@@ -230,20 +230,20 @@ accessibility:
         [
           back-button,
           cancel-button,
-          seg-pressed,
-          seg-unpressed,
-          mixed-pressed,
-          mixed-unpressed,
-          auto-pressed,
-          auto-unpressed,
-          wrap-pressed,
-          wrap-unpressed,
+          seg-pressed-button,
+          seg-unpressed-button,
+          mixed-pressed-button,
+          mixed-unpressed-button,
+          auto-pressed-button,
+          auto-unpressed-button,
+          wrap-pressed-button,
+          wrap-unpressed-button,
         ]
       distinct:
-        - [seg-pressed, seg-unpressed]
-        - [mixed-pressed, mixed-unpressed]
-        - [auto-pressed, auto-unpressed]
-        - [wrap-pressed, wrap-unpressed]
+        - [seg-pressed-button, seg-unpressed-button]
+        - [mixed-pressed-button, mixed-unpressed-button]
+        - [auto-pressed-button, auto-unpressed-button]
+        - [wrap-pressed-button, wrap-unpressed-button]
     reduced-motion:
       cases:
         [

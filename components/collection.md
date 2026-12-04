@@ -35,7 +35,7 @@ react:
       description: A ref to the ul element.
 accessibility:
   regions:
-    - id: calendar-date
+    - id: calendar-date-badge
       fixture: calendar-date
       selector: '.pathable-collection__item:first-child .pathable-collection__calendar-date'
     - id: meta-icon
@@ -144,7 +144,7 @@ accessibility:
           long-words,
           thumbnails,
         ]
-      regions: [calendar-date, meta-icon]
+      regions: [calendar-date-badge, meta-icon]
     reduced-motion:
       cases:
         [

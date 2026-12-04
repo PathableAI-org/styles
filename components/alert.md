@@ -141,6 +141,12 @@ accessibility:
     - id: emergency-bar
       fixture: emergency
       selector: '.pathable-alert'
+    - id: no-icon-alert
+      fixture: no-icon
+      selector: '.pathable-alert'
+    - id: info-alert
+      fixture: info
+      selector: '.pathable-alert'
   families:
     text-contrast:
       cases:
@@ -213,6 +219,7 @@ accessibility:
         - [no-heading-icon, info-icon]
         - [dark-icon, error-icon]
         - [slim-icon, warning-icon]
+        - [no-icon-alert, info-alert]
     focus-visible:
       cases:
         [
@@ -341,6 +348,8 @@ accessibility:
           error-bar,
           success-bar,
           emergency-bar,
+          no-icon-alert,
+          info-alert,
         ]
     reduced-motion:
       cases:

@@ -121,6 +121,12 @@ accessibility:
     - id: emergency-bar
       fixture: emergency
       selector: '.pathable-alert'
+    - id: no-icon-alert
+      fixture: no-icon
+      selector: '.pathable-alert'
+    - id: emergency-alert
+      fixture: emergency
+      selector: '.pathable-alert'
   families:
     text-contrast:
       cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
@@ -150,6 +156,7 @@ accessibility:
         - [default-icon, list-icon]
         - [info-icon, no-heading-icon]
         - [info-icon, slim-icon]
+        - [no-icon-alert, emergency-alert]
     focus-visible:
       cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
     keyboard:
@@ -176,6 +183,8 @@ accessibility:
           slim-icon,
           info-bar,
           emergency-bar,
+          no-icon-alert,
+          emergency-alert,
         ]
     reduced-motion:
       cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
