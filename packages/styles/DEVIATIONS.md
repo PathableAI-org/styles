@@ -72,7 +72,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** target-size
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
 - **USWDS does:** Leaves a contact link an inline box, about 22 px tall, with the stacked links touching.
-- **PathAble changes:** A contact link is `inline-block` with block padding, at least 24 px tall, and stacked links are spaced below mobile-lg.
+- **PathAble changes:** A contact link is `inline-block` with block padding, at least 24 px tall, with a negative block margin that cancels the padding, so links and row heights do not move. Below mobile-lg the contact items are also spaced `1rem` apart.
 - **Reason:** The links were under 24 px and each covered the other's 4 px focus ring.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -94,7 +94,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
 - **USWDS does:** Gives the nav's row a negative side margin and each primary-content item side padding at every width.
-- **PathAble changes:** Below mobile-lg the nav takes `padding-inline: 0.5rem` (the grid gutter, in rem), which absorbs the row's negative side margin. From mobile-lg up nothing changes.
+- **PathAble changes:** Below mobile-lg the row's negative side margin and the items' matching side padding are both removed. It renders unchanged except that the row no longer extends past the page.
 - **Reason:** The nav has no container padding below mobile-lg, so the row poked past the page edge and the default and slim footers scrolled sideways at 375 px with 200% text.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

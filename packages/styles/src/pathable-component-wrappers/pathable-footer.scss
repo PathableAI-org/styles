@@ -155,15 +155,22 @@
 .pathable-footer__contact-info a {
   overflow-wrap: anywhere;
 
-  // The link is a box of at least 24 px, with room between stacked links so
-  // neither covers the other's focus ring.
+  // The link is a box of at least 24 px; the negative margin cancels the
+  // padding so links and row heights stay where they were.
   // USWDS deviation DEV-006
   display: inline-block;
+  margin-block: calc(-1 * #{units(0.5)});
   padding-block: units(0.5);
 }
 
-.pathable-footer__contact-info {
-  row-gap: units(0.5);
+// Stacked links below mobile-lg are far enough apart (the gap less 8 px of
+// negative margin leaves 8 px) that neither covers the other's focus ring.
+// USWDS deviation DEV-006
+@include at-media-max('mobile-lg') {
+  .pathable-footer__contact-info,
+  .pathable-footer__address > .grid-row {
+    row-gap: units(2);
+  }
 }
 
 // A wrapped link is one box with one rectangular focus ring.
@@ -173,12 +180,18 @@
 }
 
 // Below mobile-lg the nav has no container padding, so the grid row's negative
-// side margin pokes past the page edge. The nav takes half the gutter, so it
-// absorbs that margin at every text size.
+// side margin pokes past the page edge. The margin and the items' matching
+// padding cancel, so removing both leaves every box where it was. The grid
+// utilities sit in the later pathable.utilities cascade layer, so a component
+// rule overrides them only with !important.
 // USWDS deviation DEV-008
 @include at-media-max('mobile-lg') {
-  .pathable-footer__nav {
-    padding-inline: units(1);
+  .pathable-footer__nav > .grid-row.grid-gap {
+    margin-inline: 0 !important;
+
+    > .pathable-footer__primary-content {
+      padding-inline: 0 !important;
+    }
   }
 }
 

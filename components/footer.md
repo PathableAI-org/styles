@@ -38,7 +38,7 @@ react:
     - name: groups
       description: "The headed groups of links of the big footer, each `{ heading, headingId?, links }`. Required for `big`; the other sizes refuse it. Each group's list is named by its heading; `headingId` overrides the generated heading ID and is used as given."
     - name: signUp
-      description: 'The sign-up area of the big footer as `{ heading, form }`, where `form` is a `Form` the application composes. Required for `big`; the other sizes refuse it.'
+      description: 'The sign-up area of the big footer as `{ heading, form }`, where `form` is the content the application composes below the heading, such as a `Form`. Required for `big`; the other sizes refuse it.'
     - name: socialLinks
       description: 'The social links, each `{ href, label, icon }`, where `icon` is the sprite symbol name and `label` names the icon. Left out or empty, there is no row. The `slim` size refuses it.'
     - name: contactHeading
@@ -306,7 +306,6 @@ assume a 16 px root font size.
   contrast of text, links, icons and focus rings: the claims hold on the white
   page surface the fixtures use and on the grey footer sections as the package
   draws them.
-- Meaningful link text and social icon names.
 - The logo image's own contrast.
 - The sign-up form's validation and error messages.
 - The keyboard reach of any narrow-screen collapsing of big footer groups it
@@ -327,14 +326,5 @@ assume a 16 px root font size.
 - Footer renders the `role="list"` of each big footer group's list and names
   it by the group heading, with a generated heading ID that `headingId`
   overrides.
-- On another surface behind the footer, or on recoloured sections, checking the
-  contrast of text, links, icons and focus rings: the claims hold on the white
-  page surface the fixtures use and on the grey footer sections as the package
-  draws them.
-- Meaningful link text and social icon names.
-- The logo image's own contrast.
-- The sign-up form's validation and error messages.
-- The keyboard reach of any narrow-screen collapsing of big footer groups it
-  adds.
 
 <!-- /package -->
