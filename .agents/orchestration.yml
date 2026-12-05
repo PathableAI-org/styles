@@ -52,7 +52,7 @@ reviewers:
 
 brief-extras: [acceptance, seam]
 request-extras:
-  checker: [acceptance]
+  checker: [acceptance, tamper]
 
 merge: routine-self-merge
 merge-rules: .agents/git-workflow.md#merge-timing
