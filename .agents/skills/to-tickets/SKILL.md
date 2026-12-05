@@ -1,6 +1,6 @@
 ---
 name: to-tickets
-description: Break a spec issue, or the current conversation, into tracer-bullet child issues, each exactly one pull request, linked as sub-issues of the spec with native blocking dependencies. Use when a person asks to split a spec into issues or tickets.
+description: Break a spec issue, or the current conversation, into tracer-bullet child issues, each exactly one pull request, linked as sub-issues of the spec with native blocking dependencies, after reconciling the spec's existing sub-issues. Use when a person asks to split a spec into issues or tickets.
 disable-model-invocation: true
 ---
 
@@ -10,6 +10,8 @@ disable-model-invocation: true
 
 Break a spec into **child issues**: tracer-bullet vertical slices, each
 declaring the issues that **block** it. One child issue is one pull request.
+A spec's existing sub-issues are always reconciled before any new child is
+created.
 
 ## Rules
 
@@ -24,13 +26,18 @@ declaring the issues that **block** it. One child issue is one pull request.
 - Milestones are a human planning concept. Never set, read or mention one
   unless the person asks.
 - Never edit or close the parent spec.
+- Never edit the body of another **draft spec** (see
+  [GLOSSARY.md](../../../GLOSSARY.md)). To hand it work, leave a comment on it.
 
 ## Process
 
 ### 1. Gather context
 
 Work from the conversation. If the person passes a spec issue number or URL,
-fetch its body and comments with read-only `gh api`.
+fetch its body and comments with read-only `gh api`, and its existing
+sub-issues with the blocked-by links of each. When the conversation was a
+grilling session on a draft spec, it already settled each sub-issue's fate;
+carry those decisions over.
 
 ### 2. Explore
 
@@ -43,7 +50,23 @@ respect their rules.
 Look for prefactoring that makes the change easy, and put it first: "make the
 change easy, then make the easy change."
 
-### 3. Draft vertical slices
+### 3. Reconcile existing sub-issues
+
+Give every existing sub-issue of the spec exactly one fate:
+
+- **Keep**: it stays a child of this spec, and its body is rewritten to the
+  child issue template below.
+- **Move**: it becomes a sub-issue of another spec. When that spec is still a
+  draft, leave it a short hand-off comment saying what moved and why.
+- **Close**: close it as not planned, with a comment linking the spec, and
+  detach it from the spec so no delivery counts it as a child.
+- **Split**: rewrite it as one of the new slices, and create the others as new
+  children.
+
+Then list the blocked-by links on the spec's sub-issues that no longer hold
+after the reconciliation; they are removed.
+
+### 4. Draft vertical slices
 
 Each slice cuts a narrow but complete path through every layer it touches (CSS,
 fixture, component page and guidance, checks): vertical, not a horizontal slice
@@ -67,11 +90,17 @@ the old form still exists. Finally contract: remove the old form once no
 caller remains, in an issue blocked by every migrate batch.
 
 If the spec fits one pull request, say so and create nothing: the spec is
-itself the issue `orchestrate` runs.
+itself the issue `orchestrate` runs. Its existing sub-issues are still moved
+or closed as step 3 decided.
 
-### 4. Quiz the person
+### 5. Quiz the person
 
-Present the breakdown as a numbered list. For each issue show:
+Show the whole reconciliation first: each existing sub-issue with its fate,
+each hand-off comment and each blocked-by link to remove. Apply none of it
+until the person approves it together with the breakdown.
+
+Present the breakdown as a numbered list, marking each kept or split issue
+with its number. For each issue show:
 
 - **Title**: short descriptive name.
 - **Blocked by**: which other issues, if any, must complete first.
@@ -87,22 +116,38 @@ issue depends only on issues that genuinely gate it, whether any should be
 merged or split, and whether the tiers are right. Iterate until the person
 approves.
 
-### 5. Publish
+### 6. Publish
 
-On approval, publish in dependency order, blockers first, so every edge can
-reference a real issue.
+On approval, apply the reconciliation first. Each `<id>` below is the issue's
+numeric `id` from the API, not its issue number.
+
+1. **Keep** and **split**: `gh issue edit` the issue's body to the child
+   template, and set its `risk:*` and any `package:*` labels.
+2. **Move**:
+   `gh api -X POST repos/PathableAI-org/styles/issues/<other spec>/sub_issues -F sub_issue_id=<id> -F replace_parent=true`,
+   then the hand-off comment when that spec is a draft.
+3. **Close**: comment with a link to the spec, then
+   `gh api -X PATCH repos/PathableAI-org/styles/issues/<n> -f state=closed -f state_reason=not_planned`,
+   then detach it:
+   `gh api -X DELETE repos/PathableAI-org/styles/issues/<spec>/sub_issue -F sub_issue_id=<id>`.
+4. Remove each blocked-by link that no longer holds:
+   `gh api -X DELETE repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by/<blocker id>`.
+
+Then publish the new children in dependency order, blockers first, so every
+edge can reference a real issue.
 
 1. Create each child with `gh issue create` and the `risk:*` and any
    `package:*` labels.
 2. Attach it as a sub-issue of the spec:
    `gh api -X POST repos/PathableAI-org/styles/issues/<parent>/sub_issues -F sub_issue_id=<child id>`.
    The id is the child's numeric `id` from the API, not its issue number.
-3. Add each blocking edge:
+3. Add each approved blocking edge that does not exist yet, on new children
+   and on kept or split issues alike:
    `gh api -X POST repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by -F issue_id=<blocker id>`,
    again the blocker's numeric `id`.
 
-Report the issue URLs and the edges. The frontier is every issue whose blockers
-are all done.
+Report what the reconciliation changed, the issue URLs and the edges. The
+frontier is every issue whose blockers are all done.
 
 ## Child issue template
 
