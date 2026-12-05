@@ -109,10 +109,13 @@ export const addedLines = (before, after) => {
 }
 
 /**
- * Blanks the contents of '...', "..." and `...` literals on one line, keeping
- * the quotes, so text written as data is not mistaken for code. A literal that
- * is exactly `test` is kept when `keepTest` is set, because the test-only
- * branch check reads it. An unterminated literal is blanked to the line end.
+ * Blanks the contents of '...', "..." and `...` literals in a line or a whole
+ * file, keeping the quotes, so text written as data is not mistaken for code.
+ * A ' or " literal ends at a newline (as in stripComments), so an unpaired
+ * quote, such as one in a regex literal or JSX text, blanks only to the end
+ * of its line; a template literal may span lines. A literal that is exactly
+ * `test` is kept when `keepTest` is set, because the test-only branch check
+ * reads it. An unterminated literal is blanked to its end.
  * @param {string} text
  * @param {boolean} [keepTest]
  * @returns {string}
@@ -128,13 +131,21 @@ export const blankStrings = (text, keepTest = false) => {
       continue
     }
     let end = index + 1
-    while (end < text.length && text[end] !== open) {
+    while (
+      end < text.length &&
+      text[end] !== open &&
+      (open === '`' || text[end] !== '\n')
+    ) {
       end += text[end] === '\\' ? 2 : 1
     }
     const body = text.slice(index + 1, Math.min(end, text.length))
     out += open + (keepTest && body === 'test' ? body : '')
-    if (end < text.length) out += open
-    index = end + 1
+    if (text[end] === open) {
+      out += open
+      index = end + 1
+    } else {
+      index = end
+    }
   }
   return out
 }

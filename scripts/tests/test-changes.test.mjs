@@ -234,6 +234,36 @@ describe('test-bearing files only', () => {
   })
 })
 
+describe('unpaired quotes', () => {
+  const two = "it('a', f)\nit('b', f)\nexpect(a)\nexpect(b)\n"
+  const one = "it('a', f)\nexpect(a)\n"
+  void it('counts later tests after a quote in a regex literal or JSX text', () => {
+    for (const [path, head] of [
+      ['a.test.mjs', "const re = /'/\n"],
+      ['b.test.mjs', 'const re = /"/g\n'],
+      ['c.test.tsx', "const el = <p>Don't</p>\n"],
+    ]) {
+      assert.deepEqual(
+        kinds([modify(path, head + two, head + one)]),
+        ['fewer-tests', 'fewer-assertions'],
+        path,
+      )
+    }
+  })
+  void it('does not treat expect( inside a string as a test-bearing file', () => {
+    assert.deepEqual(
+      kinds([
+        modify(
+          'scripts/a.mjs',
+          "const s = 'expect(a)'\n",
+          "const s = 'expect(a)'\nassert.ok(c)\n",
+        ),
+      ]),
+      [],
+    )
+  })
+})
+
 describe('skip', () => {
   void it('flags added skip forms with the line number and trimmed line', () => {
     const flags = findFlags([
