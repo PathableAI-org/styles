@@ -1,5 +1,64 @@
 # @pathableai/styles
 
+## 0.8.0
+
+### Minor Changes
+
+- [#1080](https://github.com/PathableAI-org/styles/pull/1080) [`7801f77`](https://github.com/PathableAI-org/styles/commit/7801f77d52f45b0fecee03f6ce3570804f792244) - Adds a link from the installed `components/SKILL.md` to the accessibility claims report attached to the version's GitHub release.
+
+### Patch Changes
+
+- [#1114](https://github.com/PathableAI-org/styles/pull/1114) [`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b) - A `pathable-button` no longer has a right margin below a viewport width of 30em,
+  where it fills its row. The margin and the full width together made a bare
+  button wider than its container and the page scrolled sideways at 375 px with
+  200 % text. From 30em the button keeps its 0.5rem right margin.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - The checkbox component page now has an Accessibility section listing the claims
+  it makes, their WCAG criteria and its non-colour cues, and its The consumer owns
+  says the application states why a choice is unavailable, because disabled is
+  shown by colour alone.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - `pathable-checkbox` now keeps a visible disabled fill and mark in forced
+  colours: a disabled checked or indeterminate box shows a white mark on a grey
+  fill with at least 4.5:1 contrast, instead of a mark that was 1.28:1 on its
+  fill and made the two states look alike.
+
+- [#1123](https://github.com/PathableAI-org/styles/pull/1123) [`e6de9ff`](https://github.com/PathableAI-org/styles/commit/e6de9ff0bde8749bee32921143ec4f7ce6c1c6dc) - States that the accessibility evidence covers Chromium only and claims nothing about Firefox, Safari or other browser engines, in the installed `components/SKILL.md`, in each component page's Accessibility section and in the release's accessibility report.
+
+- [#1131](https://github.com/PathableAI-org/styles/pull/1131) [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88) - The footer now stays inside the page at 375 px with 200% text, its contact
+  links are at least 24 px tall and spaced so their focus rings do not overlap,
+  wrapped big footer links draw one focus ring, and a focused social link has a
+  visible ring in forced colours. The footer component page now has an
+  Accessibility section listing its claims, and its The consumer owns says what
+  the application checks.
+
+- [#1128](https://github.com/PathableAI-org/styles/pull/1128) [`67ac3b6`](https://github.com/PathableAI-org/styles/commit/67ac3b671ffb7bec3f121282c8f94b8f43122ac9) - An external `pathable-link` now draws its launch icon in forced colours, in the
+  link's text colour, where it was missing before.
+
+- [#1145](https://github.com/PathableAI-org/styles/pull/1145) [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526) - The installed prose page gains its Accessibility section and The consumer owns
+  text on what the claims leave to the application. The with-table example is
+  shown in the scrollable container, so it does not push the page sideways at
+  320 px or at 375 px with 200 % text.
+
+- [#1129](https://github.com/PathableAI-org/styles/pull/1129) [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e) - Removes the explanation of `status: unmet` and `status: unverified` guarantees from `components/SKILL.md` and the introduction of `components/index.md`. No component page marks a guarantee with a status.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - The installed table page gains its Accessibility section and The consumer owns
+  text on what the claims leave to the application. The default, borderless,
+  compact, striped and sticky-header examples are shown in the scrollable
+  container, so they do not push the page sideways at 320 px or at 375 px with
+  200 % text.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - `pathable-table-container--scrollable`: the cells of a table inside it now wrap,
+  where before each row stayed on one line. The table is at least as wide as its
+  longest word, and the container scrolls sideways only when the wrapped table is
+  still wider than it. To keep a column on one line, add the `text-no-wrap`
+  utility to its cells.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - `pathable-table-container--scrollable` holding a `pathable-table--sticky-header`
+  table is now at most 75vh tall and scrolls vertically, so the header sticks to
+  the top of the container. Before, the container hid vertical overflow and the
+  header could not stick inside it.
+
 ## 0.7.0
 
 ### Minor Changes
