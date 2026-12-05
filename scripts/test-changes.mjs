@@ -13,13 +13,17 @@
  *
  * Exit codes: 0 no flags; 1 one or more flags; 2 usage error or git error.
  *
- * Counting is textual (regular expressions over file content). It is a
- * heuristic on purpose.
+ * Test cases and assertions in code files are counted from a syntax tree
+ * built by the `typescript` package, so text in strings, templates, comments
+ * and regex literals is never counted. Gherkin scenarios are counted
+ * textually. The per-line checks (skip, loosened matcher, test-only branch)
+ * are textual heuristics on purpose.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
 const MAX_BUFFER = 256 * 1024 * 1024
 
@@ -39,9 +43,7 @@ export const KINDS = [
 const CODE = /\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/
 const TEST_FILE = /\.(?:test|spec)\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/
 const STORY_FILE = /\.stories\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/
-const TEST_CASE = /(?<![\w.$])(?:it|test)(?:\.(?:each|skip|only|todo))?\s*\(/g
 const SCENARIO = /^\s*Scenario(?: Outline)?:/gm
-const ASSERTION = /(?<![\w.$])(?:expect\s*\(|assert(?:\.\w+)?\s*\()/g
 const SKIP_CODE =
   /\.(?:skip|only|todo)\(|(?<![\w.$])(?:xit|xdescribe|xtest)\(|(?<![\w$])(?:skip|todo)\s*:/
 const SKIP_FEATURE = /@skip\b/
@@ -66,7 +68,6 @@ const isSnapshot = (path) =>
   path.endsWith('.snap') || /(?:^|\/)__snapshots__\//.test(path)
 const isFixture = (path) =>
   path.startsWith('fixtures/') && !path.startsWith('fixtures/node_modules/')
-const EXPECT_CALL = /(?<![\w.$])expect\s*\(/g
 
 const count = (text, pattern) => text.match(pattern)?.length ?? 0
 
@@ -189,8 +190,72 @@ export const stripComments = (text) => {
   return out
 }
 
-const hasTests = (text) =>
-  text !== null && (count(text, TEST_CASE) > 0 || count(text, EXPECT_CALL) > 0)
+/**
+ * @param {string} path
+ * @returns {ts.ScriptKind}
+ */
+const scriptKind = (path) =>
+  /\.[jt]sx$/.test(path)
+    ? ts.ScriptKind.TSX
+    : /\.(?:ts|mts|cts)$/.test(path)
+      ? ts.ScriptKind.TS
+      : ts.ScriptKind.JS
+
+/**
+ * True when an expression is `it` or `test`, or a property access, call or
+ * tagged template chain rooted at one (`it.each(rows)`, `test.skip`).
+ * @param {ts.Node} node
+ * @returns {boolean}
+ */
+const isTestRoot = (node) => {
+  if (ts.isIdentifier(node)) return node.text === 'it' || node.text === 'test'
+  if (ts.isPropertyAccessExpression(node)) return isTestRoot(node.expression)
+  if (ts.isCallExpression(node)) return isTestRoot(node.expression)
+  if (ts.isTaggedTemplateExpression(node)) return isTestRoot(node.tag)
+  return false
+}
+
+/**
+ * Counts test cases and assertions of a code file from its syntax tree.
+ * `expects` is the number of `expect(` calls, which with test cases decides
+ * whether a file is test-bearing.
+ * @param {string} text
+ * @param {string} path
+ * @returns {{ tests: number, assertions: number, expects: number }}
+ */
+export const countCode = (text, path) => {
+  const file = ts.createSourceFile(
+    path,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind(path),
+  )
+  const totals = { tests: 0, assertions: 0, expects: 0 }
+  const visit = (/** @type {ts.Node} */ node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression
+      const outer = node.parent
+      const isChainLink =
+        ts.isCallExpression(outer) && outer.expression === node
+      if (isTestRoot(callee) && !isChainLink) totals.tests += 1
+      if (ts.isIdentifier(callee) && callee.text === 'expect') {
+        totals.expects += 1
+        totals.assertions += 1
+      } else if (
+        (ts.isIdentifier(callee) && callee.text === 'assert') ||
+        (ts.isPropertyAccessExpression(callee) &&
+          ts.isIdentifier(callee.expression) &&
+          callee.expression.text === 'assert')
+      ) {
+        totals.assertions += 1
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return totals
+}
 
 const quote = (text) => {
   const trimmed = text.trim()
@@ -239,11 +304,14 @@ export const findFlags = (changes) => {
         : change.before
     const after =
       code && change.after !== null ? stripComments(change.after) : change.after
-    const countable = (text) =>
-      code && text !== null ? blankStrings(text) : text
+    const counts = (text) =>
+      code && text !== null ? countCode(text, path) : null
+    const countsBefore = counts(change.before)
+    const countsAfter = counts(change.after)
+    const hasTests = (c) => c !== null && (c.tests > 0 || c.expects > 0)
     const bearing =
       isTestFile(path) ||
-      (code && (hasTests(countable(before)) || hasTests(countable(after))))
+      (code && (hasTests(countsBefore) || hasTests(countsAfter)))
 
     if (status === 'D' && isTestFile(path))
       add('deleted-test', path, '(deleted)')
@@ -255,9 +323,8 @@ export const findFlags = (changes) => {
       add('deleted-test', change.oldPath, `(renamed to ${path})`)
 
     if (existing && (code || feature) && before !== null && after !== null) {
-      const pattern = code ? TEST_CASE : SCENARIO
-      const was = count(countable(before), pattern)
-      const now = count(countable(after), pattern)
+      const was = countsBefore ? countsBefore.tests : count(before, SCENARIO)
+      const now = countsAfter ? countsAfter.tests : count(after, SCENARIO)
       if (now < was) add('fewer-tests', path, `(${was} → ${now})`)
     }
 
@@ -270,8 +337,8 @@ export const findFlags = (changes) => {
     }
 
     if (existing && code && bearing && before !== null && after !== null) {
-      const was = count(countable(before), ASSERTION)
-      const now = count(countable(after), ASSERTION)
+      const was = countsBefore?.assertions ?? 0
+      const now = countsAfter?.assertions ?? 0
       if (now < was) add('fewer-assertions', path, `(${was} → ${now})`)
       for (const { line, text } of addedLines(before, after)) {
         if (LOOSE.test(blankStrings(text)))

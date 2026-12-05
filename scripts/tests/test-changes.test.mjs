@@ -841,3 +841,46 @@ describe('against a repository', () => {
     assert.equal(result.status, 2)
   })
 })
+
+describe('syntax-tree counting', () => {
+  const two = "it('a', f)\nit('b', f)\nexpect(a)\nexpect(b)\n"
+  const one = "it('a', f)\nexpect(a)\n"
+  void it('counts after backticks and quotes that text scanners misread', () => {
+    for (const [path, head] of [
+      ['a.test.mjs', 'const re = /`/\n'],
+      ['b.test.mjs', 'const re = /[`\'"]/\n'],
+      ['c.test.tsx', 'const el = <code>`</code>\n'],
+      ['d.test.mjs', 'const s = `a ${`\\`b\\``} c`\n'],
+    ]) {
+      assert.deepEqual(
+        kinds([modify(path, head + two, head + one)]),
+        ['fewer-tests', 'fewer-assertions'],
+        path,
+      )
+    }
+  })
+  void it('does not count test( text inside a multi-line template literal', () => {
+    const text = "const s = `\ntest('x'\n`\nit('a', f)\n"
+    assert.deepEqual(kinds([modify('a.test.mjs', text, text)]), [])
+    assert.deepEqual(
+      kinds([modify('a.test.mjs', text + "it('b', f)\n", text)]),
+      ['fewer-tests'],
+    )
+  })
+  void it('counts it.each(rows)(name, fn) as one test', () => {
+    assert.deepEqual(
+      kinds([
+        modify(
+          'a.test.mjs',
+          "it.each([1])('a', f)\nit('b', f)\n",
+          "it.each([1])('a', f)\n",
+        ),
+      ]),
+      ['fewer-tests'],
+    )
+    assert.deepEqual(
+      kinds([modify('a.test.mjs', "it.each([1])('a', f)\n", "it('a', f)\n")]),
+      [],
+    )
+  })
+})
