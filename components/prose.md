@@ -14,6 +14,32 @@ react:
       description: The content, written as plain headings, paragraphs, lists and tables that are direct children.
     - name: ref
       description: A ref to the container element.
+accessibility:
+  families:
+    text-contrast:
+      cases: [article, headings, nested-lists, with-table]
+    non-text-contrast:
+      not-applicable: 'The container draws no graphic or control boundary: its headings, paragraphs, lists and tables carry their meaning in text and native structure.'
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [article, headings, nested-lists, with-table]
+    keyboard:
+      cases: [article, headings, nested-lists, with-table]
+    name-role-state:
+      cases: [article, headings, nested-lists, with-table]
+    target-size:
+      cases: [article, headings, nested-lists, with-table]
+    reflow:
+      cases: [article, headings, nested-lists, with-table]
+    text-resize:
+      cases: [article, headings, nested-lists, with-table]
+    text-spacing:
+      cases: [article, headings, nested-lists, with-table]
+    forced-colours:
+      cases: [article, headings, nested-lists, with-table]
+    reduced-motion:
+      cases: [article, headings, nested-lists, with-table]
 guarantees:
   - id: base-type
     claim: The container sets the body typeface, Nunito, at 1rem (the sm size) with a line height of 1.6 for the text inside it.
@@ -107,7 +133,9 @@ spacing are relative to the container's font size.
   `inside-prose` guarantee states.
 - Give a table a `<caption>`, a `<thead>` and a `<tbody>`, and `scope` on its
   header cells. A table with `pathable-table` classes keeps those classes' own
-  styling.
+  styling. A table that can be wider than the column goes in the scrollable
+  container with `pathable-table`, as the table page describes, and then takes
+  the table's own styling.
 - Nest lists inside the `<li>` they belong to. Each level keeps the prose list
   spacing.
 - Keep headings in order, with one `<h1>` for the page.
@@ -147,6 +175,8 @@ The guarantees are the list in the front matter at the top of this page.
 The 68ex limit applies to each paragraph and list item, not to the container,
 so the container can be as wide as its parent.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -157,6 +187,13 @@ so the container can be as wide as its parent.
   read at the widths you support.
 - The width of the container and the space around it.
 - The wording of the content, in plain language.
+- The accessibility claims hold on the white page surface the fixtures use.
+  Text contrast on any other surface the application puts behind the
+  container is the application's.
+- A table wider than its column goes in the scrollable container, so the page
+  does not scroll sideways at 320 px or with 200 % text.
+- The claims cover the container's own rules only. Links, tables and other
+  components inside it carry their own claims.
 
 <!-- /package -->
 

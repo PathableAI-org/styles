@@ -13,6 +13,8 @@
   @extend .usa-prose;
 }
 
+// USWDS deviation DEV-013: USWDS sets no prose colour; this sets the theme
+// text colour.
 // Theme text colour for the plain text inside. A container that sets its own
 // text colour sets --pathable-surface-text: currentColor, so the prose takes
 // the container's colour.
@@ -23,6 +25,7 @@
   color: var(--pathable-surface-text, var(--pathable-color-text));
 }
 
+// USWDS deviation DEV-014.
 // USWDS colours `.pathable-dark-background p` white (0,1,1), so a prose
 // paragraph in a light container inside it would be white on white. A
 // direct-child paragraph takes the prose colour instead, which is white in the
@@ -31,6 +34,7 @@
   color: inherit;
 }
 
+// USWDS deviation DEV-015.
 // Prose headings use the heading typeface (Fredoka), which ships only Regular
 // (400); keep them from drawing a synthesised bold.
 .pathable-prose > h1,
