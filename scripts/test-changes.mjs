@@ -201,15 +201,31 @@ const scriptKind = (path) =>
       ? ts.ScriptKind.TS
       : ts.ScriptKind.JS
 
+/** Test modifiers a test-case chain may use, as in `it.each(rows)`. */
+const TEST_MODIFIERS = new Set([
+  'concurrent',
+  'each',
+  'fails',
+  'for',
+  'only',
+  'runIf',
+  'sequential',
+  'skip',
+  'skipIf',
+  'todo',
+])
+
 /**
- * True when an expression is `it` or `test`, or a property access, call or
- * tagged template chain rooted at one (`it.each(rows)`, `test.skip`).
+ * True when an expression is `it` or `test`, or a chain of test modifiers,
+ * calls and tagged templates rooted at one (`it.each(rows)`, `test.skip`).
+ * Any other property, such as `it.next` on an iterator, is not a test.
  * @param {ts.Node} node
  * @returns {boolean}
  */
 const isTestRoot = (node) => {
   if (ts.isIdentifier(node)) return node.text === 'it' || node.text === 'test'
-  if (ts.isPropertyAccessExpression(node)) return isTestRoot(node.expression)
+  if (ts.isPropertyAccessExpression(node))
+    return TEST_MODIFIERS.has(node.name.text) && isTestRoot(node.expression)
   if (ts.isCallExpression(node)) return isTestRoot(node.expression)
   if (ts.isTaggedTemplateExpression(node)) return isTestRoot(node.tag)
   return false

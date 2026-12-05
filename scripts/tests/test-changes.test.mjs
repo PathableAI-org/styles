@@ -883,4 +883,26 @@ describe('syntax-tree counting', () => {
       [],
     )
   })
+  void it('does not count other members of a variable named it or test', () => {
+    assert.deepEqual(
+      kinds([
+        modify(
+          'src/a.mjs',
+          'const it = m.values()\nit.next()\nit.next()\n',
+          'const it = m.values()\nit.next()\n',
+        ),
+      ]),
+      [],
+    )
+    assert.deepEqual(
+      kinds([
+        modify(
+          'src/b.mjs',
+          'const f = (test) => test.property(p) && test.context(c)\n',
+          'const f = (test) => test.property(p)\n',
+        ),
+      ]),
+      [],
+    )
+  })
 })
