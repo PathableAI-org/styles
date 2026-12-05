@@ -1,0 +1,49 @@
+# Verification harness: claims and evidence channels
+
+The orchestrate lead reads this file to draft claims for High work, and the
+verifier reads it to observe them. Paths are from the repository root.
+
+## Claims
+
+- High work numbers its claims `V-001`, `V-002` and so on in the delivery
+  issue, and repeats them in the pull request's Evidence table.
+- Each claim states the meaningful violation, the observation that tells the
+  claim from that violation, and the one evidence channel below that can make
+  that observation.
+- For High new behaviour, a maintainer accepts the issue's claims and
+  implementation approach before work begins. When a claim must change during
+  implementation, update the issue and stop for the maintainer. Never change
+  the pull request's evidence instead.
+- A delivery's verification seams are the places its outcome is observed, such
+  as one fixture or one story. Each seam is observed through exactly one
+  channel.
+
+## Evidence channels
+
+| Channel                | What it observes                                                                                                                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles`                                                                                                                                        |
+| `visual`               | Rendering captured by `scripts/visual-capture.mjs` and screenshots                                                                                                                                                                |
+| `browser`              | Playwright observation of keyboard order, focus, responsive layouts, text zoom, forced colors and reduced motion                                                                                                                  |
+| `package`              | Packed-package contents, exports, declarations and consumer installation                                                                                                                                                          |
+| `agent-guidance`       | `pnpm check:agent-guidance` on the packed `@pathableai/react` and `@pathableai/styles` tarballs                                                                                                                                   |
+| `unit-test`            | `pnpm --filter @pathableai/react test:unit`                                                                                                                                                                                       |
+| `assistive-technology` | A person's manual screen-reader or other assistive-technology check                                                                                                                                                               |
+| `fixture`              | Fixture markup, CSS-contract and axe checks through `pnpm --filter @pathableai/fixtures check`, React parity through `check:react-parity`, server safety through `check:react-server`, and CSS coverage through `check:react-css` |
+| `component-page`       | Component pages through `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`                                                                                                                       |
+
+Pick the channel that can observe the fact. A build does not prove keyboard
+behaviour, a DOM snapshot does not prove rendering, and a source diff does not
+prove the packed consumer artifact.
+
+Use synthetic content only. Durable regression coverage stays in committed
+stories and tests; temporary probes, screenshots and transcripts are review
+evidence and are never committed.
+
+## Limits
+
+- The harness observes this repository's styles Storybook and packed
+  packages, never behaviour inside a consuming application.
+- Automated accessibility checks do not replace a manual keyboard or
+  assistive-technology check where a claim needs one. Such a claim stays
+  `not observed` until a person records the observation.

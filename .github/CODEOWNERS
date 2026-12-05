@@ -8,7 +8,7 @@
 
 /.claude/ @j-shilling
 /scripts/claude/ @j-shilling
-/.agents/skills/ @j-shilling
+/.agents/ @j-shilling
 **/eslint.config.* @j-shilling
 **/.eslintrc* @j-shilling
 **/stylelint.config.* @j-shilling

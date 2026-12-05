@@ -1,6 +1,6 @@
 ---
 name: to-spec
-description: Turn the current conversation, often a grill-me session, or an existing issue such as a consumer request into one spec issue in this repository's delivery style, with no interview beyond agreeing the verification seams. Use when a person asks to write up, file or publish a spec or delivery issue.
+description: Turn the current conversation, often a grill-me session, or an existing issue such as a consumer request or a draft spec into one spec issue in this repository's delivery style, with no interview beyond agreeing the verification seams. Use when a person asks to write up, file or publish a spec or delivery issue.
 disable-model-invocation: true
 ---
 
@@ -43,6 +43,10 @@ that needs more than one pull request is broken into child issues by
 Work from the conversation. If the person names an issue (for example a plain
 consumer request), fetch its body and comments with read-only `gh api`.
 
+If the issue is a **draft spec** (see [GLOSSARY.md](../../../GLOSSARY.md)), the
+grilling conversation is the source: the draft's body was only its seed, so
+carry nothing over from the body that the conversation did not settle.
+
 Look facts up rather than asking. Dispatch a read-only subagent on the `haiku`
 model (the `Explore` or `general-purpose` agent type) with a narrow question,
 and do not hand it the plan or ask it to judge anything. Read the documents
@@ -56,7 +60,7 @@ documentation, and use their vocabulary.
 A **seam** is a place where the outcome can be observed: a fixture, a
 Storybook contract, a component-page check or an observation of the packed
 package. Each seam is observed through one evidence channel in
-[verification-harness.md](../../../docs/engineering/verification-harness.md#evidence-channels).
+[verification-harness.md](../../verification-harness.md#evidence-channels).
 Sketch the seams that will prove the outcome. Prefer existing seams
 to new ones, and as few as possible; the ideal is one. If a new seam is
 needed, propose it at the highest point you can.
@@ -83,13 +87,22 @@ for the person's yes.
   requester's original text verbatim in a
   `<details><summary>Original request</summary>` block at the end of the new
   body.
+- **Draft spec**: edit the draft in place with `gh issue edit`, and add the
+  `risk:*` and any `package:*` labels.
+  - Retitle it with a real outcome title, without the `draft:` prefix.
+  - Replace its whole body with the spec.
+  - Add no "Original request" block: an agent wrote the draft, so there is no
+    requester's text to keep.
+
+  Leave its sub-issues as they are; `/to-tickets` reconciles them.
 
 Report the issue URL.
 
 ### 5. Say when one pull request is not enough
 
-If the spec clearly needs more than one pull request, say so and suggest
-`/to-tickets <issue>` as the next step. Do not break it down here.
+If the spec clearly needs more than one pull request, or it has existing
+sub-issues, say so and suggest `/to-tickets <issue>` as the next step. Do not
+break it down or change its sub-issues here.
 
 ## Spec template
 
