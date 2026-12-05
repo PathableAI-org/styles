@@ -1,5 +1,32 @@
 # @pathableai/react
 
+## 0.6.2
+
+### Patch Changes
+
+- [#1114](https://github.com/PathableAI-org/styles/pull/1114) [`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b) - The Button guidance now says a button has no right margin below a viewport
+  width of 30em: a full-width button fills its row, and two buttons a width class
+  puts side by side touch, so lay several buttons out in a `ButtonGroup`. From
+  30em a button keeps its 0.5rem right margin.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - The checkbox guidance's disabled example now also shows a disabled
+  indeterminate `Checkbox`.
+
+- [#1131](https://github.com/PathableAI-org/styles/pull/1131) [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88) - The big footer React example now shows a short paragraph above the sign-up
+  form, and the `signUp.form` description says it takes any content composed
+  below the heading. `Footer` now imports the paragraph stylesheet, so a
+  `pathable-paragraph` in the sign-up area is styled without a separate import.
+
+- [#1145](https://github.com/PathableAI-org/styles/pull/1145) [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526) - The with-table Prose example in the generated React guidance now uses `Table`
+  with `scrollable`.
+
+- [#1129](https://github.com/PathableAI-org/styles/pull/1129) [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e) - Removes the explanation of `status: unmet` and `status: unverified` guarantees from the `pathable-react` agent skill's `SKILL.md`. No component page marks a guarantee with a status.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - The default, borderless, compact, striped and sticky-header Table examples in
+  the generated React guidance now set `scrollable`.
+- Updated dependencies [[`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b), [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33), [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33), [`e6de9ff`](https://github.com/PathableAI-org/styles/commit/e6de9ff0bde8749bee32921143ec4f7ce6c1c6dc), [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88), [`67ac3b6`](https://github.com/PathableAI-org/styles/commit/67ac3b671ffb7bec3f121282c8f94b8f43122ac9), [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526), [`7801f77`](https://github.com/PathableAI-org/styles/commit/7801f77d52f45b0fecee03f6ce3570804f792244), [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74)]:
+  - @pathableai/styles@0.8.0
+
 ## 0.6.1
 
 ### Patch Changes
