@@ -1389,7 +1389,8 @@ async function ringMeasure(kit) {
     const zone = Math.max(0, source.offset + source.width + source.radius)
     // A sample also counts when it shows the outline's own colour composited
     // over what the ring covers (what that pixel showed at rest) and that
-    // colour, composited over the surface behind the element, reaches 3:1:
+    // colour, composited over the surface behind the element, reaches 3:1
+    // against that surface:
     // the ring painted over a glyph that was nearly that colour at rest. Only
     // a ring outside its owner's box lies on the parent's surface.
     let surface = null

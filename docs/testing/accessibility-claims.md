@@ -363,7 +363,7 @@ that differ by 3:1.
   non-negative outline offset, when the focused pixel
   matches (within 1.05:1) the outline's computed colour composited over that
   pixel at rest, and that colour composited over the surface behind the
-  element reaches 3:1
+  element reaches 3:1 against that surface
   (its ancestors' `background-color` from its parent upward, over the canvas;
   none when a `background-image` or an unresolvable colour is on the walk, and
   then only changed pixels count). A side also needs at least half of its
