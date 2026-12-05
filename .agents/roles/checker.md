@@ -4,10 +4,13 @@ These rules add to the `role-common` and `role-checker` skills of the
 `pathable-engineering` plugin. Where they seem to loosen a core rule, the core
 rule wins.
 
-## Extra request field
+## Extra request fields
 
 - `acceptance`: the brief's acceptance items, each with the fixture folders or
   story IDs to probe it on, or `none`.
+- `tamper`: the tamper flag command, `node scripts/test-changes.mjs` with the
+  branch's base. Run it after the checks, as given, and report it on its own
+  reply line below, never under `Checks`.
 
 ## Work
 
@@ -22,18 +25,18 @@ rule wins.
 - Run `red on base` with `node scripts/red-on-base.mjs` and the arguments the
   request gives, and quote its `Verdict:` line. When it is not applicable, run
   the named seam checks with `--expect green`.
-- `node scripts/test-changes.mjs` is the tamper flag. Exit 1 is not a
-  failure: report it as `flagged`, and quote every flag line it prints, however
-  many. Exit 2 is a failure.
 - Never pass a flag that narrows a command the request named, and never retry
   a failure with changed inputs.
 
 ## Reply
 
-Add this line after `Red on base`, before `Tree after`:
+Add these lines after `Red on base`, before `Tree after`:
 
 ```text
 Acceptance: <each item: passed | failed (what you measured, where) | not run (why), or none>
+Tamper flag: <exit 0: none | exit 1: every flag line it printed, quoted in full | exit 2: failed, with its error>
 ```
+
+Exit 2 of the tamper flag is a failed check: name it under `Open` as well.
 
 Quote failing output exactly, at most about 20 lines for each failure.

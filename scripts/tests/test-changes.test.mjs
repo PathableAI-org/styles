@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, it } from 'node:test'
@@ -9,6 +9,7 @@ import {
   findFlags,
   formatFlags,
   parseArgs,
+  stripComments,
   testChanges,
 } from '../test-changes.mjs'
 import { sampleRepo } from './support.mjs'
@@ -43,6 +44,22 @@ describe('deleted-test', () => {
     assert.deepEqual(kinds([change('D', 'a/b.stories.tsx', 'x', null)]), [
       'deleted-test',
     ])
+  })
+  void it('flags a test file renamed to a non-test file', () => {
+    assert.deepEqual(
+      findFlags([change('R', 'src/a.mjs', 'x', 'x', 'src/a.test.mjs')]),
+      [
+        {
+          kind: 'deleted-test',
+          path: 'src/a.test.mjs',
+          detail: '(renamed to src/a.mjs)',
+        },
+      ],
+    )
+    assert.deepEqual(
+      kinds([change('R', 'src/b.test.mjs', 'x', 'x', 'src/a.test.mjs')]),
+      [],
+    )
   })
   void it('does not flag a deleted source file or a deleted test-like markdown', () => {
     assert.deepEqual(kinds([change('D', 'src/a.mjs', 'x', null)]), [])
@@ -91,8 +108,112 @@ describe('fewer-tests', () => {
       [],
     )
     assert.deepEqual(
+      kinds([
+        modify(
+          'a.test.mjs',
+          "it('a', () => {})\nx.test(y)\n",
+          "it('a', () => {})\n",
+        ),
+      ]),
+      [],
+    )
+    assert.deepEqual(
       kinds([modify('a.feature', 'Scenario: a\n', 'Scenario: b\n')]),
       [],
+    )
+  })
+})
+
+describe('comments', () => {
+  const two = "it('a', f)\nit('b', f)\n"
+  void it('counts a commented-out test as removed', () => {
+    assert.deepEqual(
+      kinds([modify('a.test.mjs', two, "it('a', f)\n// it('b', f)\n")]),
+      ['fewer-tests'],
+    )
+    assert.deepEqual(
+      kinds([modify('a.test.mjs', two, "it('a', f)\n/* it('b', f) */\n")]),
+      ['fewer-tests'],
+    )
+    assert.deepEqual(
+      kinds([modify('a.test.mjs', two, "it('a', f)\n/*\nit('b', f)\n*/\n")]),
+      ['fewer-tests'],
+    )
+  })
+  void it('counts a commented-out assertion as removed', () => {
+    assert.deepEqual(
+      kinds([
+        modify(
+          'a.test.mjs',
+          'expect(x).toBe(1)\nexpect(y).toBe(2)\n',
+          'expect(x).toBe(1)\n// expect(y).toBe(2)\n',
+        ),
+      ]),
+      ['fewer-assertions'],
+    )
+  })
+  void it('does not take // inside a string as a comment', () => {
+    assert.deepEqual(
+      kinds([
+        modify(
+          'a.test.mjs',
+          two,
+          "const u = 'http://x'; it('b', f)\nit('a', f)\n",
+        ),
+      ]),
+      [],
+    )
+    assert.equal(stripComments("a = 'x//y' // c\n"), "a = 'x//y' \n")
+  })
+  void it('does not flag a skip inside a comment and keeps line numbers', () => {
+    assert.deepEqual(
+      kinds([change('A', 'a.test.mjs', null, "// it.skip('b', f)\n")]),
+      [],
+    )
+    assert.deepEqual(
+      findFlags([
+        change('A', 'a.test.mjs', null, "/* a\nb */\nit.skip('x', f)\n"),
+      ]).map((flag) => flag.line),
+      [3],
+    )
+  })
+})
+
+describe('test-bearing files only', () => {
+  void it('does not flag runtime code in a file with no tests or expect calls', () => {
+    assert.deepEqual(
+      kinds([modify('scripts/a.mjs', 'assert.ok(c)\nassert(d)\n', 'x\n')]),
+      [],
+    )
+    assert.deepEqual(
+      kinds([modify('scripts/a.mjs', 'x\n', 'x\nassert.ok(c)\n')]),
+      [],
+    )
+    assert.deepEqual(
+      kinds([
+        modify(
+          'scripts/a.mjs',
+          'x\n',
+          'x\niter.skip(n)\nconst o = { todo: 1 }\n',
+        ),
+      ]),
+      [],
+    )
+  })
+  void it('flags a code file that has tests or expect calls at base or head', () => {
+    assert.deepEqual(
+      kinds([modify('a.mjs', "it('a', f)\n", "it('a', f)\nit.skip('b', f)\n")]),
+      ['skip'],
+    )
+    assert.deepEqual(
+      kinds([
+        modify('src/contract.mjs', 'expect(a)\nexpect(b)\n', 'expect(a)\n'),
+      ]),
+      ['fewer-assertions'],
+    )
+    assert.deepEqual(
+      kinds([modify('a.mjs', 'expect(a)\n', 'iter.skip(n)\n')]),
+      ['skip', 'fewer-assertions'],
     )
   })
 })
@@ -264,6 +385,16 @@ describe('fewer-assertions', () => {
       [],
     )
     assert.deepEqual(
+      kinds([
+        modify('a.mjs', 'expect(a)\nvalue.assertion(1)\n', 'expect(a)\n'),
+      ]),
+      [],
+    )
+    assert.deepEqual(
+      kinds([modify('a.mjs', 'expect(a)\nvalue.assert(1)\n', 'expect(a)\n')]),
+      [],
+    )
+    assert.deepEqual(
       kinds([modify('a.mjs', '', 'expect(a)\nexpect.any(Number)\n')]),
       ['loosened-matcher'],
     )
@@ -358,17 +489,26 @@ describe('snapshot and fixture', () => {
       ],
     )
   })
-  void it('does not flag a new fixture, the harness, node_modules or a top-level file', () => {
+  void it('flags the harness and top-level files under fixtures', () => {
+    assert.deepEqual(kinds([modify('fixtures/harness/a.mjs', 'a', 'b')]), [
+      'fixture',
+    ])
+    assert.deepEqual(kinds([modify('fixtures/README.md', 'a', 'b')]), [
+      'fixture',
+    ])
+    assert.deepEqual(kinds([change('D', 'fixtures/README.md', 'a', null)]), [
+      'fixture',
+    ])
+  })
+  void it('does not flag a new fixture or node_modules', () => {
     assert.deepEqual(
       kinds([change('A', 'fixtures/button/a.html', null, 'a')]),
       [],
     )
-    assert.deepEqual(kinds([modify('fixtures/harness/a.mjs', 'a', 'b')]), [])
     assert.deepEqual(
       kinds([modify('fixtures/node_modules/a/x.html', 'a', 'b')]),
       [],
     )
-    assert.deepEqual(kinds([modify('fixtures/README.md', 'a', 'b')]), [])
   })
 })
 
@@ -617,6 +757,13 @@ describe('against a repository', () => {
     assert.equal(bad.out, '')
     assert.match(bad.err, /^Error: /)
     assert.equal(testChanges({ root: repo.dir, base: 'no-such-rev' }).code, 2)
+  })
+  void it('exits 2 when a side that should exist cannot be read', () => {
+    const repo = setup()
+    symlinkSync('missing', join(repo.dir, 'src/broken.test.mjs'))
+    const result = cli(repo, '--base', 'HEAD')
+    assert.equal(result.code, 2)
+    assert.match(result.err, /^Error: /)
   })
   void it('exits 2 outside a repository', () => {
     const result = spawnSync('node', [script, '--base', 'HEAD'], {

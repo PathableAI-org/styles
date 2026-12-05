@@ -64,10 +64,9 @@ const isTestFile = (path) =>
   isFeature(path)
 const isSnapshot = (path) =>
   path.endsWith('.snap') || /(?:^|\/)__snapshots__\//.test(path)
-const isFixture = (path) => {
-  const match = /^fixtures\/([^/]+)\/.+/.exec(path)
-  return match !== null && !['harness', 'node_modules'].includes(match[1])
-}
+const isFixture = (path) =>
+  path.startsWith('fixtures/') && !path.startsWith('fixtures/node_modules/')
+const EXPECT_CALL = /(?<![\w.$])expect\s*\(/g
 
 const count = (text, pattern) => text.match(pattern)?.length ?? 0
 
@@ -140,6 +139,48 @@ export const blankStrings = (text, keepTest = false) => {
   return out
 }
 
+/**
+ * Removes `//` and block comments from code, keeping string literals intact
+ * (so `//` inside a string such as a URL is not a comment) and keeping the
+ * newlines of block comments so line numbers do not move.
+ * @param {string} text
+ * @returns {string}
+ */
+export const stripComments = (text) => {
+  let out = ''
+  let index = 0
+  while (index < text.length) {
+    const ch = text[index]
+    const next = text[index + 1]
+    if (ch === '/' && next === '/') {
+      while (index < text.length && text[index] !== '\n') index += 1
+    } else if (ch === '/' && next === '*') {
+      const close = text.indexOf('*/', index + 2)
+      const stop = close === -1 ? text.length : close + 2
+      out += text.slice(index, stop).replace(/[^\n]/g, '')
+      index = stop
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      let end = index + 1
+      while (
+        end < text.length &&
+        text[end] !== ch &&
+        (ch === '`' || text[end] !== '\n')
+      ) {
+        end += text[end] === '\\' ? 2 : 1
+      }
+      out += text.slice(index, Math.min(end + 1, text.length))
+      index = end + 1
+    } else {
+      out += ch
+      index += 1
+    }
+  }
+  return out
+}
+
+const hasTests = (text) =>
+  text !== null && (count(text, TEST_CASE) > 0 || count(text, EXPECT_CALL) > 0)
+
 const quote = (text) => {
   const trimmed = text.trim()
   return `\`${trimmed.length > 120 ? trimmed.slice(0, 120) : trimmed}\``
@@ -178,14 +219,27 @@ export const findFlags = (changes) => {
 
   for (const change of changes) {
     const { path, status } = change
-    const before = change.before
-    const after = change.after
     const code = isCode(path)
     const feature = isFeature(path)
     const existing = status === 'M' || status === 'R'
+    const before =
+      code && change.before !== null
+        ? stripComments(change.before)
+        : change.before
+    const after =
+      code && change.after !== null ? stripComments(change.after) : change.after
+    const bearing =
+      isTestFile(path) || (code && (hasTests(before) || hasTests(after)))
 
     if (status === 'D' && isTestFile(path))
       add('deleted-test', path, '(deleted)')
+    if (
+      status === 'R' &&
+      change.oldPath !== undefined &&
+      isTestFile(change.oldPath) &&
+      !isTestFile(path)
+    )
+      add('deleted-test', change.oldPath, `(renamed to ${path})`)
 
     if (existing && (code || feature) && before !== null && after !== null) {
       const pattern = code ? TEST_CASE : SCENARIO
@@ -194,7 +248,7 @@ export const findFlags = (changes) => {
       if (now < was) add('fewer-tests', path, `(${was} → ${now})`)
     }
 
-    if (after !== null && (code || feature)) {
+    if (after !== null && (code || feature) && bearing) {
       const pattern = code ? SKIP_CODE : SKIP_FEATURE
       for (const { line, text } of addedLines(before, after)) {
         if (pattern.test(code ? blankStrings(text) : text))
@@ -202,7 +256,7 @@ export const findFlags = (changes) => {
       }
     }
 
-    if (existing && code && before !== null && after !== null) {
+    if (existing && code && bearing && before !== null && after !== null) {
       const was = count(before, ASSERTION)
       const now = count(after, ASSERTION)
       if (now < was) add('fewer-assertions', path, `(${was} → ${now})`)
@@ -215,7 +269,11 @@ export const findFlags = (changes) => {
     if (isSnapshot(path) && status !== 'A') {
       add('snapshot', path, statusDetail(change))
     }
-    if (isFixture(path) && status !== 'A') {
+    if (
+      (isFixture(path) ||
+        (change.oldPath !== undefined && isFixture(change.oldPath))) &&
+      status !== 'A'
+    ) {
       add('fixture', path, statusDetail(change))
     }
 
@@ -309,21 +367,9 @@ const wanted = (path) =>
  * @returns {Change[]}
  */
 export const collectChanges = ({ root, base, head }) => {
-  const show = (rev, path) => {
-    try {
-      return git(root, ['show', `${rev}:${path}`])
-    } catch {
-      return null
-    }
-  }
-  const read = (path) => {
-    if (head) return show(head, path)
-    try {
-      return readFileSync(join(root, path), 'utf8')
-    } catch {
-      return null
-    }
-  }
+  const show = (rev, path) => git(root, ['show', `${rev}:${path}`])
+  const read = (path) =>
+    head ? show(head, path) : readFileSync(join(root, path), 'utf8')
   git(root, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`])
   if (head) git(root, ['rev-parse', '--verify', '--quiet', `${head}^{commit}`])
   const names = git(root, [
