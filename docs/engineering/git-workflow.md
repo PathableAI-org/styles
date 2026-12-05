@@ -15,6 +15,8 @@ in other PathAble repositories.
    released packages files an issue in this repository. A consumer may file a plain issue; a
    maintainer runs `/to-spec` on it (the
    [`to-spec` skill](../../.agents/skills/to-spec/SKILL.md)) to make it a
+   spec. [Planning milestones and draft specs](planning.md) explains, for
+   people, how a milestone is planned into draft specs and how each becomes a
    spec. The spec states the outcome, links the consumer's own issue or pull request, and
    proposes a [risk tier](#risk-tiers). Issues
    [#262](https://github.com/PathableAI-org/styles/issues/262) (router-aware

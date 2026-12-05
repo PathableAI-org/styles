@@ -1,12 +1,32 @@
-# Planning with draft specs
+# Planning milestones and draft specs
 
-This guide is for people. It explains how a **draft spec** becomes a real spec
-with reconciled child issues. The agent rules live in the skills it links to:
+This guide is for people. It explains how a milestone is planned into **draft
+specs** and how a draft spec becomes a real spec with reconciled child issues. The agent rules live in the skills it links to:
 when this guide and a skill disagree, the skill wins. Agents do not read this
 guide by default.
 
 [GLOSSARY.md](../../GLOSSARY.md) defines the terms used here: **Draft spec**,
 **Milestone**, **Spec** and **Child issue**.
+
+## Planning a milestone
+
+1. **Grill the milestone** with `/grill-me`. It follows the order in the
+   [`grilling` skill](../../.agents/skills/grilling/SKILL.md)'s "Planning a
+   milestone" section.
+2. **`/to-milestone`**, or `/to-milestone <milestone URL>` to re-plan an
+   existing milestone (the
+   [`to-milestone` skill](../../.agents/skills/to-milestone/SKILL.md)). It
+   shows the milestone description and the drafts and writes nothing until you
+   approve. It then files the drafts in dependency order with blocked-by links,
+   and moves existing issues under the draft they fit.
+3. **`/spec-milestone <milestone URL>`** (the
+   [`spec-milestone` command](../../.claude/commands/spec-milestone.md)), in a
+   session on Sonnet at medium effort. It starts one Opus session per draft, in
+   blocked-by order, each running [The flow](#the-flow) below. You tell it when
+   each draft is done. It ends with a read-only consistency review and passes
+   you the report. Run it again to resume.
+
+The milestone is then ready for `orchestrate-milestone`.
 
 ## What a draft spec is
 
@@ -27,6 +47,7 @@ settled too.
 ## The flow
 
 Run these three steps in one session, one draft at a time.
+`spec-milestone` starts that session for each draft.
 
 1. **`/grill-me <draft URL>`** (the
    [`grill-me` skill](../../.agents/skills/grill-me/SKILL.md)). The agent reads

@@ -39,4 +39,7 @@ afterwards if it needs more than one pull request or has existing sub-issues.
 For a draft spec, `/to-spec` edits the draft in place. This skill files no
 issue and writes nothing to GitHub itself.
 
+When grilling ends with a shared understanding of a milestone, tell the person
+to run `/to-milestone`, passing the milestone URL to re-plan an existing one.
+
 If the person does not want an issue, stop at the shared understanding.
