@@ -270,7 +270,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
 - **USWDS does:** Leaves a step and its heading to break only at spaces.
-- **PathAble changes:** A step and its heading take `overflow-wrap: anywhere`, and a step takes `min-width: 0`, so a word breaks only when it does not fit its line.
+- **PathAble changes:** A step takes `overflow-wrap: anywhere`, which its heading and description inherit, so a word breaks only when it does not fit its line.
 - **Reason:** A long heading word such as application or appointment pushed the page sideways at 200% text on a 375px screen (<https://github.com/PathableAI-org/styles/issues/814>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -280,7 +280,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Component:** process-list
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
-- **USWDS does:** Leaves the marker to the forced colour palette, whose backplate behind the numeral overruns the border-box marker and cuts into the top of its ring.
+- **USWDS does:** Leaves the marker to the forced colour palette. Its marker is a 2.5rem content box, 3rem across with its border, which has room for the backplate the browser paints behind the numeral, but the 2.5rem border-box marker of DEV-023 does not: the backplate overruns it and cuts into the top of its ring.
 - **PathAble changes:** In forced colours the marker takes Canvas, CanvasText and no shadow, and opts out of forced colour adjustment (`forced-color-adjust: none`).
 - **Reason:** The ring and numeral must stay a complete, visible ring in the user's palette, light or dark.
 - **USWDS version:** 3.14.0

@@ -22,9 +22,9 @@
 .pathable-process-list__item {
   @extend .usa-process-list__item;
 
-  // USWDS deviation DEV-024: the step may shrink below its longest word, so
-  // the words in it can wrap.
-  min-width: 0;
+  // USWDS deviation DEV-024: a long word in the step, its heading included,
+  // breaks only when it does not fit its line, instead of pushing the page
+  // sideways at 200% text.
   overflow-wrap: anywhere;
 
   // USWDS deviation DEV-023: the marker's 2.5rem size includes its border, so
@@ -54,8 +54,4 @@
   // USWDS deviation DEV-026: the brand heading typeface at normal weight.
   font-family: var(--pathable-font-heading);
   font-weight: var(--pathable-font-weight-normal);
-
-  // USWDS deviation DEV-024: a long word wraps instead of pushing the page
-  // sideways at 200% text. `anywhere` breaks a word only when it does not fit.
-  overflow-wrap: anywhere;
 }
