@@ -68,6 +68,23 @@ const only = (errors, text) => {
   assert.ok(errors[0].startsWith('widget.md: '), errors[0])
 }
 
+/**
+ * Adds two regions drawn at every width, and a `distinct` group of them to
+ * each family named, so those families stay covered at each region width.
+ */
+const addUnscopedGroup = (
+  value,
+  families = ['colour-alone', 'forced-colours'],
+) => {
+  value.regions.push(
+    { id: 'free-a', fixture: 'default', selector: '#first' },
+    { id: 'free-b', fixture: 'default', selector: '#second' },
+  )
+  for (const family of families) {
+    value.families[family].distinct.push(['free-a', 'free-b'])
+  }
+}
+
 test('lists the twelve families, each with its criteria', () => {
   assert.equal(FAMILIES.length, 12)
   for (const family of FAMILIES) {
@@ -410,18 +427,9 @@ test('distinct holds groups of at least two different declared regions', () => {
 
 test('a region may list the viewport widths it is drawn at', () => {
   // Unscoped regions keep every case covered at each width.
-  const covered = (value) => {
-    value.regions.push(
-      { id: 'free-a', fixture: 'default', selector: '#first' },
-      { id: 'free-b', fixture: 'default', selector: '#second' },
-    )
-    for (const family of ['colour-alone', 'forced-colours']) {
-      value.families[family].distinct.push(['free-a', 'free-b'])
-    }
-  }
   const widths = (list) => (value) => {
     value.regions[1].widths = list
-    covered(value)
+    addUnscopedGroup(value)
   }
   assert.deepEqual(REGION_WIDTHS, [1280, 375])
   for (const list of [[1280], [375], [1280, 375], [375, 1280]]) {
@@ -445,19 +453,10 @@ test('a region may list the viewport widths it is drawn at', () => {
 
 test('a distinct group needs a width all its regions share', () => {
   // Unscoped regions keep every case covered at each width.
-  const covered = (value) => {
-    value.regions.push(
-      { id: 'free-a', fixture: 'default', selector: '#first' },
-      { id: 'free-b', fixture: 'default', selector: '#second' },
-    )
-    for (const family of ['colour-alone', 'forced-colours']) {
-      value.families[family].distinct.push(['free-a', 'free-b'])
-    }
-  }
   const scoped = (first, second) => (value) => {
     value.regions[1].widths = first
     value.regions[2].widths = second
-    covered(value)
+    addUnscopedGroup(value)
   }
   assert.deepEqual(errorsOf(scoped([1280], [1280, 375])), [])
   assert.deepEqual(errorsOf(scoped([1280], undefined)), [])
@@ -469,40 +468,56 @@ test('a distinct group needs a width all its regions share', () => {
 })
 
 test('a case needing a distinct group is covered at each region width', () => {
-  const scoped = (groups) => (value) => {
-    value.regions[1].widths = [1280]
-    value.regions[2].widths = [1280]
-    value.regions.push(
-      { id: 'narrow-a', fixture: 'default', selector: '#first', widths: [375] },
-      {
-        id: 'narrow-b',
-        fixture: 'default',
-        selector: '#second',
-        widths: [375],
-      },
-    )
-    for (const id of ['colour-alone', 'forced-colours']) {
-      value.families[id].distinct = groups
-    }
-  }
   const wide = ['first-region', 'second-region']
   const narrow = ['narrow-a', 'narrow-b']
-  for (const family of ['colour-alone', 'forced-colours']) {
-    const errors = errorsOf(scoped([wide]))
-    assert.ok(errors.length >= 1, family)
-    for (const error of errors) {
-      assert.ok(error.includes('"distinct" group at 375 px'), error)
-      assert.ok(!error.includes('1280 px'), error)
-    }
+  const families = ['colour-alone', 'forced-colours']
+  // Each family is tested alone: the other one is covered at both widths, so
+  // an error can only come from the family under test.
+  for (const family of families) {
+    const other = families.find((id) => id !== family)
+    const scoped =
+      (groups, extra = () => {}) =>
+      (value) => {
+        // One case in each family keeps the expected error list to one error.
+        value.families['colour-alone'].cases = ['first-button']
+        value.families['colour-alone'].cues = { 'first-button': 'A label.' }
+        value.regions[1].widths = [1280]
+        value.regions[2].widths = [1280]
+        value.regions.push(
+          {
+            id: 'narrow-a',
+            fixture: 'default',
+            selector: '#first',
+            widths: [375],
+          },
+          {
+            id: 'narrow-b',
+            fixture: 'default',
+            selector: '#second',
+            widths: [375],
+          },
+        )
+        value.families[family].distinct = groups
+        value.families[other].distinct = []
+        addUnscopedGroup(value, [other])
+        extra(value)
+      }
+    only(
+      errorsOf(scoped([wide])),
+      `case "first-button" is not covered by any "distinct" group at 375 px`,
+    )
+    assert.ok(errorsOf(scoped([wide]))[0].includes(family), family)
     assert.deepEqual(errorsOf(scoped([wide, narrow])), [], family)
     assert.deepEqual(
-      errorsOf((value) => {
-        scoped([wide, ['free-a', 'free-b']])(value)
-        value.regions.push(
-          { id: 'free-a', fixture: 'default', selector: '#first' },
-          { id: 'free-b', fixture: 'default', selector: '#second' },
-        )
-      }),
+      errorsOf(
+        scoped([wide], (value) => {
+          value.families[family].distinct.push(['free-c', 'free-d'])
+          value.regions.push(
+            { id: 'free-c', fixture: 'default', selector: '#first' },
+            { id: 'free-d', fixture: 'default', selector: '#second' },
+          )
+        }),
+      ),
       [],
       family,
     )

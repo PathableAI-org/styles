@@ -401,7 +401,9 @@ must still look different from the others.
   and text rules, but two regions differ when enough pixels differ by 3:1 as
   rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
   the <palette> palette". A claimed `forced-colours` whose cases include a
-  declared state declares `distinct` covering each such state.
+  declared state declares `distinct` covering each such state at each
+  width (1280 and 375), a group counting only at the widths all its regions are
+  drawn at.
 
 ### Reduced motion
 
