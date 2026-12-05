@@ -47,7 +47,8 @@ Run these three steps in one session, one draft at a time.
    - each kept issue rewritten to the child template;
    - each moved issue, with a short hand-off comment on its new spec when that
      spec is still a draft;
-   - each closed issue, closed as not planned with a comment linking the spec;
+   - each closed issue, closed as not planned with a comment linking the spec
+     and detached from it;
    - each split issue and the new children it becomes;
    - each blocked-by link that no longer holds, to be removed.
 

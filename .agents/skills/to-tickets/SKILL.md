@@ -58,7 +58,8 @@ Give every existing sub-issue of the spec exactly one fate:
   child issue template below.
 - **Move**: it becomes a sub-issue of another spec. When that spec is still a
   draft, leave it a short hand-off comment saying what moved and why.
-- **Close**: close it as not planned, with a comment linking the spec.
+- **Close**: close it as not planned, with a comment linking the spec, and
+  detach it from the spec so no delivery counts it as a child.
 - **Split**: rewrite it as one of the new slices, and create the others as new
   children.
 
@@ -126,7 +127,9 @@ numeric `id` from the API, not its issue number.
    `gh api -X POST repos/PathableAI-org/styles/issues/<other spec>/sub_issues -F sub_issue_id=<id> -F replace_parent=true`,
    then the hand-off comment when that spec is a draft.
 3. **Close**: comment with a link to the spec, then
-   `gh api -X PATCH repos/PathableAI-org/styles/issues/<n> -f state=closed -f state_reason=not_planned`.
+   `gh api -X PATCH repos/PathableAI-org/styles/issues/<n> -f state=closed -f state_reason=not_planned`,
+   then detach it:
+   `gh api -X DELETE repos/PathableAI-org/styles/issues/<spec>/sub_issue -F sub_issue_id=<id>`.
 4. Remove each blocked-by link that no longer holds:
    `gh api -X DELETE repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by/<blocker id>`.
 
@@ -138,12 +141,13 @@ edge can reference a real issue.
 2. Attach it as a sub-issue of the spec:
    `gh api -X POST repos/PathableAI-org/styles/issues/<parent>/sub_issues -F sub_issue_id=<child id>`.
    The id is the child's numeric `id` from the API, not its issue number.
-3. Add each blocking edge:
+3. Add each approved blocking edge that does not exist yet, on new children
+   and on kept or split issues alike:
    `gh api -X POST repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by -F issue_id=<blocker id>`,
    again the blocker's numeric `id`.
 
-Report what the reconciliation changed, the issue URLs and the edges. The frontier is every issue whose blockers
-are all done.
+Report what the reconciliation changed, the issue URLs and the edges. The
+frontier is every issue whose blockers are all done.
 
 ## Child issue template
 
