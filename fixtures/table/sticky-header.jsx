@@ -1,6 +1,6 @@
 import { Table } from '@pathableai/react'
 
-;<Table header="sticky-header">
+;<Table scrollable header="sticky-header">
   <caption>Upcoming meetings by participant, sticky header</caption>
   <thead>
     <tr>
