@@ -27,7 +27,7 @@ Start every session this command needs with `create_session`, and pass:
   - A spec session: `model: sonnet`, `effort: medium`. It only coordinates;
     `orchestrate-spec` starts the lead sessions for the spec's children.
   - A standalone issue session leads its issue, so it takes the Lead row of
-    [Models and effort](../../docs/engineering/orchestration.md#models-and-effort):
+    [Models and effort](../../.agents/orchestration.md#models-and-effort):
     `model: opus`, `effort: medium`.
   - The milestone review: `model: opus`, `effort: high`.
 - `source_url`: the repository URL, `https://github.com/<owner>/<repo>`. A
@@ -98,7 +98,7 @@ For the next issue in the order:
      ```text
      Run the orchestrate skill on <issue URL>, a top-level issue in milestone <milestone URL>.
      Its blockers are closed: <each blocker issue, or none>.
-     Follow docs/engineering/orchestration.md through to a pull request.
+     Follow .agents/orchestration.md through to a pull request.
 
      Merging: this session's person asks you to merge your own pull request once
      a person has approved it, as the repository rules require for every pull

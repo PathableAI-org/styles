@@ -29,7 +29,7 @@ and no less. The code reviewer does not judge scope except as `contract-drift`.
 ## When a reviewer runs
 
 The reviewer runs in every review round of every High, Standard and Light
-delivery issue, as [process by tier](git-workflow.md#process-by-tier) defines
+delivery issue, as [risk tiers](git-workflow.md#risk-tiers) defines
 them, on the committed local `HEAD`. Nothing has been pushed.
 
 The reviewer works independently of Copilot's pull request review. It does not

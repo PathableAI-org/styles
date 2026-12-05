@@ -6,11 +6,11 @@
 
 ## Tier
 
-<!-- See "Risk tiers" in docs/engineering/git-workflow.md. -->
+<!-- See "Risk tiers" in .agents/git-workflow.md. -->
 
 - Risk tier: High / Standard / Light <!-- and add the matching risk:high, risk:standard or risk:light label -->
 - Triggers that matched, or why none applies:
-- Merge: routine / needs a person, and the item that matched <!-- See "Merge timing" in docs/engineering/git-workflow.md. -->
+- Merge: routine / needs a person, and the item that matched <!-- See "Merge timing" in .agents/git-workflow.md. -->
 - Issue: <!-- Closes <url-or-#n> only if this pull request satisfies the issue; otherwise Contributes to <url-or-#n>. -->
 
 ## Change
@@ -32,7 +32,7 @@
 ## Validation
 
 - [ ] Checks from `AGENTS.md` "Before committing" for the files changed, with results above, and what was not run and why
-- [ ] Evidence required by this tier in `docs/engineering/git-workflow.md`
+- [ ] Evidence required by this tier in `.agents/git-workflow.md`
 - [ ] Docs under `docs/` and the package READMEs updated where current behaviour changed
 - [ ] Consumer agent guidance updated, or not affected (`pnpm check:agent-guidance`)
 - [ ] No temporary probes or generated output committed

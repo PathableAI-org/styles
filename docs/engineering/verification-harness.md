@@ -5,7 +5,7 @@ to people. The rules agents follow, the claim format and the evidence channels
 are owned by
 [`.agents/verification-harness.md`](../../.agents/verification-harness.md) and
 the verifier's addendum; where this document and they differ, they win.
-[Git workflow](git-workflow.md) owns tiers and merge rules,
+[Git workflow](git-workflow.md) explains tiers and merge rules,
 [Component testing](../testing/README.md) owns durable tests, and
 [Orchestration](orchestration.md) owns the lead session and subagents.
 

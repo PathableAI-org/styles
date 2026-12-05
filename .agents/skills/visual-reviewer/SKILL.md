@@ -37,7 +37,7 @@ describes.
 - Do not read Copilot's comments.
 - If you find a defect unrelated to the change under review, which the base
   already has, file a bug issue for it as
-  [Defects found along the way](../../../docs/engineering/orchestration.md#defects-found-along-the-way)
+  [Defects found along the way](../../orchestration.md#defects-found-along-the-way)
   describes, and name it in your reply. That issue is the one GitHub write.
 
 ## Inputs
