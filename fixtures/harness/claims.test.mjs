@@ -10,13 +10,14 @@ import {
   CONDITIONS,
   countResults,
   parseArgs,
+  planRuns,
   problemsOf,
   renderSummary,
   REPORT_SCOPE,
   RUNS,
 } from './claims.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
-import { enrolled, readPages } from './claims-declaration.mjs'
+import { enrolled, readPages, REGION_WIDTHS } from './claims-declaration.mjs'
 import {
   cases,
   pageMarkdown,
@@ -918,4 +919,133 @@ test('the scripts are registered in the fixtures package', () => {
     scripts['test:claims'],
     /claims\.test\.mjs.*claims-declaration\.test\.mjs/u,
   )
+})
+
+/** A page with scoped regions, and a fixtures folder holding its fixture. */
+function scopedPlan() {
+  const root = scratchOf({ widget: { fixtures: { default: '<div></div>' } } })
+  const fx = join(root, 'fx')
+  const region = (id, widths) => ({
+    id,
+    fixture: 'default',
+    selector: `#${id}`,
+    ...(widths ? { widths } : {}),
+  })
+  const family = { cases: ['default'] }
+  const page = {
+    slug: 'widget',
+    data: {
+      kind: 'static',
+      accessibility: {
+        regions: [
+          region('wide', [1280]),
+          region('narrow', [375]),
+          region('any'),
+          region('both', [1280, 375]),
+        ],
+        families: Object.fromEntries(
+          [
+            'name-role-state',
+            'keyboard',
+            'target-size',
+            'reflow',
+            'text-resize',
+            'text-spacing',
+            'text-contrast',
+            'focus-visible',
+            'reduced-motion',
+          ].map((id) => [id, { 'not-applicable': 'Not probed.' }]),
+        ),
+      },
+    },
+  }
+  page.data.accessibility.families['non-text-contrast'] = {
+    ...family,
+    regions: ['wide', 'narrow', 'any'],
+  }
+  page.data.accessibility.families['forced-colours'] = {
+    ...family,
+    regions: ['wide', 'narrow', 'any'],
+    distinct: [
+      ['wide', 'any'],
+      ['wide', 'narrow'],
+      ['both', 'any'],
+    ],
+  }
+  page.data.accessibility.families['colour-alone'] = {
+    ...family,
+    cues: { default: 'A label.' },
+    distinct: [['wide', 'any']],
+  }
+  const { work } = planRuns([{ page, fixtures: null }], fx)
+  return work
+}
+
+const widthOf = (item) =>
+  CONDITIONS.find(({ id }) => id === item.condition).width
+
+test('a region with widths is planned only for runs at those widths', () => {
+  const work = scopedPlan()
+  for (const family of ['non-text-contrast', 'forced-colours']) {
+    const runs = work.filter(
+      (item) => item.family === family && item.regions !== undefined,
+    )
+    assert.ok(runs.length >= 2, family)
+    for (const item of runs) {
+      const ids = item.regions.map((region) => region.id)
+      assert.equal(ids.includes('wide'), widthOf(item) === 1280, item.condition)
+      assert.equal(
+        ids.includes('narrow'),
+        widthOf(item) === 375,
+        item.condition,
+      )
+      assert.ok(ids.includes('any'), item.condition)
+    }
+  }
+  const forced = work.filter(
+    (item) => item.family === 'forced-colours' && item.regions,
+  )
+  assert.ok(forced.some((item) => item.condition.endsWith('width-375')))
+})
+
+test('a distinct group runs only at widths all its regions share', () => {
+  const work = scopedPlan()
+  const conditionsOf = (family, first, second) =>
+    work
+      .filter(
+        (item) =>
+          item.group &&
+          item.family === family &&
+          item.kase.name === `${first}+${second}`,
+      )
+      .map(widthOf)
+  for (const family of ['forced-colours', 'colour-alone']) {
+    const widths = conditionsOf(family, 'wide', 'any')
+    assert.ok(widths.length > 0, family)
+    assert.ok(
+      widths.every((width) => width === 1280),
+      family,
+    )
+  }
+  assert.deepEqual(conditionsOf('forced-colours', 'wide', 'narrow'), [])
+  const unscoped = new Set(conditionsOf('forced-colours', 'both', 'any'))
+  assert.deepEqual(
+    [...unscoped].sort((a, b) => a - b),
+    [375, 1280],
+  )
+})
+
+test('the widths a region may list are the widths the region families run at', () => {
+  for (const family of [
+    'non-text-contrast',
+    'colour-alone',
+    'forced-colours',
+  ]) {
+    const widths = new Set(RUNS[family].map(widthOf))
+    assert.deepEqual(
+      [...widths].sort((a, b) => a - b),
+      [...REGION_WIDTHS].sort((a, b) => a - b),
+      family,
+    )
+  }
 })

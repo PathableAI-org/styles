@@ -11,6 +11,7 @@ import {
   enrolled,
   pagesAtRef,
   readPages,
+  REGION_WIDTHS,
   removedDeclarations,
 } from './claims-declaration.mjs'
 
@@ -405,6 +406,44 @@ test('distinct holds groups of at least two different declared regions', () => {
     }),
     'unknown key "distinct"',
   )
+})
+
+test('a region may list the viewport widths it is drawn at', () => {
+  const widths = (list) => (value) => {
+    value.regions[1].widths = list
+  }
+  assert.deepEqual(REGION_WIDTHS, [1280, 375])
+  for (const list of [[1280], [375], [1280, 375], [375, 1280]]) {
+    assert.deepEqual(errorsOf(widths(list)), [])
+  }
+  for (const list of [[], 1280, '1280', [1280, '375'], null]) {
+    only(
+      errorsOf(widths(list)),
+      '"widths" must be a non-empty list of viewport widths',
+    )
+  }
+  only(errorsOf(widths([320])), '"widths" names 320, which is not one of')
+  only(errorsOf(widths([1280, 1280])), '"widths" repeats 1280')
+  only(
+    errorsOf((value) => {
+      value.states[0].widths = [1280]
+    }),
+    'unknown key "widths"',
+  )
+})
+
+test('a distinct group needs a width all its regions share', () => {
+  const scoped = (first, second) => (value) => {
+    value.regions[1].widths = first
+    value.regions[2].widths = second
+  }
+  assert.deepEqual(errorsOf(scoped([1280], [1280, 375])), [])
+  assert.deepEqual(errorsOf(scoped([1280], undefined)), [])
+  const errors = errorsOf(scoped([1280], [375]))
+  assert.ok(errors.length >= 1, 'a group sharing no width is rejected')
+  for (const error of errors) {
+    assert.ok(error.includes('its regions share no width'), error)
+  }
 })
 
 test('a claimed colour-alone needs distinct groups covering every case', () => {
