@@ -1019,14 +1019,8 @@ test('a distinct group runs only at widths all its regions share', () => {
           item.kase.name === `${first}+${second}`,
       )
       .map(widthOf)
-  for (const family of ['forced-colours', 'colour-alone']) {
-    const widths = conditionsOf(family, 'wide', 'any')
-    assert.ok(widths.length > 0, family)
-    assert.ok(
-      widths.every((width) => width === 1280),
-      family,
-    )
-  }
+  assert.deepEqual(conditionsOf('forced-colours', 'wide', 'any'), [1280, 1280])
+  assert.deepEqual(conditionsOf('colour-alone', 'wide', 'any'), [1280])
   assert.deepEqual(conditionsOf('forced-colours', 'wide', 'narrow'), [])
   const unscoped = new Set(conditionsOf('forced-colours', 'both', 'any'))
   assert.deepEqual(

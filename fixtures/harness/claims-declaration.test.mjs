@@ -409,8 +409,19 @@ test('distinct holds groups of at least two different declared regions', () => {
 })
 
 test('a region may list the viewport widths it is drawn at', () => {
+  // Unscoped regions keep every case covered at each width.
+  const covered = (value) => {
+    value.regions.push(
+      { id: 'free-a', fixture: 'default', selector: '#first' },
+      { id: 'free-b', fixture: 'default', selector: '#second' },
+    )
+    for (const family of ['colour-alone', 'forced-colours']) {
+      value.families[family].distinct.push(['free-a', 'free-b'])
+    }
+  }
   const widths = (list) => (value) => {
     value.regions[1].widths = list
+    covered(value)
   }
   assert.deepEqual(REGION_WIDTHS, [1280, 375])
   for (const list of [[1280], [375], [1280, 375], [375, 1280]]) {
@@ -433,9 +444,20 @@ test('a region may list the viewport widths it is drawn at', () => {
 })
 
 test('a distinct group needs a width all its regions share', () => {
+  // Unscoped regions keep every case covered at each width.
+  const covered = (value) => {
+    value.regions.push(
+      { id: 'free-a', fixture: 'default', selector: '#first' },
+      { id: 'free-b', fixture: 'default', selector: '#second' },
+    )
+    for (const family of ['colour-alone', 'forced-colours']) {
+      value.families[family].distinct.push(['free-a', 'free-b'])
+    }
+  }
   const scoped = (first, second) => (value) => {
     value.regions[1].widths = first
     value.regions[2].widths = second
+    covered(value)
   }
   assert.deepEqual(errorsOf(scoped([1280], [1280, 375])), [])
   assert.deepEqual(errorsOf(scoped([1280], undefined)), [])
@@ -443,6 +465,47 @@ test('a distinct group needs a width all its regions share', () => {
   assert.ok(errors.length >= 1, 'a group sharing no width is rejected')
   for (const error of errors) {
     assert.ok(error.includes('its regions share no width'), error)
+  }
+})
+
+test('a case needing a distinct group is covered at each region width', () => {
+  const scoped = (groups) => (value) => {
+    value.regions[1].widths = [1280]
+    value.regions[2].widths = [1280]
+    value.regions.push(
+      { id: 'narrow-a', fixture: 'default', selector: '#first', widths: [375] },
+      {
+        id: 'narrow-b',
+        fixture: 'default',
+        selector: '#second',
+        widths: [375],
+      },
+    )
+    for (const id of ['colour-alone', 'forced-colours']) {
+      value.families[id].distinct = groups
+    }
+  }
+  const wide = ['first-region', 'second-region']
+  const narrow = ['narrow-a', 'narrow-b']
+  for (const family of ['colour-alone', 'forced-colours']) {
+    const errors = errorsOf(scoped([wide]))
+    assert.ok(errors.length >= 1, family)
+    for (const error of errors) {
+      assert.ok(error.includes('"distinct" group at 375 px'), error)
+      assert.ok(!error.includes('1280 px'), error)
+    }
+    assert.deepEqual(errorsOf(scoped([wide, narrow])), [], family)
+    assert.deepEqual(
+      errorsOf((value) => {
+        scoped([wide, ['free-a', 'free-b']])(value)
+        value.regions.push(
+          { id: 'free-a', fixture: 'default', selector: '#first' },
+          { id: 'free-b', fixture: 'default', selector: '#second' },
+        )
+      }),
+      [],
+      family,
+    )
   }
 })
 

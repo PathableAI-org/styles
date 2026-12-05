@@ -344,7 +344,8 @@ shared top-left area is left out the check is indeterminate ("too many pixels
 lie between ink and paper"). Two regions differ when their ink masks differ at
 enough of the remaining pixels; otherwise it is a violation: "regions <a>
 and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
-`distinct`, and every case must be covered by a group.
+`distinct`, and every case must be covered by a group at each width (1280 and
+375). A group counts only at the widths all its regions are drawn at.
 
 ### Focus visible
 
@@ -525,8 +526,10 @@ anything when it reports an error. A declaration is an error when:
   group runs only at the widths all its regions are drawn at;
 - a claimed `colour-alone` has no `distinct`, or a claimed `forced-colours`
   whose cases include a declared state has none, or a case they need covered is
-  not: a covering group holds a region of the case's fixture, and for a state
-  case a region whose element is the state's element or inside it.
+  not, at each width (1280 and 375): a covering group holds a region of the
+  case's fixture, and for a state case a region whose element is the state's
+  element or inside it, and counts only at the widths all its regions are drawn
+  at. The error names the missing widths when the case is covered at another.
 
 ## Results and report
 

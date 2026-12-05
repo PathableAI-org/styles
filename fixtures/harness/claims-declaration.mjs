@@ -335,15 +335,20 @@ function checkDistinct(where, entry, context, errors) {
 }
 
 /** Whether a "distinct" group holds a region that stands for the case. */
-function covers(groups, name, context) {
+function covers(groups, name, context, width) {
   const state = context.states.get(name)
   const fixture = state?.fixture ?? name
-  return groups.some((group) =>
-    group.some((id) => {
-      const region = context.regions.get(id)
-      if (region.fixture !== fixture) return false
-      return state ? state.element.contains(region.element) : true
-    }),
+  return groups.some(
+    (group) =>
+      group.every((id) => {
+        const { widths } = context.regions.get(id)
+        return !widths || widths.includes(width)
+      }) &&
+      group.some((id) => {
+        const region = context.regions.get(id)
+        if (region.fixture !== fixture) return false
+        return state ? state.element.contains(region.element) : true
+      }),
   )
 }
 
@@ -392,11 +397,16 @@ function checkExtras(where, id, entry, cases, context, errors) {
       groups.length === entry.distinct.length
     ) {
       for (const name of needing) {
-        if (!covers(groups, name, context)) {
-          errors.push(
-            `${where}: case "${name}" is not covered by any "distinct" group: no group holds a region of its fixture${context.states.has(name) ? " inside the state's element" : ''}`,
-          )
-        }
+        const missing = REGION_WIDTHS.filter(
+          (width) => !covers(groups, name, context, width),
+        )
+        if (missing.length === 0) continue
+        const detail = `no group holds a region of its fixture${context.states.has(name) ? " inside the state's element" : ''}`
+        errors.push(
+          missing.length === REGION_WIDTHS.length
+            ? `${where}: case "${name}" is not covered by any "distinct" group: ${detail}`
+            : `${where}: case "${name}" is not covered by any "distinct" group at ${missing.join(' and ')} px: ${detail}, drawn at that width`,
+        )
       }
     }
   }
