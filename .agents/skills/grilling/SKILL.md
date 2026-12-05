@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Interview a person relentlessly about a plan, decision or idea until you share an understanding, asking every open question each round with a recommended answer. Use to stress-test a plan or to plan a delivery before any issue or code exists, or when a person uses a "grill" phrase. Writes nothing itself.
+description: Interview a person relentlessly about a plan, decision or idea until you share an understanding, asking every open question each round with a recommended answer. Use to stress-test a plan or to plan a delivery or a milestone before any issue or code exists, or when a person uses a "grill" phrase. Writes nothing itself.
 ---
 
 # Grilling
@@ -81,6 +81,24 @@ any conflict.
    High. Then **Implementation approach**, only when the tier is High.
 
 **Completion evidence** follows from the earlier answers; confirm it last.
+
+## Planning a milestone
+
+When the plan is a milestone (see [GLOSSARY.md](../../../GLOSSARY.md)), seed
+the design tree in this order. [The `to-milestone` skill](../to-milestone/SKILL.md)
+holds the milestone description template; do not restate it.
+
+1. **Outcome** and **Consumer** first.
+2. **Scope** and **Contract impact**.
+3. **Guarantees**: the testable statements every spec in the milestone keeps
+   true.
+4. **Shape**: the specs the milestone breaks into and their dependencies, with
+   a pilot spec that exercises every guarantee.
+5. **Completion boundary**, then **accessibility boundary** when relevant, then
+   **Out of scope**.
+
+Keep verification method and implementation detail out of a milestone plan:
+they are settled per spec, when each draft is grilled.
 
 ## Ending
 
