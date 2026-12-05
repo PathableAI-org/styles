@@ -447,6 +447,30 @@ export function collectText(selector) {
   const visual = window.__visual
   const scope = claims.scope(selector)
   visual.hosts = []
+  visual.sources = []
+  visual.scrollersOf = (start) => {
+    const found = []
+    for (let el = start; el; el = el.parentElement) {
+      const style = getComputedStyle(el)
+      if (
+        /^(auto|scroll)$/u.test(style.overflowX) ||
+        /^(auto|scroll)$/u.test(style.overflowY)
+      )
+        found.push(el)
+    }
+    return found
+  }
+  visual.visibleBox = (el) => {
+    const box = el.getBoundingClientRect()
+    const left = box.left + el.clientLeft
+    const top = box.top + el.clientTop
+    return {
+      left,
+      top,
+      right: left + el.clientWidth,
+      bottom: top + el.clientHeight,
+    }
+  }
   const describe = (node) =>
     node === document.documentElement
       ? 'html'
@@ -562,17 +586,20 @@ export function collectText(selector) {
     }
     const range = document.createRange()
     range.selectNodeContents(node)
-    const rects = [...range.getClientRects()]
-      .filter((rect) => rect.width > 0 && rect.height > 0)
-      .map((rect) => visual.box(rect))
-    entries.push(
-      entryOf(
-        owner,
-        getComputedStyle(owner),
-        rects,
-        node.textContent.trim().slice(0, 24),
-      ),
+    const read = () =>
+      [...range.getClientRects()]
+        .filter((rect) => rect.width > 0 && rect.height > 0)
+        .map((rect) => visual.box(rect))
+    const rects = read()
+    const made = entryOf(
+      owner,
+      getComputedStyle(owner),
+      rects,
+      node.textContent.trim().slice(0, 24),
     )
+    made.source = visual.sources.length
+    visual.sources.push({ start: owner, read })
+    entries.push(made)
   }
   // Generated text: a rendered ::before or ::after whose content shows text.
   const generated = (content) => {
@@ -632,9 +659,106 @@ export function collectText(selector) {
     if (isListBox) {
       made.reasons.push('the options of a list box are not measured')
     }
+    made.source = visual.sources.length
+    visual.sources.push({
+      start: el.parentElement,
+      read: () => {
+        const now = el.getBoundingClientRect()
+        return [
+          visual.box({
+            left: now.left + inset('Left'),
+            top: now.top + inset('Top'),
+            width: content.width,
+            height: content.height,
+          }),
+        ]
+      },
+    })
     entries.push(made)
   }
   return { entries, exempt: exemptCount }
+}
+
+/**
+ * In page: where the text of entry `index` is now. `rects` are its page boxes
+ * and `inside` says whether every rect's centre is within the visible padding
+ * box of each ancestor that scrolls (computed overflow-x or overflow-y of auto
+ * or scroll), innermost first. `scrollers` counts those ancestors.
+ */
+export function textView(index) {
+  const visual = window.__visual
+  const { start, read } = visual.sources[index]
+  const scrollers = visual.scrollersOf(start)
+  const rects = read()
+  const inside = rects.every((rect) => {
+    const x = rect.x - window.scrollX + rect.w / 2
+    const y = rect.y - window.scrollY + rect.h / 2
+    return scrollers.every((el) => {
+      const view = visual.visibleBox(el)
+      return (
+        x >= view.left && x < view.right && y >= view.top && y < view.bottom
+      )
+    })
+  })
+  return { rects, inside, scrollers: scrollers.length }
+}
+
+/**
+ * In page: scrolls the ancestors of entry `index`, innermost first, so its
+ * rects' centres are inside each one's visible box where they fit, remembering the
+ * original positions for restoreScroll.
+ */
+export function bringIntoView(index) {
+  const visual = window.__visual
+  visual.scrolled ??= new Map()
+  const { start, read } = visual.sources[index]
+  for (const el of visual.scrollersOf(start)) {
+    if (!visual.scrolled.has(el))
+      visual.scrolled.set(el, [el.scrollLeft, el.scrollTop])
+    const rects = read()
+    if (rects.length === 0) break
+    const centres = rects.map((rect) => ({
+      x: rect.x - window.scrollX + rect.w / 2,
+      y: rect.y - window.scrollY + rect.h / 2,
+    }))
+    const union = {
+      x0: Math.min(...centres.map((c) => c.x)),
+      y0: Math.min(...centres.map((c) => c.y)),
+      x1: Math.max(...centres.map((c) => c.x)),
+      y1: Math.max(...centres.map((c) => c.y)),
+    }
+    const { left, top } = visual.visibleBox(el)
+    const outside = rects.some((rect) => {
+      const x = rect.x - window.scrollX + rect.w / 2
+      const y = rect.y - window.scrollY + rect.h / 2
+      return (
+        x < left ||
+        x >= left + el.clientWidth ||
+        y < top ||
+        y >= top + el.clientHeight
+      )
+    })
+    if (!outside) continue
+    // Centre the span of the rects' centres in the box, clear of an outline drawn at
+    // its edge; when it does not fit, align its start with the box's start.
+    const shift = (from, to, start, size) =>
+      to - from <= size
+        ? Math.round((from + to) / 2 - start - size / 2)
+        : Math.round(from - start)
+    el.scrollLeft += shift(union.x0, union.x1, left, el.clientWidth)
+    el.scrollTop += shift(union.y0, union.y1, top, el.clientHeight)
+  }
+}
+
+/** In page: puts every container bringIntoView scrolled back where it was. */
+export function restoreScroll() {
+  const { scrolled } = window.__visual
+  if (!scrolled) return
+  for (const [el, [left, top]] of scrolled) {
+    el.scrollLeft = left
+    el.scrollTop = top
+  }
+  scrolled.clear()
 }
 
 /** In page: the fields of the scope with their border boxes. */
@@ -942,13 +1066,28 @@ async function textMeasure(kit, item) {
     }
   }
   if (decided.length === 0) return out
-  const image = await withStyle(
-    kit,
-    null,
-    '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
-    () => capture(kit.page),
-  )
+  const transparent = () =>
+    withStyle(
+      kit,
+      null,
+      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
+      () => capture(kit.page),
+    )
+  // Text clipped by a scroll container is measured where it is painted: it
+  // waits (`pending`) for a capture with its containers scrolled to it.
+  let pending = []
   for (const entry of decided) {
+    if (entry.source === undefined) continue
+    const view = await kit.page.evaluate(textView, entry.source)
+    if (view.scrollers > 0 && !view.inside) pending.push(entry)
+  }
+  const judged = (image, entry, rects, unreachable = false) => {
+    if (unreachable) {
+      out.undecided.push(
+        `${entry.path}: the text cannot be scrolled wholly into view of its scroll container`,
+      )
+      return
+    }
     let background = [255, 255, 255]
     for (const layer of entry.layers) {
       background = over(
@@ -960,7 +1099,7 @@ async function textMeasure(kit, item) {
       [entry.fg[0], entry.fg[1], entry.fg[2], entry.fg[3] / 255],
       background,
     )
-    const mismatch = entry.rects.find((rect) => {
+    const mismatch = rects.find((rect) => {
       const i = at(
         image,
         Math.floor(rect.x + rect.w / 2),
@@ -974,7 +1113,7 @@ async function textMeasure(kit, item) {
       out.undecided.push(
         `${entry.path}: the rendered background differs from computed style (${roundedText(background)} expected)`,
       )
-      continue
+      return
     }
     const ratio = contrast(text, background)
     const required = entry.large ? 3 : 4.5
@@ -983,6 +1122,30 @@ async function textMeasure(kit, item) {
         `${entry.path} ("${entry.sample}") has contrast ${ratio.toFixed(2)}:1, needs ${required}:1 (${roundedText(text)} on ${roundedText(background)})`,
       )
     }
+  }
+  const first = await transparent()
+  for (const entry of decided) {
+    if (!pending.includes(entry)) judged(first, entry, entry.rects)
+  }
+  try {
+    // Each round settles the entry it scrolls to, so the loop ends.
+    while (pending.length > 0) {
+      const [pick] = pending
+      await kit.page.evaluate(bringIntoView, pick.source)
+      const views = await Promise.all(
+        pending.map((entry) => kit.page.evaluate(textView, entry.source)),
+      )
+      const image = await transparent()
+      const waiting = []
+      for (const [i, entry] of pending.entries()) {
+        if (views[i].inside) judged(image, entry, views[i].rects)
+        else if (entry === pick) judged(image, entry, [], true)
+        else waiting.push(entry)
+      }
+      pending = waiting
+    }
+  } finally {
+    await kit.page.evaluate(restoreScroll)
   }
   return out
 }
