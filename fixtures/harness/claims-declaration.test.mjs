@@ -478,7 +478,8 @@ test('a case needing a distinct group is covered at each region width', () => {
     const scoped =
       (groups, extra = () => {}) =>
       (value) => {
-        // One case in each family keeps the expected error list to one error.
+        // Colour-alone keeps only the state case, so each family has one case
+        // needing coverage (forced-colours needs only its declared states).
         value.families['colour-alone'].cases = ['first-button']
         value.families['colour-alone'].cues = { 'first-button': 'A label.' }
         value.regions[1].widths = [1280]
