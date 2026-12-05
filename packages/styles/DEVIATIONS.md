@@ -252,3 +252,47 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The current view was shown by fill alone, which forced colours remove, so it looked like the other views (<https://github.com/PathableAI-org/styles/issues/648>). With forced colour adjustment on, Chromium draws its canvas text backplate inside a SelectedItem fill and the label shows as a solid rectangle, so the segment sets every colour it paints itself. Highlight is the same colour as SelectedItem, so the ring of a button beside the current one was lost against it.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-button-group/src/styles/_usa-button-group.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-023: Process list marker box sizing
+
+- **Component:** process-list
+- **Claim family:** non-text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
+- **USWDS does:** Sizes the marker as a 2.5rem content box, so its 0.25rem border adds to the size.
+- **PathAble changes:** The marker is `box-sizing: border-box`, so the border sits inside the 2.5rem.
+- **Reason:** The connector line is offset for a 2.5rem marker and must run through its centre; the numbered-marker guarantee sets the ring at 2.5rem overall.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-024: Process list wraps long words
+
+- **Component:** process-list
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
+- **USWDS does:** Leaves a step and its heading to break only at spaces.
+- **PathAble changes:** A step and its heading take `overflow-wrap: anywhere`, and a step takes `min-width: 0`, so a word breaks only when it does not fit its line.
+- **Reason:** A long heading word such as application or appointment pushed the page sideways at 200% text on a 375px screen (<https://github.com/PathableAI-org/styles/issues/814>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-025: Process list marker in forced colours
+
+- **Component:** process-list
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
+- **USWDS does:** Leaves the marker to the forced colour palette, whose backplate behind the numeral overruns the border-box marker and cuts into the top of its ring.
+- **PathAble changes:** In forced colours the marker takes Canvas, CanvasText and no shadow, and opts out of forced colour adjustment (`forced-color-adjust: none`).
+- **Reason:** The ring and numeral must stay a complete, visible ring in the user's palette, light or dark.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-026: Process list heading typeface
+
+- **Component:** process-list
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-process-list.scss
+- **USWDS does:** Sets the step heading in the USWDS heading font at its default weight.
+- **PathAble changes:** The heading takes the PathAble heading typeface, Fredoka, at normal weight (400).
+- **Reason:** The approved brand heading typeface ships only Regular, and USWDS settings cannot set this heading's family and weight alone.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
