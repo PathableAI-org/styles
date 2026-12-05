@@ -228,23 +228,25 @@ export const findFlags = (changes) => {
         : change.before
     const after =
       code && change.after !== null ? stripComments(change.after) : change.after
+    const countable = (text) =>
+      code && text !== null ? blankStrings(text) : text
     const bearing =
-      isTestFile(path) || (code && (hasTests(before) || hasTests(after)))
+      isTestFile(path) ||
+      (code && (hasTests(countable(before)) || hasTests(countable(after))))
 
     if (status === 'D' && isTestFile(path))
       add('deleted-test', path, '(deleted)')
     if (
       status === 'R' &&
       change.oldPath !== undefined &&
-      isTestFile(change.oldPath) &&
-      !isTestFile(path)
+      isTestFile(change.oldPath)
     )
       add('deleted-test', change.oldPath, `(renamed to ${path})`)
 
     if (existing && (code || feature) && before !== null && after !== null) {
       const pattern = code ? TEST_CASE : SCENARIO
-      const was = count(before, pattern)
-      const now = count(after, pattern)
+      const was = count(countable(before), pattern)
+      const now = count(countable(after), pattern)
       if (now < was) add('fewer-tests', path, `(${was} → ${now})`)
     }
 
@@ -257,8 +259,8 @@ export const findFlags = (changes) => {
     }
 
     if (existing && code && bearing && before !== null && after !== null) {
-      const was = count(before, ASSERTION)
-      const now = count(after, ASSERTION)
+      const was = count(countable(before), ASSERTION)
+      const now = count(countable(after), ASSERTION)
       if (now < was) add('fewer-assertions', path, `(${was} → ${now})`)
       for (const { line, text } of addedLines(before, after)) {
         if (LOOSE.test(blankStrings(text)))
@@ -266,7 +268,11 @@ export const findFlags = (changes) => {
       }
     }
 
-    if (isSnapshot(path) && status !== 'A') {
+    if (
+      (isSnapshot(path) ||
+        (change.oldPath !== undefined && isSnapshot(change.oldPath))) &&
+      status !== 'A'
+    ) {
       add('snapshot', path, statusDetail(change))
     }
     if (

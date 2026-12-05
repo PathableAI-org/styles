@@ -45,7 +45,7 @@ describe('deleted-test', () => {
       'deleted-test',
     ])
   })
-  void it('flags a test file renamed to a non-test file', () => {
+  void it('flags any rename of a test file, whatever the new name', () => {
     assert.deepEqual(
       findFlags([change('R', 'src/a.mjs', 'x', 'x', 'src/a.test.mjs')]),
       [
@@ -57,8 +57,24 @@ describe('deleted-test', () => {
       ],
     )
     assert.deepEqual(
-      kinds([change('R', 'src/b.test.mjs', 'x', 'x', 'src/a.test.mjs')]),
-      [],
+      findFlags([change('R', 'src/b.test.mjs', 'x', 'x', 'src/a.test.mjs')]),
+      [
+        {
+          kind: 'deleted-test',
+          path: 'src/a.test.mjs',
+          detail: '(renamed to src/b.test.mjs)',
+        },
+      ],
+    )
+    assert.deepEqual(kinds([modify('src/a.test.mjs', 'x', 'y')]), [])
+  })
+  void it('counts tests and assertions only outside string literals', () => {
+    const code = "it('a', () => { expect(a).toBe(1) })\n"
+    const text = `const s = "it('a', () => { expect(a).toBe(1) })"\n`
+    const flags = findFlags([modify('a.test.mjs', code, text)])
+    assert.deepEqual(
+      flags.map((flag) => flag.kind),
+      ['fewer-tests', 'fewer-assertions'],
     )
   })
   void it('does not flag a deleted source file or a deleted test-like markdown', () => {
@@ -93,7 +109,7 @@ describe('fewer-tests', () => {
       kinds([
         change('R', 'b.test.mjs', two, "it('a', () => {})\n", 'a.test.mjs'),
       ]),
-      ['fewer-tests'],
+      ['deleted-test', 'fewer-tests'],
     )
   })
   void it('does not flag an equal count, a replaced test or a regexp .test( call', () => {
@@ -366,7 +382,7 @@ describe('fewer-assertions', () => {
       kinds([
         change('R', 'b.test.mjs', 'expect(a)\nexpect(b)\n', '', 'a.test.mjs'),
       ]),
-      ['fewer-assertions'],
+      ['deleted-test', 'fewer-assertions'],
     )
   })
   void it('does not flag equal counts, expect.any alone or a swapped assertion', () => {
@@ -457,6 +473,11 @@ describe('snapshot and fixture', () => {
     ])
     assert.deepEqual(findFlags([change('R', 'b.snap', 'a', 'a', 'a.snap')]), [
       { kind: 'snapshot', path: 'b.snap', detail: '(renamed from a.snap)' },
+    ])
+  })
+  void it('flags a snapshot renamed to a non-snapshot path', () => {
+    assert.deepEqual(findFlags([change('R', 'b.txt', 'a', 'a', 'a.snap')]), [
+      { kind: 'snapshot', path: 'b.txt', detail: '(renamed from a.snap)' },
     ])
   })
   void it('does not flag a new snapshot', () => {
@@ -743,7 +764,10 @@ describe('against a repository', () => {
     )
     repo.git('add', '--all')
     repo.git('commit', '--quiet', '--message', 'test: rename')
-    assert.equal(cli(repo, '--base', base, '--head', 'HEAD').code, 0)
+    assert.equal(
+      cli(repo, '--base', base, '--head', 'HEAD').out,
+      'Test changes: 1 flag(s) for a person\n- deleted-test: src/a.test.mjs (renamed to src/c.test.mjs)\n',
+    )
     repo.git('mv', 'src/c.test.mjs', 'src/d.test.mjs')
     writeFileSync(
       join(repo.dir, 'src/d.test.mjs'),
@@ -759,7 +783,7 @@ describe('against a repository', () => {
     assert.equal(result.code, 1)
     assert.equal(
       result.out,
-      'Test changes: 1 flag(s) for a person\n- fixture: fixtures/button/a.html (modified)\n',
+      'Test changes: 2 flag(s) for a person\n- deleted-test: src/a.test.mjs (renamed to src/d.test.mjs)\n- fixture: fixtures/button/a.html (modified)\n',
     )
   })
   void it('exits 2 with a message on a usage or git error', () => {
