@@ -14,6 +14,63 @@ react:
       description: The heading level of every step title, `2` to `6`, or `'p'` for a title that is not a heading. Required; choose the level that fits the page outline.
     - name: ref
       description: A ref to the ol element.
+accessibility:
+  regions:
+    - id: custom-size-marker
+      fixture: custom-size
+      selector: '.pathable-process-list__item:nth-child(1)'
+      pseudo: before
+    - id: default-marker
+      fixture: default
+      selector: '.pathable-process-list__item:nth-child(1)'
+      pseudo: before
+    - id: heading-level-marker
+      fixture: heading-level
+      selector: '.pathable-process-list__item:nth-child(1)'
+      pseudo: before
+    - id: no-body-text-marker
+      fixture: no-body-text
+      selector: '.pathable-process-list__item:nth-child(1)'
+      pseudo: before
+  families:
+    text-contrast:
+      cases: [custom-size, default, heading-level, no-body-text]
+    non-text-contrast:
+      cases: [custom-size, default, heading-level, no-body-text]
+      regions:
+        [
+          custom-size-marker,
+          default-marker,
+          heading-level-marker,
+          no-body-text-marker,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [custom-size, default, heading-level, no-body-text]
+    keyboard:
+      cases: [custom-size, default, heading-level, no-body-text]
+    name-role-state:
+      cases: [custom-size, default, heading-level, no-body-text]
+    target-size:
+      cases: [custom-size, default, heading-level, no-body-text]
+    reflow:
+      cases: [custom-size, default, heading-level, no-body-text]
+    text-resize:
+      cases: [custom-size, default, heading-level, no-body-text]
+    text-spacing:
+      cases: [custom-size, default, heading-level, no-body-text]
+    forced-colours:
+      cases: [custom-size, default, heading-level, no-body-text]
+      regions:
+        [
+          custom-size-marker,
+          default-marker,
+          heading-level-marker,
+          no-body-text-marker,
+        ]
+    reduced-motion:
+      cases: [custom-size, default, heading-level, no-body-text]
 guarantees:
   - id: numbered-marker
     claim: Each item shows its position in the list, starting at 1, as a number centred in a white circle 2.5rem across overall, including its 0.25rem PathAble Blue border.
@@ -177,6 +234,8 @@ which centres the connector line on it; a list directly inside `pathable-prose`
 is given the same rules as one outside it; and the heading takes the Fredoka
 Regular typeface. The pixel figures on this page assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -187,6 +246,13 @@ Regular typeface. The pixel figures on this page assume a 16 px root font size.
 - Heading levels that fit the page outline.
 - Keeping each step short; a step that needs a form belongs on its own page.
 - Layout around the list: its width and the space above and below it.
+- The accessibility claims hold on the white page surface the fixtures use.
+  The marker ring and the heading colour on any other surface the application
+  puts behind the list are the application's.
+- The claims cover the list's own rules, on its examples. The text, links and
+  controls the application puts inside a step carry their own claims, and so
+  does the contrast of any colour the application sets on a heading or a step
+  with utilities.
 
 <!-- /package -->
 

@@ -22,16 +22,23 @@
 .pathable-process-list__item {
   @extend .usa-process-list__item;
 
-  // The marker's 2.5rem size includes its border, so the connector line,
-  // which is offset for a 2.5rem marker, runs through its centre. USWDS's
-  // border-box mixins do not cover the marker, so it sets it itself.
+  // USWDS deviation DEV-024: a long word in the step, its heading included,
+  // breaks only when it does not fit its line, instead of pushing the page
+  // sideways at 200% text.
+  overflow-wrap: anywhere;
+
+  // USWDS deviation DEV-023: the marker's 2.5rem size includes its border, so
+  // the connector line, which is offset for a 2.5rem marker, runs through its
+  // centre. USWDS's border-box mixins do not cover the marker, so it sets it
+  // itself.
   &::before {
     box-sizing: border-box;
 
-    // In forced colours the browser paints a backplate behind the numeral
-    // that overruns the smaller border-box marker and cuts into the top of
-    // its ring. Opt the marker out of the adjustment and give it the system
-    // colours itself, so it stays a complete ring in the user's palette.
+    // USWDS deviation DEV-025: in forced colours the browser paints a
+    // backplate behind the numeral that overruns the smaller border-box
+    // marker and cuts into the top of its ring. Opt the marker out of the
+    // adjustment and give it the system colours itself, so it stays a
+    // complete ring in the user's palette.
     @media (forced-colors: active) {
       background-color: Canvas;
       border-color: CanvasText;
@@ -44,6 +51,7 @@
 
 .pathable-process-list__heading {
   @extend .usa-process-list__heading;
+  // USWDS deviation DEV-026: the brand heading typeface at normal weight.
   font-family: var(--pathable-font-heading);
   font-weight: var(--pathable-font-weight-normal);
 }
