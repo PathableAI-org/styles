@@ -15,7 +15,7 @@ this run only. They default to `model=opus` and `effort=medium`.
 This session coordinates and relays only. It does not implement, review,
 approve or merge anything itself. Each child issue is led in its own cloud
 session by the `orchestrate` skill, which, with
-[Orchestration](../../docs/engineering/orchestration.md), owns the roles that
+[`.agents/orchestration.md`](../../.agents/orchestration.md), owns the roles that
 session starts and their models. This command does not set them.
 
 ## Starting a session
@@ -62,10 +62,10 @@ For the next child in the order:
    Run the orchestrate skill on <child issue URL>, a child of spec <spec issue URL>.
    Its blockers are merged: <each blocker issue and its merged pull request URL, or none>.
    Link them in the pull request body.
-   Follow docs/engineering/orchestration.md through to a pull request.
+   Follow .agents/orchestration.md through to a pull request.
 
    Merging: merge your own pull request as the orchestrate skill's merge
-   step and Merge timing in docs/engineering/git-workflow.md set. A routine
+   step and Merge timing in .agents/git-workflow.md set. A routine
    pull request you merge yourself once review is clean and every CI check
    on the head has passed. One that needs a person you merge only once a
    person has approved it. Approval is an approving review by a person on

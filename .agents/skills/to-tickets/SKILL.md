@@ -107,7 +107,7 @@ with its number. For each issue show:
 - **What it delivers**: the end-to-end behaviour it makes work.
 - **Contract impact**: which part of the parent's contract impact it delivers.
 - **Proposed risk tier**: the tier with every trigger that matched, from "Risk
-  tiers" in [git-workflow.md](../../../docs/engineering/git-workflow.md); the
+  tiers" in [.agents/git-workflow.md](../../git-workflow.md#risk-tiers); the
   higher tier when unclear. The maintainer sets it and only the maintainer
   lowers it.
 

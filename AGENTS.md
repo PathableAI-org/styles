@@ -49,11 +49,11 @@ make React behavior part of the change.
 | When you are…                                                                                                                    | Read                                                                                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Making an architectural or packaging decision                                                                                    | [`GLOSSARY.md`](GLOSSARY.md) and the owning package documentation                                                                                                                      |
-| Making a release or quality-gate decision                                                                                        | [`docs/engineering/git-workflow.md`](docs/engineering/git-workflow.md), [`changeset` skill](.agents/skills/changeset/), and [`docs/testing/README.md`](docs/testing/README.md)         |
-| Deciding why a change belongs here, who it serves, or how a consumer need becomes a release                                      | [`docs/engineering/git-workflow.md`](docs/engineering/git-workflow.md)                                                                                                                 |
+| Making a release or quality-gate decision                                                                                        | [`.agents/git-workflow.md`](.agents/git-workflow.md), [`changeset` skill](.agents/skills/changeset/), and [`docs/testing/README.md`](docs/testing/README.md)                           |
+| Deciding why a change belongs here, who it serves, or how a consumer need becomes a release                                      | [`.agents/git-workflow.md`](.agents/git-workflow.md)                                                                                                                                   |
 | Defining, naming or using a design-system term                                                                                   | [`GLOSSARY.md`](GLOSSARY.md) and the `domain-modeling` skill                                                                                                                           |
-| Choosing a risk tier, branching, opening or merging a pull request                                                               | [`docs/engineering/git-workflow.md`](docs/engineering/git-workflow.md)                                                                                                                 |
-| Leading a delivery issue through implementation and its review and verification subagents, or choosing a role's model and effort | [`docs/engineering/orchestration.md`](docs/engineering/orchestration.md), the `orchestrate` skill and its profile [`.agents/orchestration.yml`](.agents/orchestration.yml)             |
+| Choosing a risk tier, branching, opening or merging a pull request                                                               | [`.agents/git-workflow.md`](.agents/git-workflow.md)                                                                                                                                   |
+| Leading a delivery issue through implementation and its review and verification subagents, or choosing a role's model and effort | [`.agents/orchestration.md`](.agents/orchestration.md), the `orchestrate` skill and its profile [`.agents/orchestration.yml`](.agents/orchestration.yml)                               |
 | Delivering a spec issue's child issues one at a time, each in its own cloud session, and auditing the result against the spec    | the [`orchestrate-spec` command](.claude/commands/orchestrate-spec.md)                                                                                                                 |
 | Delivering a milestone's top-level issues one at a time, each in its own cloud session, and reviewing it against the milestone   | the [`orchestrate-milestone` command](.claude/commands/orchestrate-milestone.md)                                                                                                       |
 | Defining High-risk claims or verifying them as the `verifier` subagent                                                           | [`.agents/verification-harness.md`](.agents/verification-harness.md) and the verifier addendum [`.agents/roles/verifier.md`](.agents/roles/verifier.md)                                |
@@ -64,7 +64,7 @@ make React behavior part of the change.
 | Planning a change or stress-testing a plan by interview, before `/to-spec`                                                       | the `grill-me` skill, then `/to-spec` (and `grill-with-docs` when terms or decisions need recording in their owning documents)                                                         |
 | Turning a grilled milestone plan into a milestone description and draft specs                                                    | the [`to-milestone` skill](.agents/skills/to-milestone/), after the `grilling` skill's "Planning a milestone"                                                                          |
 | Taking a milestone's draft specs to specs one at a time, each in its own cloud session, and reviewing the specs for consistency  | the [`spec-milestone` command](.claude/commands/spec-milestone.md)                                                                                                                     |
-| Filing a confirmed defect                                                                                                        | [`.github/ISSUE_TEMPLATE/bug.md`](.github/ISSUE_TEMPLATE/bug.md) and [`docs/engineering/orchestration.md`](docs/engineering/orchestration.md)                                          |
+| Filing a confirmed defect                                                                                                        | [`.github/ISSUE_TEMPLATE/bug.md`](.github/ISSUE_TEMPLATE/bug.md) and [Defects found along the way](.agents/orchestration.md#defects-found-along-the-way)                               |
 | Editing tokens, SCSS, CSS, component classes, utilities or brand-facing UI                                                       | [`packages/styles/AGENTS.md`](packages/styles/AGENTS.md) and [`packages/styles/BRAND_RULES.md`](packages/styles/BRAND_RULES.md)                                                        |
 | Declaring or checking a component's accessibility claims                                                                         | [`docs/testing/accessibility-claims.md`](docs/testing/accessibility-claims.md)                                                                                                         |
 | Writing or changing HTML fixtures in `fixtures/`                                                                                 | [`fixtures/README.md`](fixtures/README.md)                                                                                                                                             |
@@ -78,7 +78,9 @@ make React behavior part of the change.
 ## Where current behaviour is documented
 
 - Current behaviour and rules belong in `docs/`, the package READMEs and the
-  package `AGENTS.md`/guidance files listed above. When behaviour changes,
+  package `AGENTS.md`/guidance files listed above. Rules for contributor agents
+  are stated in `.agents/` and the skills; `docs/engineering/` explains them
+  for people. When behaviour changes,
   update its current owner as part of the change.
 - Delivery issues and pull requests record the accepted scope, decisions and
   evidence for one change. They are history, not a second current source.
@@ -123,7 +125,7 @@ Some of these rules are enforced for Claude Code by
 - A hook on `Bash`,
   [`scripts/claude/guardrail-write-hook.mjs`](scripts/claude/guardrail-write-hook.mjs)
   (logic in `scripts/guardrail-write.mjs`), catches shell writes to the
-  [guardrail paths](docs/engineering/git-workflow.md#guardrail-changes) listed
+  [guardrail paths](.agents/git-workflow.md#guardrail-paths) listed
   in [`scripts/guardrail-paths.mjs`](scripts/guardrail-paths.mjs), which
   are wider than the `Edit(...)` rules above. Before a command runs
   (`PreToolUse`), it asks a person when the command names a guardrail path, or
@@ -164,7 +166,7 @@ Some of these rules are enforced for Claude Code by
   than the tests themselves, a package entry point, a rule every component follows, an unaccepted
   design decision, an escalation or stop point, a release pull request or a
   `hold` label) merges only after a person has approved its current head, by
-  the person or by an agent the person asked. [Merge timing](docs/engineering/git-workflow.md#merge-timing)
+  the person or by an agent the person asked. [Merge timing](.agents/git-workflow.md#merge-timing)
   owns both definitions. Never enable auto-merge, never merge a release pull
   request and never merge with failing or pending CI. `gh pr merge`, the
   GitHub MCP `merge_pull_request` tool, the `gh api` and `curl` routes to a

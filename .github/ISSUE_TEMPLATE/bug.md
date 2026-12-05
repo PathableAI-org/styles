@@ -27,7 +27,7 @@ labels: bug
 
 ## Proposed risk tier
 
-<!-- High, Standard, or Light, with the trigger or condition. The maintainer sets it. See "Risk tiers" in docs/engineering/git-workflow.md. -->
+<!-- High, Standard, or Light, with the trigger or condition. The maintainer sets it. See "Risk tiers" in .agents/git-workflow.md. -->
 
 ## Found by
 

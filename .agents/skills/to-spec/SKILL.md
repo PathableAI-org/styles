@@ -52,7 +52,7 @@ model (the `Explore` or `general-purpose` agent type) with a narrow question,
 and do not hand it the plan or ask it to judge anything. Read the documents
 the routing table in [AGENTS.md](../../../AGENTS.md) names for the area, such
 as [GLOSSARY.md](../../../GLOSSARY.md),
-[git-workflow.md](../../../docs/engineering/git-workflow.md) and the owning package
+[.agents/git-workflow.md](../../git-workflow.md) and the owning package
 documentation, and use their vocabulary.
 
 ### 2. Agree the verification seams
@@ -71,7 +71,7 @@ question you ask.
 ### 3. Recommend a risk tier
 
 Recommend a tier with every trigger that matched, taken from "Risk tiers" in
-[git-workflow.md](../../../docs/engineering/git-workflow.md). When it is
+[.agents/git-workflow.md](../../git-workflow.md#risk-tiers). When it is
 unclear whether a trigger matches, recommend the higher tier. The maintainer
 sets the tier and only the maintainer lowers it.
 
@@ -120,7 +120,7 @@ the published body.
 
 ## Risk tier
 
-<!-- High, Standard, or Light, with every trigger that matched, or the condition that makes the work Standard or Light. The drafting agent proposes; the maintainer sets it. Only the maintainer may lower it, with the reason recorded here. See "Risk tiers" in docs/engineering/git-workflow.md. -->
+<!-- High, Standard, or Light, with every trigger that matched, or the condition that makes the work Standard or Light. The drafting agent proposes; the maintainer sets it. Only the maintainer may lower it, with the reason recorded here. See "Risk tiers" in .agents/git-workflow.md. -->
 
 ## In scope
 

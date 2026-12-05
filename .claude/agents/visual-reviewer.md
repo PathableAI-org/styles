@@ -56,7 +56,7 @@ and say so.
   limit) and your reply to the lead session.
 - If you find a defect unrelated to the change you were asked about, which
   the base already has, file a bug issue for it as
-  [Defects found along the way](../../docs/engineering/orchestration.md#defects-found-along-the-way)
+  [Defects found along the way](../../.agents/orchestration.md#defects-found-along-the-way)
   describes, name it in your reply, and do not report it as a finding.
 
 ## Reply
