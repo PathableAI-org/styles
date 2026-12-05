@@ -42,6 +42,9 @@ const PROBES = {
   'text-scrolled': probe('text-contrast', {
     wide: scrolledTable('#1b1b1b'),
     pale: scrolledTable('#bbbbbb'),
+    tall: '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; height: 120px; overflow-y: auto; background: #ffffff; color: #1b1b1b; font-size: 16px; line-height: 24px"><div style="height: 200px"></div><p style="margin: 0">Several words of text that wrap onto four separate lines here and again.</p></div></div>',
+    taller:
+      '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; height: 40px; overflow-y: auto; background: #ffffff; color: #1b1b1b; font-size: 16px; line-height: 24px"><div style="height: 200px"></div><p style="margin: 0">Several words of text that wrap onto four separate lines here and again.</p></div></div>',
     direct:
       '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; overflow-x: auto; white-space: nowrap; background: #ffffff; color: #1b1b1b">A long line of text that runs well past the right edge of its own scrolling box.</div></div>',
   }),
@@ -508,6 +511,25 @@ test('text-contrast: text scrolled out of an overflow container is measured wher
         checker: 'text-contrast/text',
       },
       'pass',
+    )
+    expectRow(
+      {
+        component: 'text-scrolled',
+        fixture: 'tall',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'pass',
+    )
+    expectRow(
+      {
+        component: 'text-scrolled',
+        fixture: 'taller',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'indeterminate',
+      /cannot be scrolled wholly into view/u,
     )
     expectRow(
       {

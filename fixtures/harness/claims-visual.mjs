@@ -705,7 +705,7 @@ export function textView(index) {
 
 /**
  * In page: scrolls the ancestors of entry `index`, innermost first, so its
- * first rect's centre is inside each one's visible box, remembering the
+ * rects' centres are inside each one's visible box where they fit, remembering the
  * original positions for restoreScroll.
  */
 export function bringIntoView(index) {
@@ -715,16 +715,38 @@ export function bringIntoView(index) {
   for (const el of visual.scrollersOf(start)) {
     if (!visual.scrolled.has(el))
       visual.scrolled.set(el, [el.scrollLeft, el.scrollTop])
-    const [rect] = read()
-    if (!rect) break
-    const x = rect.x - window.scrollX + rect.w / 2
-    const y = rect.y - window.scrollY + rect.h / 2
+    const rects = read()
+    if (rects.length === 0) break
+    const centres = rects.map((rect) => ({
+      x: rect.x - window.scrollX + rect.w / 2,
+      y: rect.y - window.scrollY + rect.h / 2,
+    }))
+    const union = {
+      x0: Math.min(...centres.map((c) => c.x)),
+      y0: Math.min(...centres.map((c) => c.y)),
+      x1: Math.max(...centres.map((c) => c.x)),
+      y1: Math.max(...centres.map((c) => c.y)),
+    }
     const { left, top } = visual.visibleBox(el)
-    // Centre the rect in the box, clear of an outline drawn at its edge.
-    if (x < left || x >= left + el.clientWidth)
-      el.scrollLeft += Math.round(x - left - el.clientWidth / 2)
-    if (y < top || y >= top + el.clientHeight)
-      el.scrollTop += Math.round(y - top - el.clientHeight / 2)
+    const outside = rects.some((rect) => {
+      const x = rect.x - window.scrollX + rect.w / 2
+      const y = rect.y - window.scrollY + rect.h / 2
+      return (
+        x < left ||
+        x >= left + el.clientWidth ||
+        y < top ||
+        y >= top + el.clientHeight
+      )
+    })
+    if (!outside) continue
+    // Centre the span of the rects' centres in the box, clear of an outline drawn at
+    // its edge; when it does not fit, align its start with the box's start.
+    const shift = (from, to, start, size) =>
+      to - from <= size
+        ? Math.round((from + to) / 2 - start - size / 2)
+        : Math.round(from - start)
+    el.scrollLeft += shift(union.x0, union.x1, left, el.clientWidth)
+    el.scrollTop += shift(union.y0, union.y1, top, el.clientHeight)
   }
 }
 
@@ -1062,7 +1084,7 @@ async function textMeasure(kit, item) {
   const judged = (image, entry, rects, unreachable = false) => {
     if (unreachable) {
       out.undecided.push(
-        `${entry.path}: the text cannot be scrolled into view of its scroll container`,
+        `${entry.path}: the text cannot be scrolled wholly into view of its scroll container`,
       )
       return
     }

@@ -275,8 +275,8 @@ the detail.
   it is painted: the runner scrolls those containers, innermost first, to bring
   the text's centre into their visible box, captures again (one capture serves
   every text that is then visible), samples, and restores the scroll positions.
-  Text that cannot be brought into view is indeterminate ("the text cannot be
-  scrolled into view of its scroll container"). Generated text (`::before` and
+  Text whose line centres cannot all be brought into view together (they span more than the container's visible box) is indeterminate ("the text cannot be
+  scrolled wholly into view of its scroll container"). Generated text (`::before` and
   `::after`) and text clipped by `overflow: hidden` or `clip` are sampled in
   place, so clipped text stays indeterminate.
 - Threshold: at least 4.5:1, or 3:1 for large text (computed size of at least
