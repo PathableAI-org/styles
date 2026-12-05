@@ -3,8 +3,8 @@
 This document describes the code review: a subagent that reviews the local
 commits of a delivery issue, before anything is pushed, for correctness
 reasoning, the design-system's owning rules, and maintainability, with a clean
-context. It runs on `opus` at `high` effort. It owns the reviewer's scope, its
-findings, the review loop and its escalation.
+context. It runs on `opus` at `high` effort. It explains the reviewer's scope,
+its findings, the review loop and its escalation to people.
 [The verification harness](verification-harness.md) owns the verification loop.
 [Git workflow](git-workflow.md) owns the review that a person applies. The
 reviewer's rules for agents, which win where this document differs, are the `role-common` and `role-code-reviewer`
