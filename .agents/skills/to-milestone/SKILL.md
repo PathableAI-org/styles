@@ -52,13 +52,17 @@ below, in dependency order (blockers first), with the blocked-by edges between
 them.
 
 For an existing milestone, assign each open top-level issue in the milestone
-that has no sub-issues to the draft it fits; it will become a sub-issue of
-that draft. Closed issues stay where they are: they are history, read only as
-data. List for the person to decide, and never close, move or remove unasked:
+that is not a spec and has no sub-issues to the draft it fits; it will become
+a sub-issue of that draft. Closed issues stay where they are: they are
+history, read only as data. List for the person to decide, and never close,
+move or remove unasked:
 
 - an open issue that fits no draft;
-- an open issue that already has sub-issues, such as an existing spec, since
-  `grill-me` and `to-tickets` reconcile only a draft's direct sub-issues.
+- an open spec (see [GLOSSARY.md](../../../GLOSSARY.md)) whose title does not
+  start with `draft:`, with or without child issues: it stays a settled spec
+  unless the person says otherwise;
+- any other open issue that already has sub-issues, since `grill-me` and
+  `to-tickets` reconcile only a draft's direct sub-issues.
 
 ### 4. Show the person
 

@@ -67,7 +67,8 @@ Tell the person each session's title and ID when it starts.
 2. Gather the brief: the URLs of the comments on that draft (hand-off
    comments, `gh api repos/<owner>/<repo>/issues/<n>/comments`), or none; and
    the specs already settled, which are the issues in the milestone with no
-   parent whose title does not start with `draft:`, by URL.
+   parent whose title does not start with `draft:`, leaving out any closed as
+   not planned (`state_reason` `not_planned`), by URL.
 3. Start the draft session, as in [Starting a session](#starting-a-session).
    The prompt is exactly:
 
