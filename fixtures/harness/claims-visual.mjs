@@ -402,12 +402,19 @@ export function aimAtTarget(index) {
   visual.target = el
   const found = visual.aimRect(el)
   found.node.scrollIntoView({ block: 'center', inline: 'center' })
-  const rect = found.node.getBoundingClientRect()
+  const box = found.node.getBoundingClientRect()
+  // Aim at the first rendered fragment, so an inline link that wraps is
+  // hovered where it is drawn, not at a bounding box centre that may fall
+  // between its lines.
+  const fragment =
+    [...found.node.getClientRects()].find(
+      (part) => part.width > 0 && part.height > 0,
+    ) ?? box
   return {
     path: claims.path(el),
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2,
-    area: rect.width * rect.height,
+    x: fragment.left + fragment.width / 2,
+    y: fragment.top + fragment.height / 2,
+    area: box.width * box.height,
   }
 }
 

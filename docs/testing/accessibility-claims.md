@@ -206,7 +206,10 @@ its interaction, such as "while hovering `#fixture > a.x`" or "while
 - Rest: nothing inside `#fixture` matches `:hover` and nothing in it has focus;
   otherwise the rest measurement is indeterminate.
 - Hovered: each interactive element in scope, with the pointer at the centre of
-  its box, or of its largest on-page label's box when its own box is off the
+  the first rendered fragment of its box (the first client rect with a width and
+  height above 0, so an inline link that wraps onto two lines is hovered on its
+  first line; the bounding box centre when there is none), or of its largest
+  on-page label's when its own box is off the
   page or 1 px or smaller (such as an off-screen native checkbox). An element
   with neither an on-page box nor an on-page label is not a hover target. The element or that label must match `:hover`, else that
   measurement is indeterminate. Running transitions are awaited, up to 3 s, before the page is

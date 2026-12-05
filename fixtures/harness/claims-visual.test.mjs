@@ -54,6 +54,9 @@ const PROBES = {
   'text-hover': probe('text-contrast', {
     link: '<style>.x { color: #1b1b1b } .x:hover { color: #bbbbbb }</style><a class="x" href="#target">Hover me</a>',
   }),
+  'text-hover-wrapped': probe('text-contrast', {
+    link: '<style>.x { color: #1b1b1b } .x:hover { color: #bbbbbb }</style><p style="margin: 0; line-height: 80px; font-size: 16px"><a class="x" href="#target">First line<br />Second line</a></p>',
+  }),
   'text-image': probe('text-contrast', {
     image:
       '<div style="background-image: linear-gradient(#000000, #ffffff)"><p>Over an image.</p></div>',
@@ -611,6 +614,18 @@ test('text-contrast: text under 4.5:1 only while hovered fails naming the hover'
     },
     'violation',
     /while hovering #fixture > a\.x/u,
+  )
+})
+
+test('text-contrast: a link wrapped onto two lines is hovered at its first fragment and measured', () => {
+  expectRow(
+    {
+      component: 'text-hover-wrapped',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'violation',
+    /while hovering #fixture > p > a\.x/u,
   )
 })
 
