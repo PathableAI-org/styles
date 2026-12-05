@@ -63,8 +63,7 @@ Tell the person each session's title and ID when it starts.
 ## 2. Take each draft to a spec, one at a time
 
 1. Recompute the order from GitHub as in step 1, so drafts filed during the
-   run (for example by `to-tickets` moving work) join the queue in dependency
-   order. Take the first.
+   run join the queue in dependency order. Take the first.
 2. Gather the brief: the URLs of the comments on that draft (hand-off
    comments, `gh api repos/<owner>/<repo>/issues/<n>/comments`), or none; and
    the specs already settled, which are the issues in the milestone with no
@@ -126,8 +125,11 @@ URLs and quoted text):
 1. Every outcome and guarantee in the milestone description is covered by
    at least one spec.
 2. No two specs claim the same scope.
-3. The blocked-by links between specs and between child issues match each
-   spec's stated dependencies, with no cycles.
+3. The blocked-by links between specs and between child issues have no
+   cycles, and agree with what each spec and child issue says it builds on
+   (its scope, implementation approach and what it delivers): every issue
+   that uses another's outcome is blocked by it, and no link lacks such a
+   reason.
 4. No draft spec and no orphan issue (an open issue in the milestone that
    is neither a spec nor a child issue of one) remains in the milestone.
 5. Each spec's risk tier names the triggers it matched.

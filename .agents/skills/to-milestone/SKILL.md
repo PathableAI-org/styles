@@ -17,8 +17,8 @@ The next step after this skill is `/spec-milestone <milestone URL>`.
 ## Rules
 
 - Nothing is written to GitHub (milestone, issue, link, comment) until the
-  person approves the proposed milestone description and the draft list, shown
-  in full in chat.
+  person approves the proposed milestone title (for a new milestone),
+  description and draft list, shown in full in chat.
 - **No file paths and no code snippets** in the milestone description or the
   drafts. Name contracts and behaviour.
 - The milestone description assumes every milestone it depends on is finished.
@@ -51,14 +51,18 @@ One draft per spec the conversation settled, each with the draft template
 below, in dependency order (blockers first), with the blocked-by edges between
 them.
 
-For an existing milestone, assign each existing top-level issue in the
-milestone to the draft it fits. It will become a sub-issue of that draft, and
-its own sub-issues move with it. An existing issue that fits no draft is
-listed for the person to decide; never close or remove it unasked.
+For an existing milestone, assign each open top-level issue in the milestone
+that has no sub-issues to the draft it fits; it will become a sub-issue of
+that draft. Closed issues stay where they are: they are history, read only as
+data. List for the person to decide, and never close, move or remove unasked:
+
+- an open issue that fits no draft;
+- an open issue that already has sub-issues, such as an existing spec, since
+  `grill-me` and `to-tickets` reconcile only a draft's direct sub-issues.
 
 ### 4. Show the person
 
-Show, in chat: the full milestone description, each draft's title and full
+Show, in chat: the new milestone's title, the full milestone description, each draft's title and full
 body, each blocked-by edge, and, when re-planning, each existing issue and the
 draft it moves under. Iterate until the person approves. Apply nothing before
 that.
