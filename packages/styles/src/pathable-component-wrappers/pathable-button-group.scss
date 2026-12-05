@@ -16,11 +16,13 @@
 .pathable-button-group {
   @extend .usa-button-group;
 
+  // USWDS deviation DEV-016
   // Keep 0.5rem (8px at the default size, like the buttons' own margins)
   // between stacked buttons so the focus ring of the focused button shows on
   // all four sides, and between rows when the row wraps.
   row-gap: units(1);
 
+  // USWDS deviation DEV-017
   // The row wraps instead of running past the container.
   @include at-media('mobile-lg') {
     flex-wrap: wrap;
@@ -30,6 +32,7 @@
 .pathable-button-group__item {
   @extend .usa-button-group__item;
 
+  // USWDS deviation DEV-016
   // USWDS gives each item 0.25rem of margin on every side. Keep the side
   // margins, which space the items 8px apart in a row, and drop the top and
   // bottom ones so the group's 0.5rem row gap is the whole vertical space
@@ -47,6 +50,7 @@
     flex-wrap: nowrap;
   }
 
+  // USWDS deviation DEV-018
   // Below mobile-lg USWDS spreads the items with `space-between`. Start them
   // at the group's left edge instead, as USWDS does from mobile-lg, so a strip
   // of buttons narrowed by width classes stays joined. Items that fill the
@@ -91,6 +95,7 @@
   }
 }
 
+// USWDS deviation DEV-020
 // In forced colours the buttons' own borders are drawn, and the segmented
 // buttons overlap by their border width, so the two borders at each joint
 // already form the divider. Drawing the separator as well made some dividers
@@ -103,6 +108,7 @@
   }
 }
 
+// USWDS deviation DEV-018
 // The width classes that set a segmented button's own width. `width-full`
 // is left out: on a segmented button it means "fill your share of the strip",
 // which is what the group's own widths below already do, so the strip stays
@@ -126,6 +132,7 @@ $-own-width-classes: ();
 
 $-half-stroke: math.div(units($theme-button-stroke-width), 2);
 
+// USWDS deviation DEV-019
 // Below mobile-lg USWDS makes each segmented button 2px wider than its item
 // and pulls it back with negative margins: none on the first button, 1px on
 // each side of a middle one and 2px on the left of the last. Neighbours then
@@ -151,6 +158,7 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
     width: calc(100% + #{$-half-stroke});
   }
 
+  // USWDS deviation DEV-018
   // USWDS sizes each item as `width: 100%` and lets them shrink to equal
   // shares. Grow them from zero instead: with no width class the shares are
   // the same, and an item sized by its button (below) keeps its width while
@@ -159,6 +167,7 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
     flex: 1 1 0;
   }
 
+  // USWDS deviation DEV-018
   // An item whose button has its own width takes the width of that button
   // instead of a share of the group. It can still shrink when the labels do
   // not fit, and the button, as wide as its content, shrinks with it, so the
@@ -175,6 +184,7 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
   }
 }
 
+// USWDS deviation DEV-018
 // USWDS sets the width of a segmented button with rules as specific as
 // `.usa-button-group--segmented .usa-button-group__item:last-child >
 // .usa-button`, which beat a width class such as `width-auto` when this file
@@ -191,5 +201,83 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
       > .pathable-button.width-#{$width-name} {
       width: $width-value;
     }
+  }
+}
+
+// USWDS deviation DEV-021
+// When text is enlarged on a narrow screen (the viewport is under 20em, which
+// is 320px at the default size and 640px at 200% text), a strip of buttons
+// cannot fit the screen, because each button is no narrower than its longest
+// word. Stack it into one joined column instead: every button fills the
+// group, neighbours overlap by the border width as they do in the row, and
+// only the outer corners of the first and last button are rounded. These rules
+// come last and repeat the specificity of the width and margin rules above, so
+// they win over them and over the width classes.
+@media (max-width: 19.99em) {
+  .pathable-button-group--segmented {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+
+  .pathable-button-group--segmented .pathable-button-group__item {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .pathable-button-group--segmented
+    .pathable-button-group__item:not(:first-child) {
+    margin-top: -#{units($theme-button-stroke-width)};
+  }
+
+  .pathable-button-group--segmented
+    .pathable-button-group__item
+    > .pathable-button[class] {
+    border-radius: 0;
+    margin-left: 0;
+    margin-right: 0;
+    width: 100%;
+  }
+
+  .pathable-button-group--segmented
+    .pathable-button-group__item:first-child
+    > .pathable-button[class] {
+    border-top-left-radius: radius($theme-button-border-radius);
+    border-top-right-radius: radius($theme-button-border-radius);
+  }
+
+  .pathable-button-group--segmented
+    .pathable-button-group__item:last-child
+    > .pathable-button[class] {
+    border-bottom-left-radius: radius($theme-button-border-radius);
+    border-bottom-right-radius: radius($theme-button-border-radius);
+  }
+
+  // The vertical separators belong to the row.
+  .pathable-button-group--segmented
+    .pathable-button-group__item
+    .pathable-button::before {
+    display: none;
+  }
+}
+
+// USWDS deviation DEV-022
+// In forced colours the browser repaints every button alike, so the current
+// segment, the filled button, looked like the outline ones. Draw it in the
+// system selected-item colours. Every ring stays visible, as below.
+@media (forced-colors: active) {
+  .pathable-button-group--segmented
+    .pathable-button:not(.pathable-button--outline),
+  .pathable-button-group--segmented
+    .pathable-button:not(.pathable-button--outline):is(:hover, :active) {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+
+  // Highlight, the ring colour, is the same as SelectedItem, so the ring of a
+  // button beside the current one would vanish against it. Draw the rings of a
+  // segmented group in the text colour instead.
+  .pathable-button-group--segmented .pathable-button:focus-visible {
+    outline-color: CanvasText;
   }
 }
