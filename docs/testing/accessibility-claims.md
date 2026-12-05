@@ -319,6 +319,11 @@ shrunk by `inset` px on every side (negative grows it) and rounded outward. It
 is indeterminate when the selector matches nothing, the pseudo-element does not
 exist, the box has no area or it cannot be brought inside the page.
 
+A region with `widths` is drawn only at those viewport widths: it is measured
+only under conditions of those widths, and under one of them a region with no
+box is indeterminate as above. A region without `widths` is measured at every
+width the family runs at.
+
 ### Colour not alone
 
 Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
@@ -339,7 +344,8 @@ shared top-left area is left out the check is indeterminate ("too many pixels
 lie between ink and paper"). Two regions differ when their ink masks differ at
 enough of the remaining pixels; otherwise it is a violation: "regions <a>
 and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
-`distinct`, and every case must be covered by a group.
+`distinct`, and every case must be covered by a group at each width (1280 and
+375). A group counts only at the widths all its regions are drawn at.
 
 ### Focus visible
 
@@ -385,7 +391,8 @@ must still look different from the others.
 
 - `forced-colours/fields`: the field boundary rule of
   `non-text-contrast/fields`, in forced colours.
-- `forced-colours/regions`: the drawn rule, in forced colours. A graphic drawn
+- `forced-colours/regions`: the drawn rule, in forced colours, at the widths a
+  region's `widths` lists, or at both widths without it. A graphic drawn
   with a mask or a background colour is lost to the forced palette, and a fixed
   colour can be indistinguishable from a system colour fill.
 - `forced-colours/focus-ring`: the ring rule of `focus-visible/ring`, at each
@@ -394,7 +401,9 @@ must still look different from the others.
   and text rules, but two regions differ when enough pixels differ by 3:1 as
   rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
   the <palette> palette". A claimed `forced-colours` whose cases include a
-  declared state declares `distinct` covering each such state.
+  declared state declares `distinct` covering each such state at each
+  width (1280 and 375), a group counting only at the widths all its regions are
+  drawn at.
 
 ### Reduced motion
 
@@ -458,12 +467,14 @@ accessibility:
   must match exactly one element in it. A case that names a state is checked
   only on that element and its descendants.
 - `regions` (optional) name areas the pixel checks measure. They have the same
-  fields and rules as states, plus three optional keys: `pseudo` (`before` or
+  fields and rules as states, plus four optional keys: `pseudo` (`before` or
   `after`) measures that pseudo-element's box instead of the element's, `inset`
   (a finite number of px; negative grows the box) shrinks the box on every side,
   and `hide` (`element`, the default, or `image`) says what is suppressed to
-  find what the region draws (see [the drawn rule](#non-text-contrast)). A
-  state accepts none of the three.
+  find what the region draws (see [the drawn rule](#non-text-contrast)), and
+  `widths` (a non-empty list of 1280 and 375, without repeats) limits the region
+  to those viewport widths, the widths the region families run at; without it a
+  region is drawn at both. A state accepts none of the four.
 - `families` (required) holds every family of the closed list once. An entry is
   either a claim with `cases`, or `not-applicable` with a reason. A claim may
   add `focus-order` (`keyboard`), `cues` and `distinct` (`colour-alone`),
@@ -493,11 +504,12 @@ anything when it reports an error. A declaration is an error when:
   component nor a declared state (a region id is not a case);
 - a state or region has an id that is not kebab-case, repeats another id of
   `states` or `regions`, or equals a fixture name;
-- a state or region has an unknown key (a region may add `pseudo`, `inset` and
-  `hide`), a missing fixture, or a selector that is empty, invalid or matches
+- a state or region has an unknown key (a region may add `pseudo`, `inset`,
+  `hide` and `widths`), a missing fixture, or a selector that is empty, invalid or matches
   zero or several elements in that fixture;
 - a region's `pseudo` is not `before` or `after`, its `inset` is not a finite
-  number, or its `hide` is not `element` or `image`;
+  number, its `hide` is not `element` or `image`, or its `widths` is not a
+  non-empty list, has an entry that is not 1280 or 375, or repeats one;
 - `focus-order` is on a family other than `keyboard`, names a case not in the
   family's `cases`, or gives an empty list or a selector that is not text;
 - `cues` is on a family other than `colour-alone`, or a claimed `colour-alone`
@@ -511,11 +523,15 @@ anything when it reports an error. A declaration is an error when:
   element ("region <id> is never measured");
 - `distinct` is on a family other than `colour-alone` and `forced-colours`, is
   not a non-empty list of groups, or has a group of fewer than two region ids,
-  with a repeated id or with an id that is not a declared region;
+  with a repeated id or with an id that is not a declared region, or has
+  regions that share no width in `widths` ("its regions share no width"); a
+  group runs only at the widths all its regions are drawn at;
 - a claimed `colour-alone` has no `distinct`, or a claimed `forced-colours`
   whose cases include a declared state has none, or a case they need covered is
-  not: a covering group holds a region of the case's fixture, and for a state
-  case a region whose element is the state's element or inside it.
+  not, at each width (1280 and 375): a covering group holds a region of the
+  case's fixture, and for a state case a region whose element is the state's
+  element or inside it, and counts only at the widths all its regions are drawn
+  at. The error names the missing widths when the case is covered at another.
 
 ## Results and report
 

@@ -280,6 +280,11 @@ export function casesOf(page, root = fixturesRoot) {
   return [...fixtures, ...states]
 }
 
+/** Whether a region is drawn at the width of a condition (no `widths`: always). */
+const drawnAt = (region, condition) =>
+  region.widths === undefined ||
+  region.widths.includes(CONDITIONS.find(({ id }) => id === condition).width)
+
 /** The declared regions named by `ids`, in order. */
 const regionsOf = (page, ids = []) =>
   ids.map((id) =>
@@ -330,10 +335,13 @@ export function planRuns(selection, root = fixturesRoot) {
       for (const name of entry.cases) {
         const kase = cases.find((candidate) => candidate.name === name)
         if (fixtures && !fixtures.has(kase.fixture)) continue
-        const regions = regionsOf(page, entry.regions).filter(
+        const inFixture = regionsOf(page, entry.regions).filter(
           (region) => region.fixture === kase.fixture,
         )
         for (const run of RUNS[family.id]) {
+          const regions = inFixture.filter((region) =>
+            drawnAt(region, run.condition),
+          )
           const checks = run.checks.filter((check) => !isDistinctChecker(check))
           if (checks.length === 0) continue
           work.push({
@@ -353,6 +361,8 @@ export function planRuns(selection, root = fixturesRoot) {
           continue
         const names = [...new Set(members.map((region) => region.fixture))]
         for (const run of RUNS[family.id]) {
+          if (!members.every((region) => drawnAt(region, run.condition)))
+            continue
           for (const check of run.checks.filter(isDistinctChecker)) {
             work.push({
               page,

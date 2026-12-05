@@ -90,7 +90,9 @@ const FAMILY_KEYS = {
   'forced-colours': ['regions', 'distinct'],
 }
 /** The keys a region adds to those of a state. */
-const REGION_KEYS = ['pseudo', 'inset', 'hide']
+const REGION_KEYS = ['pseudo', 'inset', 'hide', 'widths']
+/** The viewport widths (px) the region families run at; `widths` lists these. */
+export const REGION_WIDTHS = [1280, 375]
 
 const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -149,6 +151,7 @@ function checkAreas(where, declaration, context, errors) {
         if (key === 'regions' && REGION_KEYS.includes(extra)) continue
         errors.push(`${where}: ${label}: unknown key "${extra}"`)
       }
+      let widthsOk = false
       if (key === 'regions') {
         if (!['before', 'after', undefined].includes(rest.pseudo)) {
           errors.push(
@@ -166,6 +169,7 @@ function checkAreas(where, declaration, context, errors) {
         if (!['element', 'image', undefined].includes(rest.hide)) {
           errors.push(`${where}: ${label}: "hide" must be "element" or "image"`)
         }
+        widthsOk = checkWidths(where, label, rest.widths, errors)
       }
       if (typeof id === 'string')
         (key === 'states' ? stateIds : regionIds).add(id)
@@ -206,7 +210,11 @@ function checkAreas(where, declaration, context, errors) {
         continue
       }
       const known = key === 'states' ? states : regions
-      known.set(id, { fixture, element: found[0] })
+      known.set(id, {
+        fixture,
+        element: found[0],
+        ...(widthsOk && rest.widths ? { widths: rest.widths } : {}),
+      })
     }
   }
   return { stateIds, regionIds, states, regions }
@@ -224,6 +232,35 @@ function measures(name, region, context) {
   return (
     state.fixture === region.fixture && state.element.contains(region.element)
   )
+}
+
+/** Checks a region's optional `widths`: a list of unrepeated run widths. */
+function checkWidths(where, label, widths, errors) {
+  if (widths === undefined) return true
+  if (
+    !Array.isArray(widths) ||
+    widths.length === 0 ||
+    !widths.every((width) => typeof width === 'number')
+  ) {
+    errors.push(
+      `${where}: ${label}: "widths" must be a non-empty list of viewport widths`,
+    )
+    return false
+  }
+  let valid = true
+  const seen = new Set()
+  for (const width of widths) {
+    if (!REGION_WIDTHS.includes(width)) {
+      errors.push(
+        `${where}: ${label}: "widths" names ${width}, which is not one of ${REGION_WIDTHS.join(' and ')}`,
+      )
+    } else if (seen.has(width)) {
+      errors.push(`${where}: ${label}: "widths" repeats ${width}`)
+    }
+    if (!REGION_WIDTHS.includes(width) || seen.has(width)) valid = false
+    seen.add(width)
+  }
+  return valid
 }
 
 /** Checks a family's `regions`: declared, unrepeated and measured. */
@@ -253,6 +290,12 @@ function checkRegionList(where, entry, cases, context, errors) {
   }
 }
 
+/** Whether some run width is drawn by every region (no list means all). */
+const shareWidth = (lists) =>
+  REGION_WIDTHS.some((width) =>
+    lists.every((list) => !list || list.includes(width)),
+  )
+
 /** Checks a family's `distinct` groups; returns the valid groups. */
 function checkDistinct(where, entry, context, errors) {
   const groups = entry.distinct
@@ -280,21 +323,32 @@ function checkDistinct(where, entry, context, errors) {
         `${where}: "distinct" names "${id}", which is not a declared region`,
       )
     }
-    if (group.every((id) => context.regions.has(id))) valid.push(group)
+    if (group.every((id) => context.regions.has(id))) {
+      if (!shareWidth(group.map((id) => context.regions.get(id).widths))) {
+        errors.push(
+          `${where}: each "distinct" group must be drawn at a common width; its regions share no width (${group.map((id) => `"${id}"`).join(', ')})`,
+        )
+      } else valid.push(group)
+    }
   }
   return valid
 }
 
 /** Whether a "distinct" group holds a region that stands for the case. */
-function covers(groups, name, context) {
+function covers(groups, name, context, width) {
   const state = context.states.get(name)
   const fixture = state?.fixture ?? name
-  return groups.some((group) =>
-    group.some((id) => {
-      const region = context.regions.get(id)
-      if (region.fixture !== fixture) return false
-      return state ? state.element.contains(region.element) : true
-    }),
+  return groups.some(
+    (group) =>
+      group.every((id) => {
+        const { widths } = context.regions.get(id)
+        return !widths || widths.includes(width)
+      }) &&
+      group.some((id) => {
+        const region = context.regions.get(id)
+        if (region.fixture !== fixture) return false
+        return state ? state.element.contains(region.element) : true
+      }),
   )
 }
 
@@ -343,11 +397,16 @@ function checkExtras(where, id, entry, cases, context, errors) {
       groups.length === entry.distinct.length
     ) {
       for (const name of needing) {
-        if (!covers(groups, name, context)) {
-          errors.push(
-            `${where}: case "${name}" is not covered by any "distinct" group: no group holds a region of its fixture${context.states.has(name) ? " inside the state's element" : ''}`,
-          )
-        }
+        const missing = REGION_WIDTHS.filter(
+          (width) => !covers(groups, name, context, width),
+        )
+        if (missing.length === 0) continue
+        const detail = `no group holds a region of its fixture${context.states.has(name) ? " inside the state's element" : ''}`
+        errors.push(
+          missing.length === REGION_WIDTHS.length
+            ? `${where}: case "${name}" is not covered by any "distinct" group: ${detail}`
+            : `${where}: case "${name}" is not covered by any "distinct" group at ${missing.join(' and ')} px: ${detail}, drawn at that width`,
+        )
       }
     }
   }
