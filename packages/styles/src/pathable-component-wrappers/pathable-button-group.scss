@@ -264,20 +264,36 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
 // USWDS deviation DEV-022
 // In forced colours the browser repaints every button alike, so the current
 // segment, the filled button, looked like the outline ones. Draw it in the
-// system selected-item colours. Every ring stays visible, as below.
+// system selected-item colours. Forced colours would still put the canvas text
+// backplate inside the fill, which hides the label as a solid rectangle, so
+// the current segment opts out with `forced-color-adjust: none` and sets every
+// colour it paints in system colours: the fill, the label, an inset boundary
+// that keeps the joints visible, and the focus ring. A disabled button keeps
+// the forced colour look.
 @media (forced-colors: active) {
   .pathable-button-group--segmented
-    .pathable-button:not(.pathable-button--outline),
-  .pathable-button-group--segmented
-    .pathable-button:not(.pathable-button--outline):is(:hover, :active) {
+    .pathable-button:not(.pathable-button--outline):not(:disabled):not(
+      [aria-disabled='true']
+    ) {
     background-color: SelectedItem;
+    box-shadow: inset 0 0 0 units($theme-button-stroke-width) CanvasText;
     color: SelectedItemText;
+    forced-color-adjust: none;
+
+    &:hover,
+    &:active {
+      background-color: SelectedItem;
+      box-shadow: inset 0 0 0 units($theme-button-stroke-width) CanvasText;
+      color: SelectedItemText;
+    }
   }
 
   // Highlight, the ring colour, is the same as SelectedItem, so the ring of a
   // button beside the current one would vanish against it. Draw the rings of a
-  // segmented group in the text colour instead.
-  .pathable-button-group--segmented .pathable-button:focus-visible {
+  // segmented group in the text colour instead, as the shared focus rule
+  // selects them.
+  .pathable-button-group--segmented .pathable-button:focus-visible,
+  .pathable-button-group--segmented .pathable-button:focus-within {
     outline-color: CanvasText;
   }
 }

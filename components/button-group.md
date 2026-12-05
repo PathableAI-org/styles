@@ -181,7 +181,7 @@ guarantees:
   - id: button-spacing
     claim: In the row, the items are 8 px apart, from each button's own right margin; the group adds no column gap of its own, and a wrapped line sits 8 px below the one above it, from the same 0.5rem row gap that spaces the stacked children.
   - id: segmented
-    claim: "With the segmented modifier the group is one row that never wraps, its pathable-button-group__item children touch with no gap, only the outer corners of the first and last button are rounded, and a hovered or focused button is drawn above its neighbours. Below a viewport width of 20em (320 px at the default 16 px text size, so only when text is enlarged on a narrow screen) the strip is instead one joined column: each button fills the group's width, neighbours overlap with no gap, and only the top corners of the first and the bottom corners of the last button are rounded."
+    claim: "With the segmented modifier the group is one row that never wraps, its pathable-button-group__item children touch with no gap, only the outer corners of the first and last button are rounded, and a hovered or focused button is drawn above its neighbours. Below a viewport width of 20em (320 px at the default 16 px text size: on a screen narrower than 320 px, or a narrow screen with enlarged text) the strip is instead one joined column: each button fills the group's width, neighbours overlap with no gap, and only the top corners of the first and the bottom corners of the last button are rounded."
   - id: segmented-current-forced-colours
     claim: In forced colours the current (filled) button of a segmented group is drawn in the system selected-item colours, SelectedItem with SelectedItemText, so it looks different from the outline buttons.
 ---
@@ -311,8 +311,8 @@ filled and the alternatives use `variant="outline"`.
 - A segmented group joins its buttons into one strip. Use one filled button for
   the current view and `pathable-button--outline` for the others.
 - A width class on a button, such as `width-auto`, wins over the group's own
-  width at every viewport width except in the enlarged-text column, so in a segmented group the buttons can keep
-  the width of their labels on a phone instead of filling it. Below 480 px
+  width at every viewport width except in the enlarged-text column, so in a
+  segmented group the buttons can keep the width of their labels on a phone instead of filling it. Below 480 px
   the item then takes the width of its button, so the strip stays joined and
   can end before the group's right edge, and a button with no width class in
   the same group takes the rest of the strip. When the labels do not fit, the
@@ -323,8 +323,10 @@ filled and the alternatives use `variant="outline"`.
   padding, and the strip never wraps. At enlarged text, such as 200 % text on
   a 375 px phone, a strip of three buttons would be wider than the screen, so
   below 20em the strip becomes one joined column of full-width buttons and the
-  page does not scroll sideways. Keep segmented labels to one
-  or two short words.
+  page does not scroll sideways. The 20em breakpoint follows the browser's
+  default font size (its text size setting) and zoom, as the 480 px one does,
+  so text enlarged by the page's own root font size does not trigger it. Keep
+  segmented labels to one or two short words.
 - On a `<ul>` in right-to-left text, remove the list's right padding
   yourself: the group only clears the left padding.
 
@@ -349,8 +351,8 @@ filled and the alternatives use `variant="outline"`.
 - A segmented group joins its buttons into one strip. Use one filled button for
   the current view and `variant="outline"` for the others.
 - A width class in a button's `className`, such as `width-auto`, wins over
-  the group's own width at every viewport width, so in a segmented group the buttons can keep
-  the width of their labels on a phone instead of filling it. Below 480 px
+  the group's own width at every viewport width except in the enlarged-text
+  column, so in a segmented group the buttons can keep the width of their labels on a phone instead of filling it. Below 480 px
   the item then takes the width of its button, so the strip stays joined and
   can end before the group's right edge, and a button with no width class in
   the same group takes the rest of the strip. When the labels do not fit, the
@@ -361,8 +363,10 @@ filled and the alternatives use `variant="outline"`.
   padding, and the strip never wraps. At enlarged text, such as 200 % text on
   a 375 px phone, a strip of three buttons would be wider than the screen, so
   below 20em the strip becomes one joined column of full-width buttons and the
-  page does not scroll sideways. Keep segmented labels to one
-  or two short words.
+  page does not scroll sideways. The 20em breakpoint follows the browser's
+  default font size (its text size setting) and zoom, as the 480 px one does,
+  so text enlarged by the page's own root font size does not trigger it. Keep
+  segmented labels to one or two short words.
 - In right-to-left text, remove the list's right padding yourself: the group
   only clears the left padding.
 
@@ -392,9 +396,8 @@ The guarantees are the list in the front matter at the top of this page.
 - The accessibility claims hold on the white page surface the fixtures use.
   Contrast on any other surface the application puts behind the group is the
   application's.
-- The claims check the group's own CSS on its examples. Each button's type,
-  label and behaviour, and the exposure of the pressed state (`aria-pressed`
-  kept in step with the filled look), stay the application's.
+- The claims check the group's own CSS on its examples, not what the
+  application does with the buttons or the pressed state.
 
 <!-- /package -->
 
@@ -411,11 +414,5 @@ The guarantees are the list in the front matter at the top of this page.
   and keep DOM order and visual order the same.
 - Each button's type, label and behaviour.
 - Space above and below the group.
-- The accessibility claims hold on the white page surface the fixtures use.
-  Contrast on any other surface the application puts behind the group is the
-  application's.
-- The claims check the group's own CSS on its examples. Each button's type,
-  label and behaviour, and the exposure of the pressed state (`aria-pressed`
-  kept in step with the filled look), stay the application's.
 
 <!-- /package -->

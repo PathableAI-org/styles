@@ -227,7 +227,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-button-group.scss
 - **USWDS does:** Draws a separator on each button but the last, in every colour mode.
 - **PathAble changes:** In forced colours the separators are not drawn.
-- **Reason:** The buttons own borders are drawn and overlap, so they already form the divider, and the separator made some dividers double.
+- **Reason:** The buttons' own borders are drawn and overlap, so they already form the divider, and the separator made some dividers double.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-button-group/src/styles/_usa-button-group.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -237,7 +237,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-button-group.scss
 - **USWDS does:** Keeps a segmented group in one row that never wraps, and each button is no narrower than its longest word, so at enlarged text on a narrow screen the strip is wider than the viewport.
-- **PathAble changes:** Below a viewport width of 20em (320px at the default text size) the strip is one joined column: each button fills the group whatever its width class, neighbours overlap by the 2px border width with no gap, only the top corners of the first button and the bottom corners of the last are rounded, and the vertical separators are not drawn.
+- **PathAble changes:** Below a viewport width of 20em (320px at the default text size: a screen narrower than 320px, or a narrow screen with enlarged text) the strip is one joined column: each button fills the group whatever its width class, neighbours overlap by the 2px border width with no gap, only the top corners of the first button and the bottom corners of the last are rounded, and the vertical separators are not drawn.
 - **Reason:** At 200% text on a 375px screen the strip was 516px to 532px wide and the page scrolled sideways (<https://github.com/PathableAI-org/styles/issues/1088>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-button-group/src/styles/_usa-button-group.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -248,7 +248,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-button-group.scss
 - **USWDS does:** Leaves the filled segment to the forced colour palette, which paints it like the outline segments.
-- **PathAble changes:** In forced colours the current segment, a `pathable-button` without `pathable-button--outline`, takes the system colours SelectedItem and SelectedItemText, and the focus ring of a segmented button is CanvasText instead of Highlight.
-- **Reason:** The current view was shown by fill alone, which forced colours remove, so it looked like the other views (<https://github.com/PathableAI-org/styles/issues/648>). Highlight is the same colour as SelectedItem, so the ring of a button beside the current one was lost against it.
+- **PathAble changes:** In forced colours the current segment, a `pathable-button` without `pathable-button--outline`, takes the system colours SelectedItem and SelectedItemText with an inset CanvasText boundary, opts out of forced colour adjustment (`forced-color-adjust: none`), and is not matched when disabled. The focus ring of a segmented button, on `:focus-visible` and `:focus-within`, is CanvasText instead of Highlight.
+- **Reason:** The current view was shown by fill alone, which forced colours remove, so it looked like the other views (<https://github.com/PathableAI-org/styles/issues/648>). With forced colour adjustment on, Chromium draws its canvas text backplate inside a SelectedItem fill and the label shows as a solid rectangle, so the segment sets every colour it paints itself. Highlight is the same colour as SelectedItem, so the ring of a button beside the current one was lost against it.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-button-group/src/styles/_usa-button-group.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
