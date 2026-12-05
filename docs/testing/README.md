@@ -33,7 +33,7 @@ the requirement without coupling the test to irrelevant implementation detail.
 The shared `plan-verification` and `review-evidence` skills, from the
 `pathable-engineering` plugin, hold the general practice for choosing and
 judging evidence; this repository's evidence channels are in the
-[verification harness](../engineering/verification-harness.md#evidence-channels).
+[`.agents/verification-harness.md`](../../.agents/verification-harness.md#evidence-channels).
 
 ## React unit tests
 

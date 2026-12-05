@@ -7,7 +7,7 @@ context. It runs on `opus` at `high` effort. It owns the reviewer's scope, its
 findings, the review loop and its escalation.
 [The verification harness](verification-harness.md) owns the verification loop.
 [Git workflow](git-workflow.md) owns the review that a person applies. The
-reviewer's rules for agents are the `role-common` and `role-code-reviewer`
+reviewer's rules for agents, which win where this document differs, are the `role-common` and `role-code-reviewer`
 skills from the `pathable-engineering` plugin, which its agent preloads, plus
 this repository's addendum,
 [`.agents/roles/code-reviewer.md`](../../.agents/roles/code-reviewer.md). This

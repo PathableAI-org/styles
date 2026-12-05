@@ -1,6 +1,10 @@
 # Verification harness
 
-This document owns independent verification for High-risk pull requests.
+This document explains independent verification for High-risk pull requests
+to people. The rules agents follow, the claim format and the evidence channels
+are owned by
+[`.agents/verification-harness.md`](../../.agents/verification-harness.md) and
+the verifier's addendum; where this document and they differ, they win.
 [Git workflow](git-workflow.md) owns tiers and merge rules,
 [Component testing](../testing/README.md) owns durable tests, and
 [Orchestration](orchestration.md) owns the lead session and subagents.
@@ -28,7 +32,8 @@ and repeats them in the pull request's Evidence table. A claim states:
 - the evidence channel that can make that observation.
 
 The shared `plan-verification` skill, from the `pathable-engineering` plugin,
-is the procedure for drafting them; use the channel names below.
+is the procedure for drafting them; use the channel names in
+[`.agents/verification-harness.md`](../../.agents/verification-harness.md#evidence-channels).
 
 For High new behaviour, the maintainer accepts the issue's claims and
 implementation approach before work begins. If a claim changes during

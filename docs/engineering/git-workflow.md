@@ -382,7 +382,8 @@ scope review subagent and, when the classifier requires one, a
 A pull request that changes any of these waits for a person, whatever its
 tier, because it changes the rules agents work under:
 
-- `.claude/`, `scripts/claude/` and `.agents/skills/`
+- `.claude/`, `scripts/claude/` and `.agents/` (the orchestration profile, role
+  addenda, verification harness and skills)
 - the ESLint, stylelint, markdownlint, Prettier, lint-staged, Husky and
   commitlint configuration, `scripts/accessibility-exceptions.mjs` and any
   `tsconfig*.json`
