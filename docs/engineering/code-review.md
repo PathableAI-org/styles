@@ -76,7 +76,9 @@ the current owning documents routed by `AGENTS.md`.
 
 ### Test quality
 
-For each changed fixture check, contract test, Storybook play function or unit
+Apply the questions in the shared `review-evidence` skill (from the
+`pathable-engineering` plugin); this section sets how its findings are graded
+here. For each changed fixture check, contract test, Storybook play function or unit
 test, name the change to production code that should make it fail, and check
 that it would. Flag queries by CSS selector or test ID where an accessible
 query works.
