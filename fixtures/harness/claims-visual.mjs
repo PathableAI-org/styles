@@ -1095,8 +1095,9 @@ async function textMeasure(kit, item) {
   if (decided.length === 0) return out
   // The focused element's outline is painted over what lies around it, so a
   // sample point inside its outline band does not show the text's background.
-  const { sources } = await kit.page.evaluate(ringInfo)
-  const bands = sources.filter((source) => source.box)
+  // Read again for each capture, since scrolling moves the boxes.
+  const readBands = async () =>
+    (await kit.page.evaluate(ringInfo)).sources.filter((source) => source.box)
   const inBand = (source, x, y) => {
     const within = (by) =>
       x >= source.box.x - by &&
@@ -1120,7 +1121,7 @@ async function textMeasure(kit, item) {
     const view = await kit.page.evaluate(textView, entry.source)
     if (view.scrollers > 0 && !view.inside) pending.push(entry)
   }
-  const judged = (image, entry, rects, unreachable = false) => {
+  const judged = (image, entry, rects, bands, unreachable = false) => {
     if (unreachable) {
       out.undecided.push(
         `${entry.path}: the text cannot be scrolled wholly into view of its scroll container`,
@@ -1162,8 +1163,9 @@ async function textMeasure(kit, item) {
     }
   }
   const first = await transparent()
+  const firstBands = await readBands()
   for (const entry of decided) {
-    if (!pending.includes(entry)) judged(first, entry, entry.rects)
+    if (!pending.includes(entry)) judged(first, entry, entry.rects, firstBands)
   }
   try {
     // Each round settles the entry it scrolls to, so the loop ends.
@@ -1174,10 +1176,11 @@ async function textMeasure(kit, item) {
         pending.map((entry) => kit.page.evaluate(textView, entry.source)),
       )
       const image = await transparent()
+      const bands = await readBands()
       const waiting = []
       for (const [i, entry] of pending.entries()) {
-        if (views[i].inside) judged(image, entry, views[i].rects)
-        else if (entry === pick) judged(image, entry, [], true)
+        if (views[i].inside) judged(image, entry, views[i].rects, bands)
+        else if (entry === pick) judged(image, entry, [], bands, true)
         else waiting.push(entry)
       }
       pending = waiting
@@ -1384,11 +1387,17 @@ async function ringMeasure(kit) {
       bottom: source.box.y + source.box.h + reach,
     }
     const zone = Math.max(0, source.offset + source.width + source.radius)
-    // A sample also counts when it shows the outline's own colour and that
-    // colour reaches 3:1 on the surface behind the element: the ring painted
-    // over a glyph that was already that colour at rest.
+    // A sample also counts when it shows the outline's own colour and
+    // that colour reaches 3:1 on the surface behind the element: the ring
+    // painted over a glyph that was nearly that colour at rest. Only a ring
+    // outside its owner's box lies on the parent's surface.
     let surface = null
-    if (source.colour?.[3] === 255 && source.surface) {
+    if (
+      !source.pseudo &&
+      source.offset >= 0 &&
+      source.colour?.[3] === 255 &&
+      source.surface
+    ) {
       surface = [255, 255, 255]
       for (const layer of source.surface) {
         surface = over([layer[0], layer[1], layer[2], layer[3] / 255], surface)
@@ -1403,16 +1412,29 @@ async function ringMeasure(kit) {
       return contrast(pixel, source.colour) <= 1.05
     }
     const weak = []
+    const unchanged = []
     for (const [side, points] of Object.entries(sidePoints(rect, zone))) {
       const share =
         points.filter(([x, y]) => shown(x, y)).length / points.length
+      const moved =
+        points.filter(([x, y]) => changed(x, y)).length / points.length
       if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
+      if (moved < 0.5)
+        unchanged.push(
+          `${side} side changed on focus ${Math.round(moved * 100)}%`,
+        )
     }
-    if (weak.length === 0) passed = true
-    else
-      failures.push(
-        `the outline of ${source.name} is visible on only its ${weak.join(', ')}, 95% is needed (absent, under 3:1, clipped or covered)`,
-      )
+    if (weak.length === 0 && unchanged.length === 0) passed = true
+    else {
+      if (weak.length > 0)
+        failures.push(
+          `the outline of ${source.name} is visible on only its ${weak.join(', ')}, 95% is needed (absent, under 3:1, clipped or covered)`,
+        )
+      if (unchanged.length > 0)
+        failures.push(
+          `the outline of ${source.name}: ${unchanged.join(', ')}, 50% is needed (hidden by content of its own colour)`,
+        )
+    }
   }
   if (!passed) {
     if (failures.length > 0)

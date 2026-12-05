@@ -359,12 +359,15 @@ that differ by 3:1.
   offset plus width plus the largest border radius at each end (a side shorter
   than its zones is sampled at its midpoint). The source passes when at least
   95% of the samples on every side are visible; a sample is visible when its
-  pixel is changed, or when the focused pixel is the outline's computed colour
-  (within 1.05:1) and that colour reaches 3:1 on the surface behind the element
+  pixel is changed, or, for a source that is not a pseudo-element and has a
+  non-negative outline offset, when the focused pixel
+  is the outline's computed colour (within 1.05:1) and that colour reaches
+  3:1 on the surface behind the element
   (its ancestors' `background-color` from its parent upward, over the canvas;
   none when a `background-image` or an unresolvable colour is on the walk, and
-  then only changed pixels count). A sample outside the page counts as not
-  changed. The check passes when any source passes. This
+  then only changed pixels count). A side also needs at least half of its
+  samples changed ("changed on focus"), so a ring hidden by content of its own
+  colour fails. A sample outside the page counts as not changed. The check passes when any source passes. This
   covers an absent, a under 3:1, a clipped and a covered ring; a violation names
   the element, the sides and their shares.
 

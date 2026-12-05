@@ -368,6 +368,16 @@ const PROBES = {
       'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
     },
   },
+  'ring-inside': probe('focus-visible', {
+    same: pad(
+      '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: -4px }</style><button type="button" class="b" style="background: #005ea2; color: #ffffff">Go</button>',
+    ),
+  }),
+  'ring-overlay': probe('focus-visible', {
+    same: pad(
+      '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: 2px }</style><div style="position: relative"><button type="button" class="b">Go</button><div style="position: absolute; inset: -10px; background: #005ea2; pointer-events: none"></div></div>',
+    ),
+  }),
   'forced-good': {
     fixtures: {
       good: pad(
@@ -705,6 +715,32 @@ test('focus ring painted over an adjacent glyph still passes ring and text contr
       checker: 'text-contrast/text',
     },
     'pass',
+  )
+})
+
+test('focus-visible: a ring drawn inside a button of its own colour fails', () => {
+  expectRow(
+    {
+      component: 'ring-inside',
+      fixture: 'same',
+      condition: 'width-1280',
+      checker: 'focus-visible/ring',
+    },
+    'violation',
+    /visible on only its/u,
+  )
+})
+
+test('focus-visible: a ring hidden by an overlay of its own colour fails', () => {
+  expectRow(
+    {
+      component: 'ring-overlay',
+      fixture: 'same',
+      condition: 'width-1280',
+      checker: 'focus-visible/ring',
+    },
+    'violation',
+    /changed on focus/u,
   )
 })
 
