@@ -12,13 +12,13 @@ This file holds only what the shared skill leaves to this repository: how a
 delivery issue becomes the confirmed task, the styles fields in the brief and
 requests, the visual capture, and release and wrap-up.
 
-Read [Orchestration](../../../docs/engineering/orchestration.md) and
-[Git workflow](../../../docs/engineering/git-workflow.md) first. The delivery
-issue owns the accepted outcome, scope, contract impact, claims and
-implementation approach. Orchestration owns the reasons for the loop, its
-roles, its stop points and each role's model and effort. The shared skill owns
-the round's steps, the common request fields, the findings format, the
-Evidence section and when to resume an implementer.
+Read the lead's rules in [`.agents/orchestration.md`](../../orchestration.md)
+and the tier and merge rules in [`.agents/git-workflow.md`](../../git-workflow.md)
+first. The delivery issue owns the accepted outcome, scope, contract impact,
+claims and implementation approach. `.agents/orchestration.md` owns delegation,
+the stop points, filing defects and each role's model and effort. The shared
+skill owns the round's steps, the common request fields, the findings format,
+the Evidence section and when to resume an implementer.
 
 ## Start
 
@@ -37,7 +37,7 @@ From the person, take the delivery issue number. This is the profile's
    one. For a component that embeds another component or is embedded in one,
    read both component pages in `components/`; settle any conflict between
    their guarantees before briefing, or stop at the
-   [stop point](../../../docs/engineering/orchestration.md#stop-points) when
+   [stop point](../../orchestration.md#stop-points) when
    settling it needs a design trade-off.
 2. Find an existing pull request linked to the issue and resume it, or branch
    from current `origin/main` as `<type>/<short-slug>`.
@@ -64,13 +64,13 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   matching risk label.
 - **Merge or hand off.** Decide whether the pull request is routine or needs
   a person, as
-  [Merge timing](../../../docs/engineering/git-workflow.md#merge-timing)
+  [Merge timing](../../git-workflow.md#merge-timing)
   defines, and record it with the item that matched under Tier in the pull
   request body; when unsure, it needs a person. Routine: once every CI check
   on the head has passed, with none pending, and the pull request has no
   `hold` label, merge it with that head's SHA and tell the person its URL.
   Needs a person: notify the person. Keep the branch
-  [up to date](../../../docs/engineering/git-workflow.md#keeping-up-to-date)
+  [up to date](../../git-workflow.md#keeping-up-to-date)
   with `main` while they review.
 
 ## Requests
@@ -136,7 +136,7 @@ seam: <the seam under test, from the delivery issue's agreed verification seams,
 
 For `acceptance:`, name the rules that bear on the change from
 [Priorities](../../../docs/engineering/visual-review.md#priorities) and
-[Delegating implementation](../../../docs/engineering/orchestration.md#delegating-implementation).
+[Delegating implementation](../../orchestration.md#delegating-implementation).
 `quick checks` never name a full Storybook suite or a full fixture or
 component-page run: those stay with the checker.
 
@@ -153,15 +153,23 @@ Pass these fields and nothing else to a new `checker`:
 branch: <checked-out branch>
 checks: <every check AGENTS.md routes for the changed paths and every check the tier's evidence list requires, as commands in order>
 acceptance: <the brief's acceptance items, each with the fixture folders or story IDs to probe it on; or none>
+tamper: node scripts/test-changes.mjs --base <base SHA>
 red on base: <the script's --base, --build, --check and paths, or not applicable: <reason>, with the seam checks to run with --expect green>
 ```
 
 Pick `checks` from both lists the profile's `checks.routing` names: the checks
 [`AGENTS.md`](../../../AGENTS.md#before-committing) "Before committing" routes
-for the changed paths, plus every check the work's tier requires in the
-[Process by tier](../../../docs/engineering/git-workflow.md#process-by-tier)
-evidence list (for example `pnpm --filter @pathableai/react check:package`
+for the changed paths, plus every check the work's tier requires in
+[Evidence by tier](../../git-workflow.md#evidence-by-tier) (for example `pnpm --filter @pathableai/react check:package`
 and `check:types` for Standard React changes).
+
+`tamper` is the tamper flag, sent on every check request and never listed
+in `checks`. The checker reports its flags on its own reply line. A flag is a
+question, not a failed check: put each one to the person once, as the shared
+skill's stop point for a deleted, skipped or loosened check or changed
+protected evidence says, and record the answer on the Evidence section's
+`Test changes:` line. A flag already answered for the same change is not
+asked again.
 
 `red on base` is required whenever the work adds or changes a check at an
 agreed seam (a fixture check, a CSS or Storybook contract test, a

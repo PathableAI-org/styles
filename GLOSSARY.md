@@ -181,7 +181,7 @@ A person or agent changing this repository.
 The human with authority over this repository: sets and alone lowers risk
 tiers, accepts outcomes, answers escalations, reviews guardrail changes, and
 approves and merges every pull request that needs a person (routine ones an
-agent merges, as Merge timing in `docs/engineering/git-workflow.md` sets).
+agent merges, as Merge timing in `.agents/git-workflow.md` sets).
 _Avoid_: Person, human reviewer, reviewer (for this role)
 
 ## Planning and delivery
