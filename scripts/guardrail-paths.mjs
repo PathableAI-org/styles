@@ -11,7 +11,7 @@
 export const guardrailPaths = [
   '.claude/',
   'scripts/claude/',
-  '.agents/skills/',
+  '.agents/',
   '**/eslint.config.*',
   '**/.eslintrc*',
   '**/stylelint.config.*',

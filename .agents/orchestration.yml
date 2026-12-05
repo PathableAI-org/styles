@@ -1,8 +1,9 @@
 # Orchestration profile for the shared `orchestrate` skill in the
 # pathable-engineering plugin. The plugin's skills/orchestrate/profile.md
 # defines every key. Styles-specific procedure lives in
-# .agents/skills/orchestrate/SKILL.md; reasons, roles and stop points in
-# docs/engineering/orchestration.md.
+# .agents/skills/orchestrate/SKILL.md; each core role's styles rules live in
+# its addendum under .agents/roles/. Reasons, roles and stop points for people
+# are in docs/engineering/orchestration.md.
 
 intake:
   input: issue
@@ -24,14 +25,22 @@ select:
       value: High
       roles: [verifier]
 
-# Styles keeps its own core agents: they load this repository's skills and
-# owning documents. Each takes the shared request fields and findings format.
-agents:
-  implementer: implementer
-  checker: checker
-  code-reviewer: code-reviewer
-  scope-reviewer: scope-reviewer
-  verifier: verifier
+# The plugin's agents play the core roles and read these addenda beside their
+# preloaded role skills. Only the verifier keeps a repository agent, because it
+# needs the Write and Artifact tools for its screenshots page; it preloads the
+# same role skills.
+roles:
+  implementer:
+    addendum: .agents/roles/implementer.md
+  checker:
+    addendum: .agents/roles/checker.md
+  code-reviewer:
+    addendum: .agents/roles/code-reviewer.md
+  scope-reviewer:
+    addendum: .agents/roles/scope-reviewer.md
+  verifier:
+    agent: verifier
+    addendum: .agents/roles/verifier.md
 
 reviewers:
   - agent: visual-reviewer
@@ -43,11 +52,6 @@ reviewers:
 brief-extras: [acceptance, seam]
 request-extras:
   checker: [acceptance]
-
-code-review-categories: docs/engineering/code-review.md
-
-models:
-  verifier: { model: sonnet, effort: high }
 
 merge: routine-self-merge
 merge-rules: docs/engineering/git-workflow.md#merge-timing
@@ -70,5 +74,5 @@ docs:
   git-workflow: docs/engineering/git-workflow.md
   pr-template: .github/pull_request_template.md
   orchestration: docs/engineering/orchestration.md
-  verification-harness: docs/engineering/verification-harness.md
-  evidence-channels: docs/engineering/verification-harness.md
+  verification-harness: .agents/verification-harness.md
+  evidence-channels: .agents/verification-harness.md
