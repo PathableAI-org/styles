@@ -60,7 +60,7 @@ documentation, and use their vocabulary.
 A **seam** is a place where the outcome can be observed: a fixture, a
 Storybook contract, a component-page check or an observation of the packed
 package. Each seam is observed through one evidence channel in
-[verification-harness.md](../../../docs/engineering/verification-harness.md#evidence-channels).
+[verification-harness.md](../../verification-harness.md#evidence-channels).
 Sketch the seams that will prove the outcome. Prefer existing seams
 to new ones, and as few as possible; the ideal is one. If a new seam is
 needed, propose it at the highest point you can.

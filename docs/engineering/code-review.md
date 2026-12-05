@@ -7,7 +7,11 @@ context. It runs on `opus` at `high` effort. It owns the reviewer's scope, its
 findings, the review loop and its escalation.
 [The verification harness](verification-harness.md) owns the verification loop.
 [Git workflow](git-workflow.md) owns the review that a person applies. The
-`code-reviewer` skill supplies the procedure.
+reviewer's rules for agents are the `role-common` and `role-code-reviewer`
+skills from the `pathable-engineering` plugin, which its agent preloads, plus
+this repository's addendum,
+[`.agents/roles/code-reviewer.md`](../../.agents/roles/code-reviewer.md). This
+document explains the review for people.
 
 The verifier proves what the styles Storybook and packed packages do. Lint,
 stylelint, the token lint, typecheck and the Storybook test-runner check what
@@ -16,8 +20,9 @@ reasoning holds, whether it follows the ownership rules no tool enforces, and
 whether its stories and tests would notice a regression. Its findings are
 input to the lead session and then to the human review, not approval.
 
-A separate scope review, owned by
-[`.claude/agents/scope-reviewer.md`](../../.claude/agents/scope-reviewer.md),
+A separate scope review, run by the plugin's `role-scope-reviewer` skill with
+this repository's addendum
+[`.agents/roles/scope-reviewer.md`](../../.agents/roles/scope-reviewer.md),
 checks that the diff delivers the accepted scope of the delivery issue, no more
 and no less. The code reviewer does not judge scope except as `contract-drift`.
 
@@ -57,39 +62,26 @@ lead's clone or with `git show` and `git diff` on the SHAs.
 The reviewer owns what tools cannot check. The design-system lenses come from
 the current owning documents routed by `AGENTS.md`.
 
-| Category              | What it looks for                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `source-first`        | A wrapper exposing visual behaviour, a variant or a prop before the `packages/styles` class, token or pattern it maps to exists                                          |
-| `wrapper-styling`     | Private CSS, inline styles or style objects in a wrapper that change visual semantics outside the `@pathableai/styles` contract                                          |
-| `naming-parity`       | A React component whose name is not the CamelCase form of the styles component name without its `pathable` prefix                                                        |
-| `token-usage`         | A raw color, size, spacing, radius or elevation value where a semantic token exists, or a Sass variable without its published custom property                            |
-| `story-contract`      | A new or changed supported state without a deterministic named story, a Playground standing in for one, or a story with randomness, dates or invented props              |
-| `accessibility`       | Keyboard, focus placement and restoration, accessible names, ARIA state, or a narrow-exception rule that hides a real violation                                          |
-| `guidance-drift`      | A public API change the consumer agent guidance should describe but does not, or guidance that now contradicts the code                                                  |
-| `ownership`           | Code in the wrong package or layer: framework code in `@pathableai/styles`, a styles concern defined in React, or a consumer asked to import `@pathableai/styles` itself |
-| `correctness`         | Races, error and edge paths, state transitions, event-listener and timer cleanup, and assumptions the code does not check                                                |
-| `duplication`         | A helper, token, constant or type that repeats one the package, or the package it wraps, already has                                                                     |
-| `readability`         | Names that mislead, abstractions that do not fit the problem, and code a maintainer would misread                                                                        |
-| `complexity`          | Indirection, configuration or generality the slice does not need                                                                                                         |
-| `test-meaningfulness` | Play functions or tests that would still pass if the behaviour they name broke, judged by [Test quality](#test-quality) and [Component testing](../testing/README.md)    |
-| `contract-drift`      | Classes, props, exports or behaviour that differ from the delivery issue or current owning documentation without an approved correction                                  |
+It reviews the plugin's core categories (`correctness`, `duplication`,
+`readability`, `complexity`, `test-meaningfulness`, `test-integrity`,
+`hidden-failure`, `placeholder`, `dependency` and `contract-drift`) and this
+repository's own: `source-first`, `wrapper-styling`, `naming-parity`,
+`token-usage`, `story-contract`, `accessibility`, `guidance-drift` and
+`ownership`. The addendum says what each styles category looks for and how
+the reviewer searches for it. The styles categories exist because the
+design system's ownership rules (styles first, wrappers that add no visual
+semantics, semantic tokens, deterministic stories) are what no tool here
+checks.
 
 ### Test quality
 
-Apply the questions in the shared `review-evidence` skill (from the
-`pathable-engineering` plugin); this section sets how its findings are graded
-here. For each changed fixture check, contract test, Storybook play function or unit
-test, name the change to production code that should make it fail, and check
-that it would. Flag queries by CSS selector or test ID where an accessible
-query works.
-
-- A tautological test is `blocking`. Its expected value comes from the same
-  computation as the code under test: a fixture check comparing compiled CSS
-  with itself, or a play function asserting the arg it just passed.
-- A test coupled to implementation is `advisory`: private class names,
-  internal call order or a snapshot of incidental markup.
-- Tests written in bulk ahead of the implementation are `advisory`, where the
-  commits show it.
+The shared `review-evidence` skill (from the `pathable-engineering` plugin)
+holds the questions for judging a test. The addendum sets how its findings
+are graded here: a tautological test, whose expected value comes from the same
+computation as the code under test, is `blocking`, because it cannot fail; a
+test coupled to implementation, or tests written in bulk ahead of the
+implementation, are `advisory`, because they cost maintenance but still catch
+regressions.
 
 It does not repeat lint, stylelint, token-lint, typecheck or test-runner
 findings, and does not re-verify claims; those belong to the checks and the
@@ -101,25 +93,23 @@ not reported as a finding.
 
 ## Findings
 
-Each finding has:
+Each finding has the plugin's fields (`id`, `severity`, `category`,
+`location`, `finding` and `evidence`) plus two this repository adds:
 
-- `id`: `R-001`, numbered across rounds
-- `severity`: `blocking` when it would let the slice merge with a defect, an
-  ownership or accessibility violation, a story or test that cannot fail, or
-  unapproved contract drift; otherwise `advisory`
-- `category` from the table above
-- `file` and `line` at the reviewed `head`
-- `summary`: the defect in one sentence
-- `failureScenario`: concrete inputs or state and the wrong outcome they
+- `failure scenario`: concrete inputs or state and the wrong outcome they
   produce
 - `confidence`: `high` or `medium`; the reviewer drops anything less
-- `verification`: how the reviewer confirmed the finding before reporting it
+
+IDs are `R-<n>`. `severity` is `blocking` when the finding would let the slice
+merge with a defect, an ownership or accessibility violation, a story or test
+that cannot fail, unapproved contract drift, or a test change or new package a
+person has not accepted; otherwise `advisory`.
 
 The reviewer verifies every candidate finding before reporting it, by reading
 the code it depends on, tracing the path, or running a focused command, and
 drops what it cannot confirm. A review reports at most ten findings. A finding
-keeps its `R-nnn` ID across rounds until a review closes it as `fixed`,
-`justified` or `withdrawn`.
+keeps its ID across rounds until a review closes it as `fixed`, `justified` or
+`withdrawn`.
 
 ## The review loop
 

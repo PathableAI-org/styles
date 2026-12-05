@@ -10,6 +10,14 @@ Verification uses synthetic content only and reports what was observed at one lo
 before anything is pushed. The verifier replies to the lead session and posts
 nothing on GitHub.
 
+The verifier's rules for agents are the `role-common` and `role-verifier`
+skills from the `pathable-engineering` plugin, plus this repository's
+addendum, [`.agents/roles/verifier.md`](../../.agents/roles/verifier.md). Its
+agent, [`.claude/agents/verifier.md`](../../.claude/agents/verifier.md),
+preloads those skills; the repository keeps it only because the role needs the
+`Write` and `Artifact` tools for its screenshots page. This document explains
+the harness for people.
+
 ## Claims live with the delivery
 
 High work numbers its claims `V-001`, `V-002`, and so on in the delivery issue
@@ -29,17 +37,10 @@ quietly changing the pull request's evidence.
 
 ## Evidence channels
 
-| Channel                | What it observes                                                                                                                                                                                                                  |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storybook-test`       | Named stories' play functions and rendered axe checks through `pnpm test:storybook-styles`                                                                                                                                        |
-| `visual`               | Rendering captured by `scripts/visual-capture.mjs` and screenshots                                                                                                                                                                |
-| `browser`              | Playwright observation of keyboard order, focus, responsive layouts, text zoom, forced colors and reduced motion                                                                                                                  |
-| `package`              | Packed-package contents, exports, declarations and consumer installation                                                                                                                                                          |
-| `agent-guidance`       | `pnpm check:agent-guidance` on the packed `@pathableai/react` and `@pathableai/styles` tarballs                                                                                                                                   |
-| `unit-test`            | `pnpm --filter @pathableai/react test:unit`                                                                                                                                                                                       |
-| `assistive-technology` | A person's manual screen-reader or other assistive-technology check                                                                                                                                                               |
-| `fixture`              | Fixture markup, CSS-contract and axe checks through `pnpm --filter @pathableai/fixtures check`, React parity through `check:react-parity`, server safety through `check:react-server`, and CSS coverage through `check:react-css` |
-| `component-page`       | Component pages through `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`                                                                                                                       |
+Agents read the channel list from
+[`.agents/verification-harness.md`](../../.agents/verification-harness.md),
+which names each channel, what it observes and the command behind it. The
+lead uses it to draft claims and the verifier to observe them.
 
 A delivery's verification seams are the specific places its outcome is
 observed, such as one fixture or one story. Each seam is observed through
@@ -72,9 +73,9 @@ are not committed.
    with the frozen lockfile, builds the affected packages and runs the checks
    each claim needs.
 3. It takes the claims from the request only. Missing, ambiguous or changed
-   claims are `blocked`; the verifier does not infer them.
-4. It reports one result per claim: `established`, `violated`,
-   `not established` or `blocked`. Every named story is `passing`, `failing`
+   claims are `not observed`; the verifier does not infer them.
+4. It reports one result per claim: `established`, `failed` or
+   `not observed`. Every named story is `passing`, `failing`
    or `missing` for the Storybook in which it was observed.
 5. It replies to the lead with the results, and with nothing else: no note, no
    pull request comment. A retry is a new run and supersedes the earlier
@@ -94,9 +95,10 @@ The verifier's reply names the verified SHA, the run time range, an
 environment summary, the claims, story statuses, cleanup status, escalations
 and any violation observed outside the requested claims.
 
-For each claim, evidence names its channel plus the story IDs, commands or
-procedure that produced the observation. `not established` and `blocked` are
-not passing results. Manual assistive-technology work stays unestablished until
+For each claim, it writes down what it expects to observe before it reads
+the code, and its evidence names its channel plus the story IDs, commands or
+procedure that produced the observation. `failed` and `not observed` are not
+passing results. Manual assistive-technology work stays unestablished until
 a person records the observation.
 
 ## Screenshots for visual claims
@@ -113,7 +115,7 @@ The lead treats High work as verified only when:
 - the latest reply is for the local head SHA about to be pushed;
 - it names at least one claim and establishes every claim;
 - every reported story passes;
-- it contains no violated unrequested claim or open escalation; and
+- it contains no violation observed outside the requested claims or open escalation; and
 - the latest code review and scope review cover the same head with no code
   finding open as blocking, every scope finding answered and no open
   escalation.

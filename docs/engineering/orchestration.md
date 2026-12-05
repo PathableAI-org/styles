@@ -36,10 +36,11 @@ Earlier, each role ran as its own cloud session, started and briefed by an
 orchestrator session. That meant five or six sessions per feature for a
 person to follow. Subagents give the same independence with one session:
 
-- **Clean context.** A subagent started from a `.claude/agents/` definition
+- **Clean context.** A subagent started from an agent definition
   begins with only its definition and the prompt it is given. It never sees
   the lead session's conversation. It is never a fork.
-- **Fixed brief.** Each role's instructions live in its definition, with its
+- **Fixed brief.** Each role's instructions live in its definition, its role
+  skills and its addendum, with its
   model, effort and tools, and the fields the lead passes it are in the
   `orchestrate` skill's templates. The lead session passes only those request
   fields, and never a description of the change, its intent,
@@ -60,16 +61,27 @@ person to follow. Subagents give the same independence with one session:
 
 ## Roles
 
-| Role          | Runs as                                                                 | Writes                                                                |
-| ------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Lead          | The one session for the delivery issue                                  | Branches, commits, briefs, lead-written code, push, pull request body |
-| Implementer   | [`implementer`](../../.claude/agents/implementer.md) subagent           | Uncommitted edits in the lead's working tree, for one delegated task  |
-| Checker       | [`checker`](../../.claude/agents/checker.md) subagent                   | Nothing but build output; its reply only                              |
-| Code review   | [`code-reviewer`](../../.claude/agents/code-reviewer.md) subagent       | Its reply only                                                        |
-| Scope review  | [`scope-reviewer`](../../.claude/agents/scope-reviewer.md) subagent     | Its reply only                                                        |
-| Verification  | [`verifier`](../../.claude/agents/verifier.md) subagent                 | Its reply, and a private screenshots page for visual claims           |
-| Visual review | [`visual-reviewer`](../../.claude/agents/visual-reviewer.md) subagent   | Its reply, and a private screenshots page                             |
-| Drift review  | Its own scheduled or person-started session, outside any delivery issue | Drift issues                                                          |
+| Role          | Runs as                                                                                                                                                           | Writes                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Lead          | The one session for the delivery issue                                                                                                                            | Branches, commits, briefs, lead-written code, push, pull request body |
+| Implementer   | Plugin `implementer` subagent, with [its addendum](../../.agents/roles/implementer.md)                                                                            | Uncommitted edits in the lead's working tree, for one delegated task  |
+| Checker       | Plugin `checker` subagent, with [its addendum](../../.agents/roles/checker.md)                                                                                    | Nothing but build output; its reply only                              |
+| Code review   | Plugin `code-reviewer` subagent, with [its addendum](../../.agents/roles/code-reviewer.md)                                                                        | Its reply only                                                        |
+| Scope review  | Plugin `scope-reviewer` subagent, with [its addendum](../../.agents/roles/scope-reviewer.md)                                                                      | Its reply only                                                        |
+| Verification  | Repository [`verifier`](../../.claude/agents/verifier.md) subagent, which preloads the plugin's role skills, with [its addendum](../../.agents/roles/verifier.md) | Its reply, and a private screenshots page for visual claims           |
+| Visual review | [`visual-reviewer`](../../.claude/agents/visual-reviewer.md) subagent                                                                                             | Its reply, and a private screenshots page                             |
+| Drift review  | Its own scheduled or person-started session, outside any delivery issue                                                                                           | Drift issues                                                          |
+
+The core roles (implementer, checker, code review, scope review and
+verification) take their rules from the `pathable-engineering` plugin's role
+skills, which every agent playing one preloads, so a change to a core rule
+reaches this repository with no copying. This repository adds its own rules
+for each role in an addendum under [`.agents/roles/`](../../.agents/roles/),
+named in the profile's `roles` key. It keeps its own agent definition only
+where a role needs different tools: the verifier, which publishes a
+screenshots page. Every core role ends its reply with a `core:` line naming
+its role skill, and the lead discards a reply without it, so a role that ran
+without the core rules is caught.
 
 The reviewing subagents are read-only on every branch. Each works in its own
 detached worktrees of the lead session's clone, at the local SHAs it was given.
@@ -141,9 +153,8 @@ ambiguous, so the lead first makes the work clear, then delegates it:
 
 - The lead **diagnoses and decides**: it reads the issue and the failing
   checks, settles the design, and writes the brief.
-- The [`implementer`](../../.claude/agents/implementer.md) **edits and
-  builds**.
-- The [`checker`](../../.claude/agents/checker.md) **checks**, always with a
+- The implementer **edits and builds**.
+- The checker **checks**, always with a
   fresh context separate from the edit and build, so the code is never judged
   only by the context that wrote it.
 
@@ -341,9 +352,13 @@ question put to the person and not yet answered.
 
 ## Models and effort
 
-This table is the one place a role's model and effort are set. The agent
-definitions carry them in their frontmatter; change a row and its definition
-together.
+This table is the one place a role's model and effort are recorded. The
+implementer, checker, code review and scope review run on the
+`pathable-engineering` plugin's agents, whose frontmatter carries the settings
+below; a row for one of them that differs from the plugin's is set in the
+profile's `models` key. The verifier and visual reviewer agents in
+`.claude/agents/` carry theirs in their own frontmatter. Change a row and its
+setting together.
 
 The roles split three ways. Work whose scope is unclear goes to the lead on
 Opus. Work that only judges, the code, scope and visual reviews, runs on Opus
