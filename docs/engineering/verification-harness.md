@@ -19,6 +19,9 @@ and repeats them in the pull request's Evidence table. A claim states:
 - the observation that distinguishes the claim from that violation; and
 - the evidence channel that can make that observation.
 
+The shared `plan-verification` skill, from the `pathable-engineering` plugin,
+is the procedure for drafting them; use the channel names below.
+
 For High new behaviour, the maintainer accepts the issue's claims and
 implementation approach before work begins. If a claim changes during
 implementation, update the issue and stop for the maintainer instead of
