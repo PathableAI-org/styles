@@ -368,6 +368,24 @@ const PROBES = {
       'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
     },
   },
+  'ring-glyph-translucent': {
+    fixtures: {
+      link: pad(
+        '<style>.l:focus { outline: 4px solid rgba(0, 94, 162, 0.8); outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: Highlight } }</style><p style="color:#1b1b1b; font-size:16px; line-height:25.6px">Read <a class="l" href="#t">how to reschedule an appointment</a>.</p>',
+      ),
+    },
+    regions: [{ id: 'glyph-link', fixture: 'link', selector: '.l' }],
+    claims: {
+      'focus-visible': cases('link'),
+      'text-contrast': cases('link'),
+      'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
+    },
+  },
+  'ring-pale-translucent': probe('focus-visible', {
+    pale: pad(
+      '<style>.b:focus-visible { outline: 2px solid rgba(0, 94, 162, 0.3); outline-offset: 2px }</style><button type="button" class="b">Go</button>',
+    ),
+  }),
   'ring-inside': probe('focus-visible', {
     same: pad(
       '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: -4px }</style><button type="button" class="b" style="background: #005ea2; color: #ffffff">Go</button>',
@@ -764,6 +782,27 @@ test('focus-visible: a pseudo-element ring over its owner of the same colour fai
   )
 })
 
+test('focus ring of a translucent colour over an adjacent glyph passes ring and text contrast', () => {
+  for (const checker of ['focus-visible/ring', 'text-contrast/text']) {
+    expectRow(
+      { component: 'ring-glyph-translucent', condition: 'width-1280', checker },
+      'pass',
+    )
+  }
+})
+
+test('focus-visible: a translucent ring under 3:1 on the surface fails as not visible', () => {
+  const match = {
+    component: 'ring-pale-translucent',
+    fixture: 'pale',
+    condition: 'width-1280',
+    checker: 'focus-visible/ring',
+  }
+  expectRow(match, 'violation', /visible on only its/u)
+  const [row] = rowsOf(probes(), match)
+  assert.doesNotMatch(row.detail, /changed on focus/u)
+})
+
 const forced = (component, palette, checker, extra = {}) => ({
   component,
   condition: `forced-colours-${palette}-width-1280`,
@@ -775,6 +814,15 @@ test('forced-colours: a ring painted over an adjacent glyph passes in both palet
   for (const palette of ['light', 'dark']) {
     expectRow(
       forced('ring-glyph', palette, 'forced-colours/focus-ring'),
+      'pass',
+    )
+  }
+})
+
+test('forced-colours: a translucent Highlight ring over a glyph passes in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('ring-glyph-translucent', palette, 'forced-colours/focus-ring'),
       'pass',
     )
   }

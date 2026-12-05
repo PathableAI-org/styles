@@ -1387,29 +1387,40 @@ async function ringMeasure(kit) {
       bottom: source.box.y + source.box.h + reach,
     }
     const zone = Math.max(0, source.offset + source.width + source.radius)
-    // A sample also counts when it shows the outline's own colour and
-    // that colour reaches 3:1 on the surface behind the element: the ring
-    // painted over a glyph that was nearly that colour at rest. Only a ring
-    // outside its owner's box lies on the parent's surface.
+    // A sample also counts when it shows the outline's own colour composited
+    // over what the ring covers (what that pixel showed at rest) and that
+    // colour, composited over the surface behind the element, reaches 3:1
+    // against that surface:
+    // the ring painted over a glyph that was nearly that colour at rest. Only
+    // a ring outside its owner's box lies on the parent's surface.
     let surface = null
+    let paint = null
     if (
       !source.pseudo &&
       source.offset >= 0 &&
-      source.colour?.[3] === 255 &&
+      source.colour &&
       source.surface
     ) {
+      paint = [
+        source.colour[0],
+        source.colour[1],
+        source.colour[2],
+        source.colour[3] / 255,
+      ]
       surface = [255, 255, 255]
       for (const layer of source.surface) {
         surface = over([layer[0], layer[1], layer[2], layer[3] / 255], surface)
       }
-      if (contrast(source.colour, surface) < 3) surface = null
+      if (contrast(over(paint, surface), surface) < 3) surface = null
     }
     const shown = (x, y) => {
       if (changed(x, y)) return true
       const i = at(focused, x, y)
-      if (!surface || i < 0) return false
+      const j = at(rest, x, y)
+      if (!surface || i < 0 || j < 0) return false
       const pixel = [focused.data[i], focused.data[i + 1], focused.data[i + 2]]
-      return contrast(pixel, source.colour) <= 1.05
+      const restPixel = [rest.data[j], rest.data[j + 1], rest.data[j + 2]]
+      return contrast(pixel, over(paint, restPixel)) <= 1.05
     }
     const weak = []
     const unchanged = []
