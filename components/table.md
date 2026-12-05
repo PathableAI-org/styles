@@ -95,6 +95,132 @@ react:
       description: Wraps the table in the focusable scrolling container. Defaults to false.
     - name: ref
       description: A ref to the table element.
+accessibility:
+  families:
+    text-contrast:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    non-text-contrast:
+      not-applicable: 'The table draws no graphic or control boundary needed to understand or operate it: the native table structure and the cell text carry its rows and columns, as the borderless modifier shows.'
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    keyboard:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    name-role-state:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    target-size:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    reflow:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    text-resize:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    text-spacing:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    forced-colours:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
+    reduced-motion:
+      cases:
+        [
+          borderless,
+          compact,
+          default,
+          scrollable,
+          stacked,
+          stacked-header,
+          sticky-header,
+          striped,
+        ]
 guarantees:
   - id: type
     claim: The table text is Nunito at 1rem (the sm size) with a line height of 1.6 in dark blue (#00365c), and header cells have a line height of 1.4.
@@ -117,9 +243,9 @@ guarantees:
   - id: stacked-header
     claim: At a viewport narrower than 480 px, with the stacked-header modifier, each row is a block as with stacked, and the row header is shown as a heading above the other cells of its row.
   - id: sticky-header
-    claim: With the sticky-header modifier, the header cells stay at the top of the scrolling area while the body rows scroll beneath them.
+    claim: With the sticky-header modifier, the header cells stay at the top of the scrolling area while the body rows scroll beneath them. Inside the scrollable container, the container is at most 75 % of the viewport height and scrolls vertically, and the header cells stay at the top of the container.
   - id: scroll-container
-    claim: The scrollable container scrolls horizontally when its table is wider than it, and the table inside is never narrower than its content.
+    claim: The scrollable container scrolls horizontally when its table is wider than it. Its cells wrap, and the table inside is never narrower than its longest word. Holding a sticky-header table, it also scrolls vertically.
   - id: scrollable-focus
     claim: The scrollable container is reachable by keyboard and shows a visible focus indicator when it has focus.
 ---
@@ -209,6 +335,11 @@ in the scrolling container; see Composition.
   `<div class="pathable-table-container--scrollable" tabindex="0">`. The
   container scrolls a table that is wider than it and, with `tabindex="0"`, a
   keyboard user can focus it and scroll it.
+- A table that can be wider than the page at a narrow width or at 200 % text
+  goes in the scrollable container, so the page does not scroll sideways. The
+  stacked layouts are the alternative for a phone. A sticky-header table in
+  the scrollable container sticks its header to the top of the container
+  instead of the page.
 - The table has no element classes. Put other components, such as buttons or
   links, inside cells as normal.
 
@@ -246,6 +377,8 @@ is expected behaviour.
 The rem figures scale with the root font size. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -256,6 +389,14 @@ assume a 16 px root font size.
 - The `tabindex="0"` on a scrollable container.
 - Sorting, loading states and row actions: these need script or markup this
   component does not provide.
+- The accessibility claims hold on the white page surface the fixtures use.
+  Text contrast on any other surface the application puts behind the table is
+  the application's.
+- A table wider than its column goes in the scrollable container, or uses a
+  stacked layout, so the page does not scroll sideways at 320 px or with
+  200 % text.
+- The claims cover the table's own markup only. Links, buttons or other
+  components put in cells carry their own claims.
 - The data: realistic, short cell text, and the date and name formats.
   Personal data in a table needs the same minimisation as anywhere else.
 

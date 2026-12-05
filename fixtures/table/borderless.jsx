@@ -1,6 +1,6 @@
 import { Table } from '@pathableai/react'
 
-;<Table border="borderless">
+;<Table scrollable border="borderless">
   <caption>Upcoming meetings by participant, borderless</caption>
   <thead>
     <tr>

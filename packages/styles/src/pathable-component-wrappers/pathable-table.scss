@@ -9,7 +9,10 @@
 //   .pathable-table--stacked                — rows become blocks below 480px, each cell labelled
 //   .pathable-table--stacked-header         — as stacked, with the row header shown as a heading
 //   .pathable-table--sticky-header          — header row stays in view while scrolling
-//   .pathable-table-container--scrollable   — horizontally scrolling container (the consumer adds tabindex="0")
+//   .pathable-table-container--scrollable   — horizontally scrolling container whose cells wrap (the consumer
+//                                             adds tabindex="0");
+//                                             holding a sticky-header table it is at most 75vh tall and also
+//                                             scrolls vertically, so the header sticks to the top of the container
 
 @use 'uswds-core' as *;
 
@@ -52,6 +55,7 @@
 .pathable-table-container--scrollable {
   @extend .usa-table-container--scrollable;
 
+  // USWDS deviation DEV-011: the focus ring.
   // The ring is drawn outside the container, on the surface behind it, so it
   // takes that surface's --pathable-surface-focus-ring, as the state-focus
   // mixin does; drawn inside, it would lie over the light table cells.
@@ -62,10 +66,27 @@
       var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
     outline-offset: 2px;
   }
+
+  // USWDS deviation DEV-012: USWDS sets white-space: nowrap on every td in
+  // the container. Cells wrap, so the container scrolls only when the wrapped
+  // table is still wider than it.
+  td {
+    white-space: normal;
+  }
+}
+
+// USWDS deviation DEV-010: USWDS sets overflow-y: hidden on the container, so
+// a sticky header could never stick inside it. A container holding a
+// sticky-header table gets a height limit and scrolls both ways;
+// position: sticky binds to this nearest scroll container.
+.pathable-table-container--scrollable:has(> .pathable-table--sticky-header) {
+  max-height: 75vh;
+  overflow-y: auto;
 }
 
 // --- Accessibility: forced-colors ---
 
+// USWDS deviation DEV-011: the focus ring.
 @media (forced-colors: active) {
   .pathable-table-container--scrollable:focus-visible {
     outline-color: Highlight;

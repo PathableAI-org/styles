@@ -109,3 +109,36 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** Ink is under 3:1 on a black Canvas.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-010: Sticky-header table in the scrollable container
+
+- **Component:** table
+- **Claim family:** reflow
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-table.scss
+- **USWDS does:** Sets `overflow-y: hidden` on the scrollable container and offers no way to combine it with the sticky header. A sticky-header table outside a container cannot reflow, so the page scrolls sideways at 320 px (reflow) and at 375 px with 200% text (text-resize).
+- **PathAble changes:** A scrollable container holding a sticky-header table is at most 75vh tall with `overflow-y: auto`, so it scrolls both ways and the header sticks to the top of the container.
+- **Reason:** <https://github.com/PathableAI-org/styles/issues/816> (bare tables scroll the page sideways), and `position: sticky` binds to the nearest scroll container, so without a height the header would never stick.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/table.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-011: Scrollable table container focus ring
+
+- **Component:** table
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-table.scss
+- **USWDS does:** The container takes the global focus outline, 0.25rem wide at no offset, on any `:focus`.
+- **PathAble changes:** On `:focus-visible` only, a 2 px solid outline at a 2 px offset in the surface focus ring colour (`--pathable-surface-focus-ring`, falling back to `--pathable-color-focus-ring`), `Highlight` in forced colours.
+- **Reason:** The ring is drawn outside the container on the surface behind it, so it takes that surface's ring colour; drawn inside, it would lie over the light table cells. `:focus-visible` keeps focus on a control inside from outlining the whole container.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-012: Scrollable table container cells wrap
+
+- **Component:** table
+- **Claim family:** reflow
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-table.scss
+- **USWDS does:** Sets `white-space: nowrap` on every `td` in the scrollable container, so even a table that would fit the column when wrapped is held to one line and scrolls.
+- **PathAble changes:** Cells in the container wrap, so the table is at least as wide as its longest words, and the container scrolls only when the wrapped table is still wider than it.
+- **Reason:** Wide-table fixtures are shown in the container so the page does not scroll sideways (<https://github.com/PathableAI-org/styles/issues/816>), and held to one line, tables that fit 375 px when wrapped hid their last column behind container scrolling.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/table.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
