@@ -182,4 +182,4 @@ fails. Its only GitHub write is a bug issue for an
 
 The reviewer runs on `opus` at `high` effort, a fixed setting that does not
 step up. A clean context removes anchoring on the implementer's reasoning.
-[Models and effort](orchestration.md#models-and-effort) sets the actual models.
+[Models and effort](../../.agents/orchestration.md#models-and-effort) sets the actual models.

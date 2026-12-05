@@ -7,7 +7,7 @@ are owned by
 the verifier's addendum; where this document and they differ, they win.
 [Git workflow](git-workflow.md) explains tiers and merge rules,
 [Component testing](../testing/README.md) owns durable tests, and
-[Orchestration](orchestration.md) owns the lead session and subagents.
+[Orchestration](orchestration.md) explains the lead session and subagents.
 
 The running system is the styles Storybook and the packed packages.
 Verification uses synthetic content only and reports what was observed at one local head SHA,

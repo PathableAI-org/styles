@@ -19,6 +19,26 @@ a person or a task asks.
   Husky hooks. Keep commits small; commit per workspace package where that
   makes sense.
 
+## How a consumer need becomes a release
+
+1. A consumer files an issue here for something the released packages cannot
+   do. A maintainer runs `/to-spec` on it; the spec states the outcome, links
+   the consumer's issue or pull request and proposes a [risk tier](#risk-tiers).
+   Open delivery issues are the backlog; an organization-level GitHub Project
+   orders them.
+2. The change lands [source-first](#source-first).
+3. A pull request that changes anything a published package ships carries a
+   changeset, written with the `changeset` skill.
+4. On `main`, `.github/workflows/publish.yml` opens or updates the
+   `ci: version packages` pull request. A person merges it and approves the
+   `npm` environment deployment; the publish job runs the accessibility claims
+   check first and publishes nothing when it fails.
+5. Renovate in the consuming repository opens the version bump.
+
+A consumer need is done when a published version contains it, not when its
+pull request merges. The issue's Completion evidence section names the
+release and the stories or checks that prove the behaviour.
+
 ## Source-first
 
 New visual behaviour, classes, tokens and assets land in `packages/styles`
@@ -122,8 +142,9 @@ does not by itself mean `major`. Changeset rules are in the `changeset` skill.
 - Each `bug` issue carries exactly one package label, `package:styles` or
   `package:react`. File a bug in both packages as two linked issues. A bug in
   neither package, such as repository tooling, carries neither.
-- You may raise a tier at any point by recording the trigger that matched;
-  then add the evidence the higher tier needs. Never lower a tier: only the
+- You may raise a tier at any point by recording the trigger that matched.
+  Work already approved stays approved; add the evidence the higher tier
+  needs. Never lower a tier: only the
   maintainer does, with the reason in the issue or pull request.
 
 ## Process by tier
@@ -240,12 +261,13 @@ that matched, under Tier in the pull request body.
   the pull request's own diff unchanged ([Keeping up to date](#keeping-up-to-date)).
 - Merge with exactly
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
-  with the 40-character head SHA, as the whole command. Any other form is
-  denied by a hook. The MCP `merge_pull_request` tool cannot pin the head, so
-  do not use it.
+  with the 40-character head SHA, as the whole command. A hook denies any
+  other command that rule could match, and any MCP merge call that is not a
+  squash merge in this repository. The MCP `merge_pull_request` tool is
+  allowed but cannot pin the head, so do not use it.
 - Never merge with failing or pending CI, never enable auto-merge and never
-  merge a release pull request. Merging `ci: version packages` publishes to
-  npm, so only a person merges it.
+  merge a release pull request or mark one ready. Merging
+  `ci: version packages` publishes to npm, so only a person merges it.
 - Check for the `hold` label before merging.
 
 ## Guardrail paths

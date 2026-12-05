@@ -136,8 +136,10 @@ enough. [Merge timing](../../.agents/git-workflow.md#merge-timing) lists them
 exactly.
 
 Agents merge only with a command that pins the head SHA, so GitHub refuses a
-merge if the branch moved after review. A hook in `.claude/settings.json`
-denies every other merge form and auto-merge, as
+merge if the branch moved after review. A hook denies any other command the
+merge allow rule could match and any MCP merge call that is not a squash
+merge in this repository, and deny rules in `.claude/settings.json` block
+auto-merge, as
 [Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)
 describes. Whether that hook gets a Claude Code session in Auto mode past its
 classifier is not yet known, so such a session may still need a person to
