@@ -2,8 +2,8 @@
 '@pathableai/styles': patch
 ---
 
-`pathable-table-container--scrollable`: its cells now wrap, so the table is at
-least as wide as its longest word and the container scrolls only when the
-wrapped table is still too wide. Holding a `pathable-table--sticky-header`
-table, the container is at most 75vh tall and scrolls vertically, with the
-header sticking to its top.
+`pathable-table-container--scrollable`: the cells of a table inside it now wrap,
+where before each row stayed on one line. The table is at least as wide as its
+longest word, and the container scrolls sideways only when the wrapped table is
+still wider than it. To keep a column on one line, add the `text-no-wrap`
+utility to its cells.
