@@ -192,8 +192,11 @@ so the container can be as wide as its parent.
   container is the application's.
 - A table wider than its column goes in the scrollable container, so the page
   does not scroll sideways at 320 px or with 200 % text.
-- The claims cover the container's own rules only. Links, tables and other
-  components inside it carry their own claims.
+- The claims cover the container's own rules, on its examples. No example
+  shows a table placed directly in the container without `pathable-table`, so
+  the contrast, reflow and forced colours of such a table are the
+  application's. Links, a `pathable-table` and other components inside the
+  container carry their own claims.
 
 <!-- /package -->
 
