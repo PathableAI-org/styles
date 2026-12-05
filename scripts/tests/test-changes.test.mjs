@@ -489,6 +489,20 @@ describe('snapshot and fixture', () => {
       ],
     )
   })
+  void it('flags a fixture moved out of fixtures', () => {
+    assert.deepEqual(
+      findFlags([
+        change('R', 'docs/a.html', 'a', 'a', 'fixtures/button/a.html'),
+      ]),
+      [
+        {
+          kind: 'fixture',
+          path: 'docs/a.html',
+          detail: '(renamed from fixtures/button/a.html)',
+        },
+      ],
+    )
+  })
   void it('flags the harness and top-level files under fixtures', () => {
     assert.deepEqual(kinds([modify('fixtures/harness/a.mjs', 'a', 'b')]), [
       'fixture',
