@@ -355,6 +355,19 @@ const PROBES = {
       '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: 2px }</style><div style="position: relative"><button type="button" class="b">Go</button><div style="position: absolute; left: -10px; top: -10px; right: -10px; bottom: -10px; background: #ffffff; pointer-events: none"></div></div>',
     ),
   }),
+  'ring-glyph': {
+    fixtures: {
+      link: pad(
+        '<style>.l:focus { outline: 4px solid #4899e8; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="color:#1b1b1b; font-size:16px; line-height:25.6px">Read <a class="l" href="#t">how to reschedule an appointment</a>.</p>',
+      ),
+    },
+    regions: [{ id: 'glyph-link', fixture: 'link', selector: '.l' }],
+    claims: {
+      'focus-visible': cases('link'),
+      'text-contrast': cases('link'),
+      'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
+    },
+  },
   'forced-good': {
     fixtures: {
       good: pad(
@@ -676,11 +689,39 @@ test('focus-visible: a 2 px #005ea2 ring passes; none, #ccc, clipped and covered
   expectRow(match('covered'), 'violation', /visible on only its/u)
 })
 
+test('focus ring painted over an adjacent glyph still passes ring and text contrast', () => {
+  expectRow(
+    {
+      component: 'ring-glyph',
+      condition: 'width-1280',
+      checker: 'focus-visible/ring',
+    },
+    'pass',
+  )
+  expectRow(
+    {
+      component: 'ring-glyph',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+  )
+})
+
 const forced = (component, palette, checker, extra = {}) => ({
   component,
   condition: `forced-colours-${palette}-width-1280`,
   checker,
   ...extra,
+})
+
+test('forced-colours: a ring painted over an adjacent glyph passes in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('ring-glyph', palette, 'forced-colours/focus-ring'),
+      'pass',
+    )
+  }
 })
 
 test('forced-colours: a known-good page passes in both palettes', () => {

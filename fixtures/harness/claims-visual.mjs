@@ -838,6 +838,31 @@ export function ringInfo() {
         standIn = rect
     }
   }
+  // The background-color layers behind an owner's outline, outermost first,
+  // from its parent upward as `collectText` composes them; null when a
+  // background-image or an unresolvable colour leaves no surface to measure.
+  const surfaceOf = (owner) => {
+    const layers = []
+    let opaque = false
+    for (let node = owner.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      if (style.backgroundImage !== 'none') return null
+      const background = visual.colour(style.backgroundColor)
+      if (!background) return null
+      layers.unshift(background)
+      if (background[3] === 255) {
+        opaque = true
+        break
+      }
+    }
+    // Under no opaque layer lies the canvas, which forced colours repaint.
+    if (!opaque) {
+      const canvas = visual.colour('Canvas')
+      if (!canvas) return null
+      layers.unshift(canvas)
+    }
+    return layers
+  }
   const sources = []
   visual.owners.forEach((owner, index) => {
     for (const pseudo of [null, '::before', '::after']) {
@@ -872,6 +897,8 @@ export function ringInfo() {
         width: parseFloat(style.outlineWidth),
         radius,
         auto: style.outlineStyle === 'auto',
+        colour: visual.colour(style.outlineColor),
+        surface: surfaceOf(owner),
         box: pseudo ? null : visual.box(owner.getBoundingClientRect()),
       })
     }
@@ -1066,6 +1093,18 @@ async function textMeasure(kit, item) {
     }
   }
   if (decided.length === 0) return out
+  // The focused element's outline is painted over what lies around it, so a
+  // sample point inside its outline band does not show the text's background.
+  const { sources } = await kit.page.evaluate(ringInfo)
+  const bands = sources.filter((source) => source.box)
+  const inBand = (source, x, y) => {
+    const within = (by) =>
+      x >= source.box.x - by &&
+      x < source.box.x + source.box.w + by &&
+      y >= source.box.y - by &&
+      y < source.box.y + source.box.h + by
+    return within(source.offset + source.width) && !within(source.offset)
+  }
   const transparent = () =>
     withStyle(
       kit,
@@ -1100,11 +1139,10 @@ async function textMeasure(kit, item) {
       background,
     )
     const mismatch = rects.find((rect) => {
-      const i = at(
-        image,
-        Math.floor(rect.x + rect.w / 2),
-        Math.floor(rect.y + rect.h / 2),
-      )
+      const x = Math.floor(rect.x + rect.w / 2)
+      const y = Math.floor(rect.y + rect.h / 2)
+      if (bands.some((band) => inBand(band, x, y))) return false
+      const i = at(image, x, y)
       if (i < 0) return true
       const sample = [image.data[i], image.data[i + 1], image.data[i + 2]]
       return contrast(sample, background) > 1.05
@@ -1346,10 +1384,28 @@ async function ringMeasure(kit) {
       bottom: source.box.y + source.box.h + reach,
     }
     const zone = Math.max(0, source.offset + source.width + source.radius)
+    // A sample also counts when it shows the outline's own colour and that
+    // colour reaches 3:1 on the surface behind the element: the ring painted
+    // over a glyph that was already that colour at rest.
+    let surface = null
+    if (source.colour?.[3] === 255 && source.surface) {
+      surface = [255, 255, 255]
+      for (const layer of source.surface) {
+        surface = over([layer[0], layer[1], layer[2], layer[3] / 255], surface)
+      }
+      if (contrast(source.colour, surface) < 3) surface = null
+    }
+    const shown = (x, y) => {
+      if (changed(x, y)) return true
+      const i = at(focused, x, y)
+      if (!surface || i < 0) return false
+      const pixel = [focused.data[i], focused.data[i + 1], focused.data[i + 2]]
+      return contrast(pixel, source.colour) <= 1.05
+    }
     const weak = []
     for (const [side, points] of Object.entries(sidePoints(rect, zone))) {
       const share =
-        points.filter(([x, y]) => changed(x, y)).length / points.length
+        points.filter(([x, y]) => shown(x, y)).length / points.length
       if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
     }
     if (weak.length === 0) passed = true

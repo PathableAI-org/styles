@@ -268,7 +268,11 @@ the detail.
 - Pixel cross-check: the page is captured with all text transparent and the
   centre of each client rectangle of the text is sampled. Each sample must match
   the computed background within a ratio of 1.05, else that text is
-  indeterminate ("the rendered background differs from computed style"). A
+  indeterminate ("the rendered background differs from computed style").
+  While an element is focused, a rectangle whose sample point lies in that
+  element's outline band (its box grown by outline offset plus width, excluding
+  its box grown by the offset) is left out; the remaining rectangles decide, and
+  text with none left is not a mismatch. A
   backdrop that computed style does not see, such as a positioned
   pseudo-element, is caught here. Text clipped by an ancestor that scrolls
   (computed `overflow-x` or `overflow-y` of `auto` or `scroll`) is sampled where
@@ -354,8 +358,13 @@ that differ by 3:1.
   half the width) is sampled per px along each side, leaving a corner zone of
   offset plus width plus the largest border radius at each end (a side shorter
   than its zones is sampled at its midpoint). The source passes when at least
-  95% of the samples on every side are changed pixels; a sample outside the
-  page counts as not changed. The check passes when any source passes. This
+  95% of the samples on every side are visible; a sample is visible when its
+  pixel is changed, or when the focused pixel is the outline's computed colour
+  (within 1.05:1) and that colour reaches 3:1 on the surface behind the element
+  (its ancestors' `background-color` from its parent upward, over the canvas;
+  none when a `background-image` or an unresolvable colour is on the walk, and
+  then only changed pixels count). A sample outside the page counts as not
+  changed. The check passes when any source passes. This
   covers an absent, a under 3:1, a clipped and a covered ring; a violation names
   the element, the sides and their shares.
 
