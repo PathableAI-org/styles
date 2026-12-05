@@ -42,7 +42,7 @@ const PROBES = {
   'text-scrolled': probe('text-contrast', {
     wide: scrolledTable('#1b1b1b'),
     pale: scrolledTable('#bbbbbb'),
-    tall: '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; height: 120px; overflow-y: auto; background: #ffffff; color: #1b1b1b; font-size: 16px; line-height: 24px"><div style="height: 200px"></div><p style="margin: 0">Several words of text that wrap onto four separate lines here and again.</p></div></div>',
+    tall: '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; height: 80px; overflow-y: auto; background: #ffffff; color: #1b1b1b; font-size: 16px; line-height: 24px"><div style="height: 200px"></div><p style="margin: 0">Several words of text that wrap onto four separate lines here and again.</p></div></div>',
     taller:
       '<div style="padding: 16px; background: #c9d6e2"><div style="width: 200px; height: 40px; overflow-y: auto; background: #ffffff; color: #1b1b1b; font-size: 16px; line-height: 24px"><div style="height: 200px"></div><p style="margin: 0">Several words of text that wrap onto four separate lines here and again.</p></div></div>',
     direct:
