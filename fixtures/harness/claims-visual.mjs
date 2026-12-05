@@ -1419,7 +1419,7 @@ async function ringMeasure(kit) {
       const moved =
         points.filter(([x, y]) => changed(x, y)).length / points.length
       if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
-      if (moved < 0.5)
+      if (share >= 0.95 && moved < 0.5)
         unchanged.push(
           `${side} side changed on focus ${Math.round(moved * 100)}%`,
         )

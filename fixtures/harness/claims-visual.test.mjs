@@ -378,6 +378,11 @@ const PROBES = {
       '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: 2px }</style><div style="position: relative"><button type="button" class="b">Go</button><div style="position: absolute; inset: -10px; background: #005ea2; pointer-events: none"></div></div>',
     ),
   }),
+  'ring-pseudo': probe('focus-visible', {
+    plus: pad(
+      '<style>.b { position: relative; width: 120px; height: 60px; padding: 0; border: 0; background: linear-gradient(#005ea2, #005ea2) center / 40% 100% no-repeat, linear-gradient(#005ea2, #005ea2) center / 100% 40% no-repeat, #ffffff } .b:focus-visible { outline: none } .b:focus-visible::before { content: ""; position: absolute; inset: 8px; outline: 2px solid #005ea2; outline-offset: 0 }</style><button type="button" class="b"></button>',
+    ),
+  }),
   'forced-good': {
     fixtures: {
       good: pad(
@@ -695,6 +700,8 @@ test('focus-visible: a 2 px #005ea2 ring passes; none, #ccc, clipped and covered
   expectRow(match('good'), 'pass')
   expectRow(match('none'), 'violation', /has no focus indicator/u)
   expectRow(match('pale'), 'violation', /visible on only its/u)
+  const [pale] = rowsOf(probes(), match('pale'))
+  assert.doesNotMatch(pale.detail, /changed on focus/u)
   expectRow(match('clipped'), 'violation', /visible on only its/u)
   expectRow(match('covered'), 'violation', /visible on only its/u)
 })
@@ -741,6 +748,19 @@ test('focus-visible: a ring hidden by an overlay of its own colour fails', () =>
     },
     'violation',
     /changed on focus/u,
+  )
+})
+
+test('focus-visible: a pseudo-element ring over its owner of the same colour fails', () => {
+  expectRow(
+    {
+      component: 'ring-pseudo',
+      fixture: 'plus',
+      condition: 'width-1280',
+      checker: 'focus-visible/ring',
+    },
+    'violation',
+    /visible on only its/u,
   )
 })
 
