@@ -44,7 +44,7 @@ and the reference sections they apply follow.
    headline form, every body sentence an effect, cause or action, nothing from
    the excluded list, the breaking markers and the style rules. Rewrite each
    sentence that fails. Confirm each bump against the tier table in
-   [`git-workflow.md`](../../../docs/engineering/git-workflow.md#tiers-and-changesets).
+   [`.agents/git-workflow.md`](../../git-workflow.md#tiers-and-changesets).
    Done when every sentence passes.
 
 When reviewing someone else's changesets, run steps 1 to 6 against the diff and

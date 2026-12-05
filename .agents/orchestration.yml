@@ -2,8 +2,9 @@
 # pathable-engineering plugin. The plugin's skills/orchestrate/profile.md
 # defines every key. Styles-specific procedure lives in
 # .agents/skills/orchestrate/SKILL.md; each core role's styles rules live in
-# its addendum under .agents/roles/. Reasons, roles and stop points for people
-# are in docs/engineering/orchestration.md.
+# its addendum under .agents/roles/. The lead's own rules are in
+# .agents/orchestration.md, and tiers and merge rules in
+# .agents/git-workflow.md. Reasons for people are in docs/engineering/.
 
 intake:
   input: issue
@@ -13,7 +14,7 @@ checks:
   runner: checker
   routing:
     - AGENTS.md#before-committing
-    - docs/engineering/git-workflow.md#process-by-tier
+    - .agents/git-workflow.md#evidence-by-tier
   red-on-base: .agents/skills/orchestrate/SKILL.md#check-request
 
 select:
@@ -54,14 +55,14 @@ request-extras:
   checker: [acceptance]
 
 merge: routine-self-merge
-merge-rules: docs/engineering/git-workflow.md#merge-timing
+merge-rules: .agents/git-workflow.md#merge-timing
 
 size-limit: one reviewable pull request; propose separately releasable delivery issues above it
 
 stop-points:
-  - High new behaviour that no maintainer has accepted (docs/engineering/orchestration.md#stop-points)
+  - High new behaviour that no maintainer has accepted (.agents/orchestration.md#stop-points)
   - A conflict between the guarantees of two component pages that needs a design trade-off
-  - Any other stop point in docs/engineering/orchestration.md#stop-points
+  - Any other stop point in .agents/orchestration.md#stop-points
 
 evidence-extras:
   - Visual capture verdict line for each round
@@ -71,8 +72,8 @@ evidence-extras:
 wrap-up: .agents/skills/orchestrate/SKILL.md#release-and-wrap-up
 
 docs:
-  git-workflow: docs/engineering/git-workflow.md
+  git-workflow: .agents/git-workflow.md
   pr-template: .github/pull_request_template.md
-  orchestration: docs/engineering/orchestration.md
+  orchestration: .agents/orchestration.md
   verification-harness: .agents/verification-harness.md
   evidence-channels: .agents/verification-harness.md

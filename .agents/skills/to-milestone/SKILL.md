@@ -150,7 +150,7 @@ Title: `draft: <topic>`. The body:
 
 ## Recommended risk tier
 
-<!-- The tier with every trigger that matched, from "Risk tiers" in docs/engineering/git-workflow.md. The maintainer sets it at to-spec. -->
+<!-- The tier with every trigger that matched, from "Risk tiers" in .agents/git-workflow.md. The maintainer sets it at to-spec. -->
 
 ## Depends on
 
