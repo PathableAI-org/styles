@@ -22,6 +22,9 @@ rule wins.
 - Run `red on base` with `node scripts/red-on-base.mjs` and the arguments the
   request gives, and quote its `Verdict:` line. When it is not applicable, run
   the named seam checks with `--expect green`.
+- `node scripts/test-changes.mjs` is the tamper flag. Exit 1 is not a
+  failure: report it as `flagged`, and quote every flag line it prints, however
+  many. Exit 2 is a failure.
 - Never pass a flag that narrows a command the request named, and never retry
   a failure with changed inputs.
 

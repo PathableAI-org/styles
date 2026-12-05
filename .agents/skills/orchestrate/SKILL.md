@@ -163,6 +163,14 @@ for the changed paths, plus every check the work's tier requires in the
 evidence list (for example `pnpm --filter @pathableai/react check:package`
 and `check:types` for Standard React changes).
 
+`checks` always include the tamper flag,
+`node scripts/test-changes.mjs --base <base SHA>`. The checker reports it as
+`flagged` when it prints flags. A flag is a question, not a failed check: put
+each one to the person once, as the shared skill's stop point for a deleted,
+skipped or loosened check or changed protected evidence says, and record the
+answer on the Evidence section's `Test changes:` line. A flag already answered
+for the same change is not asked again.
+
 `red on base` is required whenever the work adds or changes a check at an
 agreed seam (a fixture check, a CSS or Storybook contract test, a
 component-page check or a unit test). `--base` is the branch's base SHA. The
