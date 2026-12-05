@@ -9,7 +9,8 @@
 //   .pathable-table--stacked                — rows become blocks below 480px, each cell labelled
 //   .pathable-table--stacked-header         — as stacked, with the row header shown as a heading
 //   .pathable-table--sticky-header          — header row stays in view while scrolling
-//   .pathable-table-container--scrollable   — horizontally scrolling container (the consumer adds tabindex="0");
+//   .pathable-table-container--scrollable   — horizontally scrolling container whose cells wrap (the consumer
+//                                             adds tabindex="0");
 //                                             holding a sticky-header table it is at most 75vh tall and also
 //                                             scrolls vertically, so the header sticks to the top of the container
 
@@ -64,6 +65,13 @@
     outline: 2px solid
       var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
     outline-offset: 2px;
+  }
+
+  // USWDS deviation DEV-012: USWDS sets white-space: nowrap on every td in
+  // the container. Cells wrap, so the container scrolls only when the wrapped
+  // table is still wider than it.
+  td {
+    white-space: normal;
   }
 }
 

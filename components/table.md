@@ -243,9 +243,9 @@ guarantees:
   - id: stacked-header
     claim: At a viewport narrower than 480 px, with the stacked-header modifier, each row is a block as with stacked, and the row header is shown as a heading above the other cells of its row.
   - id: sticky-header
-    claim: 'With the sticky-header modifier, inside the scrollable container, the container is at most 75 % of the viewport height and scrolls vertically, and the header cells stay at the top of the container while the body rows scroll beneath them.'
+    claim: With the sticky-header modifier, the header cells stay at the top of the scrolling area while the body rows scroll beneath them. Inside the scrollable container, the container is at most 75 % of the viewport height and scrolls vertically, and the header cells stay at the top of the container.
   - id: scroll-container
-    claim: The scrollable container scrolls horizontally when its table is wider than it, and the table inside is never narrower than its content. Holding a sticky-header table, it also scrolls vertically.
+    claim: The scrollable container scrolls horizontally when its table is wider than it. Its cells wrap, and the table inside is never narrower than its longest word. Holding a sticky-header table, it also scrolls vertically.
   - id: scrollable-focus
     claim: The scrollable container is reachable by keyboard and shows a visible focus indicator when it has focus.
 ---
@@ -337,9 +337,9 @@ in the scrolling container; see Composition.
   keyboard user can focus it and scroll it.
 - A table that can be wider than the page at a narrow width or at 200 % text
   goes in the scrollable container, so the page does not scroll sideways. The
-  stacked layouts are the alternative for a phone. A sticky-header table goes
-  in the scrollable container, where its header sticks to the top of the
-  container.
+  stacked layouts are the alternative for a phone. A sticky-header table in
+  the scrollable container sticks its header to the top of the container
+  instead of the page.
 - The table has no element classes. Put other components, such as buttons or
   links, inside cells as normal.
 
@@ -362,11 +362,6 @@ in the scrolling container; see Composition.
 - Scrollable container: set `scrollable` to wrap the table in a container
   that scrolls a table wider than it. The component gives the container
   `tabindex="0"`, so a keyboard user can focus it and scroll it.
-- A table that can be wider than the page at a narrow width or at 200 % text
-  goes in the scrollable container (`scrollable`), so the page does not scroll
-  sideways. The stacked layouts are the alternative for a phone. A
-  sticky-header table goes in the scrollable container, where its header
-  sticks to the top of the container.
 - The table has no element classes. Put other components, such as buttons or
   links, inside cells as normal.
 - Other `<table>` attributes and `className` go to the `<table>`, not the
@@ -414,14 +409,6 @@ assume a 16 px root font size.
 - The `data-label` text of every cell in a stacked table.
 - Sorting, loading states and row actions: these need script or markup this
   component does not provide.
-- The accessibility claims hold on the white page surface the fixtures use.
-  Text contrast on any other surface the application puts behind the table is
-  the application's.
-- A table wider than its column goes in the scrollable container, or uses a
-  stacked layout, so the page does not scroll sideways at 320 px or with
-  200 % text.
-- The claims cover the table's own markup only. Links, buttons or other
-  components put in cells carry their own claims.
 - The data: realistic, short cell text, and the date and name formats.
   Personal data in a table needs the same minimisation as anywhere else.
 
