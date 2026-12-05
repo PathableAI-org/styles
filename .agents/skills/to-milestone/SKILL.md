@@ -70,8 +70,9 @@ List for the person to decide, and never close, move or remove unasked:
 
 Show, in chat: the new milestone's title, the full milestone description, each draft's title and full
 body, each blocked-by edge, and, when re-planning, each existing draft
-updated in place, each existing issue and the draft it moves under, and each
-issue listed for the person. Iterate until the person approves. Apply nothing before
+updated in place, each existing blocked-by link between drafts that the new
+plan drops, to be removed, each existing issue and the draft it moves under,
+and each issue listed for the person. Iterate until the person approves. Apply nothing before
 that.
 
 ### 5. Publish
@@ -87,7 +88,9 @@ On approval:
    `gh api -X POST repos/PathableAI-org/styles/issues -f title='draft: <topic>' -f body=<body> -F milestone=<number>`.
    No labels. Update each existing draft planned in place instead:
    `gh api -X PATCH repos/PathableAI-org/styles/issues/<n> -f title='draft: <topic>' -f body=<body>`.
-3. Add each blocked-by edge:
+3. Remove each blocked-by link between drafts that the new plan drops:
+   `gh api -X DELETE repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by/<blocker id>`.
+   Then add each planned edge that does not exist yet:
    `gh api -X POST repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by -F issue_id=<blocker id>`.
    The id is the blocker's numeric `id` from the API, not its issue number.
 4. Move each existing issue under its draft:
