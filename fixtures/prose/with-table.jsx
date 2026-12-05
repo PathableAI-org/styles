@@ -1,4 +1,4 @@
-import { Prose } from '@pathableai/react'
+import { Prose, Table } from '@pathableai/react'
 
 ;<Prose as="section">
   <h2>Support during your first three months</h2>
@@ -11,7 +11,7 @@ import { Prose } from '@pathableai/react'
     <li>Travel costs for interviews</li>
     <li>Workplace adjustments agreed with your employer</li>
   </ul>
-  <table>
+  <Table scrollable>
     <caption>Support available by month</caption>
     <thead>
       <tr>
@@ -37,5 +37,5 @@ import { Prose } from '@pathableai/react'
         <td>Month 3</td>
       </tr>
     </tbody>
-  </table>
+  </Table>
 </Prose>
