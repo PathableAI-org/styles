@@ -14,10 +14,15 @@ approves every other pull request before it merges
 reasons for the loop, its roles and their boundaries, the subagents each tier
 runs, its stop points, how the lead starts subagents and keeps them
 independent, its notifications, and the model and effort each role runs on,
-including when the lead steps a role up. The `orchestrate` skill owns the
-procedure: the round's steps, the request, brief and check request templates,
-and when the lead resumes an implementer or starts a fresh one. Each agent
-definition owns only what its role does.
+including when the lead steps a role up. The shared `orchestrate` skill in
+the `pathable-engineering` plugin owns the procedure: the round's steps, the
+common request fields, the findings format, the Evidence section and when the
+lead resumes an implementer or starts a fresh one. This repository plugs into
+it through its profile, [`.agents/orchestration.yml`](../../.agents/orchestration.yml),
+and keeps its additions (intake from a delivery issue, the styles brief and
+check request fields, the visual capture, release and wrap-up) in the
+repository's [`orchestrate` skill](../../.agents/skills/orchestrate/SKILL.md).
+Each agent definition owns only what its role does.
 
 [Git workflow](git-workflow.md) owns tiers, branches, merges and corrections.
 [The verification harness](verification-harness.md) owns claims and the
@@ -348,7 +353,7 @@ and starts low: Sonnet does work written to a brief, and Haiku does lookups.
 | Role                         | Model                                                                     | Effort   | Steps up                                                          |
 | ---------------------------- | ------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------- |
 | Lead                         | `claude-opus-5-5`                                                         | `medium` | No; a person sets it                                              |
-| Implementer                  | `sonnet` (`claude-sonnet-5-5`)                                            | `low`    | On a [failed round](#stepping-up), to `opus` at `high` at most    |
+| Implementer                  | `sonnet` (`claude-sonnet-5-5`)                                            | `low`    | On a [failed round](#stepping-up), effort only, to `high` at most |
 | Checker                      | `sonnet` (`claude-sonnet-5-5`)                                            | `medium` | After a [failed run](#which-roles-step-up), to `sonnet` at `high` |
 | Code review                  | `opus` (`claude-opus-5-5`)                                                | `high`   | No; [fixed](#which-roles-step-up)                                 |
 | Scope review                 | `opus` (`claude-opus-5-5`)                                                | `high`   | No; fixed                                                         |
@@ -373,7 +378,7 @@ raise:
 | ------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | The brief was wrong | Missing context, an unclear task, the wrong files named, the build left out                          | The brief; the model and effort stay |
 | It did too little   | Skipped a file, skipped the build, stopped early, ignored a rule the brief stated                    | Effort, one step                     |
-| It knew too little  | The wrong approach, a misunderstanding of the system, the same mistake again after effort was raised | The model, one step                  |
+| It knew too little  | The wrong approach, a misunderstanding of the system, the same mistake again after effort was raised | The lead takes the task back         |
 
 #### Which roles step up
 
@@ -402,9 +407,9 @@ For the implementer, within the three rounds before the
 reach the ceiling before review round 3:
 
 1. **First rung:** its row, `sonnet` at `low`.
-2. **Second rung:** one step on the axis the lead diagnosed: `sonnet` at
-   `medium` for too little, `opus` at `low` for too little knowledge.
-3. **Third rung:** one more step, up to `opus` at `high`, the ceiling.
+2. **Second rung:** `sonnet` at `medium`.
+3. **Third rung:** `sonnet` at `high`, the ceiling. Too little knowledge at
+   any rung ends the ladder: the lead takes the task back.
 4. **Past the ceiling:** the lead takes the task back, and the
    [stop points](#stop-points) apply.
 
