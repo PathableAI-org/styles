@@ -54,8 +54,10 @@ them.
 For an existing milestone, assign each open top-level issue in the milestone
 that is not a spec and has no sub-issues to the draft it fits; it will become
 a sub-issue of that draft. Closed issues stay where they are: they are
-history, read only as data. List for the person to decide, and never close,
-move or remove unasked:
+history, read only as data. An existing open draft spec that matches a
+planned draft is that draft: plan to update its title and body in place with
+the draft template, keeping its sub-issues, instead of filing a second one.
+List for the person to decide, and never close, move or remove unasked:
 
 - an open issue that fits no draft;
 - an open spec (see [GLOSSARY.md](../../../GLOSSARY.md)) whose title does not
@@ -67,8 +69,9 @@ move or remove unasked:
 ### 4. Show the person
 
 Show, in chat: the new milestone's title, the full milestone description, each draft's title and full
-body, each blocked-by edge, and, when re-planning, each existing issue and the
-draft it moves under. Iterate until the person approves. Apply nothing before
+body, each blocked-by edge, and, when re-planning, each existing draft
+updated in place, each existing issue and the draft it moves under, and each
+issue listed for the person. Iterate until the person approves. Apply nothing before
 that.
 
 ### 5. Publish
@@ -82,7 +85,8 @@ On approval:
 2. Create the drafts in dependency order, blockers first, each in the
    milestone:
    `gh api -X POST repos/PathableAI-org/styles/issues -f title='draft: <topic>' -f body=<body> -F milestone=<number>`.
-   No labels.
+   No labels. Update each existing draft planned in place instead:
+   `gh api -X PATCH repos/PathableAI-org/styles/issues/<n> -f title='draft: <topic>' -f body=<body>`.
 3. Add each blocked-by edge:
    `gh api -X POST repos/PathableAI-org/styles/issues/<n>/dependencies/blocked_by -F issue_id=<blocker id>`.
    The id is the blocker's numeric `id` from the API, not its issue number.
