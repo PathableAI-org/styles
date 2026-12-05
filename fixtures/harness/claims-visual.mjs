@@ -1709,7 +1709,7 @@ export async function measureItems({ page, cdp, condition, items, palette }) {
         await undecidedFor(
           'hover',
           label,
-          `the pointer at the centre of ${aim.path} did not hover it`,
+          `the pointer at the centre of the first fragment of ${aim.path} did not hover it`,
           true,
         )
     }
