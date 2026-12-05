@@ -311,7 +311,7 @@ filled and the alternatives use `variant="outline"`.
 - A segmented group joins its buttons into one strip. Use one filled button for
   the current view and `pathable-button--outline` for the others.
 - A width class on a button, such as `width-auto`, wins over the group's own
-  width at every viewport width except in the enlarged-text column, so in a
+  width at every viewport width except in the column below 20em, so in a
   segmented group the buttons can keep the width of their labels on a phone instead of filling it. Below 480 px
   the item then takes the width of its button, so the strip stays joined and
   can end before the group's right edge, and a button with no width class in
@@ -351,8 +351,8 @@ filled and the alternatives use `variant="outline"`.
 - A segmented group joins its buttons into one strip. Use one filled button for
   the current view and `variant="outline"` for the others.
 - A width class in a button's `className`, such as `width-auto`, wins over
-  the group's own width at every viewport width except in the enlarged-text
-  column, so in a segmented group the buttons can keep the width of their labels on a phone instead of filling it. Below 480 px
+  the group's own width at every viewport width except in the column below 20em,
+  so in a segmented group the buttons can keep the width of their labels on a phone instead of filling it. Below 480 px
   the item then takes the width of its button, so the strip stays joined and
   can end before the group's right edge, and a button with no width class in
   the same group takes the rest of the strip. When the labels do not fit, the

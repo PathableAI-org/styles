@@ -205,8 +205,9 @@ $-half-stroke: math.div(units($theme-button-stroke-width), 2);
 }
 
 // USWDS deviation DEV-021
-// When text is enlarged on a narrow screen (the viewport is under 20em, which
-// is 320px at the default size and 640px at 200% text), a strip of buttons
+// On a screen under 20em wide (320px at the default size, so a screen
+// narrower than 320px, or a narrow screen with enlarged text: 640px at 200%
+// text), a strip of buttons
 // cannot fit the screen, because each button is no narrower than its longest
 // word. Stack it into one joined column instead: every button fills the
 // group, neighbours overlap by the border width as they do in the row, and
