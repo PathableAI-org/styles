@@ -1446,11 +1446,22 @@ async function ringMeasure(kit) {
       bottom: box.y + box.h + by,
     })
     // The browser joins boxes whose outlines overlap into one outline, so a
-    // sample inside another box's outer rectangle lies where none is drawn.
-    const covered = (x, y, own) =>
+    // sample whose outer edge (half the width further out) lies inside another
+    // box's outer rectangle, grown by the radius where the browser rounds the
+    // inside corners of the joined outline, lies where none is drawn.
+    const half = source.width / 2
+    const push = {
+      top: [0, -half],
+      bottom: [0, half],
+      left: [-half, 0],
+      right: [half, 0],
+    }
+    const covered = (px, py, own, side) =>
       fragments.some((box, other) => {
         if (other === own) return false
-        const area = grow(box, outer)
+        const x = px + push[side][0]
+        const y = py + push[side][1]
+        const area = grow(box, outer + source.radius)
         return (
           x >= area.left && x < area.right && y >= area.top && y < area.bottom
         )
@@ -1497,7 +1508,7 @@ async function ringMeasure(kit) {
       const label = fragments.length > 1 ? `line ${index + 1} ` : ''
       const rect = grow(box, reach)
       for (const [side, all] of Object.entries(sidePoints(rect, zone))) {
-        const points = all.filter(([x, y]) => !covered(x, y, index))
+        const points = all.filter(([x, y]) => !covered(x, y, index, side))
         if (points.length === 0) continue
         const share =
           points.filter(([x, y]) => shown(x, y)).length / points.length

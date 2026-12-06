@@ -404,6 +404,12 @@ const PROBES = {
       joined: pad(
         '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="width: 200px; margin: 0; line-height: 16px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
       ),
+      near: pad(
+        '<style>.l:focus { outline: 0.25rem solid #2491ff; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 1.5; color: #1b1b1b">Some text before <a class="l" href="#t">a link that wraps onto the next line</a> after</p>',
+      ),
+      rounded: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 2px; border-radius: 12px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
       clipped: pad(
         '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; height: 38px; overflow: hidden; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
       ),
@@ -413,7 +419,14 @@ const PROBES = {
     },
     regions: [{ id: 'joined-link', fixture: 'joined', selector: '.l' }],
     claims: {
-      'focus-visible': cases('apart', 'joined', 'clipped', 'pale'),
+      'focus-visible': cases(
+        'apart',
+        'joined',
+        'near',
+        'rounded',
+        'clipped',
+        'pale',
+      ),
       'forced-colours': { cases: ['joined'], regions: ['joined-link'] },
     },
   },
@@ -826,6 +839,8 @@ test('focus-visible: a link wrapped onto two lines is judged on each fragment', 
   })
   expectRow(match('apart'), 'pass')
   expectRow(match('joined'), 'pass')
+  expectRow(match('near'), 'pass')
+  expectRow(match('rounded'), 'pass')
   expectRow(match('clipped'), 'violation', /line 2 bottom side/u)
   expectRow(match('pale'), 'violation', /visible on only its/u)
 })
