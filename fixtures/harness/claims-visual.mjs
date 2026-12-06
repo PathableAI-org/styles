@@ -828,6 +828,14 @@ export function locateRegion({ selector, scope, pseudo }) {
   }
 }
 
+/**
+ * The boxes a source's outline is drawn around: one per client rect of an
+ * element wrapped onto several lines, else its single box.
+ */
+function fragmentsOf(source) {
+  return source.rects && source.rects.length >= 2 ? source.rects : [source.box]
+}
+
 /** In page: the focused element, its labels and the outlines they draw. */
 export function ringInfo() {
   const claims = window.__claims
@@ -912,6 +920,11 @@ export function ringInfo() {
         colour: visual.colour(style.outlineColor),
         surface: surfaceOf(owner),
         box: pseudo ? null : visual.box(owner.getBoundingClientRect()),
+        rects: pseudo
+          ? null
+          : [...owner.getClientRects()]
+              .filter((rect) => rect.width > 0 && rect.height > 0)
+              .map((rect) => visual.box(rect)),
       })
     }
   })
@@ -1133,14 +1146,15 @@ async function textMeasure(kit, item) {
   // Read again for each capture, since scrolling moves the boxes.
   const readBands = async () =>
     (await kit.page.evaluate(ringInfo)).sources.filter((source) => source.box)
-  const inBand = (source, x, y) => {
-    const within = (by) =>
-      x >= source.box.x - by &&
-      x < source.box.x + source.box.w + by &&
-      y >= source.box.y - by &&
-      y < source.box.y + source.box.h + by
-    return within(source.offset + source.width) && !within(source.offset)
-  }
+  const inBand = (source, x, y) =>
+    fragmentsOf(source).some((box) => {
+      const within = (by) =>
+        x >= box.x - by &&
+        x < box.x + box.w + by &&
+        y >= box.y - by &&
+        y < box.y + box.h + by
+      return within(source.offset + source.width) && !within(source.offset)
+    })
   const transparent = () =>
     withStyle(
       kit,
@@ -1423,12 +1437,24 @@ async function ringMeasure(kit) {
       continue
     }
     const reach = source.offset + source.width / 2
-    const rect = {
-      left: source.box.x - reach,
-      top: source.box.y - reach,
-      right: source.box.x + source.box.w + reach,
-      bottom: source.box.y + source.box.h + reach,
-    }
+    const outer = source.offset + source.width
+    const fragments = source.pseudo ? [source.box] : fragmentsOf(source)
+    const grow = (box, by) => ({
+      left: box.x - by,
+      top: box.y - by,
+      right: box.x + box.w + by,
+      bottom: box.y + box.h + by,
+    })
+    // The browser joins boxes whose outlines overlap into one outline, so a
+    // sample inside another box's outer rectangle lies where none is drawn.
+    const covered = (x, y, own) =>
+      fragments.some((box, other) => {
+        if (other === own) return false
+        const area = grow(box, outer)
+        return (
+          x >= area.left && x < area.right && y >= area.top && y < area.bottom
+        )
+      })
     const zone = Math.max(0, source.offset + source.width + source.radius)
     // A sample also counts when it shows the outline's own colour composited
     // over what the ring covers (what that pixel showed without the outline) and that
@@ -1467,17 +1493,24 @@ async function ringMeasure(kit) {
     }
     const weak = []
     const unchanged = []
-    for (const [side, points] of Object.entries(sidePoints(rect, zone))) {
-      const share =
-        points.filter(([x, y]) => shown(x, y)).length / points.length
-      const moved =
-        points.filter(([x, y]) => changed(x, y)).length / points.length
-      if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
-      if (share >= 0.95 && moved < 0.5)
-        unchanged.push(
-          `${side} side changed on focus ${Math.round(moved * 100)}% against the focused page without outlines`,
-        )
-    }
+    fragments.forEach((box, index) => {
+      const label = fragments.length > 1 ? `line ${index + 1} ` : ''
+      const rect = grow(box, reach)
+      for (const [side, all] of Object.entries(sidePoints(rect, zone))) {
+        const points = all.filter(([x, y]) => !covered(x, y, index))
+        if (points.length === 0) continue
+        const share =
+          points.filter(([x, y]) => shown(x, y)).length / points.length
+        const moved =
+          points.filter(([x, y]) => changed(x, y)).length / points.length
+        if (share < 0.95)
+          weak.push(`${label}${side} side ${Math.round(share * 100)}%`)
+        if (share >= 0.95 && moved < 0.5)
+          unchanged.push(
+            `${label}${side} side changed on focus ${Math.round(moved * 100)}% against the focused page without outlines`,
+          )
+      }
+    })
     if (weak.length === 0 && unchanged.length === 0) passed = true
     else {
       if (weak.length > 0)
