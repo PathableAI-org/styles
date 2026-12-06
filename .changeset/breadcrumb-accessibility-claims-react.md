@@ -3,7 +3,7 @@
 ---
 
 **Breaking change**: Breadcrumb `overflow="truncate"` no longer keeps the trail
-on one line. From 480 px the trail wraps onto further lines like the default
+on one line. From 480px the trail wraps onto further lines like the default
 trail, instead of cutting its text off with an ellipsis. The generated guidance
 and TSDoc say so.
 
