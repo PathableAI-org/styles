@@ -384,6 +384,24 @@ const PROBES = {
       'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
     },
   },
+  'ring-revealed': {
+    fixtures: {
+      full: pad(
+        '<style>a { color: #1b1b1b; font: 16px/25.6px sans-serif } .r { position: absolute; left: -9999px } .r:focus { position: static; display: block } .s { display: block; padding: 12px 0; font-size: 40px; line-height: 40px } a:focus { outline: 4px solid #1b1b1b; outline-offset: 0 } @media (forced-colors: active) { a:focus { outline-color: CanvasText } }</style><div style="width: 200px"><a class="r" href="#t">Back</a><a class="s" href="#t">&#9608;&#9608;&#9608;&#9608;<br />&#9608;&#9608;&#9608;&#9608;</a></div>',
+      ),
+      clipped: pad(
+        '<style>a { color: #1b1b1b; font: 16px/25.6px sans-serif } .r { position: absolute; left: -9999px } .r:focus { position: static; display: block } .s { display: block; padding: 12px 0; font-size: 40px; line-height: 40px } a:focus { outline: 4px solid #1b1b1b; outline-offset: 0 } @media (forced-colors: active) { a:focus { outline-color: CanvasText } }</style><div style="width: 200px; overflow: hidden"><a class="r" href="#t">Back</a><a class="s" href="#t">&#9608;&#9608;&#9608;&#9608;<br />&#9608;&#9608;&#9608;&#9608;</a></div>',
+      ),
+      covered: pad(
+        '<style>a { color: #1b1b1b; font: 16px/25.6px sans-serif } .r { position: absolute; left: -9999px } .r:focus { position: static; display: block } .s { display: block; padding: 12px 0; font-size: 40px; line-height: 40px } a:focus { outline: 4px solid #1b1b1b; outline-offset: 0 } @media (forced-colors: active) { a:focus { outline-color: CanvasText } }</style><div style="width: 200px; position: relative"><a class="r" href="#t">Back</a><div style="position: absolute; left: -10px; top: -10px; width: 220px; height: 46px; background: #ffffff; pointer-events: none"></div><a class="s" href="#t">&#9608;&#9608;&#9608;&#9608;<br />&#9608;&#9608;&#9608;&#9608;</a></div>',
+      ),
+    },
+    regions: [{ id: 'pushed-link', fixture: 'full', selector: '.s' }],
+    claims: {
+      'focus-visible': cases('full', 'clipped', 'covered'),
+      'forced-colours': { cases: ['full'], regions: ['pushed-link'] },
+    },
+  },
   'ring-pale-translucent': probe('focus-visible', {
     pale: pad(
       '<style>.b:focus-visible { outline: 2px solid rgba(0, 94, 162, 0.3); outline-offset: 2px }</style><button type="button" class="b">Go</button>',
@@ -823,6 +841,29 @@ const forced = (component, palette, checker, extra = {}) => ({
   condition: `forced-colours-${palette}-width-1280`,
   checker,
   ...extra,
+})
+
+test('focus-visible: a ring over where a link revealed on focus pushed a sibling from passes; clipped and covered rings fail', () => {
+  const match = (fixture) => ({
+    component: 'ring-revealed',
+    fixture,
+    condition: 'width-1280',
+    checker: 'focus-visible/ring',
+  })
+  expectRow(match('full'), 'pass')
+  expectRow(match('clipped'), 'violation', /visible on only its/u)
+  expectRow(match('covered'), 'violation', /visible on only its/u)
+})
+
+test('forced-colours: a ring over where a revealed link pushed a sibling from passes in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('ring-revealed', palette, 'forced-colours/focus-ring', {
+        fixture: 'full',
+      }),
+      'pass',
+    )
+  }
 })
 
 test('forced-colours: a ring painted over an adjacent glyph passes in both palettes', () => {
