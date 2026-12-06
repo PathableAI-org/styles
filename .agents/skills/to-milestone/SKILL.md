@@ -7,7 +7,7 @@ disable-model-invocation: true
 # To milestone
 
 Turn the current conversation, normally a grilling session that followed the
-`grilling` skill's "Planning a milestone" section, into a **milestone**: a
+milestone tree in [the planning file](../../planning.md#milestone), into a **milestone**: a
 settled description plus one **draft spec** per planned spec (see
 [GLOSSARY.md](../../../GLOSSARY.md)). Do not interview the person; synthesise
 what was already discussed.
@@ -134,7 +134,7 @@ Title: `draft: <topic>`. The body:
 
 ```markdown
 > [!NOTE]
-> Draft spec. This body only seeds a grilling session, and its sub-issues are prior data, not decisions. Run `/grill-me` on this issue's URL to take it to a spec.
+> Draft spec. This body only seeds a grilling session, and its sub-issues are prior data, not decisions. Run `/pathable-engineering:grill-me` on this issue's URL to take it to a spec.
 
 ## Purpose
 
