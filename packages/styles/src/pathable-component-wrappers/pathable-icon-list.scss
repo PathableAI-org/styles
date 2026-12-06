@@ -32,7 +32,7 @@
 .pathable-icon-list__content {
   @extend .usa-icon-list__content;
 
-  // Accessibility deviation from USWDS: at enlarged text on a narrow viewport
+  // USWDS deviation DEV-062. At enlarged text on a narrow viewport
   // the content, a flex item, would not shrink below its longest word and the
   // page would scroll sideways. Let it shrink and break long words so text
   // reflows. `anywhere`, unlike `break-word`, also lowers the minimum content
@@ -44,7 +44,7 @@
 .pathable-icon-list__title {
   @extend .usa-icon-list__title;
 
-  // Heading typeface (Fredoka) ships only Regular (400); the browser's default
+  // USWDS deviation DEV-063. Heading typeface (Fredoka) ships only Regular (400); the browser's default
   // heading weight is bold, which it would synthesise. Brand rules: Regular.
   font-weight: var(--pathable-font-weight-normal);
 }
