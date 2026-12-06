@@ -302,8 +302,9 @@ answer relayed word for word by an orchestrating session) and the last clean
 local code review both still cover a later head when:
 
 1. every commit after the approved or reviewed one is a merge of
-   `origin/main`, with no non-merge commit since:
-   `git rev-list --no-merges <approved SHA>..<head>` prints nothing; and
+   `origin/main`, with no non-merge commit of the branch's own since:
+   `git rev-list --first-parent --no-merges <approved SHA>..<head>` prints
+   nothing, and each merge's second parent is an `origin/main` commit; and
 2. every conflict in those merges was trivial.
 
 A conflict is trivial when its resolution is not about either change's
