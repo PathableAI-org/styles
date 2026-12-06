@@ -180,6 +180,18 @@ const PROBES = {
     blank:
       '<style>.r::before { content: " "; color: #cccccc }</style><span class="r"></span>',
   }),
+  'text-generated-hidden': probe('text-contrast', {
+    'off-page':
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
+    clipped:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); color: #cccccc }</style><a href="#x">Visible link</a>',
+    above:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; top: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
+    straddling:
+      '<style>a { position: relative } a::before { content: "External label"; position: absolute; top: 0; left: -40px; width: 200px; color: #1b1b1b }</style><p style="margin: 0"><a href="#x">Visible link</a></p>',
+    disabled:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x" aria-disabled="true">Visible link</a> <span>Other text</span>',
+  }),
   'alone-values': {
     fixtures: {
       inputs:
@@ -383,6 +395,52 @@ const PROBES = {
       'text-contrast': cases('link'),
       'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
     },
+  },
+  'ring-wrapped': {
+    fixtures: {
+      apart: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="width: 200px; margin: 0; line-height: 20px; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+      joined: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="width: 200px; margin: 0; line-height: 16px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      near: pad(
+        '<style>.l:focus { outline: 0.25rem solid #2491ff; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 1.5; color: #1b1b1b">Some text before <a class="l" href="#t">a link that wraps onto the next line</a> after</p>',
+      ),
+      rounded: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 2px; border-radius: 12px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      clipped: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; height: 38px; overflow: hidden; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+      pill: pad(
+        '<style>.l:focus { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 9999px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      pale: pad(
+        '<style>.l:focus { outline: 2px solid #cccccc; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+    },
+    regions: [{ id: 'joined-link', fixture: 'joined', selector: '.l' }],
+    claims: {
+      'focus-visible': cases(
+        'apart',
+        'joined',
+        'near',
+        'rounded',
+        'clipped',
+        'pill',
+        'pale',
+      ),
+      'forced-colours': { cases: ['joined'], regions: ['joined-link'] },
+    },
+  },
+  'ring-wrapped-text': {
+    fixtures: {
+      link: pad(
+        '<style>.l:focus { outline: 4px solid #4899e8; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 24px; background: #00365c; color: #ffffff; padding: 8px"><span>(</span><a class="l" href="#t" style="color: #ffffff">link words<br />wrapping on</a><span>)</span></p>',
+      ),
+    },
+    claims: { 'text-contrast': cases('link') },
   },
   'ring-revealed': {
     fixtures: {
@@ -776,6 +834,33 @@ test('focus ring painted over an adjacent glyph still passes ring and text contr
   )
 })
 
+test('focus-visible: a link wrapped onto two lines is judged on each fragment', () => {
+  const match = (fixture) => ({
+    component: 'ring-wrapped',
+    fixture,
+    condition: 'width-1280',
+    checker: 'focus-visible/ring',
+  })
+  expectRow(match('apart'), 'pass')
+  expectRow(match('joined'), 'pass')
+  expectRow(match('near'), 'pass')
+  expectRow(match('rounded'), 'pass')
+  expectRow(match('clipped'), 'violation', /line 2 bottom side/u)
+  expectRow(match('pale'), 'violation', /visible on only its/u)
+  expectRow(match('pill'), 'violation', /visible on only its/u)
+})
+
+test('text-contrast: text beside each line of a wrapped focused link is outside the ring band', () => {
+  expectRow(
+    {
+      component: 'ring-wrapped-text',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+  )
+})
+
 test('focus-visible: a ring drawn inside a button of its own colour fails', () => {
   expectRow(
     {
@@ -873,6 +958,17 @@ test('forced-colours: a ring painted over an adjacent glyph passes in both palet
   for (const palette of ['light', 'dark']) {
     expectRow(
       forced('ring-glyph', palette, 'forced-colours/focus-ring'),
+      'pass',
+    )
+  }
+})
+
+test('forced-colours: a ring around a wrapped link whose fragments join passes in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('ring-wrapped', palette, 'forced-colours/focus-ring', {
+        fixture: 'joined',
+      }),
       'pass',
     )
   }
@@ -1100,6 +1196,53 @@ test('text-contrast: generated text is measured; blank generated content is not'
   expectRow(match('pale'), 'violation', /span\.r::before.*contrast 1\.6\d:1/u)
   expectRow(match('dark'), 'pass', /1 checked/u)
   expectRow(match('blank'), 'pass', /0 checked/u)
+})
+
+test('text-contrast: generated text off the page or 1 by 1 px or smaller is skipped', () => {
+  for (const fixture of ['off-page', 'clipped', 'above']) {
+    for (const condition of both) {
+      expectRow(
+        {
+          component: 'text-generated-hidden',
+          fixture,
+          condition,
+          checker: 'text-contrast/text',
+        },
+        'pass',
+        // Rest, hovered and focused each measure only the visible link text.
+        /^3 checked \[3 measurement/u,
+      )
+    }
+  }
+})
+
+test('text-contrast: generated text only partly off the page is measured', () => {
+  expectRow(
+    {
+      component: 'text-generated-hidden',
+      fixture: 'straddling',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+    // Rest, hovered and focused each measure the link text and its label.
+    /^6 checked \[3 measurement/u,
+  )
+})
+
+test('text-contrast: hidden generated text on a disabled host is not counted as exempt', () => {
+  expectRow(
+    {
+      component: 'text-generated-hidden',
+      fixture: 'disabled',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+    // Rest, hovered and focused each check the other text and exempt only the
+    // link text, not its hidden label.
+    /^3 checked, 3 exempt as inactive \[3 measurement/u,
+  )
 })
 
 test('colour-alone: regions with different control values are indeterminate', () => {

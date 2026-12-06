@@ -54,8 +54,8 @@ make React behavior part of the change.
 | Defining, naming or using a design-system term                                                                                   | [`GLOSSARY.md`](GLOSSARY.md) and the `domain-modeling` skill                                                                                                                           |
 | Choosing a risk tier, branching, opening or merging a pull request                                                               | [`.agents/git-workflow.md`](.agents/git-workflow.md)                                                                                                                                   |
 | Leading a delivery issue through implementation and its review and verification subagents, or choosing a role's model and effort | [`.agents/orchestration.md`](.agents/orchestration.md), the `orchestrate` skill and its profile [`.agents/orchestration.yml`](.agents/orchestration.yml)                               |
-| Delivering a spec issue's child issues one at a time, each in its own cloud session, and auditing the result against the spec    | the [`orchestrate-spec` command](.claude/commands/orchestrate-spec.md)                                                                                                                 |
-| Delivering a milestone's top-level issues one at a time, each in its own cloud session, and reviewing it against the milestone   | the [`orchestrate-milestone` command](.claude/commands/orchestrate-milestone.md)                                                                                                       |
+| Delivering a spec issue's child issues within a session budget, each in its own cloud session, and auditing it against the spec  | the [`orchestrate-spec` command](.claude/commands/orchestrate-spec.md)                                                                                                                 |
+| Delivering a milestone's top-level issues within a session budget, each in its own cloud session, and reviewing the milestone    | the [`orchestrate-milestone` command](.claude/commands/orchestrate-milestone.md)                                                                                                       |
 | Defining High-risk claims or verifying them as the `verifier` subagent                                                           | [`.agents/verification-harness.md`](.agents/verification-harness.md) and the verifier addendum [`.agents/roles/verifier.md`](.agents/roles/verifier.md)                                |
 | Playing a core `orchestrate` role (implementer, checker, code reviewer, scope reviewer, verifier)                                | the `pathable-engineering` role skills and the role's addendum in [`.agents/roles/`](.agents/roles/), as the profile [`.agents/orchestration.yml`](.agents/orchestration.yml) names it |
 | Reviewing what local commits render as the `visual-reviewer` subagent                                                            | [`docs/engineering/visual-review.md`](docs/engineering/visual-review.md) and the `visual-reviewer` skill                                                                               |
@@ -165,9 +165,9 @@ Some of these rules are enforced for Claude Code by
   path, a check, lint or test script or anything such a script runs other
   than the tests themselves, a package entry point, a rule every component follows, an unaccepted
   design decision, an escalation or stop point, a release pull request or a
-  `hold` label) merges only after a person has approved its current head, by
-  the person or by an agent the person asked. [Merge timing](.agents/git-workflow.md#merge-timing)
-  owns both definitions. Never enable auto-merge, never merge a release pull
+  `hold` label) merges only after a person has approved it, by the person or
+  by an agent the person asked, while that approval still covers its head.
+  [Merge timing](.agents/git-workflow.md#merge-timing) owns both definitions. Never enable auto-merge, never merge a release pull
   request and never merge with failing or pending CI. `gh pr merge`, the
   GitHub MCP `merge_pull_request` tool, the `gh api` and `curl` routes to a
   pull request's `merge` endpoint and the `mergePullRequest` mutation are not

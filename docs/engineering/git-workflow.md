@@ -124,7 +124,9 @@ The repository squash-merges, with the pull request title as the commit
 subject. A pull request is either **routine** or **needs a person**. Routine
 work, once every local review round is clean and CI has passed on its head,
 is merged by the agent that opened it, which then tells the person. Work
-that needs a person waits for a person to approve its current head.
+that needs a person waits for a person's approval, which keeps covering the
+pull request while the only later commits are merges of `main` with trivial
+conflicts or none.
 
 A pull request needs a person when it is High, when it changes the rules
 agents work under (the [guardrail paths](#guardrail-changes)) or how a check
@@ -177,19 +179,36 @@ reviews, plus a verifier for High work. It answers every finding and repeats
 the round until the reviews are clean, and only then pushes and opens the
 pull request with its `risk:` label. It keeps the branch up to date with
 `main` and merges a routine pull request once CI passes, or hands one that
-needs a person to the person.
+needs a person to the person. When an orchestrator coordinates it, it waits in
+the merge queue instead, and updates and merges only when it is next
+([Keeping up to date](#keeping-up-to-date)).
 
 ## Keeping up to date
 
 The ruleset on `main` requires branches to be up to date, and updating from
-`main` changes the head SHA. Rather than re-review every update, the lead
-compares the patch ID of the pull request's own diff before and after: when
-only `main` moved underneath and the diff is unchanged, the earlier review
-still covers it; a conflict resolution or a change in context lines starts a
-new review round. Every merge from `main` is made locally, checked and pushed
-only when clean, never through GitHub's "Update branch" button. A
-verification result is an observation of one SHA, so High work that merges
-`main` in is verified again.
+`main` changes the head SHA. Rather than re-review and re-approve every
+update, a person's approval and the earlier clean code review keep covering
+the pull request when every later commit is a merge of `main` and each
+conflict in them was trivial: resolved without touching either change's
+intent, such as ordering two paragraphs added at the same place. The session
+that merged `main` names those conflicts in its report, not on the pull
+request. Any other conflict resolution gets a review round of its own and a
+new approval. Every merge from `main` is made locally, checked and pushed only
+when clean, never through GitHub's "Update branch" button. A verification
+result is an observation of one SHA, so High work that merges `main` in is
+verified again.
+[Approval and review across merges of `main`](../../.agents/git-workflow.md#approval-and-review-across-merges-of-main)
+states the rule.
+
+When an orchestrator delivers several pull requests at once, updating every
+open one on each move of `main` would repeat the merge, the checks and CI for
+each of them every time one merges. So a coordinated pull request waits,
+unchanged, in a merge queue once it is ready, and updates from `main` only
+when it is next to merge; only a pull request that no orchestrator coordinates
+updates whenever `main` moves.
+[Keeping up to date](../../.agents/git-workflow.md#keeping-up-to-date) states
+the rule, and [Parallel delivery](orchestration.md#parallel-delivery)
+explains the queue.
 
 ## CI checks
 

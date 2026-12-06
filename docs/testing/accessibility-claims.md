@@ -251,7 +251,10 @@ characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
 its host element (its own background first), sampled at the centre of its box
 from the Chrome DevTools Protocol, large text decided from its own size and
-weight; a pseudo-element whose box cannot be read is indeterminate. A
+weight; a pseudo-element whose box cannot be read is indeterminate, and one
+whose own box is 1 by 1 px or smaller or off the page (such as a visually
+hidden screen-reader label at `left: -999em`) is skipped, since it is not
+shown. A
 `::placeholder` with an `opacity` below 1 is indeterminate. Text inside a disabled control, a
 `[aria-disabled="true"]` element or a disabled fieldset, and the label of a
 disabled control, is exempt (WCAG exempts inactive components) and counted in
@@ -275,7 +278,9 @@ the detail.
   While an element is focused, a rectangle whose sample point lies in that
   element's outline band (its box grown by outline offset plus width, excluding
   its box grown by the offset) is left out; the remaining rectangles decide, and
-  text with none left is not a mismatch. A
+  text with none left is not a mismatch. An element drawn in more than one box
+  (an inline element wrapped onto several lines) has the band of each box, one
+  per client rectangle, and a point in any of them is left out. A
   backdrop that computed style does not see, such as a positioned
   pseudo-element, is caught here. Text clipped by an ancestor that scrolls
   (computed `overflow-x` or `overflow-y` of `auto` or `scroll`) is sampled where
@@ -384,6 +389,16 @@ two. Only a stop with no outline source is compared with the page at rest.
   colour fails. A sample outside the page counts as not changed. The check passes when any source passes. This
   covers an absent, a under 3:1, a clipped and a covered ring; a violation names
   the element, the sides and their shares.
+- An element drawn in more than one box (an inline element wrapped onto several
+  lines) has its outline sampled around each box, one per client rectangle.
+  The browser joins boxes whose outlines overlap into one outline, so a sample
+  is skipped when the outer edge of the outline it stands for (half the width
+  further out) lies inside another box's outline (that box grown by offset plus
+  width, and by the outline's border radius, at most half the smallest side of
+  any box, where the browser rounds the inside corners of the joined outline),
+  and a side with no samples left is not judged. A source with no side left to
+  judge is indeterminate. Every box must pass,
+  and a message names the line, such as "line 2 bottom side 40%".
 
 ### Forced colours
 
