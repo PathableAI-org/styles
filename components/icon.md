@@ -298,11 +298,16 @@ that does not fill its own view box looks smaller.
   meaning on its own, give the SVG `role="img"`, a `<title>` with an `id`, and
   `aria-labelledby` pointing at that `id`.
 - The colour contrast of the icon against its background, which is that of
-  the text colour it inherits. The accessibility claims hold in the default
-  text colour on the white page surface the examples use; the icon's contrast
-  against any other surface or text colour is the application's to check.
+  the text colour it inherits. The accessibility claims hold for black text
+  on the white page surface the examples use; the icon's contrast in any
+  other text colour or on any other surface is the application's to check.
 - Serving the sprite file, and the URL it is served from.
 - Layout around the icon: spacing and alignment with text.
+- The claims cover the icon's own rules, on its examples, which draw the
+  sprite symbols `schedule`, `warning`, `event`, `check_circle`, `info`,
+  `cancel` and `error`. Other symbols or another sprite are not checked, nor
+  is whether the text beside a decorative icon says the same thing, or
+  whether a title states an icon's meaning.
 
 <!-- /package -->
 
