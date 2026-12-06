@@ -905,12 +905,9 @@ test('the scripts are registered in the fixtures package', () => {
     readFileSync(join(dirname(import.meta.dirname), 'package.json'), 'utf8'),
   )
   assert.equal(scripts['check:claims'], 'node harness/claims.mjs')
-  assert.match(
-    scripts['test:claims'],
-    /claims\.test\.mjs.*claims-declaration\.test\.mjs.*claims-visual\.test\.mjs/u,
-  )
-  // The general harness tests leave the claims tests to test:claims, so they
-  // run only in the claims job.
+  // The two globs split the harness tests exactly: every claims test runs in
+  // test:claims, so only in the claims job, and every other one in test.
+  assert.equal(scripts['test:claims'], 'node --test "harness/claims*.test.mjs"')
   assert.equal(scripts.test, 'node --test "harness/!(claims)*.test.mjs"')
 })
 
