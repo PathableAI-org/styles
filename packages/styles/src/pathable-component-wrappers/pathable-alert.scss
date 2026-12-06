@@ -18,7 +18,7 @@
   // outline needs. The ring takes the alert's own ink, PathAble Blue (about
   // 11:1). Like the surfaces, it is compiled rather than read from a theme
   // token, so a theme cannot make it vanish against them. The status alerts
-  // below set their own ring.
+  // below set their own ring. USWDS deviation DEV-035.
   --pathable-surface-focus-ring: #{color('ink')};
 
   // Paragraphs in it take the alert's text colour, set by the status
@@ -32,6 +32,7 @@
   // A long word in the heading, enlarged by browser text zoom on a narrow
   // screen, wraps instead of running out of the alert, where white text on
   // the emergency and error alerts would land on the page behind.
+  // USWDS deviation DEV-037.
   overflow-wrap: break-word;
 }
 
@@ -46,6 +47,7 @@
 // Info is the default status: an alert with no status modifier looks like the
 // info alert. :where() keeps the specificity of the info rules and leaves the
 // other statuses, which USWDS emits before info, in charge of their own looks.
+// USWDS deviation DEV-041.
 .pathable-alert--info,
 .pathable-alert:where(
   :not(
@@ -67,6 +69,7 @@
 }
 
 // The status icon stays in normal flow; see the mixins for why.
+// USWDS deviation DEV-038.
 .pathable-alert .pathable-alert__body::before {
   @include icons.in-flow-icon;
 }
@@ -84,6 +87,7 @@
 // later in the bundle, which win ties by source order, so this block must stay
 // before them. The visited colour needs no rule: pathable-link.scss's
 // `.pathable-link:visited:not(:hover, :active)` (0,3,0) already wins.
+// USWDS deviation DEV-039.
 :where(.pathable-dark-background) .pathable-alert__body .pathable-link {
   color: var(--pathable-color-link);
 
@@ -102,6 +106,8 @@
 // the fill. Bright Blue Brooks is under 3:1 on these fills, so the focus ring
 // is the on-accent dark blue (6.3:1, 8.4:1 and 3.9:1), which also stays
 // visible on light containers nested inside.
+// USWDS deviation DEV-036 for the fills, and USWDS deviation DEV-035 for the
+// ring.
 $-status-fills: (
   success: 'success',
   warning: 'warning',
@@ -140,7 +146,7 @@ $-status-fills: (
   @extend .usa-alert--emergency;
 
   // Bright Blue Brooks is 2.3:1 on the emergency red; its white text colour is
-  // 6.8:1.
+  // 6.8:1. USWDS deviation DEV-035.
   --pathable-surface-focus-ring: var(--pathable-color-status-danger-text);
 }
 
@@ -155,11 +161,13 @@ $-status-fills: (
 // every p and span and pale link colours on every a, at (0,1,1) and (0,2,1).
 // These rules, at (0,2,0) and above, win over them so the alert keeps its own
 // colours: text takes the alert body's colour for every status.
+// USWDS deviation DEV-039.
 .pathable-dark-background .pathable-alert__body :where(p, span) {
   color: inherit;
 }
 
 // Forced colours drop the icon's mask fill; see the mixin.
+// USWDS deviation DEV-040.
 @media (forced-colors: active) {
   .pathable-alert .pathable-alert__body::before {
     @include icons.forced-colors-icon-fill;

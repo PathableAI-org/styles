@@ -2,6 +2,9 @@ import type { HTMLAttributes, ReactNode, Ref } from 'react'
 // The on-dark-background example renders the styles-only
 // `pathable-dark-background` container, which has no React component.
 import '@pathableai/styles/css/dark-background.css'
+// The emergency example makes the message a styles-only `pathable-paragraph`
+// with `textClassName`; it has no React component.
+import '@pathableai/styles/css/paragraph.css'
 import { AlertBox } from '../../internal/alert/alert-box.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
