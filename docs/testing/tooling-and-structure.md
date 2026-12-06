@@ -68,7 +68,8 @@ result.
 
 The current Storybook test command builds each catalog, serves it locally, and
 runs its stories in a browser. CI does not run it: pull requests build the
-styles Storybook (Storybook Quality) and run the fixture checks (Fixtures).
+styles Storybook (Storybook Quality) and run the fixture checks in the
+`fixtures-*` jobs of CI Full ([HTML fixtures](fixtures.md#in-ci)).
 
 ## Shared validation structure
 

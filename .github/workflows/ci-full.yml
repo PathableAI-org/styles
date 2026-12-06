@@ -133,7 +133,7 @@ jobs:
               - '.prettierignore'
               - 'package.json'
               - 'pnpm-lock.yaml'
-            react_parity:
+            react_parity: &react_parity
               - 'packages/react/**'
               - 'fixtures/**'
               - 'components/**'
@@ -203,7 +203,7 @@ jobs:
               - '.github/workflows/ci-full.yml'
             # The fixtures, the component pages and the styles scripts and
             # source they are checked against.
-            fixtures:
+            fixtures: &fixtures
               - 'fixtures/**'
               - 'components/*.md'
               - 'packages/styles/scripts/check-component-pages.mjs'
@@ -223,25 +223,11 @@ jobs:
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
             # The fixture harness tests and the contract check: the union of
-            # the fixtures filter and the React parity filter.
+            # the fixtures filter and the React parity filter, both of which
+            # ran them before.
             fixture_harness:
-              - 'fixtures/**'
-              - 'components/**'
-              - 'packages/react/**'
-              - 'packages/styles/scripts/check-component-pages.mjs'
-              - 'packages/styles/scripts/component-pages.mjs'
-              - 'packages/styles/scripts/build-css-modules.mjs'
-              - 'packages/styles/scripts/build-css-modules.test.mjs'
-              - 'packages/styles/scripts/strip-usa-selectors.mjs'
-              - 'packages/styles/scripts/strip-usa-selectors.test.mjs'
-              - 'packages/styles/scripts/check-packed-css.mjs'
-              - 'packages/styles/src/**'
-              - 'packages/styles/package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'patches/**'
-              - '.github/actions/setup/**'
-              - '.github/workflows/ci-full.yml'
+              - *fixtures
+              - *react_parity
 
   js-lint:
     needs: changes
