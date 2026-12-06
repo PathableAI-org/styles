@@ -326,7 +326,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
 - **USWDS does:** Underlines the span inside each link, not the link.
 - **PathAble changes:** From 480px the link carries the underline and its span has none, so the text looks the same.
-- **Reason:** When the trail wraps, axe's link-in-text-block rule takes the links for links in running text and cannot see an underline on the inner span, so it cannot decide them.
+- **Reason:** It renders the same as USWDS. When the trail wraps, axe's link-in-text-block rule takes the links for links in running text and does not see an underline on the inner span, so the required contrast checks cannot decide the links without it. A person accepted this reason for #1086.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -337,7 +337,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
 - **USWDS does:** Leaves the parent item inline below 480px, around an inline-block link.
 - **PathAble changes:** The parent item is `display: block` below 480px.
-- **Reason:** The link is taller than the item's line, so the item overlaps it and axe cannot decide the link's contrast.
+- **Reason:** It renders the same as USWDS. The link is taller than the item's line, so the item overlaps it and the required contrast checks cannot decide the link's contrast without it. A person accepted this reason for #1086.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 

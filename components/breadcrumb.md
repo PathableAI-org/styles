@@ -106,7 +106,7 @@ guarantees:
   - id: spacing
     claim: From a viewport width of 480 px the trail has 16 px of padding above and below and none at the sides, and its list has 4 px of padding with a matching negative margin so a focus ring on the first link is not clipped.
   - id: truncate
-    claim: The truncate modifier no longer truncates. A trail with it wraps and collapses exactly like the default trail, so no text is cut off.
+    claim: A trail with the truncate modifier wraps and collapses exactly like the default trail, so no text is cut off.
 ---
 
 # Breadcrumb
@@ -163,16 +163,15 @@ what you need.
 
 <!-- package: styles -->
 
-The truncate modifier is kept so existing markup keeps working, but it no
-longer truncates: a trail with `pathable-breadcrumb--truncate` wraps like the
-default trail. Leave it off new markup.
+A trail with `pathable-breadcrumb--truncate` wraps like the default trail. The
+modifier is kept for existing markup; leave it off new markup.
 
 <!-- /package -->
 
 <!-- package: react -->
 
-`overflow="truncate"` is kept so existing code keeps working, but it no longer
-truncates: the trail wraps like the default trail. Leave it off new code.
+With `overflow="truncate"` the trail wraps like the default trail. The value is
+kept for existing code; leave it off new code.
 
 <!-- /package -->
 
@@ -229,9 +228,9 @@ aria-current="page">` and holds the current page's name in a `<span>`, not a
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
-is expected behaviour. The truncate modifier no longer cuts the trail off: a
-one-line trail lost text at 200 % text and under text spacing, so a trail with
-the modifier wraps like the default trail.
+is expected behaviour. A trail with the truncate modifier is never cut off: it
+wraps like the default trail, so no text is lost at 200 % text or under text
+spacing.
 
 <!-- accessibility -->
 
