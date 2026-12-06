@@ -33,7 +33,7 @@ Stories import `within`, `userEvent`, `expect`, and related utilities from
 
 The styles Storybook runs Axe through its test-runner configuration when its
 suite runs locally. In CI, the styles fixture HTML is checked by the
-Fixtures workflow instead ([HTML fixtures](fixtures.md)), which runs Axe
+`fixtures-axe` job of CI Full instead ([HTML fixtures](fixtures.md)), which runs Axe
 against the compiled CSS at desktop and phone widths; Storybook Quality only
 builds the styles Storybook. Exceptions
 must be narrow and documented; an exception does not make the underlying issue

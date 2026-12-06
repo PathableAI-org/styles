@@ -68,7 +68,8 @@ jobs:
 
   # Proves the human documentation still builds; Docs Deploy builds it only
   # on main. Accessibility and contract checks of the fixture HTML run in the
-  # Fixtures workflow (docs/testing/fixtures.md), against the compiled CSS.
+  # fixtures-axe job of CI Full (docs/testing/fixtures.md), against the
+  # compiled CSS.
   build:
     name: Build styles Storybook
     needs: changes
