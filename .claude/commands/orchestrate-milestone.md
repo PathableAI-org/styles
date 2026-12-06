@@ -203,7 +203,9 @@ run beside every issue already running:
    park a standalone issue session, and resume it later, as
    [Session budget](../../.agents/orchestration.md#session-budget) sets.
 5. Count an issue delivered only when GitHub shows it closed; its slots are
-   then free. The person closes a spec; a standalone issue closes when its
+   then free. Archive its issue session as
+   [Archiving finished child sessions](../../.agents/orchestration.md#archiving-finished-child-sessions)
+   sets. The person closes a spec; a standalone issue closes when its
    approved pull request merges with `Closes #<n>`. Never close an issue, or
    ask an issue session to close one, yourself. If the issue session reports
    the issue closed but it is still open, tell the person and wait. Cancel any
