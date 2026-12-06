@@ -351,7 +351,9 @@ The heading is set in the brand heading typeface, Fredoka, at weight 400
 - The accessibility claims hold on the white page surface, the surface the
   fixtures use. The contrast of the text, the tags, the calendar date, the
   external link icon and the focus outline on any other surface the
-  application puts behind the list is the application's.
+  application puts behind the list is the application's, and so is the
+  contrast of the text when the application changes the item's text colour,
+  for example to colour the rules.
 - The claims cover the collection's own rules, on its examples. Whether
   thumbnail alternative text describes the image, whether each heading link's
   text is unique in the list and whether heading levels fit the page outline
