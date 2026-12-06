@@ -43,7 +43,7 @@ jobs:
       # /styles/ base path while this step serves it at the root. Re-enabling
       # needs install_playwright and an unprefixed build to test, with the
       # Pages build after the records are saved. Pull requests run axe on the
-      # fixture HTML in the Fixtures workflow instead.
+      # fixture HTML in the fixtures-axe job of CI Full instead.
       - name: Storybook accessibility tests
         if: false
         run: |
