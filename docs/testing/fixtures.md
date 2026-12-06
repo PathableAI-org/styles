@@ -119,7 +119,11 @@ a tracking issue.
 The claims jobs of `ci-full.yml`, which `CI result` requires, run
 `test:claims` and `check:claims` on a pull request that changes
 `components/*.md`, `fixtures/**` or the styles source or build, on every
-manual run and on every push to `main`: `accessibility-claims-declarations`,
+manual run and on every push to `main`. `accessibility-claims-affected`
+chooses the enrolled components to check: on a pull request only those the
+change affects, on a push or manual run every one
+([Affected components](accessibility-claims.md#affected-components)). Then
+`accessibility-claims-declarations`,
 a matrix `accessibility-claims (<shard>)` of browser conditions, and
 `accessibility-claims-report`, which merges their reports
 ([Accessibility claims](accessibility-claims.md#running-the-checks)).

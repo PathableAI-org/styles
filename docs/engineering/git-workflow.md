@@ -223,10 +223,14 @@ explains the queue.
   [Accessibility claims](../testing/accessibility-claims.md)) run when a pull
   request changes the component pages, fixtures, styles source or build, on
   every manual run and on every push to `main`, where only they run and
-  nothing gates the push: `accessibility-claims-declarations` (the runner
+  nothing gates the push. `accessibility-claims-affected` first chooses the
+  enrolled components to check: on a pull request only those the change
+  affects, found by comparing the compiled CSS of the base and the head with
+  the changed paths, and on a push or manual run every one.
+  Then `accessibility-claims-declarations` (the runner
   tests, the declarations and the removed-declaration check), a matrix of
   `accessibility-claims (<shard>)` jobs, each running one group of browser
-  conditions, and `accessibility-claims-report`, which merges their reports
+  conditions (skipped when nothing is affected), and `accessibility-claims-report`, which merges their reports
   into the `accessibility-claims-report` artifact. `CI result` requires them
   and treats a skip as passing.
   Its four `fixtures-*` jobs run every fixture check once, in parallel, when
