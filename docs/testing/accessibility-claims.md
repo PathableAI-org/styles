@@ -586,7 +586,13 @@ pnpm --filter @pathableai/fixtures test:claims
 pnpm --filter @pathableai/fixtures check:claims --base origin/main
 ```
 
-`test:claims` runs the runner's own tests. `check:claims` takes optional
+`test:claims` runs the runner's own tests, every `harness/claims*.test.mjs`
+file;
+the fixtures package's general `test` script leaves them out, so in CI they
+run only in the `accessibility-claims` job. Those tests start a browser only
+on scratch pages: the test over the real repository checks the not-enrolled
+rows from the plan alone, and the browser run over every enrolled page is
+`check:claims`'s alone. `check:claims` takes optional
 targets before or after `--base`:
 
 | Run              | Command                                                               |

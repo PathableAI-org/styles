@@ -37,6 +37,8 @@ jobs:
       react_inventory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_inventory == 'true' }}
       react_unit: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_unit == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
+      fixtures: ${{ github.event_name != 'pull_request' || steps.filter.outputs.fixtures == 'true' }}
+      fixture_harness: ${{ github.event_name != 'pull_request' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -131,7 +133,7 @@ jobs:
               - '.prettierignore'
               - 'package.json'
               - 'pnpm-lock.yaml'
-            react_parity:
+            react_parity: &react_parity
               - 'packages/react/**'
               - 'fixtures/**'
               - 'components/**'
@@ -199,6 +201,33 @@ jobs:
               - 'patches/**'
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
+            # The fixtures, the component pages and the styles scripts and
+            # source they are checked against.
+            fixtures: &fixtures
+              - 'fixtures/**'
+              - 'components/*.md'
+              - 'packages/styles/scripts/check-component-pages.mjs'
+              - 'packages/styles/scripts/component-pages.mjs'
+              - 'packages/styles/scripts/build-css-modules.mjs'
+              - 'packages/styles/scripts/build-css-modules.test.mjs'
+              - 'packages/styles/scripts/strip-usa-selectors.mjs'
+              - 'packages/styles/scripts/strip-usa-selectors.test.mjs'
+              - 'packages/styles/scripts/check-packed-css.mjs'
+              - 'packages/styles/src/**'
+              - 'packages/styles/package.json'
+              # A dependency update (axe-core, html-validate, Playwright) can
+              # change every result.
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'patches/**'
+              - '.github/actions/setup/**'
+              - '.github/workflows/ci-full.yml'
+            # The fixture harness tests and the contract check: the union of
+            # the fixtures filter and the React parity filter, because they
+            # read the fixtures and the built React package.
+            fixture_harness:
+              - *fixtures
+              - *react_parity
 
   js-lint:
     needs: changes
@@ -353,7 +382,8 @@ jobs:
 
   # Renders every React example and compares it with its HTML fixture, and
   # checks that it is server-safe and imports the CSS it needs. It builds both
-  # packages, because the examples render the built @pathableai/react.
+  # packages, because the examples render the built @pathableai/react. The
+  # fixture harness tests and the contract check run in fixtures-harness.
   react-parity:
     needs: changes
     if: needs.changes.outputs.react_parity == 'true'
@@ -368,10 +398,6 @@ jobs:
         run: pnpm --filter @pathableai/styles build
       - name: Build React
         run: pnpm --filter @pathableai/react build
-      - name: Fixture harness tests
-        run: pnpm --filter @pathableai/fixtures test
-      - name: Fixture contract check
-        run: pnpm --filter @pathableai/fixtures check:contract
       - name: React parity check
         run: pnpm --filter @pathableai/fixtures check:react-parity
       - name: React server-safe check
@@ -489,6 +515,109 @@ jobs:
           path: ${{ runner.temp }}/claims-report.json
           if-no-files-found: ignore
 
+  # CI Full's Prettier job does not start for a pull request that changes
+  # only HTML (its formattable filter has no *.html pattern), so the
+  # fixtures are linted here. ESLint is not run: it ignores the HTML, and
+  # the js-lint job lints the harness and the React examples
+  # (`<state>.jsx`) through its js_fixtures filter. Needs no build.
+  fixtures-static:
+    needs: changes
+    if: needs.changes.outputs.fixtures == 'true'
+    name: Fixture lint, html-validate and CSS module tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Lint fixtures
+        run: |
+          pnpm exec markdownlint fixtures --ignore-path .markdownlintignore
+          pnpm exec prettier --check fixtures
+      - name: Test CSS module build
+        run: pnpm --filter @pathableai/styles test:css-modules
+      - name: html-validate
+        run: pnpm --filter @pathableai/fixtures check:html
+
+  # The fixture harness tests and the contract check. The contract check reads
+  # @pathableai/react's public exports from its built types entry for a folder
+  # with React examples.
+  fixtures-harness:
+    needs: changes
+    if: needs.changes.outputs.fixture_harness == 'true'
+    name: Fixture harness tests and contract check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Build React
+        run: pnpm --filter @pathableai/react build
+      - name: Test fixture harness
+        run: pnpm --filter @pathableai/fixtures test
+      - name: Contract
+        run: pnpm --filter @pathableai/fixtures check:contract
+
+  fixtures-axe:
+    needs: changes
+    if: needs.changes.outputs.fixtures == 'true'
+    name: Fixture axe
+    runs-on: ubuntu-latest
+    env:
+      # Folders whose axe step is held back by a maintainer-accepted exception,
+      # each with its tracking issue. Every other check still runs for them.
+      # Space-separated. Currently empty: no folder has an accepted exception.
+      AXE_DEFERRED_FOLDERS: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      # Every component folder, as allFolders() in harness/folders.mjs lists
+      # them, except those in AXE_DEFERRED_FOLDERS.
+      - name: axe
+        working-directory: fixtures
+        env:
+          FIXTURES_AXE_REPORT: ${{ runner.temp }}/fixtures-axe-report.json
+        run: |
+          mapfile -t all < <(node --input-type=module \
+            -e "import { allFolders } from './harness/folders.mjs'; console.log(allFolders().join('\n'))")
+          folders=()
+          for folder in "${all[@]}"; do
+            case " $AXE_DEFERRED_FOLDERS " in
+              *" $folder "*) echo "axe held back for $folder (see AXE_DEFERRED_FOLDERS)" ;;
+              *) folders+=("$folder") ;;
+            esac
+          done
+          node harness/axe.mjs "${folders[@]}"
+      - name: Upload axe report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fixtures-axe-report
+          path: ${{ runner.temp }}/fixtures-axe-report.json
+          if-no-files-found: ignore
+
+  # Every component folder: each fixture's module page must compute the
+  # same styles as the full bundle.
+  fixtures-modules:
+    needs: changes
+    if: needs.changes.outputs.fixtures == 'true'
+    name: Fixture modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Modules
+        run: pnpm --filter @pathableai/fixtures check:modules
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -506,6 +635,10 @@ jobs:
       - react-inventory
       - react-unit
       - accessibility-claims
+      - fixtures-static
+      - fixtures-harness
+      - fixtures-axe
+      - fixtures-modules
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
