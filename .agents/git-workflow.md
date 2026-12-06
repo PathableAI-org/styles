@@ -255,10 +255,10 @@ that matched, under Tier in the pull request body.
   cancelled), and there is no `hold` label. Then tell the person its URL and
   that it merged.
 - Merge a pull request that **needs a person** only after a person has
-  approved its current head and asked you to merge. Passing checks and bot
-  comments are not approval. An approval covers only the head it was given
-  on; a later push needs a new one, unless it only merges `main` and leaves
-  the pull request's own diff unchanged ([Keeping up to date](#keeping-up-to-date)).
+  approved it and asked you to merge, and only while that approval still
+  covers the head you merge
+  ([Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)).
+  Passing checks and bot comments are not approval.
 - Merge with exactly
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
   with the 40-character head SHA, as the whole command. A hook denies any
@@ -292,14 +292,31 @@ Keep your pull request current with `main` until it merges:
 - When `main` moves, merge `origin/main` into the branch locally and run the
   checks through a checker. Never use `update_pull_request_branch` or
   GitHub's "Update branch" button. Never rebase or force-push.
-- Compare the patch ID of `git diff --binary <merge-base>..<sha>` at the
-  reviewed SHA and at the new head, taking the merge base against
-  `origin/main` each time. When it is unchanged, the earlier review covers the
-  new head. When it changed (a conflict resolution, or `main` changing a line
-  the diff carries as context), run a new review round on the merge and push
-  only when it is clean.
-- A verification result covers one SHA only. High work that merges `main` in
-  needs a new verification round.
+- Whether the earlier approval and review still cover the new head is the
+  check below.
+
+### Approval and review across merges of `main`
+
+A person's approval (an approving review on the pull request, or their own
+answer relayed word for word by an orchestrating session) and the last clean
+local code review both still cover a later head when:
+
+1. every commit after the approved or reviewed one is a merge of
+   `origin/main`, with no non-merge commit since:
+   `git rev-list --no-merges <approved SHA>..<head>` prints nothing; and
+2. every conflict in those merges was trivial.
+
+A conflict is trivial when its resolution is not about either change's
+intent, for example ordering two paragraphs added at the same place in a
+README. The session that merged `main` judges this and names each trivial
+conflict and its resolution in its report to the orchestrating session or the
+person, not on the pull request.
+
+Any other conflict resolution needs a review round on the resolution alone,
+pushed only when it is clean, and then a new approval. A non-merge commit
+after the approval goes through a review round as usual and needs a new
+approval. A verification result covers one SHA only, so High work that
+merges `main` in needs a new verification round whatever its conflicts.
 
 ## Corrections
 
@@ -314,7 +331,9 @@ Change the current owner of the decision:
 Update the delivery issue when an accepted contract, claim or scope changes,
 record the decision, and rerun the affected checks and reviews. Never hide a
 product decision only in an implementation diff. A merge renews no approval
-or evidence: outside the unchanged-patch-ID case above, repeat the affected
+or evidence: outside what
+[Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
+lets stand, repeat the affected
 reviews and verification, and report which decisions changed, which public
 contracts are affected and which evidence was repeated.
 

@@ -165,9 +165,9 @@ Some of these rules are enforced for Claude Code by
   path, a check, lint or test script or anything such a script runs other
   than the tests themselves, a package entry point, a rule every component follows, an unaccepted
   design decision, an escalation or stop point, a release pull request or a
-  `hold` label) merges only after a person has approved its current head, by
-  the person or by an agent the person asked. [Merge timing](.agents/git-workflow.md#merge-timing)
-  owns both definitions. Never enable auto-merge, never merge a release pull
+  `hold` label) merges only after a person has approved it, by the person or
+  by an agent the person asked, while that approval still covers its head.
+  [Merge timing](.agents/git-workflow.md#merge-timing) owns both definitions. Never enable auto-merge, never merge a release pull
   request and never merge with failing or pending CI. `gh pr merge`, the
   GitHub MCP `merge_pull_request` tool, the `gh api` and `curl` routes to a
   pull request's `merge` endpoint and the `mergePullRequest` mutation are not
