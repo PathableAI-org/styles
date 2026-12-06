@@ -180,6 +180,12 @@ const PROBES = {
     blank:
       '<style>.r::before { content: " "; color: #cccccc }</style><span class="r"></span>',
   }),
+  'text-generated-hidden': probe('text-contrast', {
+    'off-page':
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
+    clipped:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); color: #cccccc }</style><a href="#x">Visible link</a>',
+  }),
   'alone-values': {
     fixtures: {
       inputs:
@@ -1100,6 +1106,24 @@ test('text-contrast: generated text is measured; blank generated content is not'
   expectRow(match('pale'), 'violation', /span\.r::before.*contrast 1\.6\d:1/u)
   expectRow(match('dark'), 'pass', /1 checked/u)
   expectRow(match('blank'), 'pass', /0 checked/u)
+})
+
+test('text-contrast: generated text off the page or 1 by 1 px or smaller is skipped', () => {
+  for (const fixture of ['off-page', 'clipped']) {
+    for (const condition of both) {
+      expectRow(
+        {
+          component: 'text-generated-hidden',
+          fixture,
+          condition,
+          checker: 'text-contrast/text',
+        },
+        'pass',
+        // Rest, hovered and focused each measure only the visible link text.
+        /^3 checked \[3 measurement/u,
+      )
+    }
+  }
 })
 
 test('colour-alone: regions with different control values are indeterminate', () => {

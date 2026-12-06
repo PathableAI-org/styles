@@ -990,6 +990,20 @@ async function withStyle(kit, index, css, take) {
   }
 }
 
+/** Whether a page-px box is 1 by 1 px or smaller, as `claims.tiny` decides. */
+function hiddenBox(box) {
+  return box.w <= 1 && box.h <= 1
+}
+
+/**
+ * Whether a page-px box has a size and lies entirely at a negative page x or
+ * y, where no scrolling can bring it into view, as `claims.onPage` decides.
+ */
+function offPageBox(box) {
+  if (box.w === 0 && box.h === 0) return false
+  return box.x + box.w <= 0 || box.y + box.h <= 0
+}
+
 /** The border box of an element's pseudo-element in page px, by CDP, or null. */
 async function pseudoBox(kit, expression, pseudo) {
   const { cdp, page } = kit
@@ -1088,6 +1102,12 @@ async function textMeasure(kit, item) {
         `window.__visual.hosts[${entry.hostIndex}]`,
         entry.pseudo,
       )
+      // Generated text whose own box is 1 by 1 px or smaller, or off the page,
+      // is skipped like a text node in such an element: it is not shown.
+      if (box && (hiddenBox(box) || offPageBox(box))) {
+        out.checked -= 1
+        continue
+      }
       if (box) entry.rects = [box]
       else entry.reasons.push('the box of the generated text cannot be read')
     }
