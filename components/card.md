@@ -96,6 +96,172 @@ react:
           description: The id of the element that names the list. Required unless `aria-label` is set.
         - name: ref
           description: A ref to the list element.
+accessibility:
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    non-text-contrast:
+      not-applicable: 'The card draws no graphic or control boundary needed to understand or operate it: its heading, body text and action carry the item, and its container border and image box only group the parts. An image is content the application supplies.'
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
+    reduced-motion:
+      cases:
+        [
+          default,
+          exdent-media,
+          exdent-parts,
+          flag,
+          flag-inset-media,
+          flag-narrow,
+          header-first,
+          inset-media,
+          inside-prose,
+          list,
+          media,
+          media-right,
+        ]
 guarantees:
   - id: group
     claim: The card group is a list with no bullets, margin or padding, and its cards are its direct list items.
@@ -318,14 +484,17 @@ The pixel figures on this page assume a 16 px root font size.
 The guarantees are the list in the front matter at the top of this page. Each
 is the contract of the component.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
 
-- Accessibility. Give an image `alt=""` when the heading already names the
-  item, and a real `alt` only when the image adds information. Give a card's
-  action text that is unique on the page, for example by adding the item's
-  name in a `pathable-sr-only` span after the visible label.
+- Text alternatives and action names. Give an image `alt=""` when the
+  heading already names the item, and a real `alt` only when the image adds
+  information. Give a card's action text that is unique on the page, for
+  example by adding the item's name in a `pathable-sr-only` span after the
+  visible label.
 - Heading levels that fit the page outline.
 - The image files, and the aspect ratios they are cut to. Cards in one row
   look even when their images share one ratio.
@@ -334,15 +503,23 @@ is the contract of the component.
 - Any action that needs JavaScript, such as a card that opens a dialog. This
   component only styles the markup.
 - The destination of the action and how a click is handled.
+- Anything else put in a card besides a heading, body text and one link or
+  button action, and its contrast on the card's white container: the
+  accessibility claims cover those parts as the examples show them.
+- The content of each image, including the contrast of anything it shows.
+- The surface around the card. The claims hold on the white page surface the
+  examples use, and say nothing about a card inside a dark container such as
+  `pathable-dark-background`.
 
 <!-- /package -->
 
 <!-- package: react -->
 
-- Accessibility. Give an image `alt=""` when the heading already names the
-  item, and a real `alt` only when the image adds information. Give a card's
-  action text that is unique on the page, for example by adding the item's
-  name in a `pathable-sr-only` span after the visible label.
+- Text alternatives and action names. Give an image `alt=""` when the
+  heading already names the item, and a real `alt` only when the image adds
+  information. Give a card's action text that is unique on the page, for
+  example by adding the item's name in a `pathable-sr-only` span after the
+  visible label.
 - Heading levels that fit the page outline.
 - The image files, and the aspect ratios they are cut to. Cards in one row
   look even when their images share one ratio.
@@ -351,5 +528,12 @@ is the contract of the component.
 - Any action that needs JavaScript, such as a card that opens a dialog. This
   component only styles the markup.
 - The destination of the action and how a click is handled.
+- Anything else put in a card besides a heading, body text and one `Link` or
+  `Button` action, and its contrast on the card's white container: the
+  accessibility claims cover those parts as the examples show them.
+- The content of each image, including the contrast of anything it shows.
+- The surface around the card. The claims hold on the white page surface the
+  examples use, and say nothing about a card inside a dark container such as
+  `pathable-dark-background`.
 
 <!-- /package -->
