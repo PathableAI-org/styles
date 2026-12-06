@@ -14,6 +14,7 @@ import { JSDOM } from 'jsdom'
 import { parse } from 'yaml'
 
 import { fixturesRoot as defaultFixturesRoot } from './folders.mjs'
+import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
 
 /** The closed family list: id, name and the criteria each traces to. */
 export const FAMILIES = [
@@ -428,6 +429,49 @@ function checkExtras(where, id, entry, cases, context, errors) {
   }
 }
 
+/** Checks `field-boundary`: a selector for an element drawn around a field. */
+function checkFieldBoundary(where, declaration, context, errors) {
+  const selector = declaration['field-boundary']
+  if (selector === undefined) return
+  const label = `${where}: "field-boundary"`
+  if (!isText(selector)) {
+    errors.push(`${label} must be a non-empty selector`)
+    return
+  }
+  const { root, slug, names } = context
+  const documents = names.map(
+    (name) =>
+      new JSDOM(readFileSync(join(root, slug, `${name}.html`), 'utf8')).window
+        .document,
+  )
+  let around
+  try {
+    around = documents.some((doc) =>
+      [...doc.querySelectorAll(TEXT_ENTRY_FIELD)].some((field) =>
+        field.parentElement?.closest(selector),
+      ),
+    )
+  } catch {
+    errors.push(`${label}: "${selector}" is not a valid selector`)
+    return
+  }
+  if (!around) {
+    errors.push(
+      `${label} matches no element around a field in fixtures/${slug}/`,
+    )
+  }
+  const families = declaration.families
+  const claimed = ['non-text-contrast', 'forced-colours'].some(
+    (id) =>
+      isMapping(families?.[id]) && families[id]['not-applicable'] === undefined,
+  )
+  if (!claimed) {
+    errors.push(
+      `${label} is never measured: claim non-text-contrast or forced-colours`,
+    )
+  }
+}
+
 /** Checks one family entry. */
 function checkFamily(where, id, entry, context, errors) {
   if (!isMapping(entry)) {
@@ -497,12 +541,19 @@ export function declarationErrors(
     return [`${where}: must be a mapping with "families"`]
   }
   for (const key of Object.keys(declaration)) {
-    if (!['states', 'regions', 'families'].includes(key)) {
+    if (!['states', 'regions', 'families', 'field-boundary'].includes(key)) {
       errors.push(`${where}: unknown key "${key}"`)
     }
   }
   const names = fixtureNames(fixturesRoot, page.slug)
   const { stateIds, regionIds, states, regions } = checkAreas(
+    where,
+    declaration,
+    { root: fixturesRoot, slug: page.slug, names },
+    errors,
+  )
+
+  checkFieldBoundary(
     where,
     declaration,
     { root: fixturesRoot, slug: page.slug, names },

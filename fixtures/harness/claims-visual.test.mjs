@@ -35,6 +35,12 @@ const probe = (family, fixtures, claim, extra = {}) => ({
   ...extra,
 })
 
+/** A borderless input in a bordered wrapper, with a prefix inside the wrapper. */
+const boundaryField = (border) =>
+  pad(
+    `<span class="wrap" style="display: inline-flex; align-items: center; border: 1px solid ${border}; background: #ffffff"><span style="padding: 0 8px">Pre</span><input type="text" aria-label="Name" style="border: 0; outline: 0; background: #ffffff" /></span>`,
+  )
+
 const PROBES = {
   'text-good': probe('text-contrast', {
     good: '<p style="color: #1b1b1b">Dark text on white.</p><p style="color: #949494; font-size: 24px">Large text at three to one.</p>',
@@ -280,6 +286,23 @@ const PROBES = {
     faint:
       '<input type="text" aria-label="Name" style="border: 2px solid #dddddd; background: #ffffff" />',
   }),
+  'ntc-boundary': {
+    fixtures: {
+      dark: boundaryField('#565c65'),
+      pale: boundaryField('#dddddd'),
+    },
+    claims: { 'non-text-contrast': cases('dark', 'pale') },
+    'field-boundary': '.wrap',
+  },
+  'ntc-no-boundary': probe('non-text-contrast', {
+    dark: boundaryField('#565c65'),
+  }),
+  'forced-boundary': probe(
+    'forced-colours',
+    { dark: boundaryField('CanvasText') },
+    undefined,
+    { 'field-boundary': '.wrap' },
+  ),
   'ntc-regions': {
     fixtures: {
       dark: pad(svgIcon('#1b1b1b')),
@@ -761,6 +784,35 @@ test('non-text-contrast: a #565c65 field border passes and #dddddd fails', () =>
     'violation',
     /has no boundary that reaches 3:1/u,
   )
+})
+
+test('non-text-contrast: field-boundary measures the wrapper that draws the boundary', () => {
+  const match = (component, fixture) => ({
+    component,
+    fixture,
+    condition: 'width-1280',
+    checker: 'non-text-contrast/fields',
+  })
+  expectRow(match('ntc-boundary', 'dark'), 'pass')
+  expectRow(
+    match('ntc-boundary', 'pale'),
+    'violation',
+    /has no boundary that reaches 3:1.*boundary drawn by/su,
+  )
+  expectRow(
+    match('ntc-no-boundary', 'dark'),
+    'violation',
+    /has no boundary that reaches 3:1/u,
+  )
+})
+
+test('forced-colours: field-boundary passes a CanvasText wrapper in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('forced-boundary', palette, 'forced-colours/fields'),
+      'pass',
+    )
+  }
 })
 
 test('non-text-contrast: a dark icon passes, a #cccccc icon fails, a missing pseudo-element is indeterminate', () => {
