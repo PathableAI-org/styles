@@ -14,17 +14,22 @@
   @extend .usa-link;
 }
 
-// USWDS compiles the link, visited, hover and active colours from the theme
-// settings, so a theme override of --pathable-color-link would not reach them.
-// .pathable-link reads the property instead; its default is the value the
-// settings give. The hover and active colours stay the brand's fixed PathAble
-// Blue values.
+// USWDS deviation DEV-042. USWDS compiles the link and visited colours from
+// the theme settings, so a theme override of --pathable-color-link would not
+// reach them. .pathable-link reads the property instead; its default is the
+// Tech Teal the settings give. The visited rule (0,3,0) skips every link inside
+// pathable-dark-background, a light surface nested in it included, so USWDS's
+// reverse visited colour applies there as it does to an unvisited link. The
+// alert body branch keeps a visited link in an alert inside the dark container
+// Tech Teal on the alert's light background: pathable-alert.scss relies on it,
+// so keep it. A link on a light surface nested in the dark container takes
+// the reverse colour in both states (#1227). Not while hovered or pressed, so USWDS's hover and active
+// colours, which follow its visited rule, still apply.
 .pathable-link {
   color: var(--pathable-color-link);
 
-  // Not while hovered or pressed, so USWDS's hover and active colours, which
-  // follow its visited rule, still apply to a visited link.
-  &:visited:not(:hover, :active) {
+  &:visited:not(:hover, :active):not(:where(.pathable-dark-background *)),
+  :where(.pathable-alert__body) &:visited:not(:hover, :active) {
     color: var(--pathable-color-link);
   }
 }
@@ -33,6 +38,7 @@
 // Intelligent Jade and Shilling Silver. It is drawn on the surface behind the
 // link, so it takes that surface's ring colour. The rule comes after the
 // extended USWDS :focus rule and has the same specificity.
+// USWDS deviation DEV-043.
 .pathable-link:focus {
   outline-color: var(
     --pathable-surface-focus-ring,
