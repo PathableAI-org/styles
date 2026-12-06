@@ -33,6 +33,32 @@ react:
       description: The id of the element that names the list. Required with `marker="unstyled"` unless `aria-label` is set.
     - name: ref
       description: A ref to the list element.
+accessibility:
+  families:
+    text-contrast:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    non-text-contrast:
+      not-applicable: "The list draws no graphic or control boundary needed to understand it: its bullets and numbers are the browser's own list markers, drawn in the list's text colour, and the list's text and native structure carry its meaning."
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    keyboard:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    name-role-state:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    target-size:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    reflow:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    text-resize:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    text-spacing:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    forced-colours:
+      cases: [inside-prose, ordered, unordered, unstyled]
+    reduced-motion:
+      cases: [inside-prose, ordered, unordered, unstyled]
 guarantees:
   - id: block-spacing
     claim: The list has a top and bottom margin of 1em, and a list that is the last child of its parent has no bottom margin.
@@ -133,6 +159,8 @@ The guarantees are the list in the front matter at the top of this page.
 The 68ex limit applies to each item, not to the list, so the list itself can be
 as wide as its container.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -145,6 +173,13 @@ as wide as its container.
   name (`aria-label` or `aria-labelledby`), as the states here do.
 - Layout around the list: the width of its container and the spacing between
   the list and the content around it.
+- The colour contrast of the list's text against its background. The list sets
+  no colour, so its text takes the colour it inherits, which in the examples
+  is the browser's black. The accessibility claims hold for that black text on
+  the white page surface the examples use; the contrast of any other text
+  colour or surface is the application's to check.
+- The marker style. Changes to `list-style-type` or the colour of `::marker`
+  are not checked.
 
 <!-- /package -->
 
