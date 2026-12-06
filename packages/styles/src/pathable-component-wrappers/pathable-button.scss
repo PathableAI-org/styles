@@ -19,6 +19,7 @@
   // Below mobile-lg USWDS makes the button 100% wide, so its right margin
   // pushed the margin box past the container and the page scrolled sideways.
   // Keep the USWDS right margin only from the width rule's boundary.
+  // USWDS deviation DEV-044.
   margin-right: 0;
 
   @include at-media('mobile-lg') {
@@ -37,6 +38,7 @@
   @extend .usa-button--accent-cool;
   // Brand opinion: Bright Blue Brooks for supportive/tertiary actions
   // Uses --pathable-color-on-accent for WCAG AA normal text contrast (5.9:1)
+  // USWDS deviation DEV-045.
   background-color: var(--pathable-brand-bright-blue-brooks);
   color: var(--pathable-color-on-accent);
 
@@ -91,6 +93,7 @@
   @extend .usa-button--secondary;
   // Brand opinion: Intelligent Jade secondary action with dark text for contrast
   background-color: var(--pathable-color-action-secondary-bg);
+  // USWDS deviation DEV-046.
   color: var(--pathable-color-action-secondary-text);
 }
 
@@ -101,6 +104,7 @@
 // USWDS colours button focus outlines only through its global element rule,
 // which this package does not include, so apply the shared brand focus ring.
 // The modifiers are used with .pathable-button, which carries the ring.
+// USWDS deviation DEV-047.
 // The mixin's :focus-within also shows the ring after a pointer click. USWDS's more specific .usa-button:not([disabled]):focus
 // rule keeps its 0.25rem outline-offset. This rule stays above --unstyled, so
 // its later :focus rule keeps the USWDS 4px ring at equal specificity.
@@ -125,6 +129,7 @@
 
   // The USWDS ring is drawn on the surface behind the button, so it takes that
   // surface's ring colour, as the other buttons do.
+  // USWDS deviation DEV-048.
   &:focus {
     outline-color: var(
       --pathable-surface-focus-ring,
@@ -133,6 +138,7 @@
   }
 }
 
+// USWDS deviation DEV-049: the touch target height.
 @media (max-width: 39.99em), (pointer: coarse) {
   .pathable-button {
     display: inline-flex;
