@@ -69,6 +69,84 @@ react:
       description: The SVG's ID; none when omitted. The title's ID derives from it.
     - name: ref
       description: A ref to the SVG element.
+accessibility:
+  regions:
+    - id: default-icon
+      fixture: default
+      selector: '.pathable-icon'
+    - id: labelled-icon
+      fixture: labelled
+      selector: '.pathable-icon'
+    - id: size-3-icon
+      fixture: sizes
+      selector: 'p:nth-child(1) > .pathable-icon'
+    - id: size-4-icon
+      fixture: sizes
+      selector: 'p:nth-child(2) > .pathable-icon'
+    - id: size-5-icon
+      fixture: sizes
+      selector: 'p:nth-child(3) > .pathable-icon'
+    - id: size-6-icon
+      fixture: sizes
+      selector: 'p:nth-child(4) > .pathable-icon'
+    - id: size-7-icon
+      fixture: sizes
+      selector: 'p:nth-child(5) > .pathable-icon'
+    - id: size-8-icon
+      fixture: sizes
+      selector: 'p:nth-child(6) > .pathable-icon'
+    - id: size-9-icon
+      fixture: sizes
+      selector: 'p:nth-child(7) > .pathable-icon'
+  families:
+    text-contrast:
+      cases: [default, labelled, sizes]
+    non-text-contrast:
+      cases: [default, labelled, sizes]
+      regions:
+        [
+          default-icon,
+          labelled-icon,
+          size-3-icon,
+          size-4-icon,
+          size-5-icon,
+          size-6-icon,
+          size-7-icon,
+          size-8-icon,
+          size-9-icon,
+        ]
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [default, labelled, sizes]
+    keyboard:
+      cases: [default, labelled, sizes]
+    name-role-state:
+      cases: [default, labelled, sizes]
+    target-size:
+      cases: [default, labelled, sizes]
+    reflow:
+      cases: [default, labelled, sizes]
+    text-resize:
+      cases: [default, labelled, sizes]
+    text-spacing:
+      cases: [default, labelled, sizes]
+    forced-colours:
+      cases: [default, labelled, sizes]
+      regions:
+        [
+          default-icon,
+          labelled-icon,
+          size-3-icon,
+          size-4-icon,
+          size-5-icon,
+          size-6-icon,
+          size-7-icon,
+          size-8-icon,
+          size-9-icon,
+        ]
+    reduced-motion:
+      cases: [default, labelled, sizes]
 guarantees:
   - id: em-size
     claim: The icon is 1em square, the font size of the icon element, whatever width and height attributes the SVG carries.
@@ -209,6 +287,8 @@ is expected behaviour.
 The size guarantee is about the icon's box, not the drawing inside it: artwork
 that does not fill its own view box looks smaller.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -218,9 +298,16 @@ that does not fill its own view box looks smaller.
   meaning on its own, give the SVG `role="img"`, a `<title>` with an `id`, and
   `aria-labelledby` pointing at that `id`.
 - The colour contrast of the icon against its background, which is that of
-  the text colour it inherits.
+  the text colour it inherits. The accessibility claims hold for black text
+  on the white page surface the examples use; the icon's contrast in any
+  other text colour or on any other surface is the application's to check.
 - Serving the sprite file, and the URL it is served from.
 - Layout around the icon: spacing and alignment with text.
+- The claims cover the icon's own rules, on its examples, which draw the
+  sprite symbols `schedule`, `warning`, `event`, `check_circle`, `info`,
+  `cancel` and `error`. Other symbols or another sprite are not checked, nor
+  is whether the text beside a decorative icon says the same thing, or
+  whether a title states an icon's meaning.
 
 <!-- /package -->
 

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import {
+  affectedTargets,
   CLAIMS_SHARDS,
   CONDITIONS,
   countResults,
@@ -1063,4 +1064,61 @@ test('the widths a region may list are the widths the region families run at', (
       family,
     )
   }
+})
+
+test('arguments name an affected-set file, never together with targets', () => {
+  assert.deepEqual(parseArgs(['--affected', 'a.json', '--shard', 'text']), {
+    base: undefined,
+    targets: [],
+    shard: 'text',
+    affected: 'a.json',
+  })
+  assert.throws(() => parseArgs(['--affected']), /--affected needs a file/u)
+  assert.throws(
+    () => parseArgs(['--affected', 'a.json', 'button']),
+    /cannot be combined with explicit targets/u,
+  )
+})
+
+test('an affected set selects its components, all, or nothing', () => {
+  const some = {
+    mode: 'some',
+    components: [
+      { slug: 'alert', reasons: ['component page changed'] },
+      { slug: 'button', reasons: ['fixture folder changed'] },
+    ],
+  }
+  assert.deepEqual(affectedTargets(some), ['alert', 'button'])
+  assert.deepEqual(affectedTargets({ mode: 'all', reason: 'x' }), [])
+  assert.deepEqual(affectedTargets({ mode: 'none' }, true), [])
+  assert.throws(() => affectedTargets({ mode: 'none' }), /declarations-only/u)
+  assert.throws(
+    () => affectedTargets({ mode: 'some', components: [] }),
+    /lists no component/u,
+  )
+  assert.throws(() => affectedTargets({ mode: 'what' }), /no mode/u)
+  assert.throws(() => affectedTargets(null), /no mode/u)
+})
+
+test('the summary names the affected components or why all ran', () => {
+  const base = { results: [], declarationErrors: [], removed: [] }
+  assert.match(
+    renderSummary({
+      ...base,
+      affected: {
+        mode: 'some',
+        components: [{ slug: 'alert', reasons: ['component page changed'] }],
+      },
+    }),
+    /Affected components: alert \(component page changed\)/u,
+  )
+  assert.match(
+    renderSummary({ ...base, affected: { mode: 'all', reason: 'push' } }),
+    /Every enrolled component ran: push/u,
+  )
+  assert.match(
+    renderSummary({ ...base, affected: { mode: 'none' } }),
+    /No enrolled component is affected/u,
+  )
+  assert.doesNotMatch(renderSummary({ ...base, affected: null }), /ffected/u)
 })

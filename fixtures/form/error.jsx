@@ -8,9 +8,16 @@ import { Button, Form, TextInput } from '@pathableai/react'
     required
   />
   <TextInput
+    id="form-error-referral"
+    name="referral"
+    label="Referral date (optional)"
+    width="sm"
+  />
+  <TextInput
     id="form-error-date"
     name="date"
     label="Appointment date"
+    width="sm"
     state="error"
     error="Enter a date in the future."
     required
