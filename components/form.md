@@ -29,6 +29,47 @@ guarantees:
     claim: A pathable-form-group--error group, a pathable-label--error label and a pathable-input--error control mark the one field that has an error, and the form itself carries no error class. See the error and error-group guarantees of the Text input page.
   - id: button-margin
     claim: A pathable-button inside the form, other than one in a pathable-button-group, and a pathable-button-group inside the form each have a top margin of 8 px, and 24 px from a viewport 480 px wide upward, so the submit button or group is set apart from the last field, and the buttons in the group have no top margin.
+accessibility:
+  regions:
+    - id: field
+      fixture: error
+      selector: '#form-error-referral'
+      inset: -4
+    - id: error-field
+      fixture: error
+      selector: '#form-error-date'
+      inset: -4
+  families:
+    text-contrast:
+      cases: [default, error, link-button]
+    non-text-contrast:
+      cases: [default, error, link-button]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in text above the field, and a thicker border on the field.
+      distinct:
+        - [field, error-field]
+    focus-visible:
+      cases: [default, error, link-button]
+    keyboard:
+      cases: [default, error, link-button]
+    name-role-state:
+      cases: [default, error, link-button]
+    target-size:
+      cases: [default, error, link-button]
+    reflow:
+      cases: [default, error, link-button]
+    text-resize:
+      cases: [default, error, link-button]
+    text-spacing:
+      cases: [default, error, link-button]
+    forced-colours:
+      cases: [default, error, link-button]
+      distinct:
+        - [field, error-field]
+    reduced-motion:
+      cases: [default, error, link-button]
 ---
 
 # Form
@@ -161,6 +202,8 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 
 The guarantees are the list in the front matter at the top of this page.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -182,6 +225,13 @@ The guarantees are the list in the front matter at the top of this page.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+- Contrast on any surface other than the white page surface the fixtures use.
+  The claims hold on white; contrast on another surface is the application's.
+- The wording of labels, hints and errors, the error notification in the page
+  title, and moving focus to an error summary. The checks do not judge them.
+- Any disabled state. The form has none of its own: its fixtures show no
+  disabled field, a disabled control's claims are on that control's page, and
+  this page already advises against disabled fields.
 
 <!-- /package -->
 
