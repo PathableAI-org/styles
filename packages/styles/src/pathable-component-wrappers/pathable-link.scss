@@ -14,7 +14,7 @@
   @extend .usa-link;
 }
 
-// USWDS deviation DEV-035. The link and visited colours read
+// USWDS deviation DEV-042. The link and visited colours read
 // --pathable-color-link, whose default is the Tech Teal the theme settings
 // give. The visited rule (0,3,0) skips every link inside
 // pathable-dark-background, a light surface nested in it included, so USWDS's
@@ -36,7 +36,7 @@
 // Intelligent Jade and Shilling Silver. It is drawn on the surface behind the
 // link, so it takes that surface's ring colour. The rule comes after the
 // extended USWDS :focus rule and has the same specificity.
-// USWDS deviation DEV-036.
+// USWDS deviation DEV-043.
 .pathable-link:focus {
   outline-color: var(
     --pathable-surface-focus-ring,
