@@ -3,7 +3,8 @@
  * `accessibility` front matter (claims-declaration.mjs): the structural
  * families here and the visual ones (claims-visual.mjs).
  *
- *   node harness/claims.mjs [--base <git ref>] [<slug> | <slug>/<fixture> …]
+ *   node harness/claims.mjs [--base <git ref>] [--shard <id> | --declarations-only]
+ *     [<slug> | <slug>/<fixture> …]
  *
  * With no target, every static page runs: an enrolled one is checked, any
  * other is reported `not-enrolled`. Each fixture is built into a page exactly
@@ -92,6 +93,46 @@ export const CONDITIONS = [
     motion: 'reduce',
     context: { reducedMotion: 'reduce' },
   })),
+]
+
+/**
+ * The named groups of browser conditions a CI shard runs. They partition
+ * CONDITIONS: every condition is in exactly one shard.
+ */
+export const CLAIMS_SHARDS = [
+  { id: 'width-1280', conditions: ['width-1280'] },
+  { id: 'width-375', conditions: ['width-375'] },
+  {
+    id: 'reflow-and-motion',
+    conditions: [
+      'width-320',
+      'reduced-motion-width-1280',
+      'reduced-motion-width-375',
+    ],
+  },
+  {
+    id: 'text',
+    conditions: [
+      'text-200-width-1280',
+      'text-200-width-375',
+      'text-spacing-width-1280',
+      'text-spacing-width-375',
+    ],
+  },
+  {
+    id: 'forced-colours-light',
+    conditions: [
+      'forced-colours-light-width-1280',
+      'forced-colours-light-width-375',
+    ],
+  },
+  {
+    id: 'forced-colours-dark',
+    conditions: [
+      'forced-colours-dark-width-1280',
+      'forced-colours-dark-width-375',
+    ],
+  },
 ]
 
 /** The WCAG 1.4.12 overrides injected after the fixture. */
@@ -207,22 +248,46 @@ export const componentsRoot = () =>
     process.env.CLAIMS_COMPONENTS_ROOT ?? join(packageRoot, '..', 'components'),
   )
 
-/** Parses `[--base <ref>] [target …]`; throws on a flag it does not know. */
+/**
+ * Parses `[--base <ref>] [--shard <id> | --declarations-only] [target …]`;
+ * throws on a flag it does not know. `shard` and `declarationsOnly` appear in
+ * the result only when given.
+ */
 export function parseArgs(argv) {
   let base
+  let shard
+  let declarationsOnly = false
   const targets = []
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
     if (arg === '--base') {
       base = argv[(index += 1)]
       if (!base) throw new Error('--base needs a git ref')
+    } else if (arg === '--shard') {
+      shard = argv[(index += 1)]
+      if (!shard) throw new Error('--shard needs a shard id')
+      if (!CLAIMS_SHARDS.some(({ id }) => id === shard)) {
+        throw new Error(
+          `unknown shard "${shard}"; the shards are ${CLAIMS_SHARDS.map(({ id }) => id).join(', ')}`,
+        )
+      }
+    } else if (arg === '--declarations-only') {
+      declarationsOnly = true
     } else if (arg.startsWith('--')) {
       throw new Error(`unknown option ${arg}`)
     } else {
       targets.push(arg)
     }
   }
-  return { base, targets }
+  if (shard !== undefined && declarationsOnly) {
+    throw new Error('--shard and --declarations-only cannot be used together')
+  }
+  return {
+    base,
+    targets,
+    ...(shard === undefined ? {} : { shard }),
+    ...(declarationsOnly ? { declarationsOnly } : {}),
+  }
 }
 
 /**
@@ -1276,7 +1341,15 @@ const repoRootOf = (dir) =>
   }).trim()
 
 async function main(argv) {
-  const { base, targets } = parseArgs(argv)
+  const { base, targets, shard, declarationsOnly } = parseArgs(argv)
+  const shardIds = shard
+    ? CLAIMS_SHARDS.find(({ id }) => id === shard).conditions
+    : null
+  const conditions = shardIds
+    ? CONDITIONS.filter(({ id }) => shardIds.includes(id))
+    : declarationsOnly
+      ? []
+      : CONDITIONS
   const dir = componentsRoot()
   const pages = readPages(dir)
   const selection = selectTargets(pages, targets)
@@ -1287,19 +1360,20 @@ async function main(argv) {
   const report = {
     scope: REPORT_SCOPE,
     tools: null,
-    conditions: CONDITIONS,
+    conditions,
     palettes: {},
+    shard: declarationsOnly ? 'declarations' : (shard ?? null),
     base: base ?? null,
     targets,
     declarationErrors: errors,
     removed,
     results: [],
   }
-  if (errors.length > 0) {
+  if (errors.length > 0 || declarationsOnly) {
     report.tools = { node: process.version }
   } else {
     const { rows, work } = planRuns(selection)
-    const run = await runWork(work)
+    const run = await runWork(work, fixturesRoot, conditions)
     report.tools = run.tools
     report.palettes = run.palettes
     report.results = [...rows, ...run.results]

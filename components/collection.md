@@ -20,6 +20,128 @@ variants:
         react:
           prop: density
           value: condensed
+accessibility:
+  regions:
+    - id: condensed-external-icon
+      fixture: condensed
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+      regions: [condensed-external-icon]
+    colour-alone:
+      not-applicable: The list shows no state. Its items, the condensed density, the tags and the calendar date are told apart by their text and layout, and no item has a state that changes.
+    focus-visible:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
+      regions: [condensed-external-icon]
+    reduced-motion:
+      cases:
+        [
+          default,
+          condensed,
+          thumbnails,
+          calendar-date,
+          long-words,
+          inside-prose,
+        ]
 react:
   export: Collection
   props:
@@ -207,6 +329,8 @@ outside it, so the list padding and item spacing do not change there.
 The heading is set in the brand heading typeface, Fredoka, at weight 400
 (Regular), as the brand rules require.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -224,6 +348,16 @@ The heading is set in the brand heading typeface, Fredoka, at weight 400
 - Heading levels that fit the page outline.
 - The colour of the rules, by setting the item's text colour or border colour.
 - Layout around the collection: its width and the space above and below it.
+- The accessibility claims hold on the white page surface, the surface the
+  fixtures use. The contrast of the text, the tags, the calendar date, the
+  external link icon and the focus outline on any other surface the
+  application puts behind the list is the application's, and so is the
+  contrast of the text when the application changes the item's text colour,
+  for example to colour the rules.
+- The claims cover the collection's own rules, on its examples. Whether
+  thumbnail alternative text describes the image, whether each heading link's
+  text is unique in the list and whether heading levels fit the page outline
+  are not checked.
 
 <!-- /package -->
 

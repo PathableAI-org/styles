@@ -22,17 +22,19 @@ Where a fixture and today's markup differ, the markup moves to the fixture.
 
 Each check takes a list of component folders and defaults to every folder.
 
-| Check         | Command                                             | Runs on                      |
-| ------------- | --------------------------------------------------- | ---------------------------- |
-| html-validate | `pnpm --filter @pathableai/fixtures check:html`     | Every fixture                |
-| Contract      | `pnpm --filter @pathableai/fixtures check:contract` | Every folder                 |
-| axe           | `pnpm --filter @pathableai/fixtures check:axe`      | Every folder                 |
-| Modules       | `pnpm --filter @pathableai/fixtures check:modules`  | Every folder                 |
-| Harness tests | `pnpm --filter @pathableai/fixtures test`           | The harness's own unit tests |
-| All four      | `pnpm --filter @pathableai/fixtures check`          | Every folder                 |
+| Check         | Command                                             | Runs on                                               |
+| ------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| html-validate | `pnpm --filter @pathableai/fixtures check:html`     | Every fixture                                         |
+| Contract      | `pnpm --filter @pathableai/fixtures check:contract` | Every folder                                          |
+| axe           | `pnpm --filter @pathableai/fixtures check:axe`      | Every folder                                          |
+| Modules       | `pnpm --filter @pathableai/fixtures check:modules`  | Every folder                                          |
+| Harness tests | `pnpm --filter @pathableai/fixtures test`           | The harness's own unit tests, except the claims tests |
+| All four      | `pnpm --filter @pathableai/fixtures check`          | Every folder                                          |
 
 The accessibility claims check (`check:claims`) and its tests (`test:claims`)
 are separate from these four; see [Accessibility claims](accessibility-claims.md).
+`test` runs every `harness/*.test.mjs` file except the `claims*` ones, which
+only `test:claims` runs.
 
 Run locally, axe also checks any folders CI defers (see [In CI](#in-ci)); none
 are deferred now, so any violation or incomplete result is a real failure.
@@ -90,36 +92,37 @@ subset of the bundle's rules in bundle order.
 
 ## In CI
 
-[`.github/workflows/fixtures.yml`](../../.github/workflows/fixtures.yml) runs
-on a pull request that changes `fixtures/**`, `components/*.md`,
+Every fixture check runs in exactly one job of
+[`.github/workflows/ci-full.yml`](../../.github/workflows/ci-full.yml), in
+parallel, each on every fixture folder. `CI result` requires them and treats a
+skip as passing. The jobs run on a pull request that changes `fixtures/**`,
+`components/*.md`,
 `packages/styles/scripts/check-component-pages.mjs`, `component-pages.mjs`,
 `build-css-modules.mjs`, `build-css-modules.test.mjs`,
 `strip-usa-selectors.mjs`, `strip-usa-selectors.test.mjs` or
 `check-packed-css.mjs`,
 `packages/styles/src/**`, `packages/styles/package.json`, `pnpm-lock.yaml`,
 `pnpm-workspace.yaml`, `patches/**`, `.github/actions/setup/**` or the
-workflow itself, and on every push to `main`. Its `fixtures` job:
+workflow itself, and on every manual run. `fixtures-harness` also runs when a
+pull request changes `packages/react/**` or any file under `components/`.
 
-1. builds `@pathableai/styles`;
-2. runs markdownlint and Prettier on `fixtures/`, because CI Full's Prettier
-   job does not cover HTML;
-3. runs the harness tests, including the integration tests that feed
-   known-bad markup through each check;
-4. runs the CSS module build tests (`test:css-modules` in
-   `@pathableai/styles`);
-5. runs html-validate and the contract check on every folder;
-6. runs axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which
-   currently lists no folder;
-7. runs the modules check (`check:modules`) on every folder;
-8. uploads the axe report as the `fixtures-axe-report` artifact.
+| Job                                                                  | Runs                                                                                                                                                                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fixtures-static` (Fixture lint, html-validate and CSS module tests) | markdownlint and Prettier on `fixtures/`, because CI Full's Prettier job does not cover HTML; the CSS module build tests (`test:css-modules` in `@pathableai/styles`); html-validate on every folder. No build. |
+| `fixtures-harness` (Fixture harness tests and contract check)        | After building both packages, the harness tests (`test`, without the claims tests), including the integration tests that feed known-bad markup through each check, and the contract check on every folder.      |
+| `fixtures-axe` (Fixture axe)                                         | After building styles, axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which currently lists no folder; uploads the axe report as the `fixtures-axe-report` artifact.                               |
+| `fixtures-modules` (Fixture modules)                                 | After building styles, the modules check (`check:modules`) on every folder.                                                                                                                                     |
 
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
-a tracking issue. It is not a required check.
+a tracking issue.
 
-The `accessibility-claims` job of `ci-full.yml`, which `CI result` requires,
-runs `test:claims` and `check:claims` on a pull request that changes
-`components/*.md`, `fixtures/**` or the styles source or build, and on every
-manual run ([Accessibility claims](accessibility-claims.md#running-the-checks)).
+The claims jobs of `ci-full.yml`, which `CI result` requires, run
+`test:claims` and `check:claims` on a pull request that changes
+`components/*.md`, `fixtures/**` or the styles source or build, on every
+manual run and on every push to `main`: `accessibility-claims-declarations`,
+a matrix `accessibility-claims (<shard>)` of browser conditions, and
+`accessibility-claims-report`, which merges their reports
+([Accessibility claims](accessibility-claims.md#running-the-checks)).
 
 ## React examples
 
@@ -141,10 +144,10 @@ The public exports are read from the built types entry of
 `@pathableai/react`, and only when an example exists, so run
 `pnpm --filter @pathableai/react build` before the contract check on a folder
 with examples. The harness tests inject a set of exports and need no React
-build. The Fixtures workflow builds both packages and runs the contract check
-on every folder, examples included; the `react-parity` job in CI Full, which
-also builds both packages, runs it, the parity check and the server-safe check
-on every example.
+build. The `fixtures-harness` job of CI Full builds both packages and runs the
+contract check on every folder, examples included; the `react-parity` job,
+which also builds both packages, runs the parity check and the server-safe
+check on every example.
 
 The html, axe and modules checks read only the `.html` fixtures and ignore
 `.jsx` files.
@@ -153,7 +156,7 @@ The html, axe and modules checks read only the `.html` fixtures and ignore
 
 `pnpm --filter @pathableai/fixtures check:react-parity` (`harness/react-parity.mjs`)
 renders each example and compares it with its fixture. It is not part of the
-`check` aggregate, and the Fixtures workflow does not run it.
+`check` aggregate, and the `fixtures-*` jobs do not run it; the `react-parity` job does.
 
 For each example it:
 
@@ -195,8 +198,9 @@ pnpm --filter @pathableai/react build
 pnpm --filter @pathableai/fixtures check:react-parity
 ```
 
-CI Full runs it in the `react-parity` job, which also builds both packages
-and runs the harness tests and the contract check. The job runs when a pull
+CI Full runs it in the `react-parity` job, which also builds both packages;
+the harness tests and the contract check run in the `fixtures-harness` job
+([In CI](#in-ci)). The `react-parity` job runs when a pull
 request touches the React package, `fixtures/`, `components/`, the lockfile,
 the shared setup action or the workflow, and `CI result` requires it (a
 skipped job counts as passing). The harness tests use plain-element examples

@@ -213,23 +213,32 @@ explains the queue.
 ## CI checks
 
 `ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
-(and on demand), `fixtures.yml` on pull requests that change its inputs and on
-pushes to `main`, and `docs-deploy.yml` on pushes to `main` only:
+(and on demand), and `docs-deploy.yml` on pushes to `main` only:
 
 - `ci-full.yml`: ESLint and the repository tooling tests, Markdownlint,
   stylelint (on a pull request, only the changed `.scss` files) with the
   token lint, and Prettier. Each job but Markdownlint runs only when its
   paths change.
-  Its `accessibility-claims` job runs the claims tests and check (see
-  [Accessibility claims](../testing/accessibility-claims.md)) when a pull
-  request changes the component pages, fixtures, styles source or build, and
-  on every manual run; `CI result` requires it and treats a skip as passing.
+  Its claims jobs (see
+  [Accessibility claims](../testing/accessibility-claims.md)) run when a pull
+  request changes the component pages, fixtures, styles source or build, on
+  every manual run and on every push to `main`, where only they run and
+  nothing gates the push: `accessibility-claims-declarations` (the runner
+  tests, the declarations and the removed-declaration check), a matrix of
+  `accessibility-claims (<shard>)` jobs, each running one group of browser
+  conditions, and `accessibility-claims-report`, which merges their reports
+  into the `accessibility-claims-report` artifact. `CI result` requires them
+  and treats a skip as passing.
+  Its four `fixtures-*` jobs run every fixture check once, in parallel, when
+  a pull request changes the fixtures' inputs: `fixtures-static` (markdownlint
+  and Prettier on `fixtures/`, the CSS module build tests, html-validate),
+  `fixtures-harness` (the harness tests and the contract check),
+  `fixtures-axe` and `fixtures-modules`; see
+  [Fixtures in CI](../testing/fixtures.md#in-ci). `CI result` requires them.
 - `storybook-quality.yml`: the styles Storybook build only, when anything
   the HTML Storybook is built from changes. A pass proves the documentation
   builds, not that it is accessible: axe runs on the fixture HTML in
-  `fixtures.yml`.
-- `fixtures.yml`: every fixture check on every folder; see
-  [Fixtures in CI](../testing/fixtures.md#in-ci).
+  the `fixtures-axe` job of `ci-full.yml`.
 - `docs-deploy.yml`: on `main`, the token lint and the styles Storybook
   build, which it publishes to GitHub Pages with the `/styles/` base path.
 
@@ -242,21 +251,21 @@ workflow:
   still disagree on variants and most page guarantees have no test that
   cites them yet. In `docs-deploy.yml`, the accessibility test run on `main`
   and the records-cache steps it feeds stay off with them.
-- In `fixtures.yml`, axe skips the folders in `AXE_DEFERRED_FOLDERS`, each
+- In the `fixtures-axe` job of `ci-full.yml`, axe skips the folders in `AXE_DEFERRED_FOLDERS`, each
   with a maintainer's acceptance and a tracking issue.
 
 The `@pathableai/react` package is retained but deferred (see
 [GLOSSARY.md](../../GLOSSARY.md)). CI runs its checks in `ci-full.yml`, in the
 `agent-guidance`, `bundler-smoke` and `react-inventory` jobs, which also cover
 the styles package or the component pages, and in the two React jobs below;
-`fixtures.yml` also builds it for the contract check on React examples. The `react-unit` job builds the styles package and runs the
+`fixtures-harness` also builds it for the contract check on React examples. The `react-unit` job builds the styles package and runs the
 React unit tests, including the supported React versions tests
 ([React unit tests](../testing/README.md#react-unit-tests)). It runs when a
 pull request touches `packages/react/`, `packages/styles/`, `fixtures/`, the
 root manifest, the lockfile, the workspace file, the shared setup action or
 the workflow, and on every manual run, and `CI result` requires it. The
-`react-parity` job builds the styles and React packages and runs the fixture
-harness tests, the contract check, the parity check, the server-safe check and
+`react-parity` job builds the styles and React packages and runs the parity
+check, the server-safe check and
 the CSS coverage check for every React example ([the parity check](../testing/fixtures.md#the-parity-check),
 [the server-safe check](../testing/fixtures.md#the-server-safe-check),
 [the CSS coverage check](../testing/fixtures.md#the-css-coverage-check)). It runs when a

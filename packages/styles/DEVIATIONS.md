@@ -484,7 +484,106 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-044: Card group side margins
+## DEV-044: Collection heading typeface
+
+- **Component:** collection
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-collection.scss
+- **USWDS does:** Sets the collection heading in the font of the collection header typeset.
+- **PathAble changes:** The heading takes the PathAble heading typeface, Fredoka, at normal weight (400).
+- **Reason:** The approved brand heading typeface ships only Regular, and USWDS settings cannot set this heading's family and weight alone.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-collection/src/styles/_usa-collection.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-045: Collection body wraps long words
+
+- **Component:** collection
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-collection.scss
+- **USWDS does:** Leaves the body a flex item that does not shrink below its longest word and breaks text only at spaces.
+- **PathAble changes:** The body takes `min-width: 0` and `overflow-wrap: anywhere`, which the heading, the description and the meta items, including an inline-block tag, inherit.
+- **Reason:** At 200% text on a 375px screen a long word pushed the page sideways.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-collection/src/styles/_usa-collection.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-046: Collection tag meta item
+
+- **Component:** collection
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-collection.scss
+- **USWDS does:** Draws `.usa-collection__meta-item.usa-tag` as ink on base-lighter.
+- **PathAble changes:** A meta item with `pathable-tag` is drawn as a PathAble tag, which supplies colour, padding, type and radius, with the tag's trailing margin and inline-block display.
+- **Reason:** An approved PathAble brand choice that USWDS settings cannot express: the Collection and Tag pages draw it as a PathAble tag.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-collection/src/styles/_usa-collection.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-047: Button right margin below mobile-lg
+
+- **Component:** button
+- **Claim family:** reflow
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Gives every button a right margin of 0.5rem, including below mobile-lg, where the button is 100% wide, so its margin box is wider than its container.
+- **PathAble changes:** The button has no right margin below mobile-lg and the USWDS 0.5rem margin from mobile-lg.
+- **Reason:** A full-width button with a right margin pushed the margin box past its container and the page scrolled sideways at narrow widths (<https://github.com/PathableAI-org/styles/issues/716>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-048: Accent-cool button text colour
+
+- **Component:** button
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Draws the accent-cool button, visited or not, with white text on the Bright Blue Brooks fill, which is 3.0:1.
+- **PathAble changes:** The text, visited or not, takes the on-accent colour, #001a33, which is 5.9:1 on the fill. The fill and the hover and pressed colours stay as USWDS sets them.
+- **Reason:** White text on Bright Blue Brooks is under the 4.5:1 that normal text needs.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-049: Secondary button text colour
+
+- **Component:** button
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Draws the secondary button with PathAble Blue, #00365c, text on the Intelligent Jade fill, which is 4.48:1.
+- **PathAble changes:** The text takes the secondary action text colour, #001a33, which is 6.3:1 on the fill. The fill and the hover and pressed colours stay as USWDS sets them.
+- **Reason:** PathAble Blue on Intelligent Jade is just under the 4.5:1 that normal text needs.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-050: Button focus ring colour on a surface
+
+- **Component:** button
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Draws the focus outline of a button 0.25rem (4 px) wide, solid, in the theme focus colour, Bright Blue Brooks (#4899e8), through a global element rule that this package does not include.
+- **PathAble changes:** A button has a 2 px outline, in the surface's focus ring colour, `--pathable-surface-focus-ring`, when the surface sets one, and Bright Blue Brooks otherwise, shown on keyboard focus and with `:focus-within`. USWDS keeps the 0.25rem outline offset.
+- **Reason:** Bright Blue Brooks is under 3:1 on the coloured surfaces whose utilities set a ring colour, so a button on those surfaces would have no visible focus indicator. The 2 px width is the shared PathAble focus ring that every control drawing its ring through `state-focus` uses, and it reaches 3:1 against the surface.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-051: Unstyled button focus ring colour on a surface
+
+- **Component:** button
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Draws the focus outline of an unstyled button in the theme focus colour, Bright Blue Brooks (#4899e8).
+- **PathAble changes:** The outline takes the surface's focus ring colour, `--pathable-surface-focus-ring`, when the surface sets one, and Bright Blue Brooks otherwise. Width, style and offset stay as USWDS sets them.
+- **Reason:** Bright Blue Brooks is under 3:1 on the coloured surfaces whose utilities set a ring colour, so an unstyled button on those surfaces would have no visible focus indicator.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-052: Button touch target height
+
+- **Component:** button
+- **Claim family:** target-size
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Sizes a button by its padding and a line height of 1, so a button is 2.5rem high at the standard size.
+- **PathAble changes:** At a viewport width of 39.99em or narrower, and on a device with a coarse pointer at any width, a button is at least 2.75rem high. The inline flex box and centring in the same rule repeat what USWDS already sets.
+- **Reason:** A touch target needs about 44 px, which the USWDS height does not give.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-053: Card group side margins
 
 - **Component:** card
 - **Claim family:** reflow
@@ -495,7 +594,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-045: Card fills its group and may shrink
+## DEV-054: Card fills its group and may shrink
 
 - **Component:** card
 - **Claim family:** text-resize
@@ -506,7 +605,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-046: Card heading wraps long words
+## DEV-055: Card heading wraps long words
 
 - **Component:** card
 - **Claim family:** text-resize
@@ -517,7 +616,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-047: Card heading weight
+## DEV-056: Card heading weight
 
 - **Component:** card
 - **Claim family:** text-contrast
@@ -528,7 +627,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-048: Flag card layout needs a wide card
+## DEV-057: Flag card layout needs a wide card
 
 - **Component:** card
 - **Claim family:** text-resize
@@ -539,7 +638,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-049: Card button wraps inside its part
+## DEV-058: Card button wraps inside its part
 
 - **Component:** card
 - **Claim family:** text-resize
@@ -550,7 +649,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-050: Card exdent part button keeps its padding
+## DEV-059: Card exdent part button keeps its padding
 
 - **Component:** card
 - **Claim family:** target-size
@@ -561,7 +660,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-051: Card container box sizing
+## DEV-060: Card container box sizing
 
 - **Component:** card
 - **Claim family:** reflow
@@ -572,7 +671,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-card/src/styles/_usa-card.scss` and `packages/uswds-core/src/styles/mixins/layout/border-box-sizing.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-052: Card lone footer button margin
+## DEV-061: Card lone footer button margin
 
 - **Component:** card
 - **Claim family:** target-size

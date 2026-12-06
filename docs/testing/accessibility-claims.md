@@ -573,7 +573,8 @@ report to `fixtures/.cache/claims-report.json`, or to the path in
 `FIXTURES_CLAIMS_REPORT`, holding the `scope` (the engine, Chromium only, and
 a statement that the checks claim nothing about Firefox, Safari or any other
 browser engine), the tool versions (`tools`), the `conditions`, the forced
-colours `palettes` used, the `base`, the `targets`, the `declarationErrors`,
+colours `palettes` used, the `shard` (null unless the run was one shard or the
+declarations run, below), the `base`, the `targets`, the `declarationErrors`,
 the `removed` declarations and the `results`.
 
 ## Running the checks
@@ -586,7 +587,13 @@ pnpm --filter @pathableai/fixtures test:claims
 pnpm --filter @pathableai/fixtures check:claims --base origin/main
 ```
 
-`test:claims` runs the runner's own tests. `check:claims` takes optional
+`test:claims` runs the runner's own tests, every `harness/claims*.test.mjs`
+file;
+the fixtures package's general `test` script leaves them out, so in CI they
+run only in the `accessibility-claims-declarations` job. Those tests start a browser only
+on scratch pages: the test over the real repository checks the not-enrolled
+rows from the plan alone, and the browser run over every enrolled page is
+`check:claims`'s alone. `check:claims` takes optional
 targets before or after `--base`:
 
 | Run              | Command                                                               |
@@ -599,8 +606,54 @@ targets before or after `--base`:
 Without a target it covers every static page: enrolled ones are checked and the
 others reported not enrolled. Without `--base`, no declaration is compared and
 the output says so; a full history (not a shallow clone) is needed for it. An
-unknown component or fixture is an error. CI runs the same commands in the
-`accessibility-claims` job of `ci-full.yml`; see
+unknown component or fixture is an error.
+
+### Sharded run
+
+`CLAIMS_SHARDS` in `harness/claims.mjs` splits the browser conditions into
+named groups, so that every condition is in exactly one shard: `width-1280`,
+`width-375`, `reflow-and-motion`, `text`, `forced-colours-light` and
+`forced-colours-dark`. Three options split a run:
+
+| Run               | Command                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| One shard         | `pnpm --filter @pathableai/fixtures check:claims --shard <id>`                       |
+| Declarations only | `pnpm --filter @pathableai/fixtures check:claims --declarations-only [--base <ref>]` |
+| Merge the reports | `pnpm --filter @pathableai/fixtures merge:claims <report.json> …`                    |
+
+`--shard <id>` plans as usual and runs only the work of that shard's
+conditions, in one browser. Its report names the shard in `shard`, lists only
+that shard's `conditions` and holds the plan rows (`not-enrolled` and
+`not-applicable`) as well as the shard's results. `--declarations-only`
+checks the declarations, and with `--base` the removed ones, starts no browser
+and writes a report with no results and `shard` set to `declarations`; it
+exits 1 on any declaration error or removed declaration. The two options
+cannot be used together, and an unknown shard id is an error.
+
+`merge:claims` reads the shard reports and the declarations report and writes
+one report (to `fixtures/.cache/claims-report.json`, `FIXTURES_CLAIMS_REPORT`
+or `--out <path>`) with the shape and results of an unsharded run: the plan
+rows first, then the results in the order of the conditions. It takes the
+`base` and the removed declarations from the declarations report. It exits 1,
+and prints why, when there is no declarations report or more than one, a condition is in no
+report or in two, the plan rows,
+declaration errors, targets or scope differ between reports, two reports
+compare different bases, the tool versions differ, or a report cannot be read;
+it also exits 1 on any declaration error, removed declaration, violation or
+indeterminate result, as the unsharded run does.
+
+### In CI
+
+`ci-full.yml` runs the check as `accessibility-claims-declarations` (the
+runner tests, then `--declarations-only`, with `--base` on a pull request and
+a full history), an `accessibility-claims (<shard>)` job for each shard, each
+in its own browser and without a base, and `accessibility-claims-report`,
+which merges every report and uploads the single `accessibility-claims-report`
+artifact. The merge job runs even when a shard failed, so the artifact and the
+job summary hold what was found; a shard whose report is missing fails it. The
+jobs run on a pull request that changes the claims' inputs, on every manual
+run and on every push to `main`. A push to `main` runs only the claims jobs, as
+a backstop: nothing blocks the push. See
 [Git workflow](../engineering/git-workflow.md#ci-checks).
 
 Tests read pages from the folder in `CLAIMS_COMPONENTS_ROOT` and fixtures from
@@ -657,5 +710,6 @@ it never publishes.
    and cite its id in the SCSS.
 6. Add to The consumer owns what the claims leave to the application.
 7. Run `check:claims --base origin/main` and the component page checks, then
-   open the pull request. CI requires the `accessibility-claims` job through
+   open the pull request. CI requires the claims jobs (`accessibility-claims-declarations`,
+   `accessibility-claims (<shard>)` and `accessibility-claims-report`) through
    `CI result`.
