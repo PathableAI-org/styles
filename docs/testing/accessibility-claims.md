@@ -575,7 +575,8 @@ a statement that the checks claim nothing about Firefox, Safari or any other
 browser engine), the tool versions (`tools`), the `conditions`, the forced
 colours `palettes` used, the `shard` (null unless the run was one shard or the
 declarations run, below), the `base`, the `targets`, the `declarationErrors`,
-the `removed` declarations and the `results`.
+the `removed` declarations, the `affected` set (null unless the run was given
+one with `--affected`, below) and the `results`.
 
 ## Running the checks
 
@@ -640,14 +641,70 @@ report or in two, the plan rows,
 declaration errors, targets or scope differ between reports, two reports
 compare different bases, the tool versions differ, or a report cannot be read;
 it also exits 1 on any declaration error, removed declaration, violation or
-indeterminate result, as the unsharded run does.
+indeterminate result, as the unsharded run does. Every report must hold the
+same `affected` set, and the merged report carries it. When the set's mode is
+`none`, the declarations report alone is merged (no shard ran, and the merged
+`conditions` are empty) and a shard report is an error.
+
+### Affected components
+
+On a pull request CI runs the browser conditions only for the enrolled
+components the change affects. `harness/claims-affected.mjs`
+(`pnpm --filter @pathableai/fixtures affected:claims`) chooses them and writes
+`{ mode, reason, components }` to `fixtures/.cache/claims-affected.json`, or to
+`FIXTURES_CLAIMS_AFFECTED`:
+
+| Mode   | Meaning                                                                    |
+| ------ | -------------------------------------------------------------------------- |
+| `all`  | Every enrolled component runs; `reason` says why.                          |
+| `some` | The listed `components` run, each with the `reasons` that selected it.     |
+| `none` | No claims input changed: only the declarations run, with no browser shard. |
+
+Every enrolled component runs (`all`) when:
+
+- a changed path is under `fixtures/harness/`, or is `fixtures/package.json`,
+  `pnpm-lock.yaml`, `pnpm-workspace.yaml`, anything under `patches/` or
+  `.github/actions/setup/`, or `.github/workflows/ci-full.yml`. The build's
+  other assets (`img/`, `fonts/`) come from dependencies, which a lockfile
+  change already covers;
+- the comparison of the two builds cannot be made: the base or head
+  `dist/css/manifest.json` is missing or unreadable, a module was added or
+  removed, or a module's compiled CSS file is missing from a build;
+- the run is a push to `main` or a manual run, which always check every
+  enrolled component.
+
+Otherwise a module has changed when its compiled CSS file differs in bytes
+between a build of the base and a build of the head (`shared-*` modules are
+ordinary modules). An enrolled static component is affected when:
+
+- a fixture of it loads a changed module, taking the modules each fixture
+  needs (`modulesFor`: the owners of its classes, what they require, `base` and
+  `utilities`) from both manifests;
+- its page, `components/<slug>.md`, changed; or
+- a path under `fixtures/<slug>/` changed.
+
+A component lists every reason that applied, such as
+`module alert changed (loaded by alert/default.html)`, `component page changed`
+or `fixture folder changed`. When none applies, the mode is `none`. The
+declarations run still checks every declaration and removed declaration.
+
+`check:claims --affected <file>` reads that file. Mode `some` targets its
+components, `all` targets every static page, and `none` is accepted only with
+`--declarations-only`; combining `--affected` with explicit targets is an
+error. The report's `affected` field holds the set, and the summary names the
+affected components and their reasons, or why every component ran.
 
 ### In CI
 
-`ci-full.yml` runs the check as `accessibility-claims-declarations` (the
+`ci-full.yml` first runs `accessibility-claims-affected`, which chooses the
+[affected components](#affected-components): on a pull request it builds the
+styles at the base commit in a separate worktree and at the head, and on any
+other event it selects every enrolled component without a build. It then runs
+`accessibility-claims-declarations` (the
 runner tests, then `--declarations-only`, with `--base` on a pull request and
 a full history), an `accessibility-claims (<shard>)` job for each shard, each
-in its own browser and without a base, and `accessibility-claims-report`,
+in its own browser and without a base (skipped when nothing is affected), all
+given the chosen set with `--affected`, and `accessibility-claims-report`,
 which merges every report and uploads the single `accessibility-claims-report`
 artifact. The merge job runs even when a shard failed, so the artifact and the
 job summary hold what was found; a shard whose report is missing fails it. The

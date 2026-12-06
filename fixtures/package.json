@@ -14,6 +14,7 @@
     "check:axe": "node harness/axe.mjs",
     "check:modules": "node harness/modules-check.mjs",
     "check:claims": "node harness/claims.mjs",
+    "affected:claims": "node harness/claims-affected.mjs",
     "merge:claims": "node harness/claims-merge.mjs",
     "test:claims": "node --test \"harness/claims*.test.mjs\"",
     "check:react-parity": "node harness/react-parity.mjs",

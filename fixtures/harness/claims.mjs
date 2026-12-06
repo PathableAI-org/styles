@@ -249,14 +249,16 @@ export const componentsRoot = () =>
   )
 
 /**
- * Parses `[--base <ref>] [--shard <id> | --declarations-only] [target …]`;
- * throws on a flag it does not know. `shard` and `declarationsOnly` appear in
- * the result only when given.
+ * Parses `[--base <ref>] [--shard <id> | --declarations-only]
+ * [--affected <file> | target …]`; throws on a flag it does not know.
+ * `shard`, `declarationsOnly` and `affected` appear in the result only when
+ * given.
  */
 export function parseArgs(argv) {
   let base
   let shard
   let declarationsOnly = false
+  let affected
   const targets = []
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
@@ -273,6 +275,9 @@ export function parseArgs(argv) {
       }
     } else if (arg === '--declarations-only') {
       declarationsOnly = true
+    } else if (arg === '--affected') {
+      affected = argv[(index += 1)]
+      if (!affected) throw new Error('--affected needs a file')
     } else if (arg.startsWith('--')) {
       throw new Error(`unknown option ${arg}`)
     } else {
@@ -282,11 +287,49 @@ export function parseArgs(argv) {
   if (shard !== undefined && declarationsOnly) {
     throw new Error('--shard and --declarations-only cannot be used together')
   }
+  if (affected !== undefined && targets.length > 0) {
+    throw new Error('--affected cannot be combined with explicit targets')
+  }
   return {
     base,
     targets,
     ...(shard === undefined ? {} : { shard }),
     ...(declarationsOnly ? { declarationsOnly } : {}),
+    ...(affected === undefined ? {} : { affected }),
+  }
+}
+
+/**
+ * The targets an affected-set result (claims-affected.mjs) selects: its
+ * component slugs for `some`, none (every static page) for `all`. `none` is
+ * valid only for a declarations-only run, which needs no component.
+ */
+export function affectedTargets(affected, declarationsOnly = false) {
+  if (affected?.mode === 'some') {
+    if (!Array.isArray(affected.components) || affected.components.length === 0)
+      throw new Error('the affected set is "some" but lists no component')
+    return affected.components.map(({ slug }) => slug)
+  }
+  if (affected?.mode === 'all') return []
+  if (affected?.mode === 'none') {
+    if (!declarationsOnly) {
+      throw new Error(
+        'the affected set is "none": only --declarations-only may run',
+      )
+    }
+    return []
+  }
+  throw new Error('the affected file holds no mode of all, some or none')
+}
+
+/** Reads and checks the affected-set file named by `--affected`. */
+function readAffected(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch (error) {
+    throw new Error(`cannot read the affected set ${file}: ${error.message}`, {
+      cause: error,
+    })
   }
 }
 
@@ -472,6 +515,17 @@ export function renderSummary(report) {
     '',
     `${report.results.length} result(s): ${count('pass')} pass, ${count('violation')} violation(s), ${count('indeterminate')} indeterminate, ${count('not-applicable')} not applicable, ${count('not-enrolled')} not enrolled.`,
   ]
+  if (report.affected) {
+    const { mode, reason, components } = report.affected
+    lines.push(
+      '',
+      mode === 'all'
+        ? `Every enrolled component ran: ${cell(reason)}.`
+        : mode === 'none'
+          ? 'No enrolled component is affected; only declarations were checked.'
+          : `Affected components: ${components.map(({ slug, reasons }) => `${slug} (${cell(reasons.join('; '))})`).join(', ')}.`,
+    )
+  }
   const errors = [...report.declarationErrors, ...report.removed]
   const problems = problemsOf(report.results)
   if (errors.length > 0) {
@@ -1341,7 +1395,17 @@ const repoRootOf = (dir) =>
   }).trim()
 
 async function main(argv) {
-  const { base, targets, shard, declarationsOnly } = parseArgs(argv)
+  const {
+    base,
+    targets: given,
+    shard,
+    declarationsOnly,
+    affected: affectedFile,
+  } = parseArgs(argv)
+  const affected =
+    affectedFile === undefined ? null : readAffected(affectedFile)
+  const targets =
+    affected === null ? given : affectedTargets(affected, declarationsOnly)
   const shardIds = shard
     ? CLAIMS_SHARDS.find(({ id }) => id === shard).conditions
     : null
@@ -1365,6 +1429,7 @@ async function main(argv) {
     shard: declarationsOnly ? 'declarations' : (shard ?? null),
     base: base ?? null,
     targets,
+    affected,
     declarationErrors: errors,
     removed,
     results: [],
