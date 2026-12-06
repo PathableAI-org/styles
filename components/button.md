@@ -80,6 +80,43 @@ variants:
         react:
           prop: surface
           value: inverse
+accessibility:
+  regions:
+    - id: outline-border
+      fixture: styles
+      selector: '.pathable-button--outline'
+      inset: -4
+    - id: inverse-border
+      fixture: inverse
+      selector: '.pathable-button--inverse'
+      inset: -4
+  families:
+    text-contrast:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    non-text-contrast:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+      regions: [outline-border, inverse-border]
+    colour-alone:
+      not-applicable: The button shows no state of its own. Its colour variants mark how prominent an action is, not a state, and the disabled state is not claimed under colour-alone, as on every component page; The consumer owns says the application explains in text why a disabled button is unavailable.
+    focus-visible:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    keyboard:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    name-role-state:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    target-size:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    reflow:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    text-resize:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    text-spacing:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+    forced-colours:
+      cases: [big, default, disabled, icon, inverse, link, styles]
+      regions: [outline-border, inverse-border]
+    reduced-motion:
+      cases: [big, default, disabled, icon, inverse, link, styles]
 react:
   export: Button
   props:
@@ -275,6 +312,8 @@ pixel figures on this page assume a 16 px root font size.
 
 The guarantees are the list in the front matter at the top of this page.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -295,6 +334,20 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
 - Colour is not the only cue. An action that deletes or cannot be undone needs
   words that say so.
 - The dark surface behind an inverse button, and a focus ring that shows on it.
+- Why an action is unavailable. A disabled or `aria-disabled` button is shown
+  by its grey fill alone, so the application says in text why the action is
+  unavailable.
+- The accessibility claims hold on the white page surface the fixtures use, and
+  on the inverse button's `bg-primary` surface in its example. The contrast of
+  the text, the border and the focus ring on any other surface the application
+  puts behind a button is the application's.
+- Room for the focus ring. The ring is drawn 0.25rem outside the button, so a
+  stacked or wrapped neighbour that touches it covers part of the ring. The
+  claims hold on examples that lay several buttons out in a
+  `pathable-button-group`, which leaves that room; buttons laid out another way
+  need the same space between them.
+- The claims cover the button's own rules, on its examples. Whether the
+  application's own behaviour is accessible is not checked.
 
 <!-- /package -->
 
