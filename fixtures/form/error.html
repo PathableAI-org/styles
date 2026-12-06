@@ -1,4 +1,4 @@
-<!-- description: A form after a failed submission. Only the question with the error carries the error modifiers, not the form. The page title also reports the error, for example "Error: Book appointment". -->
+<!-- description: A form after a failed submission. Beside a plain optional referral date, only the question with the error carries the error modifiers, not the form. Both date fields use the sm width, sized for a date. The page title also reports the error, for example "Error: Book appointment". -->
 <form class="pathable-form" action="/appointments" method="post">
   <p>
     Required fields are marked with an asterisk (<abbr
@@ -20,6 +20,15 @@
     type="text"
     required
   />
+  <label class="pathable-label" for="form-error-referral">
+    Referral date (optional)
+  </label>
+  <input
+    class="pathable-input pathable-input--sm"
+    id="form-error-referral"
+    name="referral"
+    type="text"
+  />
   <div class="pathable-form-group pathable-form-group--error">
     <label class="pathable-label pathable-label--error" for="form-error-date">
       Appointment date
@@ -31,7 +40,7 @@
       Enter a date in the future.
     </span>
     <input
-      class="pathable-input pathable-input--error"
+      class="pathable-input pathable-input--sm pathable-input--error"
       id="form-error-date"
       name="date"
       type="text"
