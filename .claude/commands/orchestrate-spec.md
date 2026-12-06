@@ -70,11 +70,11 @@ For the next child in the order:
    on the head has passed. One that needs a person you merge only once a
    person has approved it. Approval is an approving review by a person on
    the pull request, or the person's own answer approving it, relayed to you
-   word for word by this session, and it holds only for the head commit it
-   was given on. When you ask for approval, name the head SHA. Before
-   merging, confirm the head SHA is unchanged since the approval and check
-   GitHub for that review on it, or quote the relayed answer in your report.
-   After any push since the approval, ask again. Never merge with failing or
+   word for word by this session. When you ask for approval, name the head
+   SHA. Before merging, check GitHub for that review or quote the relayed
+   answer in your report, and confirm the approval still covers the head you
+   merge, as "Approval and review across merges of `main`" in
+   .agents/git-workflow.md sets; when it does not, ask again. Never merge with failing or
    pending CI, never enable auto-merge, and never merge a release pull
    request.
 

@@ -410,9 +410,10 @@ including pairs carried from the previous review, against it.
 
 A review covers the reviewed head. It still covers a later head when every
 commit since changes no path, or when the head only merged the base branch in
-and the diff against its base is unchanged, as
-[Keeping up to date](git-workflow.md#keeping-up-to-date) defines. Any other change
-needs a new request.
+and the pull request's own diff is unchanged: the patch ID of
+`git diff --binary <merge-base>..<sha>`, with the merge base taken against
+the base branch each time, is the same at the reviewed head and the later
+one. Any other change needs a new request.
 
 ### Escalation
 
