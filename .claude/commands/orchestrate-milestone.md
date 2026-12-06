@@ -14,8 +14,7 @@ The first argument is the milestone URL,
 The optional `max-sessions=N` argument is the session budget for the whole
 milestone, default 3, under the rules in
 [Parallel delivery](../../.agents/orchestration.md#parallel-delivery).
-`max-sessions=1` delivers the issues one at a time, with no merge queue,
-exactly as before the budget existed. When it is above 1, this session owns
+`max-sessions=1` delivers the issues one at a time, with no merge queue. When it is above 1, this session owns
 the milestone's merge queue.
 
 This session coordinates only. It does not implement, review, approve, close
@@ -95,9 +94,11 @@ which session to watch.
 
 Allocate the budget across the running issues: a standalone issue session
 takes one slot, and a spec session takes the `K` slots you give it. Keep the
-total within the budget. As a spec or issue finishes, or parks work, you may
-give its freed slots to another running spec by sending it, with
-`send_message`, `max-sessions=<new K>`, or start the next issue with them.
+total within the budget. Change a spec's share by sending it, with
+`send_message`, `max-sessions=<new K>`. As a spec or issue finishes, or a spec
+reports slots it freed, you may give them to another running spec or start
+the next issue with them. To free slots a spec holds, lower its share; never
+park a spec session.
 
 Start the next issue in the order whenever a slot is free and the issue may
 run beside every issue already running:
@@ -185,7 +186,7 @@ run beside every issue already running:
 4. When you own the merge queue, run it for every pull request in the
    milestone, the spec sessions' children included, as
    [Merge queue](../../.agents/orchestration.md#merge-queue) sets. You may
-   park an issue or spec session, and resume it later, as
+   park a standalone issue session, and resume it later, as
    [Session budget](../../.agents/orchestration.md#session-budget) sets.
 5. Count an issue delivered only when GitHub shows it closed; its slots are
    then free. The person closes a spec; a standalone issue closes when its

@@ -179,7 +179,9 @@ reviews, plus a verifier for High work. It answers every finding and repeats
 the round until the reviews are clean, and only then pushes and opens the
 pull request with its `risk:` label. It keeps the branch up to date with
 `main` and merges a routine pull request once CI passes, or hands one that
-needs a person to the person.
+needs a person to the person. When an orchestrator coordinates it, it waits in
+the merge queue instead, and updates and merges only when it is next
+([Keeping up to date](#keeping-up-to-date)).
 
 ## Keeping up to date
 

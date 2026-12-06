@@ -15,8 +15,7 @@ this run only. They default to `model=opus` and `effort=medium`.
 The optional `max-sessions=N` argument is the session budget, default 3: at
 most N child sessions work at once, under the rules in
 [Parallel delivery](../../.agents/orchestration.md#parallel-delivery).
-`max-sessions=1` delivers the children one at a time, with no merge queue,
-exactly as before the budget existed. When `orchestrate-milestone` started
+`max-sessions=1` delivers the children one at a time, with no merge queue. When `orchestrate-milestone` started
 this session, the milestone sets the budget and may change it by message;
 never ask it for more.
 
@@ -55,8 +54,9 @@ Start every session this command needs with `create_session`, and pass:
 2. For each child, read its blocked-by dependencies
    (`gh api repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by`).
 3. Order the open children so that every child comes after all its blockers.
-   A child that is already closed counts as delivered; confirm its pull request
-   merged, as in step 2.4.
+   Break every remaining tie by the lowest issue number, without asking. A
+   child that is already closed counts as delivered; confirm its pull request
+   merged, as in step 2.5.
 4. Group the children that may run at once, as
    [When to parallelise](../../.agents/orchestration.md#when-to-parallelise)
    sets.
