@@ -35,6 +35,50 @@ variants:
         react:
           prop: background
           value: alt
+accessibility:
+  regions:
+    - id: external-icon
+      fixture: external
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+    - id: new-tab-icon
+      fixture: external-new-tab
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+    - id: dark-external-icon
+      fixture: dark-background
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+  families:
+    text-contrast:
+      cases: [default, external, external-new-tab, dark-background]
+    non-text-contrast:
+      cases: [external, external-new-tab, dark-background]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    colour-alone:
+      not-applicable: The link shows no state by colour alone. A visited link keeps the link colour, and a link is told from the text around it by its underline at rest, hovered, pressed and focused.
+    focus-visible:
+      cases: [default, external, external-new-tab, dark-background]
+    keyboard:
+      cases: [default, external, external-new-tab, dark-background]
+    name-role-state:
+      cases: [default, external, external-new-tab, dark-background]
+    target-size:
+      cases: [default, external, external-new-tab, dark-background]
+    reflow:
+      cases: [default, external, external-new-tab, dark-background]
+    text-resize:
+      cases: [default, external, external-new-tab, dark-background]
+    text-spacing:
+      cases: [default, external, external-new-tab, dark-background]
+    forced-colours:
+      cases: [default, external, external-new-tab, dark-background]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    reduced-motion:
+      cases: [default, external, external-new-tab, dark-background]
 react:
   export: Link
   props:
@@ -178,6 +222,8 @@ The guarantees are the list in the front matter at the top of this page.
 
 The icon and the hidden label are drawn by the stylesheet, so they are not in
 the markup and they are not in the page language.
+
+<!-- accessibility -->
 
 ## The consumer owns
 
