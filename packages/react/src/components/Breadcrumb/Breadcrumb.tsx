@@ -21,7 +21,7 @@ export type BreadcrumbProps = Omit<
   links: readonly [BreadcrumbLink, ...BreadcrumbLink[]]
   /** The current page's name. It is the last item and is never a link. */
   current: ReactNode
-  /** `truncate` keeps the trail on one line and ends it in an ellipsis. */
+  /** `truncate` is kept for existing code; the trail wraps like the default trail. */
   overflow?: BreadcrumbOverflow
   ref?: Ref<HTMLElement>
 }

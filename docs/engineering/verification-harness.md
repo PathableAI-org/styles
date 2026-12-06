@@ -121,14 +121,16 @@ The lead treats High work as verified only when:
 - it names at least one claim and establishes every claim;
 - every reported story passes;
 - it contains no violation observed outside the requested claims or open escalation; and
-- the latest code review and scope review cover the same head with no code
+- the latest code review and scope review cover that head with no code
   finding open as blocking, every scope finding answered and no open
   escalation.
 
 There is no gate that enforces this: the lead applies it before it pushes. Any
-commit after the verified or reviewed SHA requires a new round unless it
-changes no path. An update from `main` therefore requires new High-risk
-verification even when the pull request's own patch is unchanged.
+commit after the verified SHA requires a new verification round unless it
+changes no path, so an update from `main` requires new High-risk verification
+even when the pull request's own patch is unchanged. Whether the earlier
+reviews still cover a head that merged `main` in is set by
+[Approval and review across merges of `main`](../../.agents/git-workflow.md#approval-and-review-across-merges-of-main).
 
 The lead stops for a person when a claim still fails after three rounds, a
 blocking review finding remains in round three, the issue's accepted scope or
