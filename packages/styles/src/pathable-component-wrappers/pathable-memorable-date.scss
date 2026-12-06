@@ -9,9 +9,9 @@
 // and @extend does not carry that compound rule across modules to
 // .pathable-form-group, so it is restated here.
 //
-// USWDS ships no rule for usa-form-group--select. Here the select group is
-// 160 px (10rem) wide, where USWDS's `--month select` rule gives 240 px, and
-// the select fills it. A flex basis rather than a fixed select width lets the
+// USWDS deviation DEV-064: USWDS ships no rule for usa-form-group--select.
+// Here the select group is 160 px (10rem) wide, where USWDS's
+// `--month select` rule gives 240 px, and the select fills it. A flex basis rather than a fixed select width lets the
 // group shrink when 10rem does not fit, such as at 200 % text on a phone,
 // instead of forcing the fieldset wider than the viewport.
 

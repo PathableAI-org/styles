@@ -703,3 +703,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The approved brand typeface, Fredoka, ships only Regular, so bold is synthesised, and USWDS settings cannot set the icon list title weight: they set only its font family. The weight decides what text-contrast measures: a title between 18.66px and 24px is large text when bold and needs 3:1, but normal text at weight 400 and needs 4.5:1. It is not a fix for a measured contrast failure.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-icon-list/src/styles/_usa-icon-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-064: Memorable date month select width
+
+- **Component:** memorable-date
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-memorable-date.scss
+- **USWDS does:** Sets the month select to 240 px wide (`units(card-lg)`) inside its group, which sizes to its content and cannot shrink.
+- **PathAble changes:** The month group takes a 160 px (10rem) flex basis with `min-width: 0` so it can shrink, and the select fills it.
+- **Reason:** At enlarged text on a narrow viewport, a fixed 240 px select would force the fieldset wider than the viewport; a flex basis lets the group shrink when 10rem does not fit.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-memorable-date/src/styles/_usa-memorable-date.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
