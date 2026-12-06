@@ -174,12 +174,15 @@ as wide as its container.
 - Layout around the list: the width of its container and the spacing between
   the list and the content around it.
 - The colour contrast of the list's text against its background. The list sets
-  no colour, so its text takes the colour it inherits, which in the examples
-  is the browser's black. The accessibility claims hold for that black text on
-  the white page surface the examples use; the contrast of any other text
-  colour or surface is the application's to check.
-- The marker style. Changes to `list-style-type` or the colour of `::marker`
-  are not checked.
+  no colour, so its text takes the colour it inherits: in the examples, the
+  browser's black on its own and the prose text colour, PathAble Blue, inside
+  `pathable-prose`. The accessibility claims hold for those colours on the
+  white page surface the examples use; the contrast of any other text colour
+  or surface is the application's to check.
+- The bullets and numbers. The claims do not measure them; they are the
+  browser's markers and take the list's text colour, so their contrast follows
+  the text's. Any `list-style-type`, `::marker` colour or other marker styling
+  the application sets is the application's to check.
 
 <!-- /package -->
 
