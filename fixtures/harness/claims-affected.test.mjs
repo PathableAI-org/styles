@@ -40,15 +40,21 @@ const MODULES = [
   { name: 'card', file: 'card.css', classes: ['pathable-card'], requires: [] },
 ]
 
-/** A dist/css folder with a manifest and one CSS file per module. */
-function build(modules = MODULES, css = {}) {
+/**
+ * A styles package root: dist/css with a manifest and one CSS file per
+ * module, plus the served `assets` (relative path to text).
+ */
+function build(modules = MODULES, css = {}, assets = {}) {
   counter += 1
-  const dir = join(scratch, `css-${counter}`)
-  mkdirSync(dir)
+  const root = join(scratch, `styles-${counter}`)
+  const dir = join(root, 'dist/css')
+  mkdirSync(dir, { recursive: true })
   write(join(dir, 'manifest.json'), JSON.stringify({ modules }))
   for (const { name, file } of modules)
     write(join(dir, file), css[name] ?? `/* ${name} */`)
-  return dir
+  for (const [path, text] of Object.entries(assets))
+    write(join(root, path), text)
+  return root
 }
 
 /** A fixtures folder: `{ slug: { file: html } }`. */
@@ -83,12 +89,12 @@ const ROOT = fixtures({
   plain: { 'default.html': '<div class="pathable-card">p</div>' },
 })
 
-const run = (changedPaths, baseCss, headCss) =>
+const run = (changedPaths, baseStyles, headStyles) =>
   affectedComponents({
     pages: PAGES,
     changedPaths,
-    baseCss,
-    headCss,
+    baseStyles,
+    headStyles,
     root: ROOT,
   })
 const slugs = (result) => result.components.map(({ slug }) => slug)
@@ -210,26 +216,53 @@ test('an unreadable or missing manifest selects every enrolled component', () =>
   assert.equal(missingHead.mode, 'all')
   assert.match(missingHead.reason, /head build's manifest/u)
   const broken = build()
-  write(join(broken, 'manifest.json'), '{not json')
+  write(join(broken, 'dist/css/manifest.json'), '{not json')
   assert.equal(run([], broken, build()).mode, 'all')
-  write(join(broken, 'manifest.json'), '{"modules": 3}')
+  write(join(broken, 'dist/css/manifest.json'), '{"modules": 3}')
   assert.equal(run([], build(), broken).mode, 'all')
 })
 
 test('a module file missing from a build selects every enrolled component', () => {
   const head = build()
-  rmSync(join(head, 'card.css'))
+  rmSync(join(head, 'dist/css/card.css'))
   const result = run([], build(), head)
   assert.equal(result.mode, 'all')
   assert.match(result.reason, /module card is missing/u)
 })
 
+const ASSETS = { 'img/sprite.svg': '<svg/>', 'fonts/a/b.woff2': 'font' }
+
+test('identical assets and CSS select nothing', () => {
+  const result = run([], build(MODULES, {}, ASSETS), build(MODULES, {}, ASSETS))
+  assert.equal(result.mode, 'none')
+})
+
+for (const [label, head, path] of [
+  [
+    'changed',
+    { ...ASSETS, 'img/sprite.svg': '<svg>x</svg>' },
+    'img/sprite.svg',
+  ],
+  ['added', { ...ASSETS, 'fonts/new.woff2': 'n' }, 'fonts/new.woff2'],
+  ['removed', { 'fonts/a/b.woff2': 'font' }, 'img/sprite.svg'],
+]) {
+  test(`a ${label} served asset selects every enrolled component`, () => {
+    const result = run([], build(MODULES, {}, ASSETS), build(MODULES, {}, head))
+    assert.equal(result.mode, 'all')
+    assert.equal(
+      result.reason,
+      `served asset ${path} changed, which any fixture may load`,
+    )
+    assert.deepEqual(result.components, [])
+  })
+}
+
 test('only static enrolled pages are candidates', () => {
   const result = affectedComponents({
     pages: [page('alert', true, 'interactive')],
     changedPaths: ['components/alert.md'],
-    baseCss: build(),
-    headCss: build(),
+    baseStyles: build(),
+    headStyles: build(),
     root: ROOT,
   })
   assert.equal(result.mode, 'none')
@@ -245,8 +278,15 @@ test('the command line names --all or --base with its build folders', () => {
     },
   )
   assert.deepEqual(
-    parseAffectedArgs(['--base', 'b', '--base-css', 'x', '--head-css', 'y']),
-    { base: 'b', baseCss: 'x', headCss: 'y' },
+    parseAffectedArgs([
+      '--base',
+      'b',
+      '--base-styles',
+      'x',
+      '--head-styles',
+      'y',
+    ]),
+    { base: 'b', baseStyles: 'x', headStyles: 'y' },
   )
   assert.throws(() => parseAffectedArgs([]), /name --all/u)
   assert.throws(() => parseAffectedArgs(['--all']), /needs a reason/u)
@@ -256,9 +296,10 @@ test('the command line names --all or --base with its build folders', () => {
     () => parseAffectedArgs(['--all', 'r', '--base', 'b']),
     /cannot be combined/u,
   )
-  assert.throws(() => parseAffectedArgs(['--base', 'b']), /--base-css/u)
+  assert.throws(() => parseAffectedArgs(['--base', 'b']), /--base-styles/u)
   assert.throws(
-    () => parseAffectedArgs(['--base', 'b', '--paths-only', '--base-css', 'x']),
+    () =>
+      parseAffectedArgs(['--base', 'b', '--paths-only', '--base-styles', 'x']),
     /cannot be combined/u,
   )
 })

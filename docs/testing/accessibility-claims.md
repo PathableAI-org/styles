@@ -664,17 +664,23 @@ Every enrolled component runs (`all`) when:
 
 - a changed path is under `fixtures/harness/`, or is `fixtures/package.json`,
   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, anything under `patches/` or
-  `.github/actions/setup/`, or `.github/workflows/ci-full.yml`. The build's
-  other assets (`img/`, `fonts/`) come from dependencies, which a lockfile
-  change already covers;
+  `.github/actions/setup/`, or `.github/workflows/ci-full.yml`;
 - the comparison of the two builds cannot be made: the base or head
   `dist/css/manifest.json` is missing or unreadable, a module was added or
   removed, or a module's compiled CSS file is missing from a build;
+- a served asset differs between the builds: the harness also serves `fonts/`
+  and `img/` from the styles package root, and any fixture may load them, so
+  a file added, removed or differing in bytes under either folder selects
+  every component, with a reason such as
+  `served asset img/sprite.svg changed, which any fixture may load`;
 - the run is a push to `main` or a manual run, which always check every
   enrolled component.
 
-Otherwise a module has changed when its compiled CSS file differs in bytes
-between a build of the base and a build of the head (`shared-*` modules are
+The comparison takes the `@pathableai/styles` package roots of a build of the
+base and a build of the head
+(`affected:claims --base <ref> --base-styles <dir> [--head-styles <dir>]`; the
+head defaults to `packages/styles`). Otherwise a module has changed when its
+compiled CSS file differs in bytes between the two (`shared-*` modules are
 ordinary modules). An enrolled static component is affected when:
 
 - a fixture of it loads a changed module, taking the modules each fixture
@@ -767,6 +773,7 @@ it never publishes.
    and cite its id in the SCSS.
 6. Add to The consumer owns what the claims leave to the application.
 7. Run `check:claims --base origin/main` and the component page checks, then
-   open the pull request. CI requires the claims jobs (`accessibility-claims-declarations`,
-   `accessibility-claims (<shard>)` and `accessibility-claims-report`) through
+   open the pull request. CI requires the claims jobs (`accessibility-claims-affected`,
+   `accessibility-claims-declarations`, `accessibility-claims (<shard>)` and
+   `accessibility-claims-report`) through
    `CI result`.

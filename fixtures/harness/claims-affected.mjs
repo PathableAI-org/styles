@@ -4,7 +4,7 @@
  *
  *   node harness/claims-affected.mjs --all <reason>
  *   node harness/claims-affected.mjs --base <ref> --paths-only
- *   node harness/claims-affected.mjs --base <ref> --base-css <dir> [--head-css <dir>]
+ *   node harness/claims-affected.mjs --base <ref> --base-styles <dir> [--head-styles <dir>]
  *
  * Writes `{ mode, reason, components }` to .cache/claims-affected.json (or
  * FIXTURES_CLAIMS_AFFECTED), which claims.mjs reads with `--affected`. `mode`
@@ -13,7 +13,14 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
@@ -107,27 +114,68 @@ function changedModules(baseDir, headDir) {
   return { names, base, head }
 }
 
+/** The folders of a styles package root the harness serves besides dist/css. */
+const ASSET_DIRS = ['fonts', 'img']
+
+/** Every file under the asset folders of `root`, as sorted relative paths. */
+function assetFiles(root) {
+  return ASSET_DIRS.flatMap((dir) => {
+    try {
+      return readdirSync(join(root, dir), { recursive: true })
+        .map((file) => `${dir}/${file}`)
+        .filter((path) => statSync(join(root, path)).isFile())
+    } catch {
+      return []
+    }
+  }).sort()
+}
+
+/** The first served asset added, removed or differing between two roots. */
+function changedAsset(baseRoot, headRoot) {
+  const base = new Set(assetFiles(baseRoot))
+  const head = new Set(assetFiles(headRoot))
+  const paths = [...new Set([...base, ...head])].sort()
+  return paths.find(
+    (path) =>
+      !base.has(path) ||
+      !head.has(path) ||
+      !readFileSync(join(baseRoot, path)).equals(
+        readFileSync(join(headRoot, path)),
+      ),
+  )
+}
+
 /**
  * Chooses the components to run.
  *
  * `pages` are the head component pages, `changedPaths` the repository paths
- * the pull request changes, `baseCss` and `headCss` the dist/css folders of
- * the base and head builds (each with its manifest.json) and `root` the
- * fixtures folder. Returns `{ mode, reason, components }`.
+ * the pull request changes, `baseStyles` and `headStyles` the
+ * @pathableai/styles package roots of the base and head builds (each with
+ * dist/css/manifest.json, and the fonts/ and img/ the harness serves) and
+ * `root` the fixtures folder. Returns `{ mode, reason, components }`.
  */
 export function affectedComponents({
   pages,
   changedPaths,
-  baseCss,
-  headCss,
+  baseStyles,
+  headStyles,
   root = fixturesRoot,
 }) {
   const full = fullRunReason(changedPaths)
   if (full !== null) return allResult(full)
 
-  const changed = changedModules(baseCss, headCss)
+  const changed = changedModules(
+    join(baseStyles, 'dist/css'),
+    join(headStyles, 'dist/css'),
+  )
   if (changed.problem !== undefined) {
     return allResult(`cannot tell which modules changed: ${changed.problem}`)
+  }
+  const asset = changedAsset(baseStyles, headStyles)
+  if (asset !== undefined) {
+    return allResult(
+      `served asset ${asset} changed, which any fixture may load`,
+    )
   }
 
   const components = []
@@ -180,10 +228,10 @@ export function parseAffectedArgs(argv) {
     if (arg === '--all') options.all = value((index += 1), arg, 'a reason')
     else if (arg === '--base')
       options.base = value((index += 1), arg, 'a git ref')
-    else if (arg === '--base-css')
-      options.baseCss = value((index += 1), arg, 'a folder')
-    else if (arg === '--head-css')
-      options.headCss = value((index += 1), arg, 'a folder')
+    else if (arg === '--base-styles')
+      options.baseStyles = value((index += 1), arg, 'a folder')
+    else if (arg === '--head-styles')
+      options.headStyles = value((index += 1), arg, 'a folder')
     else if (arg === '--paths-only') options.pathsOnly = true
     else throw new Error(`unknown option ${arg}`)
   }
@@ -194,10 +242,12 @@ export function parseAffectedArgs(argv) {
   }
   if (options.base === undefined)
     throw new Error('name --all <reason> or --base <ref>')
-  if (options.pathsOnly && (options.baseCss || options.headCss))
-    throw new Error('--paths-only cannot be combined with --base-css')
-  if (!options.pathsOnly && options.baseCss === undefined)
-    throw new Error('--base-css <dir> is needed unless --paths-only is given')
+  if (options.pathsOnly && (options.baseStyles || options.headStyles))
+    throw new Error('--paths-only cannot be combined with --base-styles')
+  if (!options.pathsOnly && options.baseStyles === undefined)
+    throw new Error(
+      '--base-styles <dir> is needed unless --paths-only is given',
+    )
   return options
 }
 
@@ -247,9 +297,9 @@ function main(argv) {
       result = affectedComponents({
         pages: readPages(componentsRoot()),
         changedPaths,
-        baseCss: resolve(options.baseCss),
-        headCss: resolve(
-          options.headCss ?? join(repoRoot, 'packages/styles/dist/css'),
+        baseStyles: resolve(options.baseStyles),
+        headStyles: resolve(
+          options.headStyles ?? join(repoRoot, 'packages/styles'),
         ),
       })
     }

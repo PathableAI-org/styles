@@ -484,8 +484,8 @@ jobs:
 
   # Chooses the enrolled components the accessibility claims jobs run
   # (docs/testing/accessibility-claims.md, "Affected components"). On a pull
-  # request it compares the compiled CSS of the base and the head with the
-  # changed paths, building the base styles in a separate worktree; any
+  # request it compares the compiled CSS and served assets of the base and
+  # the head with the changed paths, building the base styles in a separate worktree; any
   # other event runs every enrolled component. A base build that fails, or
   # any comparison it cannot make, selects every enrolled component.
   accessibility-claims-affected:
@@ -532,8 +532,8 @@ jobs:
         if: github.event_name == 'pull_request' && steps.paths.outputs.decided != 'true'
         env:
           BASE_REF: ${{ github.base_ref }}
-          BASE_CSS: ${{ runner.temp }}/base/packages/styles/dist/css
-        run: pnpm --filter @pathableai/fixtures affected:claims --base "origin/$BASE_REF" --base-css "$BASE_CSS"
+          BASE_STYLES: ${{ runner.temp }}/base/packages/styles
+        run: pnpm --filter @pathableai/fixtures affected:claims --base "origin/$BASE_REF" --base-styles "$BASE_STYLES"
       - name: Upload affected set
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
