@@ -117,23 +117,12 @@ function fixtureNames(root, slug) {
  * for each state and region that is valid, its fixture and element.
  */
 function checkAreas(where, declaration, context, errors) {
-  const { root, slug, names } = context
+  const { slug, names, document } = context
   const stateIds = new Set()
   const regionIds = new Set()
   const states = new Map()
   const regions = new Map()
   const seen = new Set()
-  const documents = new Map()
-  const document = (fixture) => {
-    if (!documents.has(fixture)) {
-      documents.set(
-        fixture,
-        new JSDOM(readFileSync(join(root, slug, `${fixture}.html`), 'utf8'))
-          .window.document,
-      )
-    }
-    return documents.get(fixture)
-  }
   for (const key of ['states', 'regions']) {
     const entries = declaration[key]
     if (entries === undefined) continue
@@ -438,18 +427,24 @@ function checkFieldBoundary(where, declaration, context, errors) {
     errors.push(`${label} must be a non-empty selector`)
     return
   }
-  const { root, slug, names } = context
-  const documents = names.map(
-    (name) =>
-      new JSDOM(readFileSync(join(root, slug, `${name}.html`), 'utf8')).window
-        .document,
-  )
+  const { slug, names, document } = context
+  const inside = (el) =>
+    el &&
+    !['HTML', 'HEAD', 'BODY'].includes(el.tagName) &&
+    el.ownerDocument.body.contains(el)
   let around
   try {
-    around = documents.some((doc) =>
-      [...doc.querySelectorAll(TEXT_ENTRY_FIELD)].some((field) =>
-        field.parentElement?.closest(selector),
-      ),
+    around = names.some((name) =>
+      [...document(name).querySelectorAll(TEXT_ENTRY_FIELD)].some((field) => {
+        for (
+          let el = field.parentElement?.closest(selector);
+          el;
+          el = el.parentElement?.closest(selector)
+        ) {
+          if (inside(el)) return true
+        }
+        return false
+      }),
     )
   } catch {
     errors.push(`${label}: "${selector}" is not a valid selector`)
@@ -546,17 +541,32 @@ export function declarationErrors(
     }
   }
   const names = fixtureNames(fixturesRoot, page.slug)
+  const documents = new Map()
+  const document = (fixture) => {
+    if (!documents.has(fixture)) {
+      documents.set(
+        fixture,
+        new JSDOM(
+          readFileSync(
+            join(fixturesRoot, page.slug, `${fixture}.html`),
+            'utf8',
+          ),
+        ).window.document,
+      )
+    }
+    return documents.get(fixture)
+  }
   const { stateIds, regionIds, states, regions } = checkAreas(
     where,
     declaration,
-    { root: fixturesRoot, slug: page.slug, names },
+    { slug: page.slug, names, document },
     errors,
   )
 
   checkFieldBoundary(
     where,
     declaration,
-    { root: fixturesRoot, slug: page.slug, names },
+    { slug: page.slug, names, document },
     errors,
   )
 

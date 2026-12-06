@@ -307,11 +307,14 @@ the detail.
   box edge (3 px outside to 3 px inside). A violation names the field and the
   sides that fail. With the declaration's `field-boundary` key (see
   [Declaration](#declaration)), a field that has an ancestor inside the fixture
-  matching the selector is measured differently: the nearest such ancestor's
+  matching the selector and draws no border of its own (on each side the
+  computed border width is 0 or the style is `none` or `hidden`) is measured
+  differently: the nearest such ancestor's
   border box is the box, and that ancestor, not the field, is hidden for the
   second capture. A violation then ends `(boundary drawn by <path>)`, and an
   indeterminate result names the field the same way. A field with no matching
-  ancestor is measured as above.
+  ancestor, or that draws a border of its own, is measured as above, without the
+  suffix.
 - `non-text-contrast/regions`: each region the family lists (see
   [Declaration](#declaration)) that is in a fixture of the case, by the drawn
   rule below. In a state case, a region whose element is not inside the state's
@@ -502,9 +505,12 @@ accessibility:
   region is drawn at both. A state accepts none of the four.
 - `field-boundary` (optional) is a CSS selector for an element that draws the
   boundary of the text-entry fields inside it, such as a bordered wrapper around
-  a borderless input with a prefix or suffix. Name the element by a selector
-  that matches only such wrappers: a field inside any other match is measured
-  against that element. It applies to `non-text-contrast/fields` and
+  a borderless input with a prefix or suffix. The selector must name the
+  element that the page's own guarantees say draws the field's boundary, for
+  example a group guarantee that gives the wrapper the border and the input
+  none. The runner's guard is mechanical (a field with a border of its own is
+  measured itself); that the match is the right element is a review rule. It
+  applies to `non-text-contrast/fields` and
   `forced-colours/fields` (see [Non-text contrast](#non-text-contrast)).
 - `families` (required) holds every family of the closed list once. An entry is
   either a claim with `cases`, or `not-applicable` with a reason. A claim may

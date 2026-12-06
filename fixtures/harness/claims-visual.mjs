@@ -793,8 +793,17 @@ export function collectFields({ selector, fieldSelector, boundary }) {
       (el) =>
         el.matches(fieldSelector) && claims.rendered(el) && !claims.offPage(el),
     )
+  const borderless = (el) => {
+    const style = getComputedStyle(el)
+    return ['Top', 'Right', 'Bottom', 'Left'].every(
+      (side) =>
+        parseFloat(style[`border${side}Width`]) === 0 ||
+        ['none', 'hidden'].includes(style[`border${side}Style`]),
+    )
+  }
   const drawn = fields.map((el) => {
-    const around = boundary ? el.parentElement?.closest(boundary) : null
+    const around =
+      boundary && borderless(el) ? el.parentElement?.closest(boundary) : null
     return around && around !== root && root.contains(around) ? around : null
   })
   visual.list = fields.map((el, i) => drawn[i] ?? el)

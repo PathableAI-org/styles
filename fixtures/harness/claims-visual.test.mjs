@@ -36,9 +36,9 @@ const probe = (family, fixtures, claim, extra = {}) => ({
 })
 
 /** A borderless input in a bordered wrapper, with a prefix inside the wrapper. */
-const boundaryField = (border) =>
+const boundaryField = (border, input = 'border: 0; outline: 0') =>
   pad(
-    `<span class="wrap" style="display: inline-flex; align-items: center; border: 1px solid ${border}; background: #ffffff"><span style="padding: 0 8px">Pre</span><input type="text" aria-label="Name" style="border: 0; outline: 0; background: #ffffff" /></span>`,
+    `<span class="wrap" style="display: inline-flex; align-items: center; border: 1px solid ${border}; background: #ffffff"><span style="padding: 0 8px">Pre</span><input type="text" aria-label="Name" style="${input}; background: #ffffff" /></span>`,
   )
 
 const PROBES = {
@@ -290,8 +290,9 @@ const PROBES = {
     fixtures: {
       dark: boundaryField('#565c65'),
       pale: boundaryField('#dddddd'),
+      own: boundaryField('#565c65', 'border: 1px solid #dddddd; outline: 0'),
     },
-    claims: { 'non-text-contrast': cases('dark', 'pale') },
+    claims: { 'non-text-contrast': cases('dark', 'pale', 'own') },
     'field-boundary': '.wrap',
   },
   'ntc-no-boundary': probe('non-text-contrast', {
@@ -799,6 +800,10 @@ test('non-text-contrast: field-boundary measures the wrapper that draws the boun
     'violation',
     /has no boundary that reaches 3:1.*boundary drawn by/su,
   )
+  const own = rowsOf(probes(), match('ntc-boundary', 'own'))
+  assert.equal(own.length, 1)
+  assert.equal(own[0].result, 'violation', own[0].detail)
+  assert.doesNotMatch(own[0].detail, /boundary drawn by/u)
   expectRow(
     match('ntc-no-boundary', 'dark'),
     'violation',

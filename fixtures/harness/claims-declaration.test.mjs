@@ -110,6 +110,12 @@ test('field-boundary: a selector around a field is accepted; anything else is an
     only(errorsOf(key(bad)), '"field-boundary" must be a non-empty selector')
   }
   only(errorsOf(key('###')), 'is not a valid selector')
+  for (const outer of ['body', ':root', 'html']) {
+    only(
+      errorsOf(key(outer)),
+      '"field-boundary" matches no element around a field',
+    )
+  }
   only(
     errorsOf(key('.twin')),
     '"field-boundary" matches no element around a field in fixtures/widget/',
