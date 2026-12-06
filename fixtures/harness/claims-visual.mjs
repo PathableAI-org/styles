@@ -578,6 +578,7 @@ export function collectText(selector) {
   }
   const entries = []
   let exemptCount = 0
+  const exemptGenerated = []
   for (const node of claims.textNodes(scope)) {
     const owner = node.parentElement
     if (
@@ -624,11 +625,15 @@ export function collectText(selector) {
       if (!sample || style.display === 'none' || style.visibility !== 'visible')
         continue
       if (skipped(el)) continue
+      visual.hosts.push(el)
       if (exempt(el)) {
-        exemptCount += 1
+        // Counted by textMeasure once its own box shows it is not hidden.
+        exemptGenerated.push({
+          hostIndex: visual.hosts.length - 1,
+          pseudo: pseudo.slice(2),
+        })
         continue
       }
-      visual.hosts.push(el)
       const made = entryOf(el, style, [], sample, pseudo)
       made.hostIndex = visual.hosts.length - 1
       made.pseudo = pseudo.slice(2)
@@ -683,7 +688,7 @@ export function collectText(selector) {
     })
     entries.push(made)
   }
-  return { entries, exempt: exemptCount }
+  return { entries, exempt: exemptCount, exemptGenerated }
 }
 
 /**
@@ -990,6 +995,20 @@ async function withStyle(kit, index, css, take) {
   }
 }
 
+/** Whether a page-px box is 1 by 1 px or smaller, as `claims.tiny` decides. */
+function hiddenBox(box) {
+  return box.w <= 1 && box.h <= 1
+}
+
+/**
+ * Whether a page-px box has a size and lies entirely at a negative page x or
+ * y, where no scrolling can bring it into view, as `claims.onPage` decides.
+ */
+function offPageBox(box) {
+  if (box.w === 0 && box.h === 0) return false
+  return box.x + box.w <= 0 || box.y + box.h <= 0
+}
+
 /** The border box of an element's pseudo-element in page px, by CDP, or null. */
 async function pseudoBox(kit, expression, pseudo) {
   const { cdp, page } = kit
@@ -1074,20 +1093,29 @@ const FIELD_NAMES = ['top', 'bottom', 'left', 'right']
 /** text-contrast/text */
 async function textMeasure(kit, item) {
   const out = newOutcome()
-  const { entries, exempt } = await kit.page.evaluate(
+  const { entries, exempt, exemptGenerated } = await kit.page.evaluate(
     collectText,
     item.kase.selector,
   )
+  // Generated text whose own box is 1 by 1 px or smaller, or off the page, is
+  // skipped like a text node in such an element: it is not shown, so it is
+  // neither measured nor counted as exempt.
+  const generatedBox = (hostIndex, pseudo) =>
+    pseudoBox(kit, `window.__visual.hosts[${hostIndex}]`, pseudo)
+  const hidden = (box) => box && (hiddenBox(box) || offPageBox(box))
   out.exempt = exempt
+  for (const { hostIndex, pseudo } of exemptGenerated) {
+    if (!hidden(await generatedBox(hostIndex, pseudo))) out.exempt += 1
+  }
   out.checked = entries.length
   const decided = []
   for (const entry of entries) {
     if (entry.hostIndex !== undefined) {
-      const box = await pseudoBox(
-        kit,
-        `window.__visual.hosts[${entry.hostIndex}]`,
-        entry.pseudo,
-      )
+      const box = await generatedBox(entry.hostIndex, entry.pseudo)
+      if (hidden(box)) {
+        out.checked -= 1
+        continue
+      }
       if (box) entry.rects = [box]
       else entry.reasons.push('the box of the generated text cannot be read')
     }

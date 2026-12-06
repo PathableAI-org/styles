@@ -251,7 +251,10 @@ characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
 its host element (its own background first), sampled at the centre of its box
 from the Chrome DevTools Protocol, large text decided from its own size and
-weight; a pseudo-element whose box cannot be read is indeterminate. A
+weight; a pseudo-element whose box cannot be read is indeterminate, and one
+whose own box is 1 by 1 px or smaller or off the page (such as a visually
+hidden screen-reader label at `left: -999em`) is skipped, since it is not
+shown. A
 `::placeholder` with an `opacity` below 1 is indeterminate. Text inside a disabled control, a
 `[aria-disabled="true"]` element or a disabled fieldset, and the label of a
 disabled control, is exempt (WCAG exempts inactive components) and counted in
