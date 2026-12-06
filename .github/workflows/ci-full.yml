@@ -223,8 +223,8 @@ jobs:
               - '.github/actions/setup/**'
               - '.github/workflows/ci-full.yml'
             # The fixture harness tests and the contract check: the union of
-            # the fixtures filter and the React parity filter, both of which
-            # ran them before.
+            # the fixtures filter and the React parity filter, because they
+            # read the fixtures and the built React package.
             fixture_harness:
               - *fixtures
               - *react_parity

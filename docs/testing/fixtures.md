@@ -197,7 +197,7 @@ pnpm --filter @pathableai/fixtures check:react-parity
 
 CI Full runs it in the `react-parity` job, which also builds both packages;
 the harness tests and the contract check run in the `fixtures-harness` job
-([In CI](#in-ci)). The job runs when a pull
+([In CI](#in-ci)). The `react-parity` job runs when a pull
 request touches the React package, `fixtures/`, `components/`, the lockfile,
 the shared setup action or the workflow, and `CI result` requires it (a
 skipped job counts as passing). The harness tests use plain-element examples
