@@ -227,11 +227,10 @@ The guarantees are the list in the front matter at the top of this page.
   it grows with the reader's font size.
 - Contrast on any surface other than the white page surface the fixtures use.
   The claims hold on white; contrast on another surface is the application's.
-- The wording of labels, hints and errors, the error notification in the page
-  title, and moving focus to an error summary. The checks do not judge them.
-- Any disabled state. The form has none of its own: its fixtures show no
-  disabled field, a disabled control's claims are on that control's page, and
-  this page already advises against disabled fields.
+- The wording of labels, hints and errors. The checks do not judge it.
+- Any disabled state. The form has none of its own and its fixtures show no
+  disabled field; how a disabled control looks is for that control's page to
+  describe, and this page advises against disabled fields.
 
 <!-- /package -->
 

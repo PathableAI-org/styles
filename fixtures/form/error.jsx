@@ -10,7 +10,7 @@ import { Button, Form, TextInput } from '@pathableai/react'
   <TextInput
     id="form-error-referral"
     name="referral"
-    label="Referral date"
+    label="Referral date (optional)"
     width="sm"
   />
   <TextInput
