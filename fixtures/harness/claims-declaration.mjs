@@ -428,28 +428,20 @@ function checkFieldBoundary(where, declaration, context, errors) {
     return
   }
   const { slug, names, document } = context
-  const inside = (el) =>
-    el &&
-    !['HTML', 'HEAD', 'BODY'].includes(el.tagName) &&
-    el.ownerDocument.body.contains(el)
-  let around
   try {
-    around = names.some((name) =>
-      [...document(name).querySelectorAll(TEXT_ENTRY_FIELD)].some((field) => {
-        for (
-          let el = field.parentElement?.closest(selector);
-          el;
-          el = el.parentElement?.closest(selector)
-        ) {
-          if (inside(el)) return true
-        }
-        return false
-      }),
-    )
+    new JSDOM('').window.document.querySelector(selector)
   } catch {
     errors.push(`${label}: "${selector}" is not a valid selector`)
     return
   }
+  // As the runner: the nearest match counts, and only inside the fixture's
+  // own markup (the runner's fixture root holds the body's content).
+  const inside = (el) => el && !['HTML', 'BODY'].includes(el.tagName)
+  const around = names.some((name) =>
+    [...document(name).querySelectorAll(TEXT_ENTRY_FIELD)].some((field) =>
+      inside(field.parentElement?.closest(selector)),
+    ),
+  )
   if (!around) {
     errors.push(
       `${label} matches no element around a field in fixtures/${slug}/`,

@@ -530,7 +530,8 @@ anything when it reports an error. A declaration is an error when:
 - it has a key other than `states`, `regions`, `field-boundary` and `families`,
   or lacks `families`;
 - `field-boundary` is not non-empty text, is not a valid selector, matches no
-  element that holds a text-entry field in any fixture of the component, or
+  element inside the fixture's own markup (not `html` or `body`) that is the
+  nearest match around a text-entry field in any fixture of the component, or
   is declared while neither `non-text-contrast` nor `forced-colours` is claimed
   (it is never measured);
 - `families` names a family outside the closed list, omits one, or an entry has
