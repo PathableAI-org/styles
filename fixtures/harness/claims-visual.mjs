@@ -1319,6 +1319,9 @@ function sidePoints(rect, zone) {
   return result
 }
 
+const NO_OUTLINES =
+  '*, *::before, *::after { outline: none !important; outline-style: none !important }'
+
 /** focus-visible/ring and forced-colours/focus-ring */
 async function ringMeasure(kit) {
   const out = newOutcome()
@@ -1343,17 +1346,17 @@ async function ringMeasure(kit) {
     8,
     ...info.sources.map((source) => source.offset + source.width + 4),
   )
-  if (!kit.restImage) {
-    out.undecided.push(
-      `${info.path}: the page at rest could not be captured to compare against`,
-    )
-    return out
-  }
   const focused = await kit.shown()
-  const rest = kit.restImage
   const area = grown(info.standIn, margin)
-  const changed = (x, y) => differs(rest, focused, x, y)
   if (info.sources.length === 0) {
+    const rest = kit.restImage
+    if (!rest) {
+      out.undecided.push(
+        `${info.path}: the page at rest could not be captured to compare against`,
+      )
+      return out
+    }
+    const changed = (x, y) => differs(rest, focused, x, y)
     let any = false
     for (let y = area.top; y < area.bottom && !any; y += 1) {
       for (let x = area.left; x < area.right; x += 1) {
@@ -1372,6 +1375,11 @@ async function ringMeasure(kit) {
     }
     return out
   }
+  // What the ring is judged against: the focused page with every outline
+  // suppressed, so focus and what focus moves stay as they are (a link
+  // revealed on focus, a sibling pushed a line down) and only outlines go.
+  const bare = await withStyle(kit, null, NO_OUTLINES, () => capture(kit.page))
+  const changed = (x, y) => differs(bare, focused, x, y)
   const failures = []
   const unknown = []
   let passed = false
@@ -1395,10 +1403,10 @@ async function ringMeasure(kit) {
     }
     const zone = Math.max(0, source.offset + source.width + source.radius)
     // A sample also counts when it shows the outline's own colour composited
-    // over what the ring covers (what that pixel showed at rest) and that
+    // over what the ring covers (what that pixel showed without the outline) and that
     // colour, composited over the surface behind the element, reaches 3:1
     // against that surface:
-    // the ring painted over a glyph that was nearly that colour at rest. Only
+    // the ring painted over a glyph that was nearly that colour without it. Only
     // a ring outside its owner's box lies on the parent's surface.
     let surface = null
     let paint = null
@@ -1423,11 +1431,11 @@ async function ringMeasure(kit) {
     const shown = (x, y) => {
       if (changed(x, y)) return true
       const i = at(focused, x, y)
-      const j = at(rest, x, y)
+      const j = at(bare, x, y)
       if (!surface || i < 0 || j < 0) return false
       const pixel = [focused.data[i], focused.data[i + 1], focused.data[i + 2]]
-      const restPixel = [rest.data[j], rest.data[j + 1], rest.data[j + 2]]
-      return contrast(pixel, over(paint, restPixel)) <= 1.05
+      const barePixel = [bare.data[j], bare.data[j + 1], bare.data[j + 2]]
+      return contrast(pixel, over(paint, barePixel)) <= 1.05
     }
     const weak = []
     const unchanged = []
@@ -1439,7 +1447,7 @@ async function ringMeasure(kit) {
       if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
       if (share >= 0.95 && moved < 0.5)
         unchanged.push(
-          `${side} side changed on focus ${Math.round(moved * 100)}%`,
+          `${side} side changed on focus ${Math.round(moved * 100)}% against the focused page without outlines`,
         )
     }
     if (weak.length === 0 && unchanged.length === 0) passed = true

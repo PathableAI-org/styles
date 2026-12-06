@@ -352,13 +352,16 @@ and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
 Check `focus-visible/ring`, at each focus stop in scope. The runner captures
 the stop's box (a label's box for an element with no box of its own, such as an
 off-screen native input) grown by the largest outline offset plus width plus
-4 px (at least 8 px), at rest and while focused; the changed pixels are those
-that differ by 3:1.
+4 px (at least 8 px), while focused and again while focused with every outline
+suppressed (an injected style removes all outlines, so focus and anything
+focus moves, such as a link revealed on focus or a sibling pushed down a line,
+stay as they are); the changed pixels are those that differ by 3:1 between the
+two. Only a stop with no outline source is compared with the page at rest.
 
 - The outline sources are the element, its labels and the `::before` and
   `::after` of each, whose computed `outline-style` is not `none` and
   `outline-width` is at least 1 px.
-- No source and no changed pixel is a violation ("no focus indicator"). No
+- No source and no changed pixel (against the page at rest) is a violation ("no focus indicator"). No
   source but changed pixels is indeterminate: an indicator is drawn that
   computed style does not describe, so clipping cannot be decided. An
   `outline-style: auto` source is indeterminate, because the browser draws it
@@ -371,12 +374,13 @@ that differ by 3:1.
   pixel is changed, or, for a source that is not a pseudo-element and has a
   non-negative outline offset, when the focused pixel
   matches (within 1.05:1) the outline's computed colour composited over that
-  pixel at rest, and that colour composited over the surface behind the
+  pixel with the outlines suppressed, and that colour composited over the surface behind the
   element reaches 3:1 against that surface
   (its ancestors' `background-color` from its parent upward, over the canvas;
   none when a `background-image` or an unresolvable colour is on the walk, and
   then only changed pixels count). A side also needs at least half of its
-  samples changed ("changed on focus"), so a ring hidden by content of its own
+  samples changed between the two focused captures ("changed on focus …
+  against the focused page without outlines"), so a ring hidden by content of its own
   colour fails. A sample outside the page counts as not changed. The check passes when any source passes. This
   covers an absent, a under 3:1, a clipped and a covered ring; a violation names
   the element, the sides and their shares.
