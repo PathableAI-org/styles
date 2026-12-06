@@ -160,6 +160,10 @@ run beside every issue already running:
        has merged. Include the pull request URLs and a one-line summary.
      - report that the issue is closed, once the person says so or you see it
        closed on GitHub.
+     - send the merge queue messages that "Parallel delivery" in
+       .agents/orchestration.md sets: for a standalone issue, "ready to
+       merge", "waiting for approval", the approval and "merged"; for a spec,
+       the slots and pull requests it parks when its budget is lowered.
      ```
 
      For a spec, add to it, filled in:

@@ -167,7 +167,8 @@ session follows when one of them coordinates it.
 - A milestone frees a spec's slots by lowering its budget, never by parking
   the spec session. A spec session whose budget drops below its working lead
   sessions parks the ones furthest from merging until it is within the new
-  budget, and reports the freed slots to the milestone.
+  budget, and reports the freed slots and the parked pull requests to the
+  milestone, which drops those from its merge queue.
 - When the top-most orchestrator's budget is `max-sessions=1`, only one lead
   session works at a time and there is no merge queue: the lead is not
   coordinated, so it keeps its pull request up to date and merges it when
@@ -194,15 +195,16 @@ or an open blocker outside the spec or milestone still is.
   first-ready, first-merged queue for every pull request in its tree. There is
   no separate merge session.
 - Keep the queue in a form you can rebuild from GitHub after context
-  compaction: the open pull requests of the issues the tree delivers, ordered
-  by their "ready to merge" reports, or, where a report is lost, by when CI
-  last completed on each head. Each report names its lead session; where that
-  is lost in a nested run, ask the spec session that started the lead.
+  compaction: the open pull requests of the issues the tree delivers, less
+  the parked ones, ordered by their "ready to merge" reports, or, where a
+  report is lost, by when CI last completed on each head. Each report names
+  its lead session; where that is lost in a nested run, ask the spec session
+  that started the lead.
 - Only one entry is next at a time. Tell the first entry that it is next, and
-  tell another only once the current one reports "merged" or steps aside.
-- An entry that steps aside to wait for a person keeps its place at the front:
-  once it reports the approval, it is next again as soon as the entry that
-  went in its stead reports "merged" or steps aside.
+  tell another only once the entry that is currently next reports "merged" or
+  steps aside.
+- An entry that steps aside to wait for a person keeps its place at the
+  front: once it reports the approval, it is the next to be told.
 
 ### Lead sessions in the merge queue
 
