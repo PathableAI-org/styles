@@ -179,7 +179,9 @@ reviews, plus a verifier for High work. It answers every finding and repeats
 the round until the reviews are clean, and only then pushes and opens the
 pull request with its `risk:` label. It keeps the branch up to date with
 `main` and merges a routine pull request once CI passes, or hands one that
-needs a person to the person.
+needs a person to the person. When an orchestrator coordinates it, it waits in
+the merge queue instead, and updates and merges only when it is next
+([Keeping up to date](#keeping-up-to-date)).
 
 ## Keeping up to date
 
@@ -197,6 +199,16 @@ result is an observation of one SHA, so High work that merges `main` in is
 verified again.
 [Approval and review across merges of `main`](../../.agents/git-workflow.md#approval-and-review-across-merges-of-main)
 states the rule.
+
+When an orchestrator delivers several pull requests at once, updating every
+open one on each move of `main` would repeat the merge, the checks and CI for
+each of them every time one merges. So a coordinated pull request waits,
+unchanged, in a merge queue once it is ready, and updates from `main` only
+when it is next to merge; only a pull request that no orchestrator coordinates
+updates whenever `main` moves.
+[Keeping up to date](../../.agents/git-workflow.md#keeping-up-to-date) states
+the rule, and [Parallel delivery](orchestration.md#parallel-delivery)
+explains the queue.
 
 ## CI checks
 
