@@ -254,6 +254,35 @@ with or without a merge queue owner:
   context compaction, read it again from the reporting session's transcript
   (`list_events`) before listing them.
 
+### Archiving finished child sessions
+
+A spec or milestone session archives each child session it started
+(`archive_session`) once that child's work is done, so finished sessions stop
+holding containers and cluttering the person's session list:
+
+- A spec session archives a lead session once it has confirmed on GitHub that
+  the lead's pull request is merged and its issue is closed, and its audit
+  session once it has relayed the audit to the person.
+- A milestone session archives a standalone issue session once that issue is
+  closed, and a spec session once the person has closed the spec.
+
+It asks for no extra approval: a merged pull request already carries a
+person's approval or the allowed merge rules, and a spec is closed only by the
+person.
+
+It archives only the sessions it started itself, never their children: a
+milestone leaves the spec's lead and audit sessions to the spec session. It
+never archives a parked child, a child waiting on a person, or a failed or
+stalled child; it reports those to the person instead. Before archiving, read
+the child's state with `get_session`: archive it only when its
+`status_bucket` is neither `working`, `blocked` nor `failed`. A child still
+working (finishing its wrap-up) is archived at the next turn or check-in at
+which it has stopped, without polling for it. After context compaction, find
+the children with `list_sessions` (`children: true`).
+
+It lists each session it archived, by title and ID, in its next update to the
+person. A person who needs one back can unarchive it.
+
 ## Other agents and Copilot
 
 - Work from Codex, OpenCode or Cursor enters the loop only as local commits

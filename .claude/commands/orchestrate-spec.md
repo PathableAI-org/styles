@@ -125,7 +125,10 @@ the child may run beside every child already running:
    issue is closed. If either is not so, ask the child, and tell the person if
    it does not resolve. Its slot is then free. Pass any trivial conflicts it
    reports on to the person as
-   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets,
+   and archive the child session as
+   [Archiving finished child sessions](../../.agents/orchestration.md#archiving-finished-child-sessions)
+   sets.
 
 ## Relaying to the person
 
@@ -161,6 +164,8 @@ guardrail-hook stop, a review escalation or a pull request approval:
 3. Relay the audit report to the person in full, with the trivial conflicts
    the children reported, as
    [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
-   Leave the spec issue open,
+   Then archive the audit session as
+   [Archiving finished child sessions](../../.agents/orchestration.md#archiving-finished-child-sessions)
+   sets. Leave the spec issue open,
    and leave every gap and follow-up alone, until the person says how to
    proceed.
