@@ -1,5 +1,57 @@
 # @pathableai/react
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1213](https://github.com/PathableAI-org/styles/pull/1213) [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351) - **Breaking change**: Breadcrumb `overflow="truncate"` no longer keeps the trail
+  on one line. From 480px the trail wraps onto further lines like the default
+  trail, instead of cutting its text off with an ellipsis. The generated guidance
+  and TSDoc say so.
+
+  **Migration**: no code change is needed; a truncated trail now takes as many
+  lines as its labels need. Where a layout depends on a one-line trail, such as a
+  fixed-height header, give the header room to grow or shorten the labels. The
+  `overflow="truncate"` prop can be removed.
+
+### Patch Changes
+
+- [#1220](https://github.com/PathableAI-org/styles/pull/1220) [`feed2ca`](https://github.com/PathableAI-org/styles/commit/feed2ca07c01b7335caa9c89bd2cf7fe5c29739d) - `Alert` now imports the paragraph stylesheet, so
+  `textClassName="pathable-paragraph"` is styled without a separate import. The
+  emergency example uses it to make the message a paragraph, which takes the
+  alert's text colour and the paragraph's line length of about 68 characters.
+
+- [#1152](https://github.com/PathableAI-org/styles/pull/1152) [`68aa71a`](https://github.com/PathableAI-org/styles/commit/68aa71a6e1c66358fb0f1a25748eec3cde68636e) - The generated React guidance for `ButtonGroup` gains a segmented example with
+  Board as the current view, and its composition notes describe the column a
+  segmented group becomes below a viewport width of 20em: on a screen narrower
+  than 320 px, or a narrow screen with enlarged text.
+
+- [#1114](https://github.com/PathableAI-org/styles/pull/1114) [`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b) - The Button guidance now says a button has no right margin below a viewport
+  width of 30em: a full-width button fills its row, and two buttons a width class
+  puts side by side touch, so lay several buttons out in a `ButtonGroup`. From
+  30em a button keeps its 0.5rem right margin.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - The checkbox guidance's disabled example now also shows a disabled
+  indeterminate `Checkbox`.
+
+- [#1131](https://github.com/PathableAI-org/styles/pull/1131) [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88) - The big footer React example now shows a short paragraph above the sign-up
+  form, and the `signUp.form` description says it takes any content composed
+  below the heading. `Footer` now imports the paragraph stylesheet, so a
+  `pathable-paragraph` in the sign-up area is styled without a separate import.
+
+- [#1228](https://github.com/PathableAI-org/styles/pull/1228) [`b904753`](https://github.com/PathableAI-org/styles/commit/b904753d32fd92c160c49c7ffb806551b4525632) - The generated `Link` guidance now says a link on a dark background, visited or
+  not, takes the reverse link colour, #eef0f4.
+
+- [#1145](https://github.com/PathableAI-org/styles/pull/1145) [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526) - The with-table Prose example in the generated React guidance now uses `Table`
+  with `scrollable`.
+
+- [#1129](https://github.com/PathableAI-org/styles/pull/1129) [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e) - Removes the explanation of `status: unmet` and `status: unverified` guarantees from the `pathable-react` agent skill's `SKILL.md`. No component page marks a guarantee with a status.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - The default, borderless, compact, striped and sticky-header Table examples in
+  the generated React guidance now set `scrollable`.
+- Updated dependencies [[`feed2ca`](https://github.com/PathableAI-org/styles/commit/feed2ca07c01b7335caa9c89bd2cf7fe5c29739d), [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351), [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351), [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351), [`68aa71a`](https://github.com/PathableAI-org/styles/commit/68aa71a6e1c66358fb0f1a25748eec3cde68636e), [`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b), [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33), [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33), [`e6de9ff`](https://github.com/PathableAI-org/styles/commit/e6de9ff0bde8749bee32921143ec4f7ce6c1c6dc), [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88), [`b904753`](https://github.com/PathableAI-org/styles/commit/b904753d32fd92c160c49c7ffb806551b4525632), [`67ac3b6`](https://github.com/PathableAI-org/styles/commit/67ac3b671ffb7bec3f121282c8f94b8f43122ac9), [`b904753`](https://github.com/PathableAI-org/styles/commit/b904753d32fd92c160c49c7ffb806551b4525632), [`4c6a1df`](https://github.com/PathableAI-org/styles/commit/4c6a1df7d5d4e026f717a7653a7c280619319f10), [`4c6a1df`](https://github.com/PathableAI-org/styles/commit/4c6a1df7d5d4e026f717a7653a7c280619319f10), [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526), [`7801f77`](https://github.com/PathableAI-org/styles/commit/7801f77d52f45b0fecee03f6ce3570804f792244), [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74), [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74)]:
+  - @pathableai/styles@0.8.0
+
 ## 0.6.1
 
 ### Patch Changes
