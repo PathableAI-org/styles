@@ -86,7 +86,8 @@
 // rules at (0,3,0), the status rules later in this file and pathable-site-alert's
 // later in the bundle, which win ties by source order, so this block must stay
 // before them. The visited colour needs no rule: pathable-link.scss's
-// `.pathable-link:visited:not(:hover, :active)` (0,3,0) already wins.
+// alert body branch, `:where(.pathable-alert__body) .pathable-link:visited`
+// with `:not(:hover, :active)` (0,3,0), already wins.
 // USWDS deviation DEV-039.
 :where(.pathable-dark-background) .pathable-alert__body .pathable-link {
   color: var(--pathable-color-link);
