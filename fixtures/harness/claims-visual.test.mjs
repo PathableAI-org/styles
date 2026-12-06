@@ -396,6 +396,52 @@ const PROBES = {
       'forced-colours': { cases: ['link'], regions: ['glyph-link'] },
     },
   },
+  'ring-wrapped': {
+    fixtures: {
+      apart: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="width: 200px; margin: 0; line-height: 20px; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+      joined: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 } @media (forced-colors: active) { .l:focus { outline-color: CanvasText } }</style><p style="width: 200px; margin: 0; line-height: 16px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      near: pad(
+        '<style>.l:focus { outline: 0.25rem solid #2491ff; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 1.5; color: #1b1b1b">Some text before <a class="l" href="#t">a link that wraps onto the next line</a> after</p>',
+      ),
+      rounded: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 2px; border-radius: 12px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      clipped: pad(
+        '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; height: 38px; overflow: hidden; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+      pill: pad(
+        '<style>.l:focus { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 9999px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
+      pale: pad(
+        '<style>.l:focus { outline: 2px solid #cccccc; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
+      ),
+    },
+    regions: [{ id: 'joined-link', fixture: 'joined', selector: '.l' }],
+    claims: {
+      'focus-visible': cases(
+        'apart',
+        'joined',
+        'near',
+        'rounded',
+        'clipped',
+        'pill',
+        'pale',
+      ),
+      'forced-colours': { cases: ['joined'], regions: ['joined-link'] },
+    },
+  },
+  'ring-wrapped-text': {
+    fixtures: {
+      link: pad(
+        '<style>.l:focus { outline: 4px solid #4899e8; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 24px; background: #00365c; color: #ffffff; padding: 8px"><span>(</span><a class="l" href="#t" style="color: #ffffff">link words<br />wrapping on</a><span>)</span></p>',
+      ),
+    },
+    claims: { 'text-contrast': cases('link') },
+  },
   'ring-revealed': {
     fixtures: {
       full: pad(
@@ -788,6 +834,33 @@ test('focus ring painted over an adjacent glyph still passes ring and text contr
   )
 })
 
+test('focus-visible: a link wrapped onto two lines is judged on each fragment', () => {
+  const match = (fixture) => ({
+    component: 'ring-wrapped',
+    fixture,
+    condition: 'width-1280',
+    checker: 'focus-visible/ring',
+  })
+  expectRow(match('apart'), 'pass')
+  expectRow(match('joined'), 'pass')
+  expectRow(match('near'), 'pass')
+  expectRow(match('rounded'), 'pass')
+  expectRow(match('clipped'), 'violation', /line 2 bottom side/u)
+  expectRow(match('pale'), 'violation', /visible on only its/u)
+  expectRow(match('pill'), 'violation', /visible on only its/u)
+})
+
+test('text-contrast: text beside each line of a wrapped focused link is outside the ring band', () => {
+  expectRow(
+    {
+      component: 'ring-wrapped-text',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+  )
+})
+
 test('focus-visible: a ring drawn inside a button of its own colour fails', () => {
   expectRow(
     {
@@ -885,6 +958,17 @@ test('forced-colours: a ring painted over an adjacent glyph passes in both palet
   for (const palette of ['light', 'dark']) {
     expectRow(
       forced('ring-glyph', palette, 'forced-colours/focus-ring'),
+      'pass',
+    )
+  }
+})
+
+test('forced-colours: a ring around a wrapped link whose fragments join passes in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('ring-wrapped', palette, 'forced-colours/focus-ring', {
+        fixture: 'joined',
+      }),
       'pass',
     )
   }
