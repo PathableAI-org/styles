@@ -14,11 +14,11 @@
     "check:axe": "node harness/axe.mjs",
     "check:modules": "node harness/modules-check.mjs",
     "check:claims": "node harness/claims.mjs",
-    "test:claims": "node --test harness/claims.test.mjs harness/claims-declaration.test.mjs harness/claims-visual.test.mjs",
+    "test:claims": "node --test \"harness/claims*.test.mjs\"",
     "check:react-parity": "node harness/react-parity.mjs",
     "check:react-server": "node harness/react-server.mjs",
     "check:react-css": "node harness/react-css.mjs",
-    "test": "node --test \"harness/*.test.mjs\""
+    "test": "node --test \"harness/!(claims)*.test.mjs\""
   },
   "dependencies": {
     "@pathableai/react": "workspace:*",
