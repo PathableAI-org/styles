@@ -237,6 +237,13 @@ the markup and they are not in the page language.
   needed.
 - A translated hidden label on pages that are not in English, since the
   stylesheet's labels are English.
+- The accessibility claims hold on the white page surface and on
+  `pathable-dark-background`, the surfaces the fixtures use. The contrast of
+  the link text, the external icon and the focus outline on any other surface
+  the application puts behind a link is the application's.
+- The claims cover the link's own rules, on its examples. Whether link text
+  makes sense out of context, and whether the hidden label is in the page's
+  language, are not checked.
 
 <!-- /package -->
 

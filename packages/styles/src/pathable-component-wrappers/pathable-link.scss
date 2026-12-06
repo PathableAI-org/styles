@@ -18,7 +18,7 @@
 // settings, so a theme override of --pathable-color-link would not reach them.
 // .pathable-link reads the property instead; its default is the value the
 // settings give. The hover and active colours stay the brand's fixed PathAble
-// Blue values.
+// Blue values. USWDS deviation DEV-035.
 .pathable-link {
   color: var(--pathable-color-link);
 
@@ -32,7 +32,8 @@
 // The USWDS focus outline is Bright Blue Brooks, which is under 3:1 on
 // Intelligent Jade and Shilling Silver. It is drawn on the surface behind the
 // link, so it takes that surface's ring colour. The rule comes after the
-// extended USWDS :focus rule and has the same specificity.
+// extended USWDS :focus rule and has the same specificity. USWDS deviation
+// DEV-036.
 .pathable-link:focus {
   outline-color: var(
     --pathable-surface-focus-ring,
