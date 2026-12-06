@@ -522,9 +522,9 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Component:** button
 - **Claim family:** focus-visible
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
-- **USWDS does:** Draws the focus outline of a button in the theme focus colour, Bright Blue Brooks (#4899e8), through a global element rule that this package does not include.
+- **USWDS does:** Draws the focus outline of a button 0.25rem (4 px) wide, solid, in the theme focus colour, Bright Blue Brooks (#4899e8), through a global element rule that this package does not include.
 - **PathAble changes:** A button has a 2 px outline, in the surface's focus ring colour, `--pathable-surface-focus-ring`, when the surface sets one, and Bright Blue Brooks otherwise, shown on keyboard focus and with `:focus-within`. USWDS keeps the 0.25rem outline offset.
-- **Reason:** Bright Blue Brooks is under 3:1 on the coloured surfaces whose utilities set a ring colour, so a button on those surfaces would have no visible focus indicator.
+- **Reason:** Bright Blue Brooks is under 3:1 on the coloured surfaces whose utilities set a ring colour, so a button on those surfaces would have no visible focus indicator. The 2 px width is the shared PathAble focus ring that every control drawing its ring through `state-focus` uses, and it reaches 3:1 against the surface.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -545,7 +545,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** target-size
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
 - **USWDS does:** Sizes a button by its padding and a line height of 1, so a button is 2.5rem high at the standard size.
-- **PathAble changes:** At a viewport width of 39.99em or narrower, and on a device with a coarse pointer at any width, a button is an inline flex box with its content centred and at least 2.75rem high.
+- **PathAble changes:** At a viewport width of 39.99em or narrower, and on a device with a coarse pointer at any width, a button is at least 2.75rem high. The inline flex box and centring in the same rule repeat what USWDS already sets.
 - **Reason:** A touch target needs about 44 px, which the USWDS height does not give.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

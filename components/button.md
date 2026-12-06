@@ -97,7 +97,7 @@ accessibility:
       cases: [big, default, disabled, icon, inverse, link, styles]
       regions: [outline-border, inverse-border]
     colour-alone:
-      not-applicable: The button holds no state shown by colour alone except disabled. A disabled or aria-disabled button is shown by its grey fill alone, and the application says in text why the action is unavailable. The colour variants carry no state.
+      not-applicable: The button shows no state of its own. Its colour variants mark how prominent an action is, not a state, and the disabled state is not claimed under colour-alone, as on every component page; The consumer owns says the application explains in text why a disabled button is unavailable.
     focus-visible:
       cases: [big, default, disabled, icon, inverse, link, styles]
     keyboard:
@@ -341,6 +341,11 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
   on the inverse button's `bg-primary` surface in its example. The contrast of
   the text, the border and the focus ring on any other surface the application
   puts behind a button is the application's.
+- Room for the focus ring. The ring is drawn 0.25rem outside the button, so a
+  stacked or wrapped neighbour that touches it covers part of the ring. The
+  claims hold on examples that lay several buttons out in a
+  `pathable-button-group`, which leaves that room; buttons laid out another way
+  need the same space between them.
 - The claims cover the button's own rules, on its examples. Whether the
   application's own behaviour is accessible is not checked.
 
