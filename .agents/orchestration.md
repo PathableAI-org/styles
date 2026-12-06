@@ -228,8 +228,63 @@ When an orchestrator names a queue owner in your prompt:
    tell the queue owner once the approval arrives. Never merge `main` again
    until you are next again.
 4. Report "merged", with the pull request URL and each trivial conflict and
-   its resolution, to the queue owner and, in a nested run, to your spec
-   session.
+   its resolution, as [Trivial conflicts](#trivial-conflicts) sets, to the
+   queue owner and, in a nested run, to your spec session.
+
+### Trivial conflicts
+
+A lead session judges and resolves trivial conflicts as
+[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+sets. Getting them to the person works the same in every orchestrated run,
+with or without a merge queue owner:
+
+- Every "merged" report a lead session sends to an orchestrating session
+  names each trivial conflict it resolved while merging `main` into the pull
+  request, with its resolution, or says there were none. A spec session's
+  report that its work is done carries its children's.
+- The spec or milestone session that receives such a report passes the
+  conflicts and their resolutions on to the person in its next update, each
+  pull request's once, even when a second report repeats them. It does not
+  wait for an answer, and nothing waits on one: the conflict was already
+  resolved under that rule.
+- The spec session lists every trivial conflict its children reported again
+  when it relays the spec audit, and the milestone session lists every one
+  reported in the milestone again when it relays the milestone review. The
+  conflicts are not on the pull requests, so where a report is lost after
+  context compaction, read it again from the reporting session's transcript
+  (`list_events`) before listing them.
+
+### Archiving finished child sessions
+
+A spec or milestone session archives the child sessions it started
+(`archive_session`) once their work is done, so finished sessions stop
+holding containers and cluttering the person's session list. It does so in
+these cases only:
+
+- A spec session archives a lead session once it has confirmed on GitHub that
+  the lead's pull request is merged and its issue is closed, and its audit
+  session once it has relayed the audit to the person.
+- A milestone session archives a standalone issue session once that issue is
+  closed, and a spec session once the person has closed the spec.
+
+It asks for no extra approval: a merged pull request already carries a
+person's approval or the allowed merge rules, and a spec is closed only by the
+person.
+
+It archives only the sessions it started itself, never their children: a
+milestone leaves the spec's lead and audit sessions to the spec session. It
+never archives a parked child, a child waiting on a person, or a failed or
+stalled child; it reports those to the person instead. Before archiving, read
+the child's state with `get_session`: archive it only when its
+`status_bucket` is neither `working`, `blocked` nor `failed`. A child still
+working (finishing its wrap-up) is archived at the next turn or check-in at
+which it has stopped, without polling for it; when it puts an archive off and
+has no check-in scheduled, it schedules one about two hours out for it, as
+[Concurrency](#concurrency) allows. After context compaction, find
+the children with `list_sessions` (`children: true`).
+
+It lists each session it archived, by title and ID, in its next update to the
+person. A person who needs one back can unarchive it.
 
 ## Other agents and Copilot
 

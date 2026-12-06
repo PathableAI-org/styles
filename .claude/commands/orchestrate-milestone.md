@@ -139,6 +139,10 @@ run beside every issue already running:
      .agents/orchestration.md: report ready to merge to the queue owner and
      merge only when it tells you that you are next.
 
+     Your "merged" report names each trivial conflict you resolved merging
+     main and its resolution, or none, as "Trivial conflicts" in
+     .agents/orchestration.md sets.
+
      Put anything only a person can decide (an orchestration stop point, an
      escalation from review, a guardrail-hook stop, or the pull request waiting
      for approval) to the person directly in this session, with the options and
@@ -157,7 +161,9 @@ run beside every issue already running:
      milestone session. Use send_message to session <this session's ID> only to:
      - report that your work is done: for a spec, once you have relayed the
        spec audit to the person; for a standalone issue, once its pull request
-       has merged. Include the pull request URLs and a one-line summary.
+       has merged. Include the pull request URLs, a one-line summary and
+       each trivial conflict resolved merging main and its resolution, or
+       none, as "Trivial conflicts" in .agents/orchestration.md sets.
      - report that the issue is closed, once the person says so or you see it
        closed on GitHub.
      - send the merge queue messages that "Parallel delivery" in
@@ -187,6 +193,9 @@ run beside every issue already running:
    - schedule the next check-in.
 
    When an issue session reports, check its issue on GitHub the same way.
+   Pass any trivial conflicts a report or a "merged" queue message names on
+   to the person as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
 
 4. When you own the merge queue, run it for every pull request in the
    milestone, the spec sessions' children included, as
@@ -194,7 +203,9 @@ run beside every issue already running:
    park a standalone issue session, and resume it later, as
    [Session budget](../../.agents/orchestration.md#session-budget) sets.
 5. Count an issue delivered only when GitHub shows it closed; its slots are
-   then free. The person closes a spec; a standalone issue closes when its
+   then free. Archive its issue session as
+   [Archiving finished child sessions](../../.agents/orchestration.md#archiving-finished-child-sessions)
+   sets. The person closes a spec; a standalone issue closes when its
    approved pull request merges with `Closes #<n>`. Never close an issue, or
    ask an issue session to close one, yourself. If the issue session reports
    the issue closed but it is still open, tell the person and wait. Cancel any
@@ -238,6 +249,9 @@ When this session itself needs a decision (only the cases in steps 1.6 and
    Then wait.
    ```
 
-3. Relay the review report to the person in full. Leave the milestone open,
+3. Relay the review report to the person in full, with every trivial
+   conflict reported in the milestone, as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
+   Leave the milestone open,
    and leave every gap and follow-up alone, until the person says how to
    proceed.
