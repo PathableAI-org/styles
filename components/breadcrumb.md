@@ -15,7 +15,7 @@ variants:
           prop: overflow
           value: default
       - value: truncate
-        description: 'One line; a trail wider than its container ends in an ellipsis'
+        description: 'One line; a trail wider than its container scrolls sideways inside it'
         styles: pathable-breadcrumb--truncate
         react:
           prop: overflow
@@ -31,6 +31,71 @@ react:
       description: The current page's name. It is the last item and is not a link.
     - name: ref
       description: A ref to the nav element.
+accessibility:
+  regions:
+    - id: default-separator
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item:nth-child(1)'
+      pseudo: after
+      hide: image
+      widths: [1280]
+    - id: truncate-separator
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item:nth-child(1)'
+      pseudo: after
+      hide: image
+      widths: [1280]
+    - id: default-back-arrow
+      fixture: default
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2) .pathable-breadcrumb__link'
+      pseudo: before
+      hide: image
+      widths: [375]
+    - id: truncate-back-arrow
+      fixture: truncate
+      selector: '.pathable-breadcrumb__list-item:nth-last-child(2) .pathable-breadcrumb__link'
+      pseudo: before
+      hide: image
+      widths: [375]
+  families:
+    text-contrast:
+      cases: [default, truncate]
+    non-text-contrast:
+      cases: [default, truncate]
+      regions:
+        [
+          default-separator,
+          truncate-separator,
+          default-back-arrow,
+          truncate-back-arrow,
+        ]
+    colour-alone:
+      not-applicable: The trail shows no state that changes. The current page is told apart by being the last item, plain text instead of a link, and is named by aria-current.
+    focus-visible:
+      cases: [default, truncate]
+    keyboard:
+      cases: [default, truncate]
+    name-role-state:
+      cases: [default, truncate]
+    target-size:
+      cases: [default, truncate]
+    reflow:
+      cases: [default, truncate]
+    text-resize:
+      cases: [default, truncate]
+    text-spacing:
+      cases: [default, truncate]
+    forced-colours:
+      cases: [default, truncate]
+      regions:
+        [
+          default-separator,
+          truncate-separator,
+          default-back-arrow,
+          truncate-back-arrow,
+        ]
+    reduced-motion:
+      cases: [default, truncate]
 guarantees:
   - id: wrapping
     claim: From a viewport width of 480 px the trail wraps onto further lines when it is wider than its container, each item but the last is followed by a chevron separator, and lines are 1.5 times the font size apart.
@@ -41,7 +106,7 @@ guarantees:
   - id: spacing
     claim: From a viewport width of 480 px the trail has 16 px of padding above and below and none at the sides, and its list has 4 px of padding with a matching negative margin so a focus ring on the first link is not clipped.
   - id: truncate
-    claim: With the truncate modifier, from a viewport width of 480 px the trail sits on one line, and a trail wider than its container is cut off with an ellipsis instead of wrapping.
+    claim: With the truncate modifier, from a viewport width of 480 px the trail sits on one line, and a trail wider than its container scrolls sideways inside the trail instead of wrapping, so no text is cut off.
 ---
 
 # Breadcrumb
@@ -104,8 +169,8 @@ Add the modifier class to `pathable-breadcrumb`.
 
 <!-- package: react -->
 
-Set `overflow="truncate"` to keep the trail on one line and end it in an
-ellipsis.
+Set `overflow="truncate"` to keep the trail on one line. A trail wider than
+its container scrolls sideways inside it.
 
 <!-- /package -->
 
@@ -162,8 +227,11 @@ aria-current="page">` and holds the current page's name in a `<span>`, not a
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
-is expected behaviour. The full text of every item stays in the document, also
-when the truncate modifier cuts it off on screen.
+is expected behaviour. With the truncate modifier, a trail wider than its
+container is not cut off: the rest of it is reached by scrolling the trail
+sideways, and moving focus to a link scrolls that link into view.
+
+<!-- accessibility -->
 
 ## The consumer owns
 
@@ -178,6 +246,14 @@ when the truncate modifier cuts it off on screen.
   labels.
 - Marking the last item with `pathable-current` and `aria-current="page"`.
 - Space above and below the trail beyond its own padding.
+- The accessibility claims hold on the white page surface the fixtures use.
+  The contrast of the links, the current page's name, the separators and the
+  back arrow on any other surface the application puts behind the trail is
+  the application's.
+- The claims cover the trail's own rules, on its examples. Link text long
+  enough to make a truncated trail scroll is the application's choice; keep
+  the labels short so the whole trail is seen without scrolling where
+  possible.
 
 <!-- /package -->
 

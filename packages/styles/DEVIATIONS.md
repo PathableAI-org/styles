@@ -296,3 +296,80 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The approved brand heading typeface ships only Regular, and USWDS settings cannot set this heading's family and weight alone.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-process-list/src/styles/_usa-process-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-027: Breadcrumb focus ring colour
+
+- **Component:** breadcrumb
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Leaves the focus ring colour to the surface behind the trail.
+- **PathAble changes:** The breadcrumb resets `--pathable-surface-focus-ring` to its initial value, so its links take the default ring colour.
+- **Reason:** The outline is drawn on the breadcrumb's own white background, where a light surface ring would be 1.0:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-028: Breadcrumb truncated trail scrolls
+
+- **Component:** breadcrumb
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Keeps the truncated trail on one line from 480px and hides what does not fit behind an ellipsis (`overflow: hidden`, `text-overflow: ellipsis`).
+- **PathAble changes:** The trail scrolls sideways (`overflow-x: auto`) with no ellipsis, inside the list's 4px padding.
+- **Reason:** Cut text is lost at 200% text and under text spacing; Chromium also paints nothing past an ellipsis once the trail is scrolled.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-029: Breadcrumb truncated link underline
+
+- **Component:** breadcrumb
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Underlines the span inside each truncated trail link.
+- **PathAble changes:** The link carries the underline and its span has none, so the text looks the same.
+- **Reason:** axe's link-in-text-block rule cannot see an underline on the inner span and cannot judge the links by colour alone.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-030: Breadcrumb parent item is a block
+
+- **Component:** breadcrumb
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Leaves the parent item inline below 480px, around an inline-block link.
+- **PathAble changes:** The parent item is `display: block` below 480px.
+- **Reason:** The link is taller than the item's line, so the item overlaps it and axe cannot decide the link's contrast.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-031: Breadcrumb focused item returns to the line
+
+- **Component:** breadcrumb
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Moves the other items off screen below 480px and leaves one with focus there.
+- **PathAble changes:** An item that contains the focused link takes `position: static` below 480px.
+- **Reason:** The focused link, and its focus indicator, must be visible.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-032: Breadcrumb link focus outline
+
+- **Component:** breadcrumb
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Draws the link's focus outline from its element styles, which this package does not load.
+- **PathAble changes:** The link draws the standard focus outline itself, in the breadcrumb's ring colour.
+- **Reason:** Without it the links have no visible focus indicator.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-033: Breadcrumb separators and back arrow in forced colours
+
+- **Component:** breadcrumb
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Draws the separators and the back arrow as masks over a background colour, which forced colours replace with Canvas.
+- **PathAble changes:** In forced colours the separators take CanvasText and the back arrow takes LinkText, with `forced-color-adjust: none`.
+- **Reason:** The separators and the back arrow must stay visible in the user's palette, light or dark.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
