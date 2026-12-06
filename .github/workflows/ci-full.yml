@@ -4,6 +4,11 @@ on:
   pull_request:
     branches:
       - main
+  # Every push to main runs only the claims matrix, as a backstop that blocks
+  # nothing.
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -21,24 +26,24 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      js: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js == 'true' }}
-      js_fixtures: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_fixtures == 'true' }}
-      js_styles: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_styles == 'true' }}
-      js_react: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_react == 'true' }}
-      js_contracts: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_contracts == 'true' }}
-      js_app_storybook: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_app_storybook == 'true' }}
-      js_root_scripts: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_root_scripts == 'true' }}
-      js_config: ${{ github.event_name != 'pull_request' || steps.filter.outputs.js_config == 'true' }}
-      stylelint: ${{ github.event_name != 'pull_request' || steps.filter.outputs.stylelint == 'true' }}
-      formattable: ${{ github.event_name != 'pull_request' || steps.filter.outputs.formattable == 'true' }}
-      react_parity: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_parity == 'true' }}
-      agent_guidance: ${{ github.event_name != 'pull_request' || steps.filter.outputs.agent_guidance == 'true' }}
-      bundler_smoke: ${{ github.event_name != 'pull_request' || steps.filter.outputs.bundler_smoke == 'true' }}
-      react_inventory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_inventory == 'true' }}
-      react_unit: ${{ github.event_name != 'pull_request' || steps.filter.outputs.react_unit == 'true' }}
+      js: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js == 'true' }}
+      js_fixtures: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_fixtures == 'true' }}
+      js_styles: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_styles == 'true' }}
+      js_react: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_react == 'true' }}
+      js_contracts: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_contracts == 'true' }}
+      js_app_storybook: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_app_storybook == 'true' }}
+      js_root_scripts: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_root_scripts == 'true' }}
+      js_config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_config == 'true' }}
+      stylelint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stylelint == 'true' }}
+      formattable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.formattable == 'true' }}
+      react_parity: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_parity == 'true' }}
+      agent_guidance: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.agent_guidance == 'true' }}
+      bundler_smoke: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.bundler_smoke == 'true' }}
+      react_inventory: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_inventory == 'true' }}
+      react_unit: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_unit == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
-      fixtures: ${{ github.event_name != 'pull_request' || steps.filter.outputs.fixtures == 'true' }}
-      fixture_harness: ${{ github.event_name != 'pull_request' || steps.filter.outputs.fixture_harness == 'true' }}
+      fixtures: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.fixtures == 'true' }}
+      fixture_harness: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -300,6 +305,7 @@ jobs:
 
   markdownlint:
     needs: changes
+    if: github.event_name != 'push'
     name: Markdownlint
     runs-on: ubuntu-latest
     steps:
@@ -476,14 +482,15 @@ jobs:
       - name: React unit tests
         run: pnpm --filter @pathableai/react test:unit
 
-  # Checks the accessibility claims that enrolled component pages declare
-  # (docs/testing/accessibility-claims.md). On a pull request it also fails
-  # when a declaration present on the base branch is removed, so it fetches
-  # the full history.
-  accessibility-claims:
+  # Checks what needs no browser of the accessibility claims that enrolled
+  # component pages declare (docs/testing/accessibility-claims.md): the
+  # runner's own tests, every declaration, and on a pull request that no
+  # declaration present on the base branch is removed, so it fetches the
+  # full history. Its report is merged with the shard reports below.
+  accessibility-claims-declarations:
     needs: changes
     if: needs.changes.outputs.claims == 'true'
-    name: Accessibility claims
+    name: Accessibility claims runner tests and declarations
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -496,17 +503,86 @@ jobs:
         run: pnpm --filter @pathableai/styles build
       - name: Claims runner tests
         run: pnpm --filter @pathableai/fixtures test:claims
-      - name: Accessibility claims check
+      - name: Accessibility claims declarations
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
           FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            pnpm --filter @pathableai/fixtures check:claims --base "origin/$BASE_REF"
+            pnpm --filter @pathableai/fixtures check:claims --declarations-only --base "origin/$BASE_REF"
           else
-            pnpm --filter @pathableai/fixtures check:claims
+            pnpm --filter @pathableai/fixtures check:claims --declarations-only
           fi
+      - name: Upload declarations report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: accessibility-claims-shard-declarations
+          path: ${{ runner.temp }}/claims-report.json
+          if-no-files-found: ignore
+
+  # Runs the browser conditions of the accessibility claims, one shard of
+  # them per job, each in its own browser (CLAIMS_SHARDS in
+  # fixtures/harness/claims.mjs). Every condition is in exactly one shard.
+  accessibility-claims:
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
+    name: Accessibility claims (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - width-1280
+          - width-375
+          - reflow-and-motion
+          - text
+          - forced-colours-light
+          - forced-colours-dark
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Accessibility claims check
+        env:
+          FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
+        run: pnpm --filter @pathableai/fixtures check:claims --shard ${{ matrix.shard }}
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: accessibility-claims-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/claims-report.json
+          if-no-files-found: ignore
+
+  # Merges the declarations and shard reports into the single claims report
+  # artifact, in the shape of an unsharded run. A missing shard report is an
+  # error, so a shard that did not finish fails here too.
+  accessibility-claims-report:
+    needs:
+      - changes
+      - accessibility-claims-declarations
+      - accessibility-claims
+    if: always() && needs.changes.outputs.claims == 'true'
+    name: Accessibility claims report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Download shard reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: accessibility-claims-shard-*
+          path: ${{ runner.temp }}/shards
+      - name: Merge claims reports
+        env:
+          FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
+          SHARDS: ${{ runner.temp }}/shards
+        run: pnpm --filter @pathableai/fixtures merge:claims "$SHARDS"/*/claims-report.json
       - name: Upload claims report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -634,7 +710,9 @@ jobs:
       - bundler-smoke
       - react-inventory
       - react-unit
+      - accessibility-claims-declarations
       - accessibility-claims
+      - accessibility-claims-report
       - fixtures-static
       - fixtures-harness
       - fixtures-axe

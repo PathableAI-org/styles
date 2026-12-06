@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import {
+  CLAIMS_SHARDS,
   CONDITIONS,
   countResults,
   parseArgs,
@@ -15,6 +16,7 @@ import {
   RUNS,
   selectTargets,
 } from './claims.mjs'
+import { mergeReports } from './claims-merge.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
 import { enrolled, readPages, REGION_WIDTHS } from './claims-declaration.mjs'
 import {
@@ -869,6 +871,54 @@ test('arguments name an optional base ref and the targets', () => {
   assert.throws(() => parseArgs(['--fast']), /unknown option/u)
 })
 
+test('arguments name one shard or the declarations-only run', () => {
+  assert.deepEqual(parseArgs(['--shard', 'text', '--base', 'main', 'button']), {
+    base: 'main',
+    targets: ['button'],
+    shard: 'text',
+  })
+  assert.deepEqual(parseArgs(['--declarations-only']), {
+    base: undefined,
+    targets: [],
+    declarationsOnly: true,
+  })
+  assert.throws(() => parseArgs(['--shard']), /needs a shard id/u)
+  assert.throws(() => parseArgs(['--shard', 'nope']), /unknown shard "nope"/u)
+  assert.throws(
+    () => parseArgs(['--shard', 'text', '--declarations-only']),
+    /cannot be used together/u,
+  )
+})
+
+test('the shards put every condition in exactly one shard', () => {
+  const ids = CLAIMS_SHARDS.flatMap(({ conditions }) => conditions)
+  assert.deepEqual(ids.toSorted(), CONDITIONS.map(({ id }) => id).toSorted())
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(
+    new Set(CLAIMS_SHARDS.map(({ id }) => id)).size,
+    CLAIMS_SHARDS.length,
+  )
+})
+
+test('the shard runs merged equal the unsharded run', () => {
+  const unsharded = probes().report
+  const scratch = scratchOf(PROBES)
+  const reports = CLAIMS_SHARDS.map(({ id }) => {
+    const run = runClaims(scratch, ['--shard', id])
+    assert.equal(run.report.shard, id, run.stderr)
+    return run.report
+  })
+  const declarations = runClaims(scratch, ['--declarations-only'])
+  assert.equal(declarations.status, 0, declarations.stderr)
+  assert.deepEqual(declarations.report.results, [])
+  const { report, errors } = mergeReports([...reports, declarations.report])
+  assert.deepEqual(errors, [])
+  assert.deepEqual(report.results, unsharded.results)
+  assert.deepEqual(report.palettes, unsharded.palettes)
+  assert.deepEqual(report.tools, unsharded.tools)
+  assert.deepEqual(Object.keys(report), Object.keys(unsharded))
+})
+
 test('the summary counts results and lists only failures', () => {
   const results = [
     {
@@ -905,6 +955,7 @@ test('the scripts are registered in the fixtures package', () => {
     readFileSync(join(dirname(import.meta.dirname), 'package.json'), 'utf8'),
   )
   assert.equal(scripts['check:claims'], 'node harness/claims.mjs')
+  assert.equal(scripts['merge:claims'], 'node harness/claims-merge.mjs')
   // The two globs split the harness tests exactly: every claims test runs in
   // test:claims, so only in the claims job, and every other one in test.
   assert.equal(scripts['test:claims'], 'node --test "harness/claims*.test.mjs"')

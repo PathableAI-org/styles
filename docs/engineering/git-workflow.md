@@ -219,10 +219,16 @@ explains the queue.
   stylelint (on a pull request, only the changed `.scss` files) with the
   token lint, and Prettier. Each job but Markdownlint runs only when its
   paths change.
-  Its `accessibility-claims` job runs the claims tests and check (see
-  [Accessibility claims](../testing/accessibility-claims.md)) when a pull
-  request changes the component pages, fixtures, styles source or build, and
-  on every manual run; `CI result` requires it and treats a skip as passing.
+  Its claims jobs (see
+  [Accessibility claims](../testing/accessibility-claims.md)) run when a pull
+  request changes the component pages, fixtures, styles source or build, on
+  every manual run and on every push to `main`, where only they run and
+  nothing gates the push: `accessibility-claims-declarations` (the runner
+  tests, the declarations and the removed-declaration check), a matrix of
+  `accessibility-claims (<shard>)` jobs, each running one group of browser
+  conditions, and `accessibility-claims-report`, which merges their reports
+  into the `accessibility-claims-report` artifact. `CI result` requires them
+  and treats a skip as passing.
   Its four `fixtures-*` jobs run every fixture check once, in parallel, when
   a pull request changes the fixtures' inputs: `fixtures-static` (markdownlint
   and Prettier on `fixtures/`, the CSS module build tests, html-validate),
