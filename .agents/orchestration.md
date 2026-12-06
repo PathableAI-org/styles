@@ -143,6 +143,80 @@ without further approval. Use only synthetic content.
 - A Stop-hook reminder about uncommitted or unpushed work while a subagent
   runs is not a reason to commit or push early. Say so and end your turn.
 
+## Parallel delivery
+
+The [`orchestrate-spec`](../.claude/commands/orchestrate-spec.md) and
+[`orchestrate-milestone`](../.claude/commands/orchestrate-milestone.md)
+commands deliver several issues at once within a session budget,
+`max-sessions=N`. Each command owns its argument, its allocation and the
+prompts it sends; this section owns the rules both follow and the rules a lead
+session follows when one of them coordinates it.
+
+### Session budget
+
+- The budget counts the sessions in the whole orchestration tree that are
+  actively working towards landing a pull request: lead sessions building,
+  reviewing, waiting on CI or a person, or waiting in the merge queue.
+  Coordinating sessions (a milestone or spec session) do not count.
+- The orchestrator may **park** a lead session so other work can go first. A
+  parked session stops counting even if its pull request is open: it ends its
+  turn, leaves its branch as it is and leaves the merge queue. Resuming it
+  takes a free slot, like starting a new session.
+- When the top-most orchestrator's budget is `max-sessions=1`, only one lead
+  session works at a time and there is no merge queue: the lead is not
+  coordinated, so it keeps its pull request up to date and merges it when
+  ready, as it does when no orchestrator runs.
+
+### When to parallelise
+
+Two issues may run at once only when:
+
+- neither blocks the other, directly or through other issues; and
+- the orchestrator does not expect them to touch the same files or a known
+  hot spot: the hot spots in [Concurrency](#concurrency), a shared component,
+  or the lockfile.
+
+Otherwise they run one after the other. When it announces the order, the
+orchestrator states its grouping and the reason for each. Two independent
+issues are not an ambiguous order to ask the person about; a dependency cycle
+or an open blocker outside the spec or milestone still is.
+
+### Merge queue
+
+- The top-most orchestrating session (the milestone session in a nested run,
+  the spec session otherwise) is the **queue owner**. It keeps one
+  first-ready, first-merged queue for every pull request in its tree. There is
+  no separate merge session.
+- Keep the queue in a form you can rebuild from GitHub after context
+  compaction: the open pull requests of the issues the tree delivers, ordered
+  by their "ready to merge" reports, or, where a report is lost, by when CI
+  last completed on each head.
+- Tell the first entry that it is next. Tell the next entry only once the
+  current one reports "merged" or leaves the queue. An entry that answers that
+  it is still waiting for approval keeps its place, and the next entry goes
+  first; tell it again once it reports the approval.
+
+### Lead sessions in the merge queue
+
+When an orchestrator names a queue owner in your prompt:
+
+1. Take the pull request to **ready**: every local review round clean, CI
+   passed on its own head, and approval requested if it needs a person
+   ([Merge timing](git-workflow.md#merge-timing)).
+2. Send "ready to merge", with the pull request URL and head SHA, to the queue
+   owner, and end your turn. While queued, do not merge `main`, re-run checks,
+   schedule a check-in or poll.
+3. When the queue owner tells you that you are next and the pull request
+   needs a person but no approval covers its head yet, answer "waiting for
+   approval", end your turn, and tell the queue owner once the approval
+   arrives. Otherwise merge `origin/main`
+   ([Keeping up to date](git-workflow.md#keeping-up-to-date)), run the checks
+   through a checker, push, wait for CI and merge with the
+   [pinned merge form](git-workflow.md#merging).
+4. Report "merged", with the pull request URL and each trivial conflict and
+   its resolution, to the queue owner and, in a nested run, to your spec
+   session.
+
 ## Other agents and Copilot
 
 - Work from Codex, OpenCode or Cursor enters the loop only as local commits

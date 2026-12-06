@@ -71,7 +71,10 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   `hold` label, merge it with that head's SHA and tell the person its URL.
   Needs a person: notify the person. Keep the branch
   [up to date](../../git-workflow.md#keeping-up-to-date)
-  with `main` while they review.
+  with `main` while they review. When your prompt names a merge queue owner,
+  report ready and merge only when you are next, as
+  [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue)
+  sets.
 
 ## Requests
 

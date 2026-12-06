@@ -198,6 +198,16 @@ verified again.
 [Approval and review across merges of `main`](../../.agents/git-workflow.md#approval-and-review-across-merges-of-main)
 states the rule.
 
+When an orchestrator delivers several pull requests at once, updating every
+open one on each move of `main` would repeat the merge, the checks and CI for
+each of them every time one merges. So a coordinated pull request waits,
+unchanged, in a merge queue once it is ready, and updates from `main` only
+when it is next to merge; only a pull request that no orchestrator coordinates
+updates whenever `main` moves.
+[Keeping up to date](../../.agents/git-workflow.md#keeping-up-to-date) states
+the rule, and [Parallel delivery](orchestration.md#parallel-delivery)
+explains the queue.
+
 ## CI checks
 
 `ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
