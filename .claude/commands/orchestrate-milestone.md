@@ -1,6 +1,6 @@
 ---
-description: Deliver a milestone's top-level issues one at a time, each in its own cloud session running orchestrate-spec on Sonnet (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Waits for each issue to close.
-argument-hint: <milestone-url>
+description: Deliver a milestone's top-level issues, independent ones in parallel within a session budget, each in its own cloud session running orchestrate-spec on Sonnet (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Coordinates one merge queue for the whole milestone.
+argument-hint: <milestone-url> [max-sessions=3]
 disable-model-invocation: true
 ---
 
@@ -8,8 +8,14 @@ disable-model-invocation: true
 
 Arguments: `$ARGUMENTS`
 
-The argument is the milestone URL,
+The first argument is the milestone URL,
 `https://github.com/<owner>/<repo>/milestone/<number>`.
+
+The optional `max-sessions=N` argument is the session budget for the whole
+milestone, default 3, under the rules in
+[Parallel delivery](../../.agents/orchestration.md#parallel-delivery).
+`max-sessions=1` delivers the issues one at a time, with no merge queue. When it is above 1, this session owns
+the milestone's merge queue.
 
 This session coordinates only. It does not implement, review, approve, close
 or merge anything itself, and it does not relay questions from the issue
@@ -71,23 +77,39 @@ which session to watch.
    top-level issues its blockers map to. Break every remaining tie by the
    lowest issue number, without asking. A closed top-level issue counts as
    delivered.
-5. Stop and ask the person, as in [Asking the person](#asking-the-person),
-   only for a dependency cycle or an open blocker whose top-level issue is
-   outside the milestone. Give
-   what you see and a recommendation. Otherwise tell the person the order and
-   go on.
+5. Group the top-level issues that may run at once, as
+   [When to parallelise](../../.agents/orchestration.md#when-to-parallelise)
+   sets, judging a spec by all its open sub-issues.
+6. Stop and ask the person, as in [Asking the person](#asking-the-person),
+   for a dependency cycle or an open blocker whose top-level issue is outside
+   the milestone. Give what you see and a recommendation.
+7. When no `max-sessions` was given and the grouping shows significantly more
+   or less parallel work than the default budget fits, you may propose a
+   different budget to the person, as in
+   [Asking the person](#asking-the-person), before starting.
+8. Otherwise tell the person the order, the grouping with its reasons and the
+   budget, and go on.
 
-## 2. Deliver each issue, one at a time
+## 2. Deliver the issues within the budget
 
-For the next issue in the order:
+Allocate the budget across the running issues: a standalone issue session
+takes one slot, and a spec session takes the `K` slots you give it. Keep the
+total within the budget. Change a spec's share by sending it, with
+`send_message`, `max-sessions=<new K>`. As a spec or issue finishes, or a spec
+reports slots it freed, you may give them to another running spec or start
+the next issue with them. To free slots a spec holds, lower its share; never
+park a spec session.
 
-1. Confirm every top-level issue it was ordered after in step 1.4 is closed.
+Start the next issue in the order whenever a slot is free and the issue may
+run beside every issue already running:
+
+1. Confirm every top-level issue its blockers map to in step 1.3 is closed.
    Blockers inside the same spec are `orchestrate-spec`'s to order.
 2. Start an issue session, as in [Starting a session](#starting-a-session).
-   - For a spec, the prompt is exactly:
+   - For a spec, the prompt is exactly, filled in:
 
      ```text
-     /orchestrate-spec <spec issue URL>
+     /orchestrate-spec <spec issue URL> max-sessions=<K>
      ```
 
      Pass no `model=` or `effort=` arguments, so its child-issue sessions use
@@ -112,6 +134,15 @@ For the next issue in the order:
      hand-off step: never merge before that approval, never enable auto-merge,
      and never merge a release pull request.
 
+     Merge queue: <this session's ID, or none when max-sessions is 1>. With a
+     queue owner, follow "Lead sessions in the merge queue" in
+     .agents/orchestration.md: report ready to merge to the queue owner and
+     merge only when it tells you that you are next.
+
+     Your "merged" report names each trivial conflict you resolved merging
+     main and its resolution, or none, as "Trivial conflicts" in
+     .agents/orchestration.md sets.
+
      Put anything only a person can decide (an orchestration stop point, an
      escalation from review, a guardrail-hook stop, or the pull request waiting
      for approval) to the person directly in this session, with the options and
@@ -122,47 +153,68 @@ For the next issue in the order:
 
      ```text
      This session was started by milestone session <this session's ID>, which
-     is delivering milestone <milestone URL> one top-level issue at a time and
-     waits for <issue URL> to be closed before starting the next.
+     is delivering milestone <milestone URL> within a session budget and
+     waits for <issue URL> to be closed before starting any issue it blocks.
+     Merge queue owner for the whole milestone: <this session's ID, or none
+     when max-sessions is 1>.
      Put questions for a person to the person directly; do not send them to the
      milestone session. Use send_message to session <this session's ID> only to:
      - report that your work is done: for a spec, once you have relayed the
        spec audit to the person; for a standalone issue, once its pull request
-       has merged. Include the pull request URLs and a one-line summary.
+       has merged. Include the pull request URLs, a one-line summary and
+       each trivial conflict resolved merging main and its resolution, or
+       none, as "Trivial conflicts" in .agents/orchestration.md sets.
      - report that the issue is closed, once the person says so or you see it
        closed on GitHub.
+     - send the merge queue messages that "Parallel delivery" in
+       .agents/orchestration.md sets: for a standalone issue, "ready to
+       merge", "waiting for approval", the approval and "merged"; for a spec,
+       the slots and pull requests it parks when its budget is lowered, and
+       the answer when the milestone asks for a lead's session ID.
      ```
 
      For a spec, add to it, filled in:
 
      ```text
      The person closes <issue URL> after reading the spec audit. Never close
-     it yourself.
+     it yourself. This milestone session sets your max-sessions and may
+     change it by message; never ask it for more.
      ```
 
-3. End the turn. Do not poll: the issue session's reports arrive as new turns.
-   While the issue is open, keep exactly one check-in scheduled, about two
-   hours out (`send_later`). On each check-in:
-   - read the issue's state on GitHub; if it is closed, go to step 4;
-   - read the issue session's state with `get_session` (a `status_bucket` of
-     `failed` means its last turn errored) and `list_events`, and tell the
-     person if it failed or stalled;
+3. End the turn. Do not poll: the issue sessions' reports and the merge
+   queue's messages arrive as new turns. While any issue is open, keep
+   exactly one check-in scheduled, about two hours out (`send_later`). On
+   each check-in:
+   - read each running issue's state on GitHub; for one that is closed, go
+     to step 5;
+   - read each running issue session's state with `get_session` (a
+     `status_bucket` of `failed` means its last turn errored) and
+     `list_events`, and tell the person if one failed or stalled;
    - schedule the next check-in.
 
-   When the issue session reports, check the issue on GitHub the same way.
+   When an issue session reports, check its issue on GitHub the same way.
+   Pass any trivial conflicts a report or a "merged" queue message names on
+   to the person as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
 
-4. Go on only when GitHub shows the issue closed. The person closes a spec;
-   a standalone issue closes when its approved pull request merges with
-   `Closes #<n>`. Never close an issue, or ask an issue session to close one,
-   yourself. If the issue
-   session reports the issue closed but it is still open, tell the person and
-   wait. Cancel any pending check-in (`delete_trigger`) once the issue is
-   closed.
-5. Only then start the next issue. Never run two issue sessions at once.
+4. When you own the merge queue, run it for every pull request in the
+   milestone, the spec sessions' children included, as
+   [Merge queue](../../.agents/orchestration.md#merge-queue) sets. You may
+   park a standalone issue session, and resume it later, as
+   [Session budget](../../.agents/orchestration.md#session-budget) sets.
+5. Count an issue delivered only when GitHub shows it closed; its slots are
+   then free. Archive its issue session as
+   [Archiving finished child sessions](../../.agents/orchestration.md#archiving-finished-child-sessions)
+   sets. The person closes a spec; a standalone issue closes when its
+   approved pull request merges with `Closes #<n>`. Never close an issue, or
+   ask an issue session to close one, yourself. If the issue session reports
+   the issue closed but it is still open, tell the person and wait. Cancel any
+   pending check-in (`delete_trigger`) once every issue is closed.
 
 ## Asking the person
 
-When this session itself needs a decision (only the cases in step 1.5):
+When this session itself needs a decision (only the cases in steps 1.6 and
+1.7):
 
 - Put it to the person as one clear question: what is being decided, the
   options, and your recommendation with its reason. Send a push notification
@@ -197,6 +249,9 @@ When this session itself needs a decision (only the cases in step 1.5):
    Then wait.
    ```
 
-3. Relay the review report to the person in full. Leave the milestone open,
+3. Relay the review report to the person in full, with every trivial
+   conflict reported in the milestone, as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
+   Leave the milestone open,
    and leave every gap and follow-up alone, until the person says how to
    proceed.

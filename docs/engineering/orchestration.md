@@ -22,8 +22,8 @@ this document differs:
   a delivery issue, the styles brief and check request fields, the visual
   capture, release and wrap-up);
 - the lead's rules: [`.agents/orchestration.md`](../../.agents/orchestration.md)
-  (delegation, stop points, filing defects, concurrency, notifications, models
-  and effort);
+  (delegation, stop points, filing defects, concurrency, parallel delivery,
+  notifications, models and effort);
 - tiers, branches, merges and corrections:
   [`.agents/git-workflow.md`](../../.agents/git-workflow.md);
 - each core role's rules: the plugin's role skills and the addenda in
@@ -155,6 +155,36 @@ pull request review stays advisory, on its
 [path-scoped instructions](../../.github/instructions/). A push notification
 reaches a phone only while the session has Remote Control connected.
 
+## Parallel delivery
+
+The `orchestrate-spec` and `orchestrate-milestone` commands start one lead
+session per issue. Running those sessions strictly one at a time left
+independent issues waiting, so both commands take a session budget,
+`max-sessions=N` (default 3), and run issues that neither block each other nor
+are expected to touch the same files at the same time. `max-sessions=1` keeps
+the old one-at-a-time behaviour as a fallback.
+
+- **The budget counts working sessions.** Coordinating sessions only relay and
+  schedule, so they do not count. A session the orchestrator parks so other
+  work can go first stops counting, so parking frees a slot without closing
+  the pull request.
+- **One milestone budget.** A milestone hands each spec a share of its budget
+  and can move freed slots between specs, so the whole tree stays within the
+  number the person chose. Without a budget, the milestone may suggest one
+  after looking at how much of its work can run in parallel.
+- **One merge queue.** Pull requests that run in parallel all need to merge
+  into the same `main`. If each one updated on every move of `main`, every
+  merge would cost every other open pull request a merge, a check pass and a
+  CI run. Instead the top-most orchestrating session keeps one first-ready,
+  first-merged queue for its whole tree. A ready pull request reports to it
+  and its lead session ends its turn; only the pull request at the front
+  updates from `main`, checks, and merges. The queue lives in that session's
+  conversation rather than in a separate session, and can be rebuilt from
+  GitHub if the conversation is compacted.
+
+[Parallel delivery](../../.agents/orchestration.md#parallel-delivery) states
+the rules, and each command states its own argument and prompts.
+
 ## Models and effort
 
 The roles split three ways. Work whose scope is unclear goes to the lead on
@@ -225,3 +255,4 @@ request.
 | Subagents over sessions    | Decided 2026-11-19, changed 2026-11-25. One lead session per delivery issue; every independent role runs as a clean-context subagent from a `.claude/agents/` definition and replies to the lead only, replacing the orchestrator and per-role sessions                                                                                                                                                                                                                                                                                 |
 | Visual review trigger      | Decided 2026-11-27. `scripts/visual-capture/classify.mjs` replaced the rendering-path list, with `--classify`, a lockfile and manifest content rule, an output pre-check and the zero-difference verdict. Revisit by comparing visual reviews skipped with visible regressions found after merge. Changed 2026-11-29: the capture is Storybook-free; the gate admits only styles source, build scripts, manifest, lockfile and fixture HTML, and captures fixture files chosen by changed HTML or changed compiled module rules (#963). |
 | Agent rules split          | Decided 2026-12-05. The rules agents follow for tiers, merges and the lead live in `.agents/git-workflow.md` and `.agents/orchestration.md`, stated directly; this document and [Git workflow](git-workflow.md) keep only explanation for people                                                                                                                                                                                                                                                                                        |
+| Parallel delivery          | Decided 2026-12-06 (#1214). `orchestrate-spec` and `orchestrate-milestone` take a session budget, `max-sessions=N` (default 3; `1` is the old one-at-a-time run), and run independent issues in parallel; the top-most orchestrating session owns one merge queue, and only its next pull request updates from `main` ([Parallel delivery](#parallel-delivery))                                                                                                                                                                         |

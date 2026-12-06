@@ -88,6 +88,225 @@ react:
       description: Utility classes on the paragraph that holds the message.
     - name: ref
       description: A ref to the root element.
+accessibility:
+  regions:
+    - id: default-status-icon
+      fixture: default-status
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: emergency-icon
+      fixture: emergency
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: error-icon
+      fixture: error
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: info-icon
+      fixture: info
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: no-heading-icon
+      fixture: no-heading
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: on-dark-background-icon
+      fixture: on-dark-background
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: slim-icon
+      fixture: slim
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: success-icon
+      fixture: success
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: warning-icon
+      fixture: warning
+      selector: '.pathable-alert__body'
+      pseudo: before
+  families:
+    text-contrast:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+      regions:
+        [
+          default-status-icon,
+          emergency-icon,
+          error-icon,
+          info-icon,
+          no-heading-icon,
+          on-dark-background-icon,
+          slim-icon,
+          success-icon,
+          warning-icon,
+        ]
+    colour-alone:
+      not-applicable: The alert shows no state. Its status is a variant, named in the opening words of its heading or message as set out under Announcing an alert.
+    focus-visible:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    keyboard:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    name-role-state:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    target-size:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    reflow:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    text-resize:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    text-spacing:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+    forced-colours:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
+      regions:
+        [
+          default-status-icon,
+          emergency-icon,
+          error-icon,
+          info-icon,
+          no-heading-icon,
+          on-dark-background-icon,
+          slim-icon,
+          success-icon,
+          warning-icon,
+        ]
+    reduced-motion:
+      cases:
+        [
+          default-status,
+          emergency,
+          error,
+          info,
+          no-heading,
+          no-icon,
+          on-dark-background,
+          slim,
+          success,
+          warning,
+        ]
 guarantees:
   - id: surface-and-bar
     claim: An alert has a status surface and an 8 px bar on its left edge in the status colour, and fills the width of its container.
@@ -257,7 +476,10 @@ soon". Colour and the icon are never the only cue.
 - `pathable-alert__heading`: optional, a heading element such as an `<h3>`
   inside the body. Choose the level that fits the page outline.
 - `pathable-alert__text`: the message, a `<p>` inside the body. Put a
-  `pathable-link` in it for a next step.
+  `pathable-link` in it for a next step. It may also carry
+  `pathable-paragraph`, which takes the alert's text colour and limits the
+  line length to the paragraph measure, about 68 characters, and adds a 1em
+  space before what follows it, as the emergency example shows.
 - The body may hold a `<ul>` with `pathable-list` after the text for a list of
   things to fix.
 - The status icon is drawn by the stylesheet next to the body; do not add an
@@ -274,7 +496,10 @@ soon". Colour and the icon are never the only cue.
 - `heading` is optional and renders a heading element inside the body; give
   `headingLevel` with it, a level that fits the page outline.
 - `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
-  Put a `Link` in it for a next step.
+  Put a `Link` in it for a next step. `textClassName="pathable-paragraph"`
+  makes the message a paragraph too; it takes the alert's text colour and
+  limits the line length to the paragraph measure, about 68 characters, as the
+  emergency example shows.
 - A list after the text is not offered yet.
 - The status icon is drawn by the stylesheet next to the body; do not add an
   icon element. The `no-icon` alert has none.
@@ -289,6 +514,8 @@ soon". Colour and the icon are never the only cue.
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -302,6 +529,12 @@ is expected behaviour.
 - Serving the status icons at the path the stylesheet expects.
 - Not putting personal details in an alert that is announced or shown to
   people who should not see them.
+- Anything else put in the body, such as a list or a button, and its
+  contrast on the alert's surface: the accessibility claims cover the heading,
+  the text, a link in the text and the status icon, as the examples show them.
+- The surface around the alert. The claims hold on the white page surface the
+  examples use, and on the `pathable-dark-background` container in its
+  example; the alert's own surface, bar and text colours do not depend on it.
 
 <!-- /package -->
 
@@ -316,5 +549,11 @@ is expected behaviour.
 - Serving the status icons at the path the stylesheet expects.
 - Not putting personal details in an alert that is announced or shown to
   people who should not see them.
+- Anything else put in the message besides text and a `Link`, and its
+  contrast on the alert's surface: the accessibility claims cover the heading,
+  the text, a link in the text and the status icon, as the examples show them.
+- The surface around the alert. The claims hold on the white page surface the
+  examples use, and on the `pathable-dark-background` container in its
+  example; the alert's own surface, bar and text colours do not depend on it.
 
 <!-- /package -->

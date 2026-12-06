@@ -35,6 +35,50 @@ variants:
         react:
           prop: background
           value: alt
+accessibility:
+  regions:
+    - id: external-icon
+      fixture: external
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+    - id: new-tab-icon
+      fixture: external-new-tab
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+    - id: dark-external-icon
+      fixture: dark-background
+      selector: '.pathable-link--external'
+      pseudo: after
+      hide: image
+  families:
+    text-contrast:
+      cases: [default, external, external-new-tab, dark-background]
+    non-text-contrast:
+      cases: [default, external, external-new-tab, dark-background]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    colour-alone:
+      not-applicable: The link shows no state by colour alone. A visited link keeps the colour of an unvisited link on every surface, and a link is told from the text around it by its underline at rest, hovered, pressed and focused.
+    focus-visible:
+      cases: [default, external, external-new-tab, dark-background]
+    keyboard:
+      cases: [default, external, external-new-tab, dark-background]
+    name-role-state:
+      cases: [default, external, external-new-tab, dark-background]
+    target-size:
+      cases: [default, external, external-new-tab, dark-background]
+    reflow:
+      cases: [default, external, external-new-tab, dark-background]
+    text-resize:
+      cases: [default, external, external-new-tab, dark-background]
+    text-spacing:
+      cases: [default, external, external-new-tab, dark-background]
+    forced-colours:
+      cases: [default, external, external-new-tab, dark-background]
+      regions: [external-icon, new-tab-icon, dark-external-icon]
+    reduced-motion:
+      cases: [default, external, external-new-tab, dark-background]
 react:
   export: Link
   props:
@@ -54,7 +98,7 @@ guarantees:
   - id: external-label
     claim: An external link has a visually hidden label "External." before its text, or "External, opens in a new tab." when it has target="_blank". The labels are English whatever the page language.
   - id: dark-colour
-    claim: On a dark background, an unvisited link takes the reverse link colour, not the PathAble link colour, and a visited link keeps the PathAble link colour.
+    claim: 'On a dark background, a link, visited or not, takes the reverse link colour, #eef0f4, not the PathAble link colour.'
   - id: alt-external
     claim: With pathable-link--alt, an external link on a dark background has an external icon with enough contrast.
 ---
@@ -179,6 +223,8 @@ The guarantees are the list in the front matter at the top of this page.
 The icon and the hidden label are drawn by the stylesheet, so they are not in
 the markup and they are not in the page language.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -191,6 +237,13 @@ the markup and they are not in the page language.
   needed.
 - A translated hidden label on pages that are not in English, since the
   stylesheet's labels are English.
+- The accessibility claims hold on the white page surface and on
+  `pathable-dark-background`, the surfaces the fixtures use. The contrast of
+  the link text, the external icon and the focus outline on any other surface
+  the application puts behind a link is the application's.
+- The claims cover the link's own rules, on its examples. Whether link text
+  makes sense out of context, and whether the hidden label is in the page's
+  language, are not checked.
 
 <!-- /package -->
 

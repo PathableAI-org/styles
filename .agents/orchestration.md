@@ -59,7 +59,9 @@ Stop, notify the person and wait at these points:
 
 - A pull request that needs a person (`.agents/git-workflow.md#merge-timing`)
   is ready for review. A routine pull request is not a stop point: merge it
-  once CI passes on the head and tell the person.
+  once CI passes on the head, or, in a merge queue, once you are next
+  ([Lead sessions in the merge queue](#lead-sessions-in-the-merge-queue)), and
+  tell the person.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Report which packages and bumps it carries; only a person
   merges it.
@@ -142,6 +144,147 @@ without further approval. Use only synthetic content.
   material.
 - A Stop-hook reminder about uncommitted or unpushed work while a subagent
   runs is not a reason to commit or push early. Say so and end your turn.
+
+## Parallel delivery
+
+The [`orchestrate-spec`](../.claude/commands/orchestrate-spec.md) and
+[`orchestrate-milestone`](../.claude/commands/orchestrate-milestone.md)
+commands deliver several issues at once within a session budget,
+`max-sessions=N`. Each command owns its argument, its allocation and the
+prompts it sends; this section owns the rules both follow and the rules a lead
+session follows when one of them coordinates it.
+
+### Session budget
+
+- The budget counts the sessions in the whole orchestration tree that are
+  actively working towards landing a pull request: lead sessions building,
+  reviewing, waiting on CI or a person, or waiting in the merge queue.
+  Coordinating sessions (a milestone or spec session) do not count.
+- The orchestrator may **park** a lead session so other work can go first. A
+  parked session stops counting even if its pull request is open: it ends its
+  turn, leaves its branch as it is and leaves the merge queue. Resuming it
+  takes a free slot, like starting a new session.
+- A milestone frees a spec's slots by lowering its budget, never by parking
+  the spec session. A spec session whose budget drops below its working lead
+  sessions parks the ones furthest from merging until it is within the new
+  budget, and reports the freed slots and the parked pull requests to the
+  milestone, which drops those from its merge queue.
+- When the top-most orchestrator's budget is `max-sessions=1`, only one lead
+  session works at a time and there is no merge queue: the lead is not
+  coordinated, so it keeps its pull request up to date and merges it when
+  ready, as it does when no orchestrator runs.
+
+### When to parallelise
+
+Two issues may run at once only when:
+
+- neither blocks the other, directly or through other issues; and
+- the orchestrator does not expect them to touch the same files or a known
+  hot spot: the hot spots in [Concurrency](#concurrency), a shared component,
+  or the lockfile.
+
+Otherwise they run one after the other. When it announces the order, the
+orchestrator states its grouping and the reason for each. Two independent
+issues are not an ambiguous order to ask the person about; a dependency cycle
+or an open blocker outside the spec or milestone still is.
+
+### Merge queue
+
+- The top-most orchestrating session (the milestone session in a nested run,
+  the spec session otherwise) is the **queue owner**. It keeps one
+  first-ready, first-merged queue for every pull request in its tree. There is
+  no separate merge session.
+- Keep the queue in a form you can rebuild from GitHub after context
+  compaction: the open pull requests of the issues the tree delivers, less
+  the parked ones, ordered by their "ready to merge" reports, or, where a
+  report is lost, by when CI last completed on each head. Each report names
+  its lead session; where that is lost in a nested run, ask the spec session
+  that started the lead.
+- Only one entry is next at a time. Tell the first entry that it is next, and
+  tell another only once the entry that is currently next reports "merged" or
+  steps aside.
+- An entry that steps aside to wait for a person keeps its place at the
+  front: once it reports the approval, it is the next to be told.
+
+### Lead sessions in the merge queue
+
+When an orchestrator names a queue owner in your prompt:
+
+1. Take the pull request to **ready**: every local review round clean, CI
+   passed on its own head, and approval requested if it needs a person
+   ([Merge timing](git-workflow.md#merge-timing)).
+2. Send "ready to merge", with the pull request URL, head SHA and your
+   session ID, to the queue owner, and end your turn. While queued, do not
+   merge `main`, re-run checks, schedule a check-in or poll.
+3. When the queue owner tells you that you are next, merge `origin/main`
+   ([Keeping up to date](git-workflow.md#keeping-up-to-date)), run the checks
+   through a checker and run any review or verification round that
+   [Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+   requires. Then push, wait for CI and merge with the
+   [pinned merge form](git-workflow.md#merging).
+   Whenever the pull request needs a person and no approval covers its head
+   (before the update, or after a conflict that renews the need), **step
+   aside**: send "waiting for approval" to the queue owner, end your turn, and
+   tell the queue owner once the approval arrives. Never merge `main` again
+   until you are next again.
+4. Report "merged", with the pull request URL and each trivial conflict and
+   its resolution, as [Trivial conflicts](#trivial-conflicts) sets, to the
+   queue owner and, in a nested run, to your spec session.
+
+### Trivial conflicts
+
+A lead session judges and resolves trivial conflicts as
+[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+sets. Getting them to the person works the same in every orchestrated run,
+with or without a merge queue owner:
+
+- Every "merged" report a lead session sends to an orchestrating session
+  names each trivial conflict it resolved while merging `main` into the pull
+  request, with its resolution, or says there were none. A spec session's
+  report that its work is done carries its children's.
+- The spec or milestone session that receives such a report passes the
+  conflicts and their resolutions on to the person in its next update, each
+  pull request's once, even when a second report repeats them. It does not
+  wait for an answer, and nothing waits on one: the conflict was already
+  resolved under that rule.
+- The spec session lists every trivial conflict its children reported again
+  when it relays the spec audit, and the milestone session lists every one
+  reported in the milestone again when it relays the milestone review. The
+  conflicts are not on the pull requests, so where a report is lost after
+  context compaction, read it again from the reporting session's transcript
+  (`list_events`) before listing them.
+
+### Archiving finished child sessions
+
+A spec or milestone session archives the child sessions it started
+(`archive_session`) once their work is done, so finished sessions stop
+holding containers and cluttering the person's session list. It does so in
+these cases only:
+
+- A spec session archives a lead session once it has confirmed on GitHub that
+  the lead's pull request is merged and its issue is closed, and its audit
+  session once it has relayed the audit to the person.
+- A milestone session archives a standalone issue session once that issue is
+  closed, and a spec session once the person has closed the spec.
+
+It asks for no extra approval: a merged pull request already carries a
+person's approval or the allowed merge rules, and a spec is closed only by the
+person.
+
+It archives only the sessions it started itself, never their children: a
+milestone leaves the spec's lead and audit sessions to the spec session. It
+never archives a parked child, a child waiting on a person, or a failed or
+stalled child; it reports those to the person instead. Before archiving, read
+the child's state with `get_session`: archive it only when its
+`status_bucket` is neither `working`, `blocked` nor `failed`. A child still
+working (finishing its wrap-up) is archived at the next turn or check-in at
+which it has stopped, without polling for it; when it puts an archive off and
+has no check-in scheduled, it schedules one about two hours out for it, as
+[Concurrency](#concurrency) allows. After context compaction, find
+the children with `list_sessions` (`children: true`).
+
+It lists each session it archived, by title and ID, in its next update to the
+person. A person who needs one back can unarchive it.
 
 ## Other agents and Copilot
 
