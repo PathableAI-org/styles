@@ -379,7 +379,8 @@ two. Only a stop with no outline source is compared with the page at rest.
   (its ancestors' `background-color` from its parent upward, over the canvas;
   none when a `background-image` or an unresolvable colour is on the walk, and
   then only changed pixels count). A side also needs at least half of its
-  samples changed ("changed on focus"), so a ring hidden by content of its own
+  samples changed between the two focused captures ("changed on focus …
+  against the focused page without outlines"), so a ring hidden by content of its own
   colour fails. A sample outside the page counts as not changed. The check passes when any source passes. This
   covers an absent, a under 3:1, a clipped and a covered ring; a violation names
   the element, the sides and their shares.

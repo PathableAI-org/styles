@@ -850,9 +850,12 @@ test('focus-visible: a ring over where a link revealed on focus pushed a sibling
     condition: 'width-1280',
     checker: 'focus-visible/ring',
   })
+  // The sibling's own ring is clipped or covered too, so name the revealed link.
+  const revealed =
+    /> a\.r focus ring: the outline of [^;]*> a\.r is visible on only its/u
   expectRow(match('full'), 'pass')
-  expectRow(match('clipped'), 'violation', /visible on only its/u)
-  expectRow(match('covered'), 'violation', /visible on only its/u)
+  expectRow(match('clipped'), 'violation', revealed)
+  expectRow(match('covered'), 'violation', revealed)
 })
 
 test('forced-colours: a ring over where a revealed link pushed a sibling from passes in both palettes', () => {

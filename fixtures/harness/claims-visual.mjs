@@ -1447,7 +1447,7 @@ async function ringMeasure(kit) {
       if (share < 0.95) weak.push(`${side} side ${Math.round(share * 100)}%`)
       if (share >= 0.95 && moved < 0.5)
         unchanged.push(
-          `${side} side changed on focus ${Math.round(moved * 100)}%`,
+          `${side} side changed on focus ${Math.round(moved * 100)}% against the focused page without outlines`,
         )
     }
     if (weak.length === 0 && unchanged.length === 0) passed = true
