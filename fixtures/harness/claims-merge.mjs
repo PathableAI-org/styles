@@ -46,6 +46,20 @@ export function mergeReports(reports) {
     )
   }
 
+  // The same affected set in every report; when nothing is affected only the
+  // declarations report is merged and no shard ran.
+  const affectedOf = (report) => report.affected ?? null
+  if (differing(reports.map(affectedOf)) !== undefined) {
+    errors.push('the reports hold different affected sets')
+  }
+  const affected = affectedOf(reports[0] ?? {})
+  const noneAffected = affected?.mode === 'none'
+  if (noneAffected && shards.length > 0) {
+    errors.push(
+      `no component is affected, but ${shards.length} shard report(s) were given`,
+    )
+  }
+
   // Every condition runs in exactly one shard.
   const owners = new Map()
   for (const [index, { conditions }] of shards.entries()) {
@@ -56,7 +70,7 @@ export function mergeReports(reports) {
   for (const id of owners.keys()) {
     if (!known.has(id)) errors.push(`unknown condition ${id}`)
   }
-  for (const { id } of CONDITIONS) {
+  for (const { id } of noneAffected ? [] : CONDITIONS) {
     const count = owners.get(id)?.length ?? 0
     if (count === 0) errors.push(`condition ${id} is in no shard report`)
     if (count > 1) errors.push(`condition ${id} is in ${count} shard reports`)
@@ -119,11 +133,12 @@ export function mergeReports(reports) {
   const report = {
     scope: first.scope,
     tools,
-    conditions: CONDITIONS,
+    conditions: noneAffected ? [] : CONDITIONS,
     palettes,
     shard: null,
     base: removedFrom?.base ?? null,
     targets: first.targets,
+    affected,
     declarationErrors: first.declarationErrors,
     removed: removedFrom?.removed ?? [],
     results: [...(plans[0] ?? []), ...browser],

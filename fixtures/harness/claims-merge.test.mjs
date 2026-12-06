@@ -153,3 +153,66 @@ test('differing tool versions are an error', () => {
   reports[0].tools = { ...tools, chromium: '9' }
   assert.ok(mergeReports(reports).errors.some((e) => /chromium/u.test(e)))
 })
+
+const SOME = {
+  mode: 'some',
+  reason: null,
+  components: [{ slug: 'button', reasons: ['component page changed'] }],
+}
+const NONE = { mode: 'none', reason: null, components: [] }
+const withAffected = (report, affected) => ({ ...report, affected })
+
+test('the affected set is carried into the merged report', () => {
+  const { report, errors } = mergeReports(
+    all().map((one) => withAffected(one, SOME)),
+  )
+  assert.deepEqual(errors, [])
+  assert.deepEqual(report.affected, SOME)
+  assert.equal(mergeReports(all()).report.affected, null)
+})
+
+test('reports with different affected sets are an error', () => {
+  const reports = all().map((one) => withAffected(one, SOME))
+  reports[0] = withAffected(reports[0], { ...SOME, mode: 'all' })
+  assert.ok(
+    mergeReports(reports).errors.some((error) =>
+      /different affected sets/u.test(error),
+    ),
+  )
+  const missing = all().map((one) => withAffected(one, SOME))
+  missing[0] = withAffected(missing[0], undefined)
+  assert.ok(
+    mergeReports(missing).errors.some((error) =>
+      /different affected sets/u.test(error),
+    ),
+  )
+})
+
+test('with nothing affected the declarations report merges alone', () => {
+  const { report, errors } = mergeReports([withAffected(declarations(), NONE)])
+  assert.deepEqual(errors, [])
+  assert.deepEqual(report.conditions, [])
+  assert.deepEqual(report.affected, NONE)
+  assert.deepEqual(report.results, [])
+  assert.equal(report.base, 'origin/main')
+  assert.deepEqual(report.removed, ['gone'])
+})
+
+test('with nothing affected a shard report is an error', () => {
+  const reports = [
+    withAffected(declarations(), NONE),
+    withAffected(shardReport(CLAIMS_SHARDS[0]), NONE),
+  ]
+  assert.ok(
+    mergeReports(reports).errors.some((error) =>
+      /no component is affected/u.test(error),
+    ),
+  )
+})
+
+test('with nothing affected the declarations report is still required', () => {
+  const { errors } = mergeReports([
+    withAffected(shardReport(CLAIMS_SHARDS[0]), NONE),
+  ])
+  assert.ok(errors.includes('no declarations report was given'))
+})

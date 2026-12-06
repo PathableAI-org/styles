@@ -482,13 +482,75 @@ jobs:
       - name: React unit tests
         run: pnpm --filter @pathableai/react test:unit
 
+  # Chooses the enrolled components the accessibility claims jobs run
+  # (docs/testing/accessibility-claims.md, "Affected components"). On a pull
+  # request it compares the compiled CSS and served assets of the base and
+  # the head with the changed paths, building the base styles in a separate worktree; any
+  # other event runs every enrolled component. A base build that fails, or
+  # any comparison it cannot make, selects every enrolled component.
+  accessibility-claims-affected:
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
+    name: Accessibility claims affected components
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.every.outputs.mode || steps.paths.outputs.mode || steps.compare.outputs.mode }}
+      affected: ${{ steps.every.outputs.affected || steps.paths.outputs.affected || steps.compare.outputs.affected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Every enrolled component
+        id: every
+        if: github.event_name != 'pull_request'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: pnpm --filter @pathableai/fixtures affected:claims --all "a $EVENT_NAME run checks every enrolled component"
+      - name: Changed paths
+        id: paths
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm --filter @pathableai/fixtures affected:claims --base "origin/$BASE_REF" --paths-only
+      - name: Build base styles
+        id: base
+        if: github.event_name == 'pull_request' && steps.paths.outputs.decided != 'true'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base"
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm --filter @pathableai/styles build
+      - name: Build head styles
+        if: github.event_name == 'pull_request' && steps.paths.outputs.decided != 'true'
+        run: pnpm --filter @pathableai/styles build
+      - name: Compare the builds
+        id: compare
+        if: github.event_name == 'pull_request' && steps.paths.outputs.decided != 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_STYLES: ${{ runner.temp }}/base/packages/styles
+        run: pnpm --filter @pathableai/fixtures affected:claims --base "origin/$BASE_REF" --base-styles "$BASE_STYLES"
+      - name: Upload affected set
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: accessibility-claims-affected
+          path: fixtures/.cache/claims-affected.json
+          if-no-files-found: ignore
+
   # Checks what needs no browser of the accessibility claims that enrolled
   # component pages declare (docs/testing/accessibility-claims.md): the
   # runner's own tests, every declaration, and on a pull request that no
   # declaration present on the base branch is removed, so it fetches the
   # full history. Its report is merged with the shard reports below.
   accessibility-claims-declarations:
-    needs: changes
+    needs:
+      - changes
+      - accessibility-claims-affected
     if: needs.changes.outputs.claims == 'true'
     name: Accessibility claims runner tests and declarations
     runs-on: ubuntu-latest
@@ -507,12 +569,14 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          AFFECTED: ${{ needs.accessibility-claims-affected.outputs.affected }}
           FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
         run: |
+          echo "$AFFECTED" > "$RUNNER_TEMP/affected.json"
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            pnpm --filter @pathableai/fixtures check:claims --declarations-only --base "origin/$BASE_REF"
+            pnpm --filter @pathableai/fixtures check:claims --declarations-only --affected "$RUNNER_TEMP/affected.json" --base "origin/$BASE_REF"
           else
-            pnpm --filter @pathableai/fixtures check:claims --declarations-only
+            pnpm --filter @pathableai/fixtures check:claims --declarations-only --affected "$RUNNER_TEMP/affected.json"
           fi
       - name: Upload declarations report
         if: always()
@@ -526,8 +590,10 @@ jobs:
   # them per job, each in its own browser (CLAIMS_SHARDS in
   # fixtures/harness/claims.mjs). Every condition is in exactly one shard.
   accessibility-claims:
-    needs: changes
-    if: needs.changes.outputs.claims == 'true'
+    needs:
+      - changes
+      - accessibility-claims-affected
+    if: needs.changes.outputs.claims == 'true' && needs.accessibility-claims-affected.outputs.mode != 'none'
     name: Accessibility claims (${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
@@ -549,8 +615,11 @@ jobs:
         run: pnpm --filter @pathableai/styles build
       - name: Accessibility claims check
         env:
+          AFFECTED: ${{ needs.accessibility-claims-affected.outputs.affected }}
           FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
-        run: pnpm --filter @pathableai/fixtures check:claims --shard ${{ matrix.shard }}
+        run: |
+          echo "$AFFECTED" > "$RUNNER_TEMP/affected.json"
+          pnpm --filter @pathableai/fixtures check:claims --shard ${{ matrix.shard }} --affected "$RUNNER_TEMP/affected.json"
       - name: Upload shard report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -565,6 +634,7 @@ jobs:
   accessibility-claims-report:
     needs:
       - changes
+      - accessibility-claims-affected
       - accessibility-claims-declarations
       - accessibility-claims
     if: always() && needs.changes.outputs.claims == 'true'
@@ -710,6 +780,7 @@ jobs:
       - bundler-smoke
       - react-inventory
       - react-unit
+      - accessibility-claims-affected
       - accessibility-claims-declarations
       - accessibility-claims
       - accessibility-claims-report
