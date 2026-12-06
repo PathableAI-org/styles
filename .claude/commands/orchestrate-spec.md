@@ -105,7 +105,9 @@ the child may run beside every child already running:
      escalation from review, a guardrail-hook stop, or the pull request
      waiting for approval. Give the question, the options and your
      recommendation, then wait for the answer.
-   - when your pull request has merged: its URL and a one-line summary.
+   - when your pull request has merged: its URL, a one-line summary and
+     each trivial conflict you resolved merging main and its resolution, or
+     none, as "Trivial conflicts" in .agents/orchestration.md sets.
    ```
 
 3. End the turn. Do not poll: the children's messages arrive as new turns.
@@ -121,7 +123,9 @@ the child may run beside every child already running:
    counting it delivered: the pull request is merged
    (`gh api repos/<owner>/<repo>/pulls/<n>` has `merged: true`) and the child
    issue is closed. If either is not so, ask the child, and tell the person if
-   it does not resolve. Its slot is then free.
+   it does not resolve. Its slot is then free. Pass any trivial conflicts it
+   reports on to the person as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
 
 ## Relaying to the person
 
@@ -154,6 +158,9 @@ guardrail-hook stop, a review escalation or a pull request approval:
    <this session's ID> with send_message. Then wait.
    ```
 
-3. Relay the audit report to the person in full. Leave the spec issue open,
+3. Relay the audit report to the person in full, with the trivial conflicts
+   the children reported, as
+   [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
+   Leave the spec issue open,
    and leave every gap and follow-up alone, until the person says how to
    proceed.

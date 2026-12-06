@@ -228,8 +228,31 @@ When an orchestrator names a queue owner in your prompt:
    tell the queue owner once the approval arrives. Never merge `main` again
    until you are next again.
 4. Report "merged", with the pull request URL and each trivial conflict and
-   its resolution, to the queue owner and, in a nested run, to your spec
-   session.
+   its resolution, as [Trivial conflicts](#trivial-conflicts) sets, to the
+   queue owner and, in a nested run, to your spec session.
+
+### Trivial conflicts
+
+A lead session judges and resolves trivial conflicts as
+[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+sets. Getting them to the person works the same in every orchestrated run,
+with or without a merge queue owner:
+
+- Every "merged" report a lead session sends to an orchestrating session
+  names each trivial conflict it resolved while merging `main` into the pull
+  request, with its resolution, or says there were none. A spec session's
+  report that its work is done carries its children's.
+- The spec or milestone session that receives such a report passes the
+  conflicts and their resolutions on to the person in its next update, each
+  pull request's once, even when a second report repeats them. It does not
+  wait for an answer, and nothing waits on one: the conflict was already
+  resolved under that rule.
+- The spec session lists every trivial conflict its children reported again
+  when it relays the spec audit, and the milestone session lists every one
+  reported in the milestone again when it relays the milestone review. The
+  conflicts are not on the pull requests, so where a report is lost after
+  context compaction, read it again from the reporting session's transcript
+  (`list_events`) before listing them.
 
 ## Other agents and Copilot
 
