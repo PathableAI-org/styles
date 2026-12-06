@@ -79,6 +79,13 @@ any conflict.
    tier.
 5. **Verification**: the agreed seams for every tier, and numbered claims for
    High. Then **Implementation approach**, only when the tier is High.
+6. **Durable or one-off**: for each seam's check, whether it stays in the
+   repository or runs once with its result in the pull request. Ask it as its
+   own question, never inside a batch of yeses. Recommend one-off unless you
+   can name the consumer that depends on the claim continuing. Tooling used
+   only as part of CI infrastructure gets one-off evidence, never durable
+   tests. The `plan-verification` skill of the `pathable-engineering` plugin
+   holds the rule.
 
 **Completion evidence** follows from the earlier answers; confirm it last.
 

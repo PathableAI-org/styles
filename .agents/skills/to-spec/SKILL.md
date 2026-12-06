@@ -65,8 +65,14 @@ Sketch the seams that will prove the outcome. Prefer existing seams
 to new ones, and as few as possible; the ideal is one. If a new seam is
 needed, propose it at the highest point you can.
 
-Ask the person whether these seams match their expectations. This is the only
-question you ask.
+Mark each seam's check **durable** (committed, gating later changes, with the
+consumer that depends on it) or **one-off** (run once, its result recorded in
+the pull request). Recommend one-off unless a consumer is named, and never a
+durable test for tooling used only as part of CI infrastructure. The
+`plan-verification` skill of the `pathable-engineering` plugin holds the rule.
+
+Ask the person whether these seams, and which of them are durable, match their
+expectations. This is the only question you ask.
 
 ### 3. Recommend a risk tier
 
@@ -143,7 +149,7 @@ Name contracts, never file locations. No file paths or code snippets anywhere in
 
 ## Verification
 
-<!-- For every tier: the agreed verification seams, and what each one shows. For High work, additionally number each observable claim V-001, V-002, and so on. State the meaningful violation, the observation that distinguishes it, and the evidence channel that can see it. Standard and Light work need only the seams and concise acceptance bullets. -->
+<!-- For every tier: the agreed verification seams, what each one shows, and whether its check is durable (name the consumer) or one-off. For High work, additionally number each observable claim V-001, V-002, and so on. State the meaningful violation, the observation that distinguishes it, and the evidence channel that can see it. Standard and Light work need only the seams and concise acceptance bullets. -->
 
 ## Implementation approach
 
