@@ -700,6 +700,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-icon-list.scss
 - **USWDS does:** Leaves the title heading at the browser's default heading weight, bold.
 - **PathAble changes:** The title takes the PathAble regular weight (400).
-- **Reason:** The heading typeface (Fredoka) ships only Regular, and a bold heading would be synthesised by the browser, which draws thickened, blurred glyphs. Brand rules set the heading weight to Regular. Filed under text-contrast because the register requires a claim family: the weight changes how the title's glyphs render, not its colour. It is not a fix for a measured contrast failure.
+- **Reason:** The approved brand typeface, Fredoka, ships only Regular, so bold is synthesised, and USWDS settings cannot set the icon list title weight: they set only its font family. The weight decides what text-contrast measures: a title between 18.66px and 24px is large text when bold and needs 3:1, but normal text at weight 400 and needs 4.5:1. It is not a fix for a measured contrast failure.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-icon-list/src/styles/_usa-icon-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

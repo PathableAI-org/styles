@@ -230,7 +230,9 @@ is expected behaviour.
   fixtures use. On another background, check the contrast of the text and the
   icons yourself.
 - Serving the sprite file, and the URL it is served from.
-- The colour contrast of the icons and the text.
+- The contrast of any colour the application sets on an icon, with `color`
+  on `pathable-icon-list__icon` or a utility, or on the text. The claims cover
+  the list's own colours, as the examples show them.
 - The text of each item and any headings in it, and their level.
 
 <!-- /package -->
