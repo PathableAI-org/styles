@@ -478,8 +478,8 @@ soon". Colour and the icon are never the only cue.
 - `pathable-alert__text`: the message, a `<p>` inside the body. Put a
   `pathable-link` in it for a next step. It may also carry
   `pathable-paragraph`, which takes the alert's text colour and limits the
-  line length to the paragraph measure, about 68 characters, as the emergency
-  example shows.
+  line length to the paragraph measure, about 68 characters, and adds a 1em
+  space before what follows it, as the emergency example shows.
 - The body may hold a `<ul>` with `pathable-list` after the text for a list of
   things to fix.
 - The status icon is drawn by the stylesheet next to the body; do not add an

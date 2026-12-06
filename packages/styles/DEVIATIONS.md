@@ -392,9 +392,9 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-alert.scss
 - **USWDS does:** Draws the focus ring of a link inside an alert in the default focus colour, Bright Blue Brooks.
 - **PathAble changes:** The alert sets the ring colour for what it holds: PathAble Blue (#00365c) on the info alert, the on-accent dark blue (#001a33) on the success, warning and error alerts, and the emergency alert's white text colour on the emergency alert. Width, style and offset stay as USWDS sets them.
-- **Reason:** Bright Blue Brooks is 2.7:1 on the info tint, 2.3:1 on the emergency red and under 3:1 on the success, warning and error fills, under the 3:1 a focus indicator needs. The ring colours are about 11:1, 6.8:1, 6.3:1, 8.4:1 and 3.9:1.
+- **Reason:** Bright Blue Brooks is 2.7:1 on the info tint, 2.3:1 on the emergency red and under 3:1 on the success, warning and error fills, under the 3:1 a focus indicator needs. The ring colours are about 11:1, 6.8:1, 6.3:1, 8.7:1 and 3.9:1.
 - **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-alert/src/styles/_usa-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
 ## DEV-036: Alert status fills
 
@@ -427,7 +427,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **PathAble changes:** The icon is a flex item of the body in normal flow, nudged by USWDS's optical offsets with `position: relative`, and its negative bottom margin gives back its height, so the heading and text sit beside it where USWDS puts them.
 - **Reason:** It renders the same as USWDS. axe cannot tell what is behind text whose ancestor has an absolutely positioned pseudo-element larger than a quarter of the text's own box, so the contrast of a short lead-in such as "Warning:" or of a link was left undecided.
 - **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-alert/src/styles/_usa-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`add-alert-icon`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
 ## DEV-039: Alert keeps its colours inside a dark background
 
@@ -438,7 +438,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **PathAble changes:** Inside `pathable-dark-background`, the alert's paragraphs and spans take the alert body's text colour, and its links take the link, hover and active colours they have outside it.
 - **Reason:** The alert keeps its own light surface on a dark background, where white text and pale links fall far under 4.5:1.
 - **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-alert/src/styles/_usa-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
 ## DEV-040: Alert status icon in forced colours
 
@@ -449,7 +449,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **PathAble changes:** In forced colours the icon takes `CanvasText`, with `forced-color-adjust: none`.
 - **Reason:** The status icon must stay visible next to the heading and text in the user's palette, light or dark.
 - **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-alert/src/styles/_usa-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`add-alert-icon`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
 ## DEV-041: Alert with no status modifier is the info alert
 
