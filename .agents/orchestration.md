@@ -243,12 +243,16 @@ with or without a merge queue owner:
   request, with its resolution, or says there were none. A spec session's
   report that its work is done carries its children's.
 - The spec or milestone session that receives such a report passes the
-  conflicts and their resolutions on to the person in its next update. It
-  does not wait for an answer, and nothing waits on one: the conflict was
-  already resolved under that rule.
+  conflicts and their resolutions on to the person in its next update, each
+  pull request's once, even when a second report repeats them. It does not
+  wait for an answer, and nothing waits on one: the conflict was already
+  resolved under that rule.
 - The spec session lists every trivial conflict its children reported again
   when it relays the spec audit, and the milestone session lists every one
-  reported in the milestone again when it relays the milestone review.
+  reported in the milestone again when it relays the milestone review. The
+  conflicts are not on the pull requests, so where a report is lost after
+  context compaction, read it again from the reporting session's transcript
+  (`list_events`) before listing them.
 
 ## Other agents and Copilot
 
