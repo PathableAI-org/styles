@@ -236,9 +236,9 @@ rule that applies to whole documents, and add it here with the reason.
 Any violation fails, and so does any **incomplete** result: a rule axe ran
 but could not decide, such as colour contrast over a gradient, which needs a
 person to look. The harness has no exceptions mechanism and no allowlist; the
-only exception is in CI, where the fixtures workflow runs axe on every folder
-except those listed in `AXE_DEFERRED_FOLDERS` in
-`.github/workflows/fixtures.yml`, each with a maintainer's acceptance and a
+only exception is in CI, where the `fixtures-axe` job of CI Full runs axe on
+every folder except those listed in `AXE_DEFERRED_FOLDERS` in
+`.github/workflows/ci-full.yml`, each with a maintainer's acceptance and a
 tracking issue; it currently lists no folder ([fixtures in CI](../docs/testing/fixtures.md#in-ci)). Each
 violation and incomplete result is printed with its nodes, and in GitHub
 Actions it is also listed in the job summary. Only these page-level
