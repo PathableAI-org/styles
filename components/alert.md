@@ -477,7 +477,8 @@ soon". Colour and the icon are never the only cue.
   inside the body. Choose the level that fits the page outline.
 - `pathable-alert__text`: the message, a `<p>` inside the body. Put a
   `pathable-link` in it for a next step. It may also carry
-  `pathable-paragraph`, which takes the alert's text colour, as the emergency
+  `pathable-paragraph`, which takes the alert's text colour and limits the
+  line length to the paragraph measure, about 68 characters, as the emergency
   example shows.
 - The body may hold a `<ul>` with `pathable-list` after the text for a list of
   things to fix.
@@ -496,7 +497,8 @@ soon". Colour and the icon are never the only cue.
   `headingLevel` with it, a level that fits the page outline.
 - `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
   Put a `Link` in it for a next step. `textClassName="pathable-paragraph"`
-  makes the message a paragraph too; it takes the alert's text colour, as the
+  makes the message a paragraph too; it takes the alert's text colour and
+  limits the line length to the paragraph measure, about 68 characters, as the
   emergency example shows.
 - A list after the text is not offered yet.
 - The status icon is drawn by the stylesheet next to the body; do not add an
