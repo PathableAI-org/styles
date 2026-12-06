@@ -391,8 +391,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
 - **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4, including a link on a light surface inside it.
-- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except on `pathable-dark-background` outside an alert body, where the USWDS reverse colour applies. Hover and active colours stay as USWDS sets them.
-- **Reason:** A visited link in an alert body inside `pathable-dark-background` would otherwise be #eef0f4 on the alert's light background, far under the 4.5:1 text needs. Tech Teal is 7.7:1 on white.
+- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except anywhere inside `pathable-dark-background` outside an alert body, a light surface nested in it included, where the USWDS reverse colour applies as it does to an unvisited link. Hover and active colours stay as USWDS sets them.
+- **Reason:** A visited link in an alert body inside `pathable-dark-background` would otherwise be #eef0f4 on the alert's light background, far under the 4.5:1 text needs. Tech Teal is 7.0:1 on the info alert's tint, #edf5fd.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/set-link-from-bg.scss` and `packages/uswds-core/src/styles/mixins/typography/typeset.scss` (`typeset-link`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 

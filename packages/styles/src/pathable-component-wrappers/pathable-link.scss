@@ -16,12 +16,13 @@
 
 // USWDS deviation DEV-035. The link and visited colours read
 // --pathable-color-link, whose default is the Tech Teal the theme settings
-// give. The visited rule (0,3,0) keeps a visited link Tech Teal on a light
-// surface inside a dark container, such as an alert body, where USWDS's
-// dark-container rule would draw it in the reverse colour. It skips links on
-// pathable-dark-background itself, outside an alert body, so USWDS's reverse
-// visited colour applies there. Not while hovered or pressed, so USWDS's hover
-// and active colours, which follow its visited rule, still apply.
+// give. The visited rule (0,3,0) skips every link inside
+// pathable-dark-background, a light surface nested in it included, so USWDS's
+// reverse visited colour applies there as it does to an unvisited link. The
+// alert body branch keeps a visited link in an alert inside the dark container
+// Tech Teal on the alert's light background: pathable-alert.scss relies on it,
+// so keep it. Not while hovered or pressed, so USWDS's hover and active
+// colours, which follow its visited rule, still apply.
 .pathable-link {
   color: var(--pathable-color-link);
 
