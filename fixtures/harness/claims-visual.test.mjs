@@ -413,6 +413,9 @@ const PROBES = {
       clipped: pad(
         '<style>.l:focus { outline: 2px solid #005ea2; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; height: 38px; overflow: hidden; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
       ),
+      pill: pad(
+        '<style>.l:focus { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 9999px }</style><p style="width: 200px; margin: 0; line-height: 22px; color: #1b1b1b">Hi <a class="l" href="#t">there you go and then<br />more words here ok</a></p>',
+      ),
       pale: pad(
         '<style>.l:focus { outline: 2px solid #cccccc; outline-offset: 0 }</style><p style="width: 200px; margin: 0; line-height: 20px; color: #1b1b1b">Some text before it <a class="l" href="#t">go<br />back home</a></p>',
       ),
@@ -425,6 +428,7 @@ const PROBES = {
         'near',
         'rounded',
         'clipped',
+        'pill',
         'pale',
       ),
       'forced-colours': { cases: ['joined'], regions: ['joined-link'] },
@@ -843,6 +847,7 @@ test('focus-visible: a link wrapped onto two lines is judged on each fragment', 
   expectRow(match('rounded'), 'pass')
   expectRow(match('clipped'), 'violation', /line 2 bottom side/u)
   expectRow(match('pale'), 'violation', /visible on only its/u)
+  expectRow(match('pill'), 'violation', /visible on only its/u)
 })
 
 test('text-contrast: text beside each line of a wrapped focused link is outside the ring band', () => {

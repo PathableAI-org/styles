@@ -394,9 +394,10 @@ two. Only a stop with no outline source is compared with the page at rest.
   The browser joins boxes whose outlines overlap into one outline, so a sample
   is skipped when the outer edge of the outline it stands for (half the width
   further out) lies inside another box's outline (that box grown by offset plus
-  width, and by the outline's border radius, where the browser rounds the
-  inside corners of the joined outline), and a side with no samples left is not
-  judged. Every box must pass,
+  width, and by the outline's border radius, at most half the smallest side of
+  any box, where the browser rounds the inside corners of the joined outline),
+  and a side with no samples left is not judged. A source with no side left to
+  judge is indeterminate. Every box must pass,
   and a message names the line, such as "line 2 bottom side 40%".
 
 ### Forced colours

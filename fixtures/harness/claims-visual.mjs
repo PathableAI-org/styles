@@ -1450,6 +1450,11 @@ async function ringMeasure(kit) {
     // box's outer rectangle, grown by the radius where the browser rounds the
     // inside corners of the joined outline, lies where none is drawn.
     const half = source.width / 2
+    // The browser draws no corner wider than half the box it rounds.
+    const bend = Math.min(
+      source.radius,
+      ...fragments.map((box) => Math.min(box.w, box.h) / 2),
+    )
     const push = {
       top: [0, -half],
       bottom: [0, half],
@@ -1461,7 +1466,7 @@ async function ringMeasure(kit) {
         if (other === own) return false
         const x = px + push[side][0]
         const y = py + push[side][1]
-        const area = grow(box, outer + source.radius)
+        const area = grow(box, outer + bend)
         return (
           x >= area.left && x < area.right && y >= area.top && y < area.bottom
         )
@@ -1504,12 +1509,14 @@ async function ringMeasure(kit) {
     }
     const weak = []
     const unchanged = []
+    let judged = 0
     fragments.forEach((box, index) => {
       const label = fragments.length > 1 ? `line ${index + 1} ` : ''
       const rect = grow(box, reach)
       for (const [side, all] of Object.entries(sidePoints(rect, zone))) {
         const points = all.filter(([x, y]) => !covered(x, y, index, side))
         if (points.length === 0) continue
+        judged += 1
         const share =
           points.filter(([x, y]) => shown(x, y)).length / points.length
         const moved =
@@ -1522,6 +1529,12 @@ async function ringMeasure(kit) {
           )
       }
     })
+    if (judged === 0) {
+      unknown.push(
+        `the outline of ${source.name} leaves no side to sample once the places where its boxes join are skipped`,
+      )
+      continue
+    }
     if (weak.length === 0 && unchanged.length === 0) passed = true
     else {
       if (weak.length > 0)
