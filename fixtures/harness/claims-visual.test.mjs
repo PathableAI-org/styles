@@ -188,7 +188,7 @@ const PROBES = {
     above:
       '<style>a { position: relative } a::before { content: "External."; position: absolute; top: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
     straddling:
-      '<style>a { position: relative } a::before { content: "External label"; position: absolute; top: 0; left: -40px; width: 200px; color: #1b1b1b }</style><p style="margin: 0 0 0 60px"><a href="#x">Visible link</a></p>',
+      '<style>a { position: relative } a::before { content: "External label"; position: absolute; top: 0; left: -40px; width: 200px; color: #1b1b1b }</style><p style="margin: 0"><a href="#x">Visible link</a></p>',
     disabled:
       '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x" aria-disabled="true">Visible link</a> <span>Other text</span>',
   }),
