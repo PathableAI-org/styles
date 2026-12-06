@@ -256,9 +256,10 @@ with or without a merge queue owner:
 
 ### Archiving finished child sessions
 
-A spec or milestone session archives each child session it started
-(`archive_session`) once that child's work is done, so finished sessions stop
-holding containers and cluttering the person's session list:
+A spec or milestone session archives the child sessions it started
+(`archive_session`) once their work is done, so finished sessions stop
+holding containers and cluttering the person's session list. It does so in
+these cases only:
 
 - A spec session archives a lead session once it has confirmed on GitHub that
   the lead's pull request is merged and its issue is closed, and its audit
@@ -277,7 +278,9 @@ stalled child; it reports those to the person instead. Before archiving, read
 the child's state with `get_session`: archive it only when its
 `status_bucket` is neither `working`, `blocked` nor `failed`. A child still
 working (finishing its wrap-up) is archived at the next turn or check-in at
-which it has stopped, without polling for it. After context compaction, find
+which it has stopped, without polling for it; when it puts an archive off and
+has no check-in scheduled, it schedules one about two hours out for it, as
+[Concurrency](#concurrency) allows. After context compaction, find
 the children with `list_sessions` (`children: true`).
 
 It lists each session it archived, by title and ID, in its next update to the
