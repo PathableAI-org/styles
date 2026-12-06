@@ -245,6 +245,13 @@ for (const [label, head, path] of [
   ],
   ['added', { ...ASSETS, 'fonts/new.woff2': 'n' }, 'fonts/new.woff2'],
   ['removed', { 'fonts/a/b.woff2': 'font' }, 'img/sprite.svg'],
+  [
+    'nested changed',
+    { ...ASSETS, 'fonts/a/b.woff2': 'other' },
+    'fonts/a/b.woff2',
+  ],
+  ['nested added', { ...ASSETS, 'img/c/d.svg': '<svg/>' }, 'img/c/d.svg'],
+  ['nested removed', { 'img/sprite.svg': '<svg/>' }, 'fonts/a/b.woff2'],
 ]) {
   test(`a ${label} served asset selects every enrolled component`, () => {
     const result = run([], build(MODULES, {}, ASSETS), build(MODULES, {}, head))
