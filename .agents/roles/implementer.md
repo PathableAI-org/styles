@@ -11,7 +11,8 @@ rule wins.
   path (SCSS, fixtures, stories, component pages). A rendering-path task with
   no `acceptance` field is a missing field: ask the lead and stop.
 - `seam`: the seam under test, from the delivery issue's agreed verification
-  seams, or `none` with the reason.
+  seams, marked durable or one-off as the issue records it, or `none` with the
+  reason.
 
 ## Work
 
@@ -21,6 +22,8 @@ rule wins.
   the current refactor, follow it.
 - Write the check for the `seam` before the implementation, one slice at a
   time: the check, then the code that satisfies it, then the next slice.
+  Commit the check only when the `seam` is durable. A one-off check stays out
+  of the tree; report what it showed under `Scaffolding`.
 - Write the change to meet each `acceptance` item. The checker probes them
   after you reply.
 - `quick checks` never include a full Storybook suite or a full fixture or
