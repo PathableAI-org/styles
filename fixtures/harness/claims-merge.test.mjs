@@ -33,6 +33,13 @@ const tools = {
   axe: '3',
 }
 
+const LIGHT = { Canvas: 'rgb(255, 255, 255)' }
+const DARK = { Canvas: 'rgb(0, 0, 0)' }
+const PALETTES = {
+  'forced-colours-light': { light: LIGHT },
+  'forced-colours-dark': { dark: DARK },
+}
+
 /** A synthetic report of one shard: the plan rows, then a row per condition. */
 const shardReport = (shard) => {
   const ids = CLAIMS_SHARDS.find(({ id }) => id === shard.id).conditions
@@ -40,7 +47,7 @@ const shardReport = (shard) => {
     scope: { engines: ['chromium'] },
     tools,
     conditions: CONDITIONS.filter(({ id }) => ids.includes(id)),
-    palettes: {},
+    palettes: PALETTES[shard.id] ?? {},
     shard: shard.id,
     base: null,
     targets: [],
@@ -62,6 +69,7 @@ const declarations = (base = 'origin/main', removed = ['gone']) => ({
   results: [],
 })
 const all = () => [...CLAIMS_SHARDS.map(shardReport), declarations()]
+const withoutDeclarations = () => CLAIMS_SHARDS.map(shardReport)
 
 test('merged rows are the plan rows then the conditions in CONDITIONS order', () => {
   const { report, errors } = mergeReports(all().reverse())
@@ -78,9 +86,38 @@ test('removed and base come from the declarations report', () => {
   const { report } = mergeReports(all())
   assert.equal(report.base, 'origin/main')
   assert.deepEqual(report.removed, ['gone'])
-  const none = mergeReports(CLAIMS_SHARDS.map(shardReport))
-  assert.equal(none.report.base, null)
-  assert.deepEqual(none.report.removed, [])
+  const other = mergeReports([
+    ...CLAIMS_SHARDS.map(shardReport),
+    declarations(null, []),
+  ])
+  assert.equal(other.report.base, null)
+  assert.deepEqual(other.report.removed, [])
+})
+
+test('palettes are merged once each, in the order of CONDITIONS', () => {
+  const byShard = (id) => all().find(({ shard }) => shard === id)
+  const rest = all().filter(
+    ({ shard }) => !String(shard).startsWith('forced-colours-'),
+  )
+  const reports = [
+    byShard('forced-colours-dark'),
+    byShard('forced-colours-light'),
+    ...rest,
+  ]
+  const { report, errors } = mergeReports(reports)
+  assert.deepEqual(errors, [])
+  assert.deepEqual(report.palettes, { light: LIGHT, dark: DARK })
+  assert.deepEqual(Object.keys(report.palettes), ['light', 'dark'])
+})
+
+test('a merge with no declarations report is an error', () => {
+  const { errors } = mergeReports(withoutDeclarations())
+  assert.ok(errors.some((e) => /no declarations report/u.test(e)))
+})
+
+test('a merge with two declarations reports is an error', () => {
+  const { errors } = mergeReports([...all(), declarations()])
+  assert.ok(errors.some((e) => /2 declarations reports/u.test(e)))
 })
 
 test('a missing condition is an error', () => {

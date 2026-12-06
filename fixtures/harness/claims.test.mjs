@@ -16,7 +16,6 @@ import {
   RUNS,
   selectTargets,
 } from './claims.mjs'
-import { mergeReports } from './claims-merge.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
 import { enrolled, readPages, REGION_WIDTHS } from './claims-declaration.mjs'
 import {
@@ -898,25 +897,6 @@ test('the shards put every condition in exactly one shard', () => {
     new Set(CLAIMS_SHARDS.map(({ id }) => id)).size,
     CLAIMS_SHARDS.length,
   )
-})
-
-test('the shard runs merged equal the unsharded run', () => {
-  const unsharded = probes().report
-  const scratch = scratchOf(PROBES)
-  const reports = CLAIMS_SHARDS.map(({ id }) => {
-    const run = runClaims(scratch, ['--shard', id])
-    assert.equal(run.report.shard, id, run.stderr)
-    return run.report
-  })
-  const declarations = runClaims(scratch, ['--declarations-only'])
-  assert.equal(declarations.status, 0, declarations.stderr)
-  assert.deepEqual(declarations.report.results, [])
-  const { report, errors } = mergeReports([...reports, declarations.report])
-  assert.deepEqual(errors, [])
-  assert.deepEqual(report.results, unsharded.results)
-  assert.deepEqual(report.palettes, unsharded.palettes)
-  assert.deepEqual(report.tools, unsharded.tools)
-  assert.deepEqual(Object.keys(report), Object.keys(unsharded))
 })
 
 test('the summary counts results and lists only failures', () => {

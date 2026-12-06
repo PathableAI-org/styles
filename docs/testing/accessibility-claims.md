@@ -635,7 +635,8 @@ one report (to `fixtures/.cache/claims-report.json`, `FIXTURES_CLAIMS_REPORT`
 or `--out <path>`) with the shape and results of an unsharded run: the plan
 rows first, then the results in the order of the conditions. It takes the
 `base` and the removed declarations from the declarations report. It exits 1,
-and prints why, when a condition is in no report or in two, the plan rows,
+and prints why, when there is no declarations report or more than one, a condition is in no
+report or in two, the plan rows,
 declaration errors, targets or scope differ between reports, two reports
 compare different bases, the tool versions differ, or a report cannot be read;
 it also exits 1 on any declaration error, removed declaration, violation or

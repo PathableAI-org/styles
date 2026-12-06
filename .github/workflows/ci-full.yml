@@ -560,8 +560,8 @@ jobs:
           if-no-files-found: ignore
 
   # Merges the declarations and shard reports into the single claims report
-  # artifact, in the shape of an unsharded run. A missing shard report is an
-  # error, so a shard that did not finish fails here too.
+  # artifact, in the shape of an unsharded run. A missing declarations or shard
+  # report is an error, so a job that did not finish fails here too.
   accessibility-claims-report:
     needs:
       - changes

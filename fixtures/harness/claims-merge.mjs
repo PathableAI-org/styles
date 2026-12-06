@@ -37,6 +37,15 @@ export function mergeReports(reports) {
   const declarations = reports.filter(({ shard }) => shard === 'declarations')
   const shards = reports.filter(({ shard }) => shard !== 'declarations')
 
+  // Exactly one declarations report; it alone holds the base and removed.
+  if (declarations.length !== 1) {
+    errors.push(
+      declarations.length === 0
+        ? 'no declarations report was given'
+        : `${declarations.length} declarations reports were given, not one`,
+    )
+  }
+
   // Every condition runs in exactly one shard.
   const owners = new Map()
   for (const [index, { conditions }] of shards.entries()) {
@@ -73,7 +82,7 @@ export function mergeReports(reports) {
   const bases = [...new Set(withBase.map(({ base }) => base))]
   if (bases.length > 1)
     errors.push(`the reports compare different bases: ${bases.join(', ')}`)
-  const removedFrom = declarations.find(({ base }) => base) ?? withBase[0]
+  const removedFrom = declarations[0]
 
   // Tools must agree across the shards that ran a browser.
   const ran = shards.filter(({ tools }) => tools?.chromium)
