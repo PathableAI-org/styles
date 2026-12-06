@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import process from 'node:process'
-import { after, test } from 'node:test'
+import { test } from 'node:test'
 
 import {
   CONDITIONS,
@@ -15,6 +13,7 @@ import {
   renderSummary,
   REPORT_SCOPE,
   RUNS,
+  selectTargets,
 } from './claims.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
 import { enrolled, readPages, REGION_WIDTHS } from './claims-declaration.mjs'
@@ -25,8 +24,6 @@ import {
   runClaims,
   scratchOf,
 } from './claims-probes.mjs'
-
-const SCRIPT = join(import.meta.dirname, 'claims.mjs')
 
 const PROBES = {
   good: {
@@ -835,29 +832,22 @@ test('--base fails when a declaration the base had is gone, and passes when kept
   )
 })
 
-// The real pages' own claims are check:claims's job, so this asserts only
-// what holds whatever is enrolled: each static page without a declaration is
-// reported not enrolled, and no enrolled page is.
+// The real pages' own claims, and the browser run over them, are
+// check:claims's job, so this asserts only what the plan holds whatever is
+// enrolled: each static page without a declaration gets a not-enrolled row,
+// and no enrolled page does. It starts no browser.
 test('the real repository reports each static page without a declaration as not enrolled', () => {
-  const scratch = mkdtempSync(join(tmpdir(), 'claims-real-'))
-  after(() => rmSync(scratch, { recursive: true, force: true }))
-  const report = join(scratch, 'report.json')
-  const env = {
-    ...process.env,
-    GITHUB_STEP_SUMMARY: '',
-    FIXTURES_CLAIMS_REPORT: report,
-  }
-  delete env.FIXTURES_ROOT
-  delete env.CLAIMS_COMPONENTS_ROOT
-  const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env })
-  assert.ok([0, 1].includes(run.status), run.stdout + run.stderr)
-  const { results } = JSON.parse(readFileSync(report, 'utf8'))
+  const repoFixtures = join(import.meta.dirname, '..')
+  const pages = readPages(join(repoFixtures, '..', 'components'))
+  const { rows } = planRuns(
+    selectTargets(pages, [], repoFixtures),
+    repoFixtures,
+  )
   const notEnrolled = new Set(
-    results
+    rows
       .filter((row) => row.result === 'not-enrolled')
       .map((row) => row.component),
   )
-  const pages = readPages(join(import.meta.dirname, '..', '..', 'components'))
   const statics = pages.filter((page) => page.data.kind === 'static')
   assert.ok(statics.length > 0)
   for (const page of statics) {
@@ -917,8 +907,11 @@ test('the scripts are registered in the fixtures package', () => {
   assert.equal(scripts['check:claims'], 'node harness/claims.mjs')
   assert.match(
     scripts['test:claims'],
-    /claims\.test\.mjs.*claims-declaration\.test\.mjs/u,
+    /claims\.test\.mjs.*claims-declaration\.test\.mjs.*claims-visual\.test\.mjs/u,
   )
+  // The general harness tests leave the claims tests to test:claims, so they
+  // run only in the claims job.
+  assert.equal(scripts.test, 'node --test "harness/!(claims)*.test.mjs"')
 })
 
 /** A page with scoped regions, and a fixtures folder holding its fixture. */

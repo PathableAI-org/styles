@@ -18,7 +18,7 @@
     "check:react-parity": "node harness/react-parity.mjs",
     "check:react-server": "node harness/react-server.mjs",
     "check:react-css": "node harness/react-css.mjs",
-    "test": "node --test \"harness/*.test.mjs\""
+    "test": "node --test \"harness/!(claims)*.test.mjs\""
   },
   "dependencies": {
     "@pathableai/react": "workspace:*",
