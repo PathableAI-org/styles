@@ -2,7 +2,9 @@
 '@pathableai/styles': patch
 ---
 
-The link component page now has an Accessibility section listing its claims,
-and its The consumer owns says what the claims leave to the application,
-including that they hold on the white page surface and the dark background the
-examples use. The link CSS is unchanged.
+A visited `pathable-link` on `pathable-dark-background` now takes the reverse
+link colour, #eef0f4, like an unvisited one, instead of Tech Teal, which was
+under 2:1 on the dark background. Links in an alert body keep their colours.
+The installed link page gains its Accessibility section, and The consumer owns
+says what the claims leave to the application, including the white page surface
+and `pathable-dark-background` the examples use.

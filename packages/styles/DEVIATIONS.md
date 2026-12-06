@@ -385,16 +385,16 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-035: Link colour from the theme property
+## DEV-035: Link visited colour
 
 - **Component:** link
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
-- **USWDS does:** Compiles the link and visited colours from the theme settings, so they are fixed when the package is built.
-- **PathAble changes:** The link and visited colours read `--pathable-color-link`, whose default is the value the settings give (Tech Teal, #015a76). A visited link reads it only while it is not hovered or pressed, so the USWDS hover and active colours still apply to it.
-- **Reason:** An approved brand choice that USWDS settings cannot express: a theme that overrides `--pathable-color-link` changes the link colour without rebuilding the package.
+- **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4, including a link on a light surface inside it.
+- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except on `pathable-dark-background` outside an alert body, where the USWDS reverse colour applies. Hover and active colours stay as USWDS sets them.
+- **Reason:** A visited link in an alert body inside `pathable-dark-background` would otherwise be #eef0f4 on the alert's light background, far under the 4.5:1 text needs. Tech Teal is 7.7:1 on white.
 - **USWDS version:** 3.14.0
-- **Upstream:** `packages/uswds-core/src/styles/mixins/typography/typeset.scss` (`typeset-link`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/set-link-from-bg.scss` and `packages/uswds-core/src/styles/mixins/typography/typeset.scss` (`typeset-link`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
 ## DEV-036: Link focus ring colour on a surface
 
@@ -403,6 +403,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
 - **USWDS does:** Draws the focus outline of a link in the theme focus colour, Bright Blue Brooks (#4899e8).
 - **PathAble changes:** The outline takes the surface's focus ring colour, `--pathable-surface-focus-ring`, when the surface sets one, and Bright Blue Brooks otherwise. Width, style and offset stay as USWDS sets them.
-- **Reason:** Bright Blue Brooks is under 3:1 on Intelligent Jade and Shilling Silver, so a link on those surfaces would have no visible focus indicator.
+- **Reason:** Bright Blue Brooks is under 3:1 on the coloured surfaces whose utilities set a ring colour (Intelligent Jade, Shilling Silver, the error red and Tech Teal), so a link on those surfaces would have no visible focus indicator.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

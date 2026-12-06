@@ -56,10 +56,10 @@ accessibility:
     text-contrast:
       cases: [default, external, external-new-tab, dark-background]
     non-text-contrast:
-      cases: [external, external-new-tab, dark-background]
+      cases: [default, external, external-new-tab, dark-background]
       regions: [external-icon, new-tab-icon, dark-external-icon]
     colour-alone:
-      not-applicable: The link shows no state by colour alone. A visited link keeps the link colour, and a link is told from the text around it by its underline at rest, hovered, pressed and focused.
+      not-applicable: The link shows no state by colour alone. A visited link keeps the colour of an unvisited link on every surface, and a link is told from the text around it by its underline at rest, hovered, pressed and focused.
     focus-visible:
       cases: [default, external, external-new-tab, dark-background]
     keyboard:
@@ -98,7 +98,7 @@ guarantees:
   - id: external-label
     claim: An external link has a visually hidden label "External." before its text, or "External, opens in a new tab." when it has target="_blank". The labels are English whatever the page language.
   - id: dark-colour
-    claim: On a dark background, an unvisited link takes the reverse link colour, not the PathAble link colour, and a visited link keeps the PathAble link colour.
+    claim: 'On a dark background, a link, visited or not, takes the reverse link colour, #eef0f4, not the PathAble link colour.'
   - id: alt-external
     claim: With pathable-link--alt, an external link on a dark background has an external icon with enough contrast.
 ---
