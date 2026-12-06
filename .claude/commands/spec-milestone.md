@@ -1,5 +1,5 @@
 ---
-description: Take every draft spec in a milestone to a spec, one at a time, each in its own cloud session running /grill-me on Opus, in blocked-by order, then run a read-only consistency review of the specs against the milestone description.
+description: Take every draft spec in a milestone to a spec, one at a time, each in its own cloud session running /pathable-engineering:grill-me on Opus, in blocked-by order, then run a read-only consistency review of the specs against the milestone description.
 argument-hint: <milestone-url>
 disable-model-invocation: true
 ---
@@ -73,7 +73,7 @@ Tell the person each session's title and ID when it starts.
    The prompt is exactly:
 
    ```text
-   /grill-me <draft URL>
+   /pathable-engineering:grill-me <draft URL>
    ```
 
    The `append_system_prompt` is, filled in:

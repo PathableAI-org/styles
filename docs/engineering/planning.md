@@ -10,9 +10,8 @@ guide by default.
 
 ## Planning a milestone
 
-1. **Grill the milestone** with `/grill-me`. It follows the order in the
-   [`grilling` skill](../../.agents/skills/grilling/SKILL.md)'s "Planning a
-   milestone" section.
+1. **Grill the milestone** with `/pathable-engineering:grill-me`. It follows the milestone tree in
+   [`.agents/planning.md`](../../.agents/planning.md#milestone).
 2. **`/to-milestone`**, or `/to-milestone <milestone URL>` to re-plan an
    existing milestone (the
    [`to-milestone` skill](../../.agents/skills/to-milestone/SKILL.md)). It
@@ -49,8 +48,9 @@ settled too.
 Run these three steps in one session, one draft at a time.
 `spec-milestone` starts that session for each draft.
 
-1. **`/grill-me <draft URL>`** (the
-   [`grill-me` skill](../../.agents/skills/grill-me/SKILL.md)). The agent reads
+1. **`/pathable-engineering:grill-me <draft URL>`** (the
+   `grill-me` skill of the `pathable-engineering` plugin, invoked as
+   `/pathable-engineering:grill-me`). The agent reads
    the draft, its comments, its sub-issues and their blocked-by links, the
    milestone description and the settled specs in the milestone. It grills you
    on the draft as an open plan, holds the milestone description and the

@@ -1,5 +1,10 @@
 # Drift review
 
+This guide is for people. Agents follow the `drift-review` skill of the
+`pathable-engineering` plugin and this repository's drift file,
+[`.agents/drift-review.md`](../../.agents/drift-review.md). When this guide and
+those disagree, they win.
+
 Per-pull-request checks see one diff at a time. Lint, the Storybook
 test-runner, Copilot, the verifier and the code reviewer each judge whether a
 change is acceptable, not whether an area of the design system still matches
@@ -8,222 +13,31 @@ review looks for that slow decay. It reviews one area as it stands, files what
 it can verify as GitHub issues labelled `drift`, and leaves triage and fixes
 to a person.
 
-This document owns the area list, the review scope, the finding shape and the
-issue format. The `drift-review` skill supplies the procedure. Drift review
-is [not started yet](orchestration.md#decisions): the `drift` label, the
-**Drift review log** tracking issue and any scheduled task do not exist, so
-the skill can only report findings, in a `dry-run` or interactive run. When
-the maintainer starts it, the intended form is a scheduled cloud task running
-the skill against the default branch.
+Drift review is [not started yet](orchestration.md#decisions): the `drift`
+label, the **Drift review log** tracking issue and any scheduled task do not
+exist, so the skill can only report findings, in a `dry-run` or interactive
+run. When the maintainer starts it, the intended form is a scheduled cloud
+task running the skill against the default branch.
 
-## Scope
+## How a run works
 
-The review reads the area's owning documents, its code, its stories and its
-tests at the reviewed commit, and looks for:
+- **Areas.** The drift file lists the areas of the design system, each with
+  its owning documents and its paths. A run reviews one area: the one with the
+  most commits since its last review. The React areas are skipped by
+  scheduled runs during the static styles refactor.
+- **What it looks for.** Code that no longer does what its owning document
+  says, duplication, complexity nothing uses, tests and stories that would not
+  notice a broken promise, and misleading names. The drift file adds the
+  design system's own categories, such as raw values that have a token or a
+  documented state with no story.
+- **Findings.** Every candidate is verified, and at most five are reported, in
+  the same fields the code reviewer uses. A run with no finding is a valid
+  result.
+- **Issues.** Each finding is one issue labelled `drift`, titled
+  `drift(<area>): <summary>`. A finding that matches an open issue becomes a
+  comment on it, and one a person closed as not planned is not refiled unless
+  the code changed. Every run comments on the **Drift review log** issue, which
+  is how the next run knows when each area was last reviewed.
 
-| Category              | Drift it looks for                                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract-drift`      | Code that no longer does what its owning document or README says, or a document that describes classes, props, tokens or behaviour the code no longer has |
-| `source-first`        | React API whose visual behaviour has no `packages/styles` class, token or documented pattern behind it                                                    |
-| `wrapper-styling`     | Private CSS or style objects in `packages/react` that change visual semantics outside the `@pathableai/styles` contract                                   |
-| `naming-parity`       | A React component whose name no longer matches the CamelCase form of its styles component name                                                            |
-| `token-usage`         | Raw values that have a semantic token, or Sass variables without a published custom property                                                              |
-| `story-contract`      | A supported state with no deterministic named story, or stories that drifted from the component's documented states                                       |
-| `accessibility`       | A documented keyboard, focus or ARIA promise no interaction story exercises, or an accessibility exception whose rationale no longer applies              |
-| `guidance-drift`      | Consumer agent guidance that no longer matches the public API                                                                                             |
-| `duplication`         | Two helpers, tokens, constants or concepts that mean the same thing, within a package or across the styles and React packages                             |
-| `complexity`          | A module whose responsibilities have grown or blurred, or options and abstractions with one caller                                                        |
-| `test-meaningfulness` | A promise in the owning document that no story or test would notice breaking, or a play function that would still pass if the behaviour it names broke    |
-| `readability`         | Names or structure that now mislead a maintainer because the code around them changed                                                                     |
-| `correctness`         | A defect found while reviewing for the above; the review does not hunt for bugs                                                                           |
-
-Lint, stylelint, token-lint, typecheck and test-runner findings are out of
-scope. The review may read their output as context but never files one.
-
-The review is read-only. It edits no file, branch or pull request, opens no
-pull request and pushes nothing. It writes only GitHub issues and issue
-comments labelled `drift`.
-
-## Findings
-
-Findings use the same fields as the code reviewer's findings, so a person
-triages both the same way:
-
-- `severity`: `blocking` when the code reviewer would block a slice that
-  introduced it today (a broken documented promise, an ownership or accessibility violation,
-  a story or test that cannot fail); otherwise `advisory`
-- `category` from the table above
-- `file` and `line` at the reviewed commit
-- `summary`: the drift in one sentence
-- `failureScenario`: concrete inputs or state and the wrong outcome they
-  produce, or for maintainability drift the concrete change a maintainer would
-  get wrong
-- `confidence`: `high` or `medium`; the review drops anything less
-- `verification`: how the review confirmed the finding: what it read, traced,
-  searched or ran
-
-Every candidate is verified before it is reported, and unconfirmed candidates
-are dropped. One run reports at most five findings, highest severity and
-confidence first. A run with no finding is a valid result.
-
-## Issues
-
-Each finding is one open issue labelled `drift`, titled
-`drift(<area>): <summary>`. Its body lists the finding fields and the reviewed
-commit, and ends with a marker the next run uses to find it:
-
-```text
-<!-- drift-finding area=<area> category=<category> file=<file> -->
-```
-
-Before filing, the review compares each finding with the open `drift` issues
-for the area and with the ones closed as not planned. When a finding matches an
-open issue, the review comments on that issue with the new commit and any new
-evidence instead of filing another. It does not refile a finding a person
-closed as not planned unless the code has changed in a way that makes the
-original decision no longer apply, and then it says why.
-
-Every run also comments on the tracking issue, **Drift review log**, also
-labelled `drift`. The comment names the area, the reviewed commit, the area's
-churn since its last review, and the issues filed or updated, or says there
-were no verified findings. Its first line is a marker:
-
-```text
-<!-- drift-review area=<area> sha=<full sha> -->
-```
-
-That comment is the record of the review. The next run reads the latest marker
-for each area to find its last reviewed commit. Issue text holds no
-credentials, tokens or session references, and names no client.
-
-## Choosing an area
-
-Each run reviews one area. For each area, churn is the number of commits since
-the area's last reviewed commit that touch its paths, documents included; an
-area never reviewed counts commits from the last 90 days. The review takes the
-area with the most churn, breaking ties by the oldest review, then by the
-order below. It skips an area with no commit since its last review. When every
-area is unchanged, the run records that on the tracking issue and stops.
-
-During the current static styles refactor, scheduled selection also skips
-`react-primitives` and `react-agent-guidance`.
-Review one only when the maintainer explicitly requests that deferred area.
-This keeps existing code visible without allowing drift review to turn it into
-active modernization work; the boundary is owned by
-[GLOSSARY.md](../../GLOSSARY.md).
-
-## Areas
-
-Each area names its owning documents and its paths as Git pathspecs relative
-to the repository root, so `git log <sha>..HEAD -- <paths>` measures its
-churn. When code moves or a new owning document appears, update this list in
-the same pull request.
-
-### `tokens`
-
-Tokens and foundations: color, typography, spacing, radius, elevation, fonts,
-the semantic layer and the default theme.
-
-- Owners: [`packages/styles/AGENTS.md`](../../packages/styles/AGENTS.md) and
-  [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md)
-- Paths:
-  - `packages/styles/AGENTS.md`
-  - `packages/styles/BRAND_RULES.md`
-  - `packages/styles/src/_colors.scss`
-  - `packages/styles/src/_typography.scss`
-  - `packages/styles/src/_spacing.scss`
-  - `packages/styles/src/_radius.scss`
-  - `packages/styles/src/_elevation.scss`
-  - `packages/styles/src/_fonts.scss`
-  - `packages/styles/src/_semantic.scss`
-  - `packages/styles/src/_uswds-theme.scss`
-  - `packages/styles/src/theme-default.scss`
-  - `packages/styles/src/index.scss`
-  - `packages/styles/scripts/lint-tokens.mjs`
-  - `packages/styles/scripts/copy-fonts.mjs`
-  - `packages/styles/src/stories/brand`
-
-### `utilities`
-
-The utility classes and their configuration.
-
-- Owners: [`packages/styles/AGENTS.md`](../../packages/styles/AGENTS.md)
-- Paths:
-  - `packages/styles/AGENTS.md`
-  - `packages/styles/src/_utilities.scss`
-  - `packages/styles/src/_utilities-config.scss`
-  - `packages/styles/src/_utilities-tokens.scss`
-  - `packages/styles/src/utilities.scss`
-  - `packages/styles/src/stories/utilities`
-  - `packages/styles/test/selective-import.scss`
-
-### `component-wrappers`
-
-The `.pathable-*` component classes and their styles stories.
-
-- Owners: [`packages/styles/AGENTS.md`](../../packages/styles/AGENTS.md),
-  [`packages/styles/README.md`](../../packages/styles/README.md)
-- Paths:
-  - `packages/styles/AGENTS.md`
-  - `packages/styles/README.md`
-  - `packages/styles/src/pathable-component-wrappers`
-  - `packages/styles/src/components.scss`
-  - `packages/styles/src/stories/components`
-  - `packages/styles/src/stories/recipes`
-
-### `react-primitives`
-
-The `@pathableai/react` components, their internals and entry point.
-
-- Owners: [`packages/react/README.md`](../../packages/react/README.md) and
-  [Component testing](../testing/README.md)
-- Paths:
-  - `packages/react/README.md`
-  - `packages/react/docs`
-  - `packages/react/src/components`
-  - `packages/react/src/internal`
-  - `packages/react/src/index.ts`
-  - `packages/react/package.json`
-  - `docs/testing`
-
-### `agent-guidance`
-
-The installed styles component guidance and the styles package-wide guidance
-entry point, `packages/styles/components/SKILL.md`, generated from
-`components/entry-point.md`.
-
-- Owners: [GLOSSARY.md](../../GLOSSARY.md), [Git workflow](git-workflow.md),
-  [`components/README.md`](../../components/README.md)
-- Paths:
-  - `components`
-  - `fixtures`
-  - `packages/styles/components`
-  - `scripts/component-docs`
-
-### `react-agent-guidance`
-
-The retained consumer guidance shipped with `@pathableai/react` and the checks
-that keep it synchronized. Scheduled review of this area is deferred unless
-the maintainer explicitly requests it.
-
-- Owners: [GLOSSARY.md](../../GLOSSARY.md) and
-  [Git workflow](git-workflow.md)
-- Paths:
-  - `components/react`
-  - `scripts/check-agent-guidance.mjs`
-  - `scripts/check-agent-guidance.test.mjs`
-
-### `storybook-infrastructure`
-
-The Storybook app, the shared behaviour contracts, the test-runner
-lifecycle and the accessibility exceptions.
-
-- Owners: [Component testing](../testing/README.md) and
-  [Tooling and structure](../testing/tooling-and-structure.md)
-- Paths:
-  - `docs/testing/tooling-and-structure.md`
-  - `apps/storybook`
-  - `packages/storybook-contracts`
-  - `scripts/test-storybook.mjs`
-  - `scripts/accessibility-exceptions.mjs`
-  - `scripts/storybook-evidence-report.mjs`
+To change the areas or the design system's categories, edit the drift file in
+the same pull request that moves the code or adds the owning document.
