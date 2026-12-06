@@ -503,8 +503,8 @@ is the contract of the component.
 - Any action that needs JavaScript, such as a card that opens a dialog. This
   component only styles the markup.
 - The destination of the action and how a click is handled.
-- Anything else put in a card besides a heading, body text and one link or
-  button action, and its contrast on the card's white container: the
+- Anything else put in a card besides a heading, body text and one
+  `pathable-button` action, and its contrast on the card's white container: the
   accessibility claims cover those parts as the examples show them.
 - The content of each image, including the contrast of anything it shows.
 - The surface around the card. The claims hold on the white page surface the
@@ -515,11 +515,10 @@ is the contract of the component.
 
 <!-- package: react -->
 
-- Text alternatives and action names. Give an image `alt=""` when the
-  heading already names the item, and a real `alt` only when the image adds
-  information. Give a card's action text that is unique on the page, for
-  example by adding the item's name in a `pathable-sr-only` span after the
-  visible label.
+- Accessibility. Give an image `alt=""` when the heading already names the
+  item, and a real `alt` only when the image adds information. Give a card's
+  action text that is unique on the page, for example by adding the item's
+  name in a `pathable-sr-only` span after the visible label.
 - Heading levels that fit the page outline.
 - The image files, and the aspect ratios they are cut to. Cards in one row
   look even when their images share one ratio.
@@ -528,12 +527,5 @@ is the contract of the component.
 - Any action that needs JavaScript, such as a card that opens a dialog. This
   component only styles the markup.
 - The destination of the action and how a click is handled.
-- Anything else put in a card besides a heading, body text and one `Link` or
-  `Button` action, and its contrast on the card's white container: the
-  accessibility claims cover those parts as the examples show them.
-- The content of each image, including the contrast of anything it shows.
-- The surface around the card. The claims hold on the white page surface the
-  examples use, and say nothing about a card inside a dark container such as
-  `pathable-dark-background`.
 
 <!-- /package -->

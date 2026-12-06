@@ -62,7 +62,7 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 // meant. The selector is (0,3,0), so it beats `.pathable-button` (0,1,0) in
 // any order the wrappers are forwarded (this file does not load the button
 // module); like USWDS's own (0,3,0) rule, it also beats a margin-right
-// utility on that button.
+// utility on that button. USWDS deviation DEV-052.
 .pathable-card__footer > :is(#{$-card-buttons}):only-child {
   margin-right: 0;
 }
@@ -93,6 +93,7 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 }
 
 .pathable-card__container {
+  // USWDS deviation DEV-051.
   // USWDS's `.usa-card__container` declarations, without extending it and
   // without its `border-box-sizing` mixin. With the theme's border-box setting
   // that mixin also emits `* { box-sizing: inherit }` for every descendant, so
@@ -467,7 +468,7 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 // --big and --unstyled rules follow the first in this file. Because of that
 // specificity a utility for side padding, left margin or max-width does not
 // apply to a button directly in an exdent part, as the lone footer button rule
-// above beats a margin-right utility.
+// above beats a margin-right utility. USWDS deviation DEV-050.
 
 :is(#{$-card-exdent-parts}) > :is(#{$-card-buttons}) {
   max-width: calc(100% - #{units($theme-card-border-width) * 2});
