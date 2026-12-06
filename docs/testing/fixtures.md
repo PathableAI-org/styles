@@ -116,10 +116,13 @@ pull request changes `packages/react/**` or any file under `components/`.
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
 a tracking issue.
 
-The `accessibility-claims` job of `ci-full.yml`, which `CI result` requires,
-runs `test:claims` and `check:claims` on a pull request that changes
-`components/*.md`, `fixtures/**` or the styles source or build, and on every
-manual run ([Accessibility claims](accessibility-claims.md#running-the-checks)).
+The claims jobs of `ci-full.yml`, which `CI result` requires, run
+`test:claims` and `check:claims` on a pull request that changes
+`components/*.md`, `fixtures/**` or the styles source or build, on every
+manual run and on every push to `main`: `accessibility-claims-declarations`,
+a matrix `accessibility-claims (<shard>)` of browser conditions, and
+`accessibility-claims-report`, which merges their reports
+([Accessibility claims](accessibility-claims.md#running-the-checks)).
 
 ## React examples
 
