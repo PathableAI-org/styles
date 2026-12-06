@@ -66,10 +66,14 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   a person, as
   [Merge timing](../../git-workflow.md#merge-timing)
   defines, and record it with the item that matched under Tier in the pull
-  request body; when unsure, it needs a person. Routine: once every CI check
-  on the head has passed, with none pending, and the pull request has no
-  `hold` label, merge it with that head's SHA and tell the person its URL.
-  Needs a person: notify the person. Keep the branch
+  request body; when unsure, it needs a person. When your prompt names a
+  merge queue owner, whichever it is, report ready, update from `main` and
+  merge only when you are next, as
+  [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue)
+  sets. Otherwise: routine, once every CI check on the head has passed, with
+  none pending, and the pull request has no `hold` label, merge it with that
+  head's SHA and tell the person its URL; needs a person, notify the person
+  and keep the branch
   [up to date](../../git-workflow.md#keeping-up-to-date)
   with `main` while they review.
 

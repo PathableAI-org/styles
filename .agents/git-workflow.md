@@ -287,11 +287,13 @@ The list in code is `guardrailPaths` in `scripts/guardrail-paths.mjs`, which
 
 ## Keeping up to date
 
-Keep your pull request current with `main` until it merges:
+Update your pull request from `main` only when it is next in the merge queue
+(`.agents/orchestration.md#lead-sessions-in-the-merge-queue`), or, when no
+orchestrator is coordinating it, whenever `main` moves until it merges:
 
-- When `main` moves, merge `origin/main` into the branch locally and run the
-  checks through a checker. Never use `update_pull_request_branch` or
-  GitHub's "Update branch" button. Never rebase or force-push.
+- Merge `origin/main` into the branch locally and run the checks through a
+  checker. Never use `update_pull_request_branch` or GitHub's "Update branch"
+  button. Never rebase or force-push.
 - Whether the earlier approval and review still cover the new head is the
   check below.
 

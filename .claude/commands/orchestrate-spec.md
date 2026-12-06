@@ -1,6 +1,6 @@
 ---
-description: Deliver a spec issue's child issues one at a time, each in its own cloud session running the orchestrate skill, then audit the result against the spec. Relays every decision to the person.
-argument-hint: <spec-issue-url> [model=opus] [effort=medium]
+description: Deliver a spec issue's child issues, independent ones in parallel within a session budget, each in its own cloud session running the orchestrate skill, then audit the result against the spec. Relays every decision to the person.
+argument-hint: <spec-issue-url> [model=opus] [effort=medium] [max-sessions=3]
 disable-model-invocation: true
 ---
 
@@ -11,6 +11,18 @@ Arguments: `$ARGUMENTS`
 The first argument is the spec issue URL. The optional `model=` and `effort=`
 arguments set the model and effort of every session this command starts, for
 this run only. They default to `model=opus` and `effort=medium`.
+
+The optional `max-sessions=N` argument is the session budget, default 3: at
+most N child sessions work at once, under the rules in
+[Parallel delivery](../../.agents/orchestration.md#parallel-delivery).
+`max-sessions=1` delivers the children one at a time, with no merge queue. When `orchestrate-milestone` started
+this session, the milestone sets the budget and may change it by message;
+never ask it for more.
+
+The merge queue owner is the milestone session when `orchestrate-milestone`
+started this session (its system prompt names it, or says there is none), and
+this session otherwise; started on its own with `max-sessions=1`, there is
+none.
 
 This session coordinates and relays only. It does not implement, review,
 approve or merge anything itself. Each child issue is led in its own cloud
@@ -42,17 +54,22 @@ Start every session this command needs with `create_session`, and pass:
 2. For each child, read its blocked-by dependencies
    (`gh api repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by`).
 3. Order the open children so that every child comes after all its blockers.
-   A child that is already closed counts as delivered; confirm its pull request
-   merged, as in step 2.4.
-4. If the order is ambiguous (two open children neither of which blocks the
-   other, directly or through other children; a dependency cycle; or a blocker outside the spec that is still open),
-   ask the person, as in [Relaying to the person](#relaying-to-the-person),
-   with the orders you see and a recommendation. Otherwise tell the person the
-   order and go on.
+   Break every remaining tie by the lowest issue number, without asking. A
+   child that is already closed counts as delivered; confirm its pull request
+   merged, as in step 2.5.
+4. Group the children that may run at once, as
+   [When to parallelise](../../.agents/orchestration.md#when-to-parallelise)
+   sets.
+5. If there is a dependency cycle, or a blocker outside the spec that is
+   still open, ask the person, as in
+   [Relaying to the person](#relaying-to-the-person), with what you see and a
+   recommendation. Otherwise tell the person the order, the grouping and the
+   reasons, and go on.
 
-## 2. Deliver each child, one at a time
+## 2. Deliver the children within the budget
 
-For the next child in the order:
+Start the next child in the order whenever a slot in the budget is free and
+the child may run beside every child already running:
 
 1. Confirm every blocker is closed and its pull request merged.
 2. Start a child session, as in [Starting a session](#starting-a-session),
@@ -78,6 +95,11 @@ For the next child in the order:
    pending CI, never enable auto-merge, and never merge a release pull
    request.
 
+   Merge queue: <the queue owner's session ID, or none>. With a queue
+   owner, follow "Lead sessions in the merge queue" in
+   .agents/orchestration.md: report ready to merge to the queue owner and
+   merge only when it tells you that you are next.
+
    Use send_message to session <this session's ID> for:
    - anything only a person can decide: an orchestration stop point, an
      escalation from review, a guardrail-hook stop, or the pull request
@@ -86,17 +108,20 @@ For the next child in the order:
    - when your pull request has merged: its URL and a one-line summary.
    ```
 
-3. End the turn. Do not poll: the child's messages arrive as new turns. While
-   waiting, schedule at most one check-in about two hours out (`send_later`);
-   on it, read the child's state with `get_session` (a `status_bucket` of
-   `failed` means its last turn errored) and `list_events`, and tell the person
-   if it failed or stalled.
-4. When the child reports its pull request merged, verify it on GitHub before
-   going on: the pull request is merged
+3. End the turn. Do not poll: the children's messages arrive as new turns.
+   While waiting, keep at most one check-in scheduled, about two hours out
+   (`send_later`); on it, read each running child's state with `get_session`
+   (a `status_bucket` of `failed` means its last turn errored) and
+   `list_events`, and tell the person if one failed or stalled.
+4. When you own the merge queue, run it as
+   [Merge queue](../../.agents/orchestration.md#merge-queue) sets. You may
+   park a child, and resume it later, as
+   [Session budget](../../.agents/orchestration.md#session-budget) sets.
+5. When a child reports its pull request merged, verify it on GitHub before
+   counting it delivered: the pull request is merged
    (`gh api repos/<owner>/<repo>/pulls/<n>` has `merged: true`) and the child
    issue is closed. If either is not so, ask the child, and tell the person if
-   it does not resolve.
-5. Only then start the next child. Never run two children at once.
+   it does not resolve. Its slot is then free.
 
 ## Relaying to the person
 
