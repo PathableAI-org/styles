@@ -37,11 +37,12 @@
 
 .pathable-collection__heading {
   @extend .usa-collection__heading;
+  // USWDS deviation DEV-044: the brand heading typeface at normal weight.
   font-family: var(--pathable-font-heading);
   font-weight: var(--pathable-font-weight-normal);
 }
 
-// Accessibility deviation from USWDS: at enlarged text on a narrow viewport the
+// USWDS deviation DEV-045: at enlarged text on a narrow viewport the
 // body, a flex item, would not shrink below its longest word and the page would
 // scroll sideways. Let it shrink and break long words, including the text of an
 // inline-block tag, so text reflows. `anywhere`, unlike `break-word`, also
@@ -77,7 +78,7 @@
   @extend .usa-collection__img;
 }
 
-// A deliberate deviation from USWDS, which draws .usa-collection__meta-item.usa-tag
+// USWDS deviation DEV-046: USWDS draws .usa-collection__meta-item.usa-tag
 // as ink on base-lighter. The Collection and Tag pages draw it as a PathAble
 // tag: pathable-tag supplies the colour, padding, type and radius. The rule
 // restates the tag's trailing margin (and its :only-of-type reset), so it beats
