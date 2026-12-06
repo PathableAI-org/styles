@@ -185,6 +185,12 @@ const PROBES = {
       '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
     clipped:
       '<style>a { position: relative } a::before { content: "External."; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); color: #cccccc }</style><a href="#x">Visible link</a>',
+    above:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; top: -999em; color: #cccccc }</style><a href="#x">Visible link</a>',
+    straddling:
+      '<style>a { position: relative } a::before { content: "External label"; position: absolute; top: 0; left: -40px; width: 200px; color: #1b1b1b }</style><p style="margin: 0 0 0 60px"><a href="#x">Visible link</a></p>',
+    disabled:
+      '<style>a { position: relative } a::before { content: "External."; position: absolute; left: -999em; color: #cccccc }</style><a href="#x" aria-disabled="true">Visible link</a> <span>Other text</span>',
   }),
   'alone-values': {
     fixtures: {
@@ -1109,7 +1115,7 @@ test('text-contrast: generated text is measured; blank generated content is not'
 })
 
 test('text-contrast: generated text off the page or 1 by 1 px or smaller is skipped', () => {
-  for (const fixture of ['off-page', 'clipped']) {
+  for (const fixture of ['off-page', 'clipped', 'above']) {
     for (const condition of both) {
       expectRow(
         {
@@ -1124,6 +1130,35 @@ test('text-contrast: generated text off the page or 1 by 1 px or smaller is skip
       )
     }
   }
+})
+
+test('text-contrast: generated text only partly off the page is measured', () => {
+  expectRow(
+    {
+      component: 'text-generated-hidden',
+      fixture: 'straddling',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+    // Rest, hovered and focused each measure the link text and its label.
+    /^6 checked \[3 measurement/u,
+  )
+})
+
+test('text-contrast: hidden generated text on a disabled host is not counted as exempt', () => {
+  expectRow(
+    {
+      component: 'text-generated-hidden',
+      fixture: 'disabled',
+      condition: 'width-1280',
+      checker: 'text-contrast/text',
+    },
+    'pass',
+    // Rest, hovered and focused each check the other text and exempt only the
+    // link text, not its hidden label.
+    /^3 checked, 3 exempt as inactive \[3 measurement/u,
+  )
 })
 
 test('colour-alone: regions with different control values are indeterminate', () => {
