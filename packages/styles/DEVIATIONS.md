@@ -308,25 +308,25 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-028: Breadcrumb truncated trail scrolls
+## DEV-028: Breadcrumb truncate modifier wraps
 
 - **Component:** breadcrumb
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
-- **USWDS does:** Keeps the truncated trail on one line from 480px and hides what does not fit behind an ellipsis (`overflow: hidden`, `text-overflow: ellipsis`).
-- **PathAble changes:** The trail scrolls sideways (`overflow-x: auto`) with no ellipsis, inside the list's 4px padding.
-- **Reason:** Cut text is lost at 200% text and under text spacing; Chromium also paints nothing past an ellipsis once the trail is scrolled.
+- **USWDS does:** With `usa-breadcrumb--truncate`, keeps the trail on one line from 480px and cuts off what does not fit with an ellipsis (`white-space: nowrap`, `overflow: hidden`, `text-overflow: ellipsis`, inline items).
+- **PathAble changes:** `pathable-breadcrumb--truncate` does not take those rules, so the trail wraps like the default trail. The class is kept, and its one rule, `overflow: visible` on the list, is the list's own value.
+- **Reason:** The cut-off trail loses text at 200% text and under text spacing (WCAG 1.4.4 and 1.4.12). A trail that scrolled sideways instead could not be scrolled with a keyboard alone, because Chromium does not scroll a partly visible focused link into view and does not make a list of links a Tab stop (<https://github.com/PathableAI-org/styles/issues/1086>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-029: Breadcrumb truncated link underline
+## DEV-029: Breadcrumb link underline
 
 - **Component:** breadcrumb
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
-- **USWDS does:** Underlines the span inside each truncated trail link.
-- **PathAble changes:** The link carries the underline and its span has none, so the text looks the same.
-- **Reason:** axe's link-in-text-block rule cannot see an underline on the inner span and cannot judge the links by colour alone.
+- **USWDS does:** Underlines the span inside each link, not the link.
+- **PathAble changes:** From 480px the link carries the underline and its span has none, so the text looks the same.
+- **Reason:** When the trail wraps, axe's link-in-text-block rule takes the links for links in running text and cannot see an underline on the inner span, so it cannot decide them.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -352,7 +352,18 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-032: Breadcrumb link focus outline
+## DEV-032: Breadcrumb focused item paints above the next line
+
+- **Component:** breadcrumb
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** Paints each item in order, so the items on the next line of a wrapped trail paint over the focus outline of a link above them.
+- **PathAble changes:** From 480px the item holding the focused link is `position: relative` with `z-index: 1`, and `left: auto` clears the off-screen offset USWDS gives every item.
+- **Reason:** In forced colours the text backplate of the next line covered the bottom of the focus outline (<https://github.com/PathableAI-org/styles/issues/1086>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-033: Breadcrumb link focus outline
 
 - **Component:** breadcrumb
 - **Claim family:** focus-visible
@@ -363,7 +374,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-033: Breadcrumb separators and back arrow in forced colours
+## DEV-034: Breadcrumb separators and back arrow in forced colours
 
 - **Component:** breadcrumb
 - **Claim family:** forced-colours

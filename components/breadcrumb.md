@@ -15,7 +15,7 @@ variants:
           prop: overflow
           value: default
       - value: truncate
-        description: 'One line; a trail wider than its container scrolls sideways inside it'
+        description: 'Kept for existing markup; the trail wraps like the default trail'
         styles: pathable-breadcrumb--truncate
         react:
           prop: overflow
@@ -106,7 +106,7 @@ guarantees:
   - id: spacing
     claim: From a viewport width of 480 px the trail has 16 px of padding above and below and none at the sides, and its list has 4 px of padding with a matching negative margin so a focus ring on the first link is not clipped.
   - id: truncate
-    claim: With the truncate modifier, from a viewport width of 480 px the trail sits on one line, and a trail wider than its container scrolls sideways inside the trail instead of wrapping, so no text is cut off.
+    claim: The truncate modifier no longer truncates. A trail with it wraps and collapses exactly like the default trail, so no text is cut off.
 ---
 
 # Breadcrumb
@@ -163,14 +163,16 @@ what you need.
 
 <!-- package: styles -->
 
-Add the modifier class to `pathable-breadcrumb`.
+The truncate modifier is kept so existing markup keeps working, but it no
+longer truncates: a trail with `pathable-breadcrumb--truncate` wraps like the
+default trail. Leave it off new markup.
 
 <!-- /package -->
 
 <!-- package: react -->
 
-Set `overflow="truncate"` to keep the trail on one line. A trail wider than
-its container scrolls sideways inside it.
+`overflow="truncate"` is kept so existing code keeps working, but it no longer
+truncates: the trail wraps like the default trail. Leave it off new code.
 
 <!-- /package -->
 
@@ -227,9 +229,9 @@ aria-current="page">` and holds the current page's name in a `<span>`, not a
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
-is expected behaviour. With the truncate modifier, a trail wider than its
-container is not cut off: the rest of it is reached by scrolling the trail
-sideways, and moving focus to a link scrolls that link into view.
+is expected behaviour. The truncate modifier no longer cuts the trail off: a
+one-line trail lost text at 200 % text and under text spacing, so a trail with
+the modifier wraps like the default trail.
 
 <!-- accessibility -->
 
@@ -250,10 +252,9 @@ sideways, and moving focus to a link scrolls that link into view.
   The contrast of the links, the current page's name, the separators and the
   back arrow on any other surface the application puts behind the trail is
   the application's.
-- The claims cover the trail's own rules, on its examples. Link text long
-  enough to make a truncated trail scroll is the application's choice; keep
-  the labels short so the whole trail is seen without scrolling where
-  possible.
+- The claims cover the trail's own rules, on its examples. Long labels make
+  the trail wrap onto more lines; keeping them short is the application's
+  choice.
 
 <!-- /package -->
 

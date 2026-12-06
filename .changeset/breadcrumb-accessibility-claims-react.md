@@ -2,5 +2,6 @@
 '@pathableai/react': patch
 ---
 
-The `overflow="truncate"` Breadcrumb guidance and TSDoc now say the trail
-scrolls sideways instead of ending in an ellipsis.
+Breadcrumb `overflow="truncate"` no longer truncates: the trail wraps like the
+default trail, and the generated guidance and TSDoc say so. The prop value is
+kept so existing code keeps working.
