@@ -163,7 +163,8 @@ run beside every issue already running:
      - send the merge queue messages that "Parallel delivery" in
        .agents/orchestration.md sets: for a standalone issue, "ready to
        merge", "waiting for approval", the approval and "merged"; for a spec,
-       the slots and pull requests it parks when its budget is lowered.
+       the slots and pull requests it parks when its budget is lowered, and
+       the answer when the milestone asks for a lead's session ID.
      ```
 
      For a spec, add to it, filled in:
