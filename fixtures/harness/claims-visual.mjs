@@ -1893,74 +1893,104 @@ function pixelComparer(a, b, mode) {
 }
 
 /**
- * The least differing positions between a narrower and a wider capture of the
- * same height, over every alignment that maps the narrow region's columns, in
- * order, to columns of the wider one and drops exactly the difference in
- * widths. Narrow column i maps to wide column j with i <= j <= i + d, and j
- * strictly increases with i. Ties go to the alignment that leaves out fewer
- * positions. Returns `{ count, skipped }`.
+ * The most-alike alignment of two captures, as `{ count, pixels, skipped,
+ * total }` for each of two measures: the alignment with the least
+ * `100 * count + skipped`, and the one with the least `count` (then the fewest
+ * skipped). The narrower capture's columns map in order onto the wider one's
+ * (column i to column j with i <= j <= i + d, j rising), dropping exactly the
+ * d extra columns. When the heights differ by 1 px, the taller capture also
+ * drops one row r, with the rows above r aligned and those below shifted by
+ * one. The compared area is the narrower width by the smaller height. The
+ * columns are swept once, holding the best cost so far for every dropped row
+ * and column offset, so memory is O(h * d) and time O(w * d * h).
  */
-function bestAlignment(narrow, wide, height, compare) {
-  const d = wide.width - narrow.width
-  const unit = 1e7
-  const column = (i, j) => {
-    let count = 0
-    let skipped = 0
-    for (let y = 0; y < height; y += 1) {
-      const r = compare((y * narrow.width + i) * 4, (y * wide.width + j) * 4)
-      if (r === 1) count += 1
-      else if (r === 2) skipped += 1
-    }
-    return count * unit + skipped
-  }
-  // best[k]: the least cost of the columns so far with the last one at offset k.
-  let best = Array.from({ length: d + 1 }, (_, k) => column(0, k))
-  for (let i = 1; i < narrow.width; i += 1) {
-    const next = []
-    let floor = Infinity
+function bestAlignments(a, b, mode) {
+  const [narrow, wide] = a.width <= b.width ? [a, b] : [b, a]
+  const w = narrow.width
+  const d = wide.width - w
+  const h = Math.min(a.height, b.height)
+  const shifts = narrow.height !== wide.height
+  const narrowTall = narrow.height > wide.height
+  const compare = pixelComparer(narrow, wide, mode)
+  const total = w * h
+  const keys = [
+    (count, skipped) => 100 * count + skipped,
+    (count, skipped) => count * (total + 1) + skipped,
+  ]
+  // Dropped rows: every r from 0 to h when the heights differ, else only h.
+  const drops = shifts ? h + 1 : 1
+  const cells = drops * (d + 1)
+  const states = keys.map(() => ({
+    count: new Float64Array(cells),
+    skipped: new Float64Array(cells),
+  }))
+  const top = new Int32Array(h + 1)
+  const topSkipped = new Int32Array(h + 1)
+  const shifted = new Int32Array(h + 1)
+  const shiftedSkipped = new Int32Array(h + 1)
+  const costCount = new Int32Array(cells)
+  const costSkipped = new Int32Array(cells)
+  for (let i = 0; i < w; i += 1) {
     for (let k = 0; k <= d; k += 1) {
-      floor = Math.min(floor, best[k])
-      next.push(floor + column(i, i + k))
-    }
-    best = next
-  }
-  const cost = Math.min(...best)
-  return { count: Math.floor(cost / unit), skipped: cost % unit }
-}
-
-/**
- * How many pixels differ between two captures, out of how many were compared,
- * and how many positions were left out. Captures within 1 px of the same width
- * are compared over their shared top-left area. When widths differ by more,
- * the narrower capture is compared with the wider under the best column
- * alignment (see `bestAlignment`), so a pass holds wherever the extra width
- * sits. A difference only in how wide a vertical stroke is on the wider
- * region can be lost that way.
- */
-function distinctPixels(a, b, mode) {
-  const width = Math.min(a.width, b.width)
-  const height = Math.min(a.height, b.height)
-  let count = 0
-  let skipped = 0
-  if (Math.abs(a.width - b.width) > 1) {
-    const flip = a.width > b.width
-    const [narrow, wide] = flip ? [b, a] : [a, b]
-    const same = pixelComparer(narrow, wide, mode)
-    const best = bestAlignment(narrow, wide, height, same)
-    count = best.count
-    skipped = best.skipped
-  } else {
-    const compare = pixelComparer(a, b, mode)
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const r = compare((y * a.width + x) * 4, (y * b.width + x) * 4)
-        if (r === 1) count += 1
-        else if (r === 2) skipped += 1
+      for (let y = 0; y < h; y += 1) {
+        const v = compare((y * w + i) * 4, (y * wide.width + i + k) * 4)
+        top[y + 1] = top[y] + (v === 1 ? 1 : 0)
+        topSkipped[y + 1] = topSkipped[y] + (v === 2 ? 1 : 0)
+      }
+      if (shifts) {
+        shifted[h] = 0
+        shiftedSkipped[h] = 0
+        for (let y = h - 1; y >= 0; y -= 1) {
+          const yn = narrowTall ? y + 1 : y
+          const yw = narrowTall ? y : y + 1
+          const v = compare((yn * w + i) * 4, (yw * wide.width + i + k) * 4)
+          shifted[y] = shifted[y + 1] + (v === 1 ? 1 : 0)
+          shiftedSkipped[y] = shiftedSkipped[y + 1] + (v === 2 ? 1 : 0)
+        }
+        for (let r = 0; r <= h; r += 1) {
+          costCount[r * (d + 1) + k] = top[r] + shifted[r]
+          costSkipped[r * (d + 1) + k] = topSkipped[r] + shiftedSkipped[r]
+        }
+      } else {
+        costCount[k] = top[h]
+        costSkipped[k] = topSkipped[h]
       }
     }
+    states.forEach((state, m) => {
+      const key = keys[m]
+      for (let r = 0; r < drops; r += 1) {
+        const base = r * (d + 1)
+        let fc = Infinity
+        let fs = Infinity
+        if (i === 0) {
+          fc = 0
+          fs = 0
+        }
+        for (let k = 0; k <= d; k += 1) {
+          if (
+            i > 0 &&
+            key(state.count[base + k], state.skipped[base + k]) < key(fc, fs)
+          ) {
+            fc = state.count[base + k]
+            fs = state.skipped[base + k]
+          }
+          state.count[base + k] = fc + costCount[base + k]
+          state.skipped[base + k] = fs + costSkipped[base + k]
+        }
+      }
+    })
   }
-  const total = width * height
-  return { count, pixels: total - skipped, skipped, total }
+  return states.map((state, m) => {
+    let count = Infinity
+    let skipped = Infinity
+    for (let n = 0; n < cells; n += 1) {
+      if (keys[m](state.count[n], state.skipped[n]) < keys[m](count, skipped)) {
+        count = state.count[n]
+        skipped = state.skipped[n]
+      }
+    }
+    return { count, pixels: total - skipped, skipped, total }
+  })
 }
 
 /**
@@ -2042,7 +2072,7 @@ export async function measureDistinct({
         const names = `${a.decl.id} and ${b.decl.id}`
         if (Math.abs(a.image.height - b.image.height) > 1) {
           undecided.push(
-            `regions ${names} differ in size (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
+            `regions ${names} differ in height (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
           )
           continue
         }
@@ -2053,24 +2083,27 @@ export async function measureDistinct({
           continue
         }
         pairs += 1
-        const { count, pixels, skipped, total } = distinctPixels(
+        const faulty = new Set()
+        const unclear = new Set()
+        for (const { count, pixels, skipped, total } of bestAlignments(
           a.image,
           b.image,
           mode,
-        )
-        if (skipped > 0.1 * total) {
-          undecided.push(
-            `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
-          )
-          continue
+        )) {
+          if (skipped > 0.1 * total) {
+            unclear.add(
+              `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
+            )
+          } else if (!enough(count, pixels)) {
+            faulty.add(
+              mode === 'forced'
+                ? `regions ${names} look the same in the ${palette.name} palette`
+                : `regions ${names} differ only in colour`,
+            )
+          }
         }
-        if (!enough(count, pixels)) {
-          faults.push(
-            mode === 'forced'
-              ? `regions ${names} look the same in the ${palette.name} palette`
-              : `regions ${names} differ only in colour`,
-          )
-        }
+        if (faulty.size > 0) faults.push(...faulty)
+        else undecided.push(...unclear)
       }
     }
     const prefix = named ? `${named}: ` : ''

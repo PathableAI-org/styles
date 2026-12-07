@@ -380,8 +380,8 @@ const PROBES = {
     },
   },
   'alone-widths': (() => {
-    const box = (id, width, border, align, extra = '') =>
-      `<span id="${id}" style="position: relative; display: inline-block; box-sizing: border-box; width: ${width}px; height: 36px; line-height: 34px; text-align: ${align}; background: #ffffff; color: #1b1b1b; ${border}">Save${extra}</span>`
+    const box = (id, width, border, align, extra = '', height = 36) =>
+      `<span id="${id}" style="position: relative; display: inline-block; box-sizing: border-box; width: ${width}px; height: ${height}px; line-height: 34px; text-align: ${align}; background: #ffffff; color: #1b1b1b; ${border}">Save${extra}</span>`
     const line = (colour) => `border: 1px solid ${colour}`
     const bar = (height) =>
       `<span style="position: absolute; right: 1px; top: ${(34 - height) / 2}px; width: 12px; height: ${height}px; background: #1b1b1b"></span>`
@@ -390,6 +390,9 @@ const PROBES = {
       tinted: `${box('a', 160, line('#1b1b1b'), 'center')} ${box('b', 140, line('#005ea2'), 'center')}`,
       'tinted-left': `${box('a', 160, line('#1b1b1b'), 'left', bar(20))} ${box('b', 140, line('#005ea2'), 'left', bar(20))}`,
       arrow: `${box('a', 160, line('#1b1b1b'), 'left', bar(20))} ${box('b', 140, line('#1b1b1b'), 'left', bar(10))}`,
+      swapped: `${box('a', 160, line('#1b1b1b'), 'left')} ${box('b', 140, 'border: 4px solid #1b1b1b', 'left')}`,
+      'one-px': `${box('a', 160, line('#1b1b1b'), 'right')} ${box('b', 159, line('#005ea2'), 'right')}`,
+      'one-high': `${box('a', 160, line('#1b1b1b'), 'left')} ${box('b', 140, line('#005ea2'), 'left', '', 35)}`,
     }
     const names = Object.keys(fixtures)
     return {
@@ -402,7 +405,11 @@ const PROBES = {
         'colour-alone': {
           cases: names,
           cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
-          distinct: names.map((name) => [`${name}-wide`, `${name}-narrow`]),
+          distinct: names.map((name) =>
+            name === 'swapped'
+              ? [`${name}-narrow`, `${name}-wide`]
+              : [`${name}-wide`, `${name}-narrow`],
+          ),
         },
       },
     }
@@ -904,7 +911,7 @@ test('colour-alone: a check mark tells boxes apart; fill hue alone does not; hei
   expectRow(
     group('alone-sizes', { fixture: 'sized' }),
     'indeterminate',
-    /differ in size/u,
+    /differ in height/u,
   )
 })
 
@@ -918,6 +925,9 @@ test('colour-alone: regions of different widths are compared under the best colu
   expectRow(match('thick'), 'pass')
   expectRow(match('tinted'), 'violation', /differ only in colour/u)
   expectRow(match('tinted-left'), 'violation', /differ only in colour/u)
+  expectRow(match('swapped'), 'pass')
+  expectRow(match('one-px'), 'violation', /differ only in colour/u)
+  expectRow(match('one-high'), 'violation', /differ only in colour/u)
   expectRow(match('arrow'), 'pass')
 })
 

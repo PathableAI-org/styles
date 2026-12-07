@@ -353,14 +353,18 @@ its placeholder, a select's
 selected option labels, a button input's value; a checkbox, radio, range,
 color, hidden, file or image input adds nothing). For a region declared with `pseudo`, the compared text is the
 pseudo-element's own generated text (its string `content`), not its host's
-text. If the regions differ in height or text, the check is indeterminate. Regions
-within 1 px of the same width are compared over their shared top-left area.
-If their widths differ by more (d px), the narrower region is compared with the
-wider under the alignment of columns that differs least, so the check does not
-depend on where the extra width sits: each column of the narrower region maps
-to a column of the wider one at most d columns to its right, in order, and d
-columns of the wider region are dropped. A difference only in how wide a
-vertical stroke is on the wider region may not count. Each capture is reduced to ink and
+text. If the regions differ in height or text, the check is indeterminate. The regions are
+compared under the alignment that makes them most alike: the narrower region's
+columns map in order onto the wider one's, dropping the extra columns, and when
+the heights differ by 1 px the taller region drops one row, wherever that makes
+the two most alike. The compared area is the narrower width by the smaller
+height. Ink that only the wider (or taller) region has, in columns totalling no
+more than the width difference or in the one dropped row, such as a narrow bar
+or icon only the wider region has, may not count. That errs toward a violation,
+never a false pass. Two alignments are judged, the one with the fewest differing
+pixels, and the one that also weighs left-out pixels (each differing pixel
+counting as 100); the pair is
+a violation if either is one. Each capture is reduced to ink and
 paper: paper is its most common colour, ink is every pixel at least 3:1 from
 paper, and a pixel under 2:1 from paper is paper; in between it is ambiguous.
 A position ambiguous in either region is left out, and if more than 10% of the
