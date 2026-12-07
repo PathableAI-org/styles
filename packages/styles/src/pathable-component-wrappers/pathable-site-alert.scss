@@ -15,8 +15,10 @@
   font-family: var(--pathable-font-body);
   @extend .usa-site-alert;
 
-  // Paragraphs in it take the alert's text colour (white when emergency).
-  --pathable-surface-text: currentColor;
+  // Paragraphs in it take the alert's text colour (white when emergency)
+  // through the --pathable-surface-text hook that the required nested
+  // pathable-alert sets; the site alert does not set it again, so losing that
+  // hook fails text contrast in the emergency example.
 }
 
 // USWDS deviation DEV-092.

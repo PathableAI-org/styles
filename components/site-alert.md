@@ -130,7 +130,7 @@ accessibility:
           slim-icon,
         ]
     colour-alone:
-      not-applicable: The site alert shows no state. Its status is a variant, named in the opening words of its heading or message.
+      not-applicable: The site alert shows no state. Its status is a variant, whose urgency the words carry, as The consumer owns sets out.
     focus-visible:
       cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
     keyboard:
@@ -355,7 +355,9 @@ is expected behaviour.
 - Removing the banner when it no longer applies, and any dismiss control or
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
-- The words. Say what is affected, when it ends and what to do now.
+- The words. Say what is affected, when it ends and what to do now. The
+  urgency is never carried by the colour or icon alone: the no-icon site alert
+  shows it only by colour.
 - Anything else put in the body, such as a button, and its contrast on the
   site alert's surface: the accessibility claims cover the heading, the text,
   a link in the text, a list and the status icon, as the examples show them.
@@ -377,7 +379,9 @@ is expected behaviour.
 - Removing the banner when it no longer applies, and any dismiss control or
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
-- The words. Say what is affected, when it ends and what to do now.
+- The words. Say what is affected, when it ends and what to do now. The
+  urgency is never carried by the colour or icon alone: the no-icon site alert
+  shows it only by colour.
 - Anything else put in the message besides text and a `Link`, and its
   contrast on the site alert's surface: the accessibility claims cover the
   heading, the text, a link in the text, a list and the status icon, as the
