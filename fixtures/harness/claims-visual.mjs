@@ -211,8 +211,11 @@ function crop(image, area) {
   return { width, height, data }
 }
 
+/** The share of the compared area that must differ for two captures to differ. */
+const ENOUGH_FRACTION = 0.01
+
 /** The enough-pixels rule: at least 4 and at least 1% of the area. */
-const enough = (count, pixels) => count >= Math.max(4, 0.01 * pixels)
+const enough = (count, pixels) => count >= Math.max(4, ENOUGH_FRACTION * pixels)
 
 // --- In-page code -------------------------------------------------------------
 
@@ -1871,40 +1874,218 @@ function paperOf(image) {
 }
 
 /**
- * How many pixels of the shared top-left area differ between two captures,
- * out of how many were compared, and how many positions were left out. In
- * `colour` mode a pixel is ink at 3:1 or more from its region's paper, paper
- * under 2:1 and ambiguous between; a position ambiguous in either region is
- * left out.
+ * A function giving, for a pixel of each capture, 0 when they match, 1 when
+ * they differ and 2 when the position is left out. In `colour` mode a pixel is
+ * ink at 3:1 or more from its region's paper, paper under 2:1 and ambiguous
+ * between; a position ambiguous in either region is left out. In `forced` mode
+ * pixels differ at 3:1 as rendered.
  */
-function distinctPixels(a, b, mode) {
-  const width = Math.min(a.width, b.width)
-  const height = Math.min(a.height, b.height)
+function pixelComparer(a, b, mode) {
   const paperA = luminance(paperOf(a))
   const paperB = luminance(paperOf(b))
   const kind = (ratio) => (ratio >= 3 ? 'ink' : ratio < 2 ? 'paper' : 'unsure')
-  let count = 0
-  let skipped = 0
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = (y * a.width + x) * 4
-      const j = (y * b.width + x) * 4
-      if (mode === 'forced') {
-        if (ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3)
-          count += 1
-      } else {
-        const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
-        const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
-        if (inkA === 'unsure' || inkB === 'unsure') skipped += 1
-        else if (inkA !== inkB) count += 1
+  return (i, j) => {
+    if (mode === 'forced') {
+      return ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3 ? 1 : 0
+    }
+    const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
+    const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
+    if (inkA === 'unsure' || inkB === 'unsure') return 2
+    return inkA !== inkB ? 1 : 0
+  }
+}
+
+/**
+ * For each column of a capture, 1 when every pixel of it, over the capture's
+ * full height, is under 2:1 from the capture's paper, else 0. A rule row, a
+ * row of the capture that is ink (2:1 or more from paper) across its full
+ * width, is ignored: it stops no column from counting as paper.
+ */
+function paperColumns(image) {
+  const paper = luminance(paperOf(image))
+  const columns = new Uint8Array(image.width).fill(1)
+  for (let y = 0; y < image.height; y += 1) {
+    const inked = new Uint8Array(image.width)
+    let rule = true
+    for (let x = 0; x < image.width; x += 1) {
+      inked[x] =
+        ratioOfLuminances(
+          lumAt(image.data, (y * image.width + x) * 4),
+          paper,
+        ) >= 2
+          ? 1
+          : 0
+      if (inked[x] === 0) rule = false
+    }
+    if (rule) continue
+    for (let x = 0; x < image.width; x += 1) {
+      if (inked[x] === 1) columns[x] = 0
+    }
+  }
+  return columns
+}
+
+/**
+ * The most-alike alignment of two captures, as `{ count, pixels, skipped,
+ * blank, total }` for each of two measures: the alignment with the least
+ * `count / ENOUGH_FRACTION + skipped + blank`, and the one with the least
+ * `count` (then the fewest `skipped + blank`). A blank column pair is an
+ * aligned pair that is all paper in both captures (every pixel under 2:1 from
+ * that capture's paper, over its full height, dropped rows included, ignoring
+ * that capture's rule rows, those that are ink across its full width) and holds
+ * no differing or left-out pixel under the cell's row alignment. It holds no
+ * difference by definition, so its `h` positions leave `pixels`, the area the
+ * `enough` threshold is a share of, as left-out positions do; `total` still
+ * holds the whole compared area, which the cap in `judgePair` is measured
+ * against. The narrower capture's columns map in order onto the wider one's
+ * (column i to column j with i <= j <= i + d, j rising), dropping exactly the
+ * d extra columns. When the heights differ by 1 px, the taller capture also
+ * drops one row r, with the rows above r aligned and those below shifted by
+ * one. The compared area is the narrower width by the smaller height. The
+ * columns are swept once, holding the best cost so far for every dropped row
+ * and column offset, so memory is O(h * d) and time O(w * d * h).
+ */
+export function bestAlignments(a, b, mode) {
+  const [narrow, wide] = a.width <= b.width ? [a, b] : [b, a]
+  const w = narrow.width
+  const d = wide.width - w
+  const h = Math.min(a.height, b.height)
+  const shifts = narrow.height !== wide.height
+  const narrowTall = narrow.height > wide.height
+  const compare = pixelComparer(narrow, wide, mode)
+  const narrowPaper = paperColumns(narrow)
+  const widePaper = paperColumns(wide)
+  const total = w * h
+  const keys = [
+    // Each left-out or blank position lowers the threshold by ENOUGH_FRACTION
+    // of a pixel, so one differing pixel is worth 1 / ENOUGH_FRACTION of
+    // them. A pass then means no in-order alignment would be a violation.
+    (count, skipped, blank) => count * (1 / ENOUGH_FRACTION) + skipped + blank,
+    (count, skipped, blank) => count * (total + 1) + skipped + blank,
+  ]
+  // Dropped rows: every r from 0 to h when the heights differ, else only h.
+  const drops = shifts ? h + 1 : 1
+  const cells = drops * (d + 1)
+  const states = keys.map(() => ({
+    count: new Float64Array(cells),
+    skipped: new Float64Array(cells),
+    blank: new Float64Array(cells),
+  }))
+  const top = new Int32Array(h + 1)
+  const topSkipped = new Int32Array(h + 1)
+  const shifted = new Int32Array(h + 1)
+  const shiftedSkipped = new Int32Array(h + 1)
+  const costCount = new Int32Array(cells)
+  const costSkipped = new Int32Array(cells)
+  const costBlank = new Int32Array(cells)
+  for (let i = 0; i < w; i += 1) {
+    for (let k = 0; k <= d; k += 1) {
+      for (let y = 0; y < h; y += 1) {
+        const v = compare((y * w + i) * 4, (y * wide.width + i + k) * 4)
+        top[y + 1] = top[y] + (v === 1 ? 1 : 0)
+        topSkipped[y + 1] = topSkipped[y] + (v === 2 ? 1 : 0)
       }
+      if (shifts) {
+        shifted[h] = 0
+        shiftedSkipped[h] = 0
+        for (let y = h - 1; y >= 0; y -= 1) {
+          const yn = narrowTall ? y + 1 : y
+          const yw = narrowTall ? y : y + 1
+          const v = compare((yn * w + i) * 4, (yw * wide.width + i + k) * 4)
+          shifted[y] = shifted[y + 1] + (v === 1 ? 1 : 0)
+          shiftedSkipped[y] = shiftedSkipped[y + 1] + (v === 2 ? 1 : 0)
+        }
+        for (let r = 0; r <= h; r += 1) {
+          costCount[r * (d + 1) + k] = top[r] + shifted[r]
+          costSkipped[r * (d + 1) + k] = topSkipped[r] + shiftedSkipped[r]
+        }
+      } else {
+        costCount[k] = top[h]
+        costSkipped[k] = topSkipped[h]
+      }
+      const paper = narrowPaper[i] === 1 && widePaper[i + k] === 1
+      for (let r = 0; r < drops; r += 1) {
+        const n = r * (d + 1) + k
+        costBlank[n] =
+          paper && costCount[n] === 0 && costSkipped[n] === 0 ? h : 0
+      }
+    }
+    states.forEach((state, m) => {
+      const key = keys[m]
+      for (let r = 0; r < drops; r += 1) {
+        const base = r * (d + 1)
+        let fc = Infinity
+        let fs = Infinity
+        let fb = Infinity
+        if (i === 0) {
+          fc = 0
+          fs = 0
+          fb = 0
+        }
+        for (let k = 0; k <= d; k += 1) {
+          if (
+            i > 0 &&
+            key(
+              state.count[base + k],
+              state.skipped[base + k],
+              state.blank[base + k],
+            ) < key(fc, fs, fb)
+          ) {
+            fc = state.count[base + k]
+            fs = state.skipped[base + k]
+            fb = state.blank[base + k]
+          }
+          state.count[base + k] = fc + costCount[base + k]
+          state.skipped[base + k] = fs + costSkipped[base + k]
+          state.blank[base + k] = fb + costBlank[base + k]
+        }
+      }
+    })
+  }
+  return states.map((state, m) => {
+    let count = Infinity
+    let skipped = Infinity
+    let blank = Infinity
+    for (let n = 0; n < cells; n += 1) {
+      if (
+        keys[m](state.count[n], state.skipped[n], state.blank[n]) <
+        keys[m](count, skipped, blank)
+      ) {
+        count = state.count[n]
+        skipped = state.skipped[n]
+        blank = state.blank[n]
+      }
+    }
+    return { count, pixels: total - skipped - blank, skipped, blank, total }
+  })
+}
+
+/**
+ * Judges one pair from its two measures (see `bestAlignments`). A measure with
+ * more than 10 % of the area left out is indeterminate; otherwise one that
+ * fails `enough` is a violation. The pair is a violation if either measure is,
+ * else indeterminate if either is, else a pass. Returns the distinct
+ * violation messages and, when there are none, the indeterminate ones.
+ */
+export function judgePair(measures, mode, names, paletteName) {
+  const faulty = new Set()
+  const unclear = new Set()
+  for (const { count, pixels, skipped, total } of measures) {
+    if (skipped > 0.1 * total) {
+      unclear.add(
+        `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
+      )
+    } else if (!enough(count, pixels)) {
+      faulty.add(
+        mode === 'forced'
+          ? `regions ${names} look the same in the ${paletteName} palette`
+          : `regions ${names} differ only in colour`,
+      )
     }
   }
   return {
-    count,
-    pixels: width * height - skipped,
-    skipped,
-    total: width * height,
+    faults: [...faulty],
+    unclear: faulty.size > 0 ? [] : [...unclear],
   }
 }
 
@@ -1985,12 +2166,9 @@ export async function measureDistinct({
         const b = regions[j]
         if (a.undecided || b.undecided) continue
         const names = `${a.decl.id} and ${b.decl.id}`
-        if (
-          Math.abs(a.image.width - b.image.width) > 1 ||
-          Math.abs(a.image.height - b.image.height) > 1
-        ) {
+        if (Math.abs(a.image.height - b.image.height) > 1) {
           undecided.push(
-            `regions ${names} differ in size (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
+            `regions ${names} differ in height (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
           )
           continue
         }
@@ -2001,24 +2179,14 @@ export async function measureDistinct({
           continue
         }
         pairs += 1
-        const { count, pixels, skipped, total } = distinctPixels(
-          a.image,
-          b.image,
+        const verdict = judgePair(
+          bestAlignments(a.image, b.image, mode),
           mode,
+          names,
+          palette?.name,
         )
-        if (skipped > 0.1 * total) {
-          undecided.push(
-            `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
-          )
-          continue
-        }
-        if (!enough(count, pixels)) {
-          faults.push(
-            mode === 'forced'
-              ? `regions ${names} look the same in the ${palette.name} palette`
-              : `regions ${names} differ only in colour`,
-          )
-        }
+        if (verdict.faults.length > 0) faults.push(...verdict.faults)
+        else undecided.push(...verdict.unclear)
       }
     }
     const prefix = named ? `${named}: ` : ''

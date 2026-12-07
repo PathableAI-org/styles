@@ -346,23 +346,59 @@ width the family runs at.
 Check `colour-alone/distinct`, at rest. It runs once per group of `distinct`
 (see [Declaration](#declaration)), and its row names the group's fixtures
 joined with `+` as the fixture and `-` as the state. The regions of a group
-must have the same size within 1 px each way and the same text (trimmed,
+must have the same height within 1 px and the same text (trimmed,
 whitespace collapsed, plus the text each form control in the region
 displays: a text field's value (a password field's as bullets) or, when empty,
 its placeholder, a select's
 selected option labels, a button input's value; a checkbox, radio, range,
 color, hidden, file or image input adds nothing). For a region declared with `pseudo`, the compared text is the
 pseudo-element's own generated text (its string `content`), not its host's
-text. If the regions differ in size or text, the check is indeterminate. Each capture is reduced to ink and
-paper: paper is its most common colour, ink is every pixel at least 3:1 from
-paper, and a pixel under 2:1 from paper is paper; in between it is ambiguous.
-A position ambiguous in either region is left out, and if more than 10% of the
-shared top-left area is left out the check is indeterminate ("too many pixels
-lie between ink and paper"). Two regions differ when their ink masks differ at
-enough of the remaining pixels; otherwise it is a violation: "regions <a>
-and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
-`distinct`, and every case must be covered by a group at each width (1280 and
-375). A group counts only at the widths all its regions are drawn at.
+text. If the regions differ in height or text, the check is indeterminate. Each
+capture is reduced to ink and paper: paper is its most common colour, ink is
+every pixel at least 3:1 from paper, and a pixel under 2:1 from paper is paper;
+in between it is ambiguous. A position ambiguous in either region is left out.
+
+The regions are compared under the alignment that makes them most alike: the
+narrower region's columns map in order onto the wider one's, dropping the extra
+columns, and when the heights differ by 1 px the taller region drops one row,
+wherever that makes the two most alike. The compared area is the narrower width
+by the smaller height. Ink that only the wider (or taller) region has, in
+columns totalling no more than the width difference or in the one dropped row,
+such as a narrow bar or icon only the wider region has, may not count. That
+errs toward a violation, never a false pass.
+
+Two alignments are judged: the one with the fewest differing pixels (then the
+fewest left out), and the one that also weighs left-out pixels (each differing
+pixel counting as 100, the inverse of the 1% rule, so a pair passes only when
+no alignment would be a violation). The 1% is a share of the compared area
+less the left-out pixels and the blank columns. An aligned column pair is blank
+when the narrower capture's column and the wider capture's column are each all
+paper (every pixel under 2:1 from that capture's paper, over its full height,
+including any dropped row, but ignoring that capture's rule rows: rows that are
+ink, 2:1 or more from paper, across the capture's full width, such as a 1 px
+divider along the region's edge) and the pair has no differing and no left-out
+pixel under that alignment. A rule must therefore match in both captures: one
+that changes colour (by 3:1 in forced colours) or position, or exists in only
+one capture, gives a differing pixel, so its cell is not blank. The exception
+is a rule on a row the taller capture drops: that row is never compared, so the
+rule is not seen. A blank column holds no difference by definition, so its
+pixels leave the area the 1% is taken of, as left-out pixels do, and a small cue
+in a wide, mostly paper region can be enough. The alignment's key counts blank
+pixels like left-out ones, so each judged alignment is still the most
+violation-prone. The floor of 4 differing pixels stays. The cap below is still
+measured against the whole compared area, blank columns included. In forced
+colours papers that differ by 3:1 or more give differing pixels, so those
+columns are not blank. A colour-only pair still has no differing pixel, so it
+stays a violation. If more than 10% of the compared area is left out, that
+alignment is indeterminate ("too many pixels lie between ink and paper").
+Otherwise two regions differ when their ink masks differ at enough of the
+remaining pixels, and if not it is a violation: "regions <a> and <b> differ
+only in colour". If either alignment is a violation, the pair is a violation;
+otherwise, if either is indeterminate, it is indeterminate.
+
+A claimed `colour-alone` declares `cues` and `distinct`, and every case must be
+covered by a group at each width (1280 and 375). A group counts only at the
+widths all its regions are drawn at.
 
 ### Focus visible
 
@@ -428,8 +464,8 @@ must still look different from the others.
   colour can be indistinguishable from a system colour fill.
 - `forced-colours/focus-ring`: the ring rule of `focus-visible/ring`, at each
   focus stop.
-- `forced-colours/distinct`: like `colour-alone/distinct`, with the same size
-  and text rules, but two regions differ when enough pixels differ by 3:1 as
+- `forced-colours/distinct`: like `colour-alone/distinct`, with the same height and
+  text rules and the same alignment and blank columns, but two regions differ when enough pixels differ by 3:1 as
   rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
   the <palette> palette". A claimed `forced-colours` whose cases include a
   declared state declares `distinct` covering each such state at each
@@ -790,7 +826,7 @@ it never publishes.
 3. Declare a box region large enough to hold the boundary as drawn in every
    condition, for example grown by the forced colours outline band (`inset: -4`
    for checkbox), and a mark region inside the box with `hide: image`. The
-   regions of a `distinct` group must be the same size and have the same text.
+   regions of a `distinct` group must be the same height and have the same text.
 4. Run `check:claims <slug>` and read each violation and indeterminate result.
 5. Fix the cause in the CSS or the fixture's markup, as the page and fixtures
    are the specification. Do not narrow the declaration, add an exception or

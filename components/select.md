@@ -22,6 +22,68 @@ react:
       description: The option and optgroup elements, passed to the select.
     - name: ref
       description: A ref to the select element.
+accessibility:
+  regions:
+    - id: default-select
+      fixture: default
+      selector: '#select-default-pathway'
+      inset: -4
+    - id: with-hint-select
+      fixture: with-hint
+      selector: '#select-with-hint-format'
+      inset: -4
+    - id: error-select
+      fixture: error
+      selector: '#select-error-pathway'
+      inset: -4
+    - id: disabled-select
+      fixture: disabled
+      selector: '#select-disabled-cohort'
+      inset: -4
+    - id: aria-disabled-select
+      fixture: aria-disabled
+      selector: '#select-aria-disabled-cohort'
+      inset: -4
+  families:
+    text-contrast:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    non-text-contrast:
+      cases: [default, error, with-hint]
+      regions: [default-select, error-select, with-hint-select]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in text above the select, and a thicker border on the select.
+      distinct:
+        - [default-select, error-select]
+    focus-visible:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    keyboard:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    name-role-state:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    target-size:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    reflow:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    text-resize:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    text-spacing:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+    forced-colours:
+      cases: [aria-disabled, default, disabled, error, with-hint]
+      regions:
+        [
+          aria-disabled-select,
+          default-select,
+          disabled-select,
+          error-select,
+          with-hint-select,
+        ]
+      distinct:
+        - [default-select, error-select]
+    reduced-motion:
+      cases: [aria-disabled, default, disabled, error, with-hint]
 guarantees:
   - id: box
     claim: The select is a block 40 px tall that fills its container up to 480 px, with a 1 px border, a white background, square corners, an 8 px top margin and 32 px of padding on the right for the arrow.
@@ -142,6 +204,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -152,8 +216,19 @@ assume a 16 px root font size.
   in `aria-describedby` on the select, and `aria-invalid="true"` while it has
   an error.
 - Announcing an error that appears after the page loads.
-- Explaining why a control is disabled in nearby visible text, and avoiding a
-  disabled select where the person needs to read its value.
+- The disabled and `aria-disabled` state. `disabled` removes the select from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: opening the list by keyboard or pointer, choosing an option, and the
+  submitted value.
+- The disabled and `aria-disabled` state is shown by colour alone, grey text
+  on a grey background, and in forced colours only by the system grey text
+  colour, so the application says in nearby visible text why the select is
+  unavailable. Avoid a disabled select where the person needs to read its
+  value.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the select's
+  border, the focus ring and the label, hint and error text.
 - At least 1.25 rem of space to the left of a `pathable-form-group--error`
   group, from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root
   font size). There the group moves 1.25 rem to the left so that its dark red
@@ -174,6 +249,11 @@ assume a 16 px root font size.
   Do not pass `aria-describedby` or `aria-invalid` yourself: `Select` owns
   them, its types refuse them, and it drops any value passed anyway.
 - Announcing an error that appears after the page loads.
+- The disabled and `aria-disabled` state. `disabled` removes the select from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: opening the list by keyboard or pointer, choosing an option, and the
+  submitted value.
 - Explaining why a control is disabled in nearby visible text, and avoiding a
   disabled select where the person needs to read its value.
 - At least 1.25 rem of space to the left of a `Select` with `state="error"`,

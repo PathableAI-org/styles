@@ -365,20 +365,141 @@ const PROBES = {
   'alone-sizes': {
     fixtures: {
       sized:
-        '<button type="button" id="narrow" style="width: 100px; height: 36px">Save</button> <button type="button" id="wide" style="width: 160px; height: 36px">Save</button>',
+        '<button type="button" id="short" style="width: 100px; height: 36px">Save</button> <button type="button" id="tall" style="width: 100px; height: 48px">Save</button>',
     },
     regions: [
-      { id: 'narrow-button', fixture: 'sized', selector: '#narrow' },
-      { id: 'wide-button', fixture: 'sized', selector: '#wide' },
+      { id: 'short-button', fixture: 'sized', selector: '#short' },
+      { id: 'tall-button', fixture: 'sized', selector: '#tall' },
     ],
     claims: {
       'colour-alone': {
         cases: ['sized'],
         cues: { sized: 'Sizes differ.' },
-        distinct: [['narrow-button', 'wide-button']],
+        distinct: [['short-button', 'tall-button']],
       },
     },
   },
+  'alone-widths': (() => {
+    const box = (id, width, border, align, extra = '', height = 36) =>
+      `<span id="${id}" style="position: relative; display: inline-block; box-sizing: border-box; width: ${width}px; height: ${height}px; line-height: 34px; text-align: ${align}; background: #ffffff; color: #1b1b1b; ${border}">Save${extra}</span>`
+    const line = (colour) => `border: 1px solid ${colour}`
+    const bar = (height) =>
+      `<span style="position: absolute; right: 1px; top: ${(34 - height) / 2}px; width: 12px; height: ${height}px; background: #1b1b1b"></span>`
+    const fixtures = {
+      thick: `${box('a', 160, line('#1b1b1b'), 'left')} ${box('b', 140, 'border: 4px solid #1b1b1b', 'left')}`,
+      tinted: `${box('a', 160, line('#1b1b1b'), 'center')} ${box('b', 140, line('#005ea2'), 'center')}`,
+      'tinted-left': `${box('a', 160, line('#1b1b1b'), 'left', bar(20))} ${box('b', 140, line('#005ea2'), 'left', bar(20))}`,
+      arrow: `${box('a', 160, line('#1b1b1b'), 'left', bar(20))} ${box('b', 140, line('#1b1b1b'), 'left', bar(10))}`,
+      swapped: `${box('a', 160, line('#1b1b1b'), 'left')} ${box('b', 140, 'border: 4px solid #1b1b1b', 'left')}`,
+      'one-px': `${box('a', 160, line('#1b1b1b'), 'right')} ${box('b', 159, line('#005ea2'), 'right')}`,
+      'one-high': `${box('a', 160, line('#1b1b1b'), 'left')} ${box('b', 140, line('#005ea2'), 'left', '', 35)}`,
+    }
+    const names = Object.keys(fixtures)
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-wide`, fixture: name, selector: '#a' },
+        { id: `${name}-narrow`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'colour-alone': {
+          cases: names,
+          cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
+          distinct: names.map((name) =>
+            name === 'swapped'
+              ? [`${name}-narrow`, `${name}-wide`]
+              : [`${name}-wide`, `${name}-narrow`],
+          ),
+        },
+      },
+    }
+  })(),
+  // Full-width blocks of 1240 px with short text: the cue is a small share of
+  // the area, but every other column is paper in both captures.
+  'alone-blocks': (() => {
+    const block = (id, style) =>
+      `<div id="${id}" style="box-sizing: border-box; width: 1240px; height: 36px; line-height: 36px; padding: 0 4px; background: #ffffff; color: #1b1b1b; ${style}">Home</div>`
+    const bar = 'border-left: 4px solid; padding-left: 0; font-weight: bold'
+    const fixtures = {
+      // A 4 px bar and bold text against the plain block.
+      bar: `${block('a', 'border-left: 0')} ${block('b', bar)}`,
+      // Only the text colour changes.
+      'text-colour': `${block('a', 'color: #1b1b1b')} ${block('b', 'color: #005ea2')}`,
+      // Both have the bar and only its colour changes.
+      'bar-colour': `${block('a', 'border-left: 4px solid #1b1b1b; padding-left: 0')} ${block('b', 'border-left: 4px solid #005ea2; padding-left: 0')}`,
+    }
+    const names = Object.keys(fixtures)
+    const claim = {
+      cases: names,
+      distinct: names.map((name) => [`${name}-plain`, `${name}-current`]),
+    }
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-plain`, fixture: name, selector: '#a' },
+        { id: `${name}-current`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'colour-alone': {
+          ...claim,
+          cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
+        },
+        'forced-colours': claim,
+      },
+    }
+  })(),
+  // The same blocks, each with a 1 px full-width divider along the bottom in
+  // both versions: a rule row, which does not stop the columns being paper.
+  'alone-divided': (() => {
+    const block = (id, style) =>
+      `<div id="${id}" style="box-sizing: border-box; width: 1240px; height: 37px; line-height: 36px; padding: 0 4px; background: #ffffff; color: #1b1b1b; border-bottom: 1px solid #1b1b1b; ${style}">Home</div>`
+    const bar = 'border-left: 4px solid; padding-left: 0; font-weight: bold'
+    const fixtures = {
+      bar: `${block('a', 'border-left: 0')} ${block('b', bar)}`,
+      'text-colour': `${block('a', 'color: #1b1b1b')} ${block('b', 'color: #005ea2')}`,
+    }
+    const names = Object.keys(fixtures)
+    const claim = {
+      cases: names,
+      distinct: names.map((name) => [`${name}-plain`, `${name}-current`]),
+    }
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-plain`, fixture: name, selector: '#a' },
+        { id: `${name}-current`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'colour-alone': {
+          ...claim,
+          cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
+        },
+        'forced-colours': claim,
+      },
+    }
+  })(),
+  'forced-widths': (() => {
+    const box = (id, width, border) =>
+      `<button type="button" id="${id}" style="box-sizing: border-box; width: ${width}px; height: 36px; padding: 0; ${border}">Save</button>`
+    const fixtures = {
+      ruled: `${box('a', 160, 'border: 0')} ${box('b', 140, 'border: 4px solid')}`,
+      same: `${box('a', 160, 'border: 0')} ${box('b', 140, 'border: 0')}`,
+    }
+    const names = Object.keys(fixtures)
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-wide`, fixture: name, selector: '#a' },
+        { id: `${name}-narrow`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'forced-colours': {
+          cases: names,
+          distinct: names.map((name) => [`${name}-wide`, `${name}-narrow`]),
+        },
+      },
+    }
+  })(),
   ring: probe('focus-visible', {
     good: pad(
       '<style>.b:focus-visible { outline: 2px solid #005ea2; outline-offset: 2px }</style><button type="button" class="b">Go</button>',
@@ -838,7 +959,7 @@ test('non-text-contrast: a dark icon passes, a #cccccc icon fails, a missing pse
   expectRow(match('absent'), 'indeterminate', /::?after|after pseudo-element/u)
 })
 
-test('colour-alone: a check mark tells boxes apart; fill hue alone does not; sizes cannot be compared', () => {
+test('colour-alone: a check mark tells boxes apart; fill hue alone does not; heights cannot be compared', () => {
   const group = (component, regions) => ({
     component,
     condition: 'width-1280',
@@ -854,8 +975,68 @@ test('colour-alone: a check mark tells boxes apart; fill hue alone does not; siz
   expectRow(
     group('alone-sizes', { fixture: 'sized' }),
     'indeterminate',
-    /differ in size/u,
+    /differ in height/u,
   )
+})
+
+test('colour-alone: regions of different widths are compared under the best column alignment', () => {
+  const match = (fixture) => ({
+    component: 'alone-widths',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  expectRow(match('thick'), 'pass')
+  expectRow(match('tinted'), 'violation', /differ only in colour/u)
+  expectRow(match('tinted-left'), 'violation', /differ only in colour/u)
+  expectRow(match('swapped'), 'pass')
+  expectRow(match('one-px'), 'violation', /differ only in colour/u)
+  expectRow(match('one-high'), 'violation', /differ only in colour/u)
+  expectRow(match('arrow'), 'pass')
+})
+
+test('colour-alone: blank columns of a full-width block leave the threshold', () => {
+  const match = (fixture) => ({
+    component: 'alone-blocks',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  expectRow(match('bar'), 'pass')
+  expectRow(match('text-colour'), 'violation', /differ only in colour/u)
+  expectRow(match('bar-colour'), 'violation', /differ only in colour/u)
+})
+
+test('forced-colours: a bar border on a full-width block is enough in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('alone-blocks', palette, 'forced-colours/distinct', {
+        fixture: 'bar',
+      }),
+      'pass',
+      /1 pair\(s\) of regions differ/u,
+    )
+  }
+})
+
+test('a full-width bottom divider does not stop the columns being blank', () => {
+  const match = (fixture) => ({
+    component: 'alone-divided',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  expectRow(match('bar'), 'pass')
+  expectRow(match('text-colour'), 'violation', /differ only in colour/u)
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('alone-divided', palette, 'forced-colours/distinct', {
+        fixture: 'bar',
+      }),
+      'pass',
+      /1 pair\(s\) of regions differ/u,
+    )
+  }
 })
 
 test('focus-visible: a 2 px #005ea2 ring passes; none, #ccc, clipped and covered rings fail', () => {
@@ -1211,6 +1392,25 @@ test('forced-colours: same-label states told apart by a border look different', 
       forced('forced-distinct', palette, 'forced-colours/distinct'),
       'pass',
       new RegExp(`${palette} palette.*1 pair\\(s\\) of regions differ`, 'u'),
+    )
+  }
+})
+
+test('forced-colours: regions of different widths are compared', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('forced-widths', palette, 'forced-colours/distinct', {
+        fixture: 'ruled',
+      }),
+      'pass',
+      /1 pair\(s\) of regions differ/u,
+    )
+    expectRow(
+      forced('forced-widths', palette, 'forced-colours/distinct', {
+        fixture: 'same',
+      }),
+      'violation',
+      /look the same/u,
     )
   }
 })
