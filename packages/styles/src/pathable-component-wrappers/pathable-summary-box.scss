@@ -21,8 +21,8 @@
   // under the 3:1 a focus outline needs. The ring takes PathAble Blue (about
   // 11:1). It is compiled rather than read from a theme token, and setting its
   // own ring also keeps one inherited from an enclosing background, such as the
-  // white ring of bg-primary-vivid, from reaching the box. USWDS deviation
-  // DEV-098.
+  // white ring of bg-primary-vivid, from reaching the box.
+  // USWDS deviation DEV-098.
   --pathable-surface-focus-ring: #{color('ink')};
 
   // Paragraphs in it take the box's text colour.
