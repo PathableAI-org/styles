@@ -58,6 +58,9 @@ export function scratchOf(probes) {
       ? {
           ...(probe.states ? { states: probe.states } : {}),
           ...(probe.regions ? { regions: probe.regions } : {}),
+          ...(probe['field-boundary']
+            ? { 'field-boundary': probe['field-boundary'] }
+            : {}),
           families: families({
             reflow: { cases: Object.keys(probe.fixtures) },
             ...probe.claims,
