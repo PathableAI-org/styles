@@ -249,6 +249,11 @@ assume a 16 px root font size.
   Do not pass `aria-describedby` or `aria-invalid` yourself: `Select` owns
   them, its types refuse them, and it drops any value passed anyway.
 - Announcing an error that appears after the page loads.
+- The disabled and `aria-disabled` state. `disabled` removes the select from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: opening the list by keyboard or pointer, choosing an option, and the
+  submitted value.
 - Explaining why a control is disabled in nearby visible text, and avoiding a
   disabled select where the person needs to read its value.
 - At least 1.25 rem of space to the left of a `Select` with `state="error"`,
