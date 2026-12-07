@@ -1896,10 +1896,40 @@ function pixelComparer(a, b, mode) {
 }
 
 /**
+ * For each column of a capture, 1 when every pixel of it, over the capture's
+ * full height, is under 2:1 from the capture's paper, else 0.
+ */
+function paperColumns(image) {
+  const paper = luminance(paperOf(image))
+  const columns = new Uint8Array(image.width).fill(1)
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      if (
+        columns[x] === 1 &&
+        ratioOfLuminances(
+          lumAt(image.data, (y * image.width + x) * 4),
+          paper,
+        ) >= 2
+      ) {
+        columns[x] = 0
+      }
+    }
+  }
+  return columns
+}
+
+/**
  * The most-alike alignment of two captures, as `{ count, pixels, skipped,
- * total }` for each of two measures: the alignment with the least
- * `count / ENOUGH_FRACTION + skipped`, and the one with the least `count`
- * (then the fewest skipped). The narrower capture's columns map in order onto the wider one's
+ * blank, total }` for each of two measures: the alignment with the least
+ * `count / ENOUGH_FRACTION + skipped + blank`, and the one with the least
+ * `count` (then the fewest `skipped + blank`). A blank column pair is an
+ * aligned pair that is all paper in both captures (every pixel under 2:1 from
+ * that capture's paper, over its full height, dropped rows included) and holds
+ * no differing or left-out pixel under the cell's row alignment. It holds no
+ * difference by definition, so its `h` positions leave `pixels`, the area the
+ * `enough` threshold is a share of, as left-out positions do; `total` still
+ * holds the whole compared area, which the cap in `judgePair` is measured
+ * against. The narrower capture's columns map in order onto the wider one's
  * (column i to column j with i <= j <= i + d, j rising), dropping exactly the
  * d extra columns. When the heights differ by 1 px, the taller capture also
  * drops one row r, with the rows above r aligned and those below shifted by
@@ -1915,13 +1945,15 @@ export function bestAlignments(a, b, mode) {
   const shifts = narrow.height !== wide.height
   const narrowTall = narrow.height > wide.height
   const compare = pixelComparer(narrow, wide, mode)
+  const narrowPaper = paperColumns(narrow)
+  const widePaper = paperColumns(wide)
   const total = w * h
   const keys = [
-    // Each left-out position lowers the threshold by ENOUGH_FRACTION of a
-    // pixel, so one differing pixel is worth 1 / ENOUGH_FRACTION left-out
-    // ones. A pass then means no in-order alignment would be a violation.
-    (count, skipped) => count * (1 / ENOUGH_FRACTION) + skipped,
-    (count, skipped) => count * (total + 1) + skipped,
+    // Each left-out or blank position lowers the threshold by ENOUGH_FRACTION
+    // of a pixel, so one differing pixel is worth 1 / ENOUGH_FRACTION of
+    // them. A pass then means no in-order alignment would be a violation.
+    (count, skipped, blank) => count * (1 / ENOUGH_FRACTION) + skipped + blank,
+    (count, skipped, blank) => count * (total + 1) + skipped + blank,
   ]
   // Dropped rows: every r from 0 to h when the heights differ, else only h.
   const drops = shifts ? h + 1 : 1
@@ -1929,6 +1961,7 @@ export function bestAlignments(a, b, mode) {
   const states = keys.map(() => ({
     count: new Float64Array(cells),
     skipped: new Float64Array(cells),
+    blank: new Float64Array(cells),
   }))
   const top = new Int32Array(h + 1)
   const topSkipped = new Int32Array(h + 1)
@@ -1936,6 +1969,7 @@ export function bestAlignments(a, b, mode) {
   const shiftedSkipped = new Int32Array(h + 1)
   const costCount = new Int32Array(cells)
   const costSkipped = new Int32Array(cells)
+  const costBlank = new Int32Array(cells)
   for (let i = 0; i < w; i += 1) {
     for (let k = 0; k <= d; k += 1) {
       for (let y = 0; y < h; y += 1) {
@@ -1961,6 +1995,12 @@ export function bestAlignments(a, b, mode) {
         costCount[k] = top[h]
         costSkipped[k] = topSkipped[h]
       }
+      const paper = narrowPaper[i] === 1 && widePaper[i + k] === 1
+      for (let r = 0; r < drops; r += 1) {
+        const n = r * (d + 1) + k
+        costBlank[n] =
+          paper && costCount[n] === 0 && costSkipped[n] === 0 ? h : 0
+      }
     }
     states.forEach((state, m) => {
       const key = keys[m]
@@ -1968,20 +2008,28 @@ export function bestAlignments(a, b, mode) {
         const base = r * (d + 1)
         let fc = Infinity
         let fs = Infinity
+        let fb = Infinity
         if (i === 0) {
           fc = 0
           fs = 0
+          fb = 0
         }
         for (let k = 0; k <= d; k += 1) {
           if (
             i > 0 &&
-            key(state.count[base + k], state.skipped[base + k]) < key(fc, fs)
+            key(
+              state.count[base + k],
+              state.skipped[base + k],
+              state.blank[base + k],
+            ) < key(fc, fs, fb)
           ) {
             fc = state.count[base + k]
             fs = state.skipped[base + k]
+            fb = state.blank[base + k]
           }
           state.count[base + k] = fc + costCount[base + k]
           state.skipped[base + k] = fs + costSkipped[base + k]
+          state.blank[base + k] = fb + costBlank[base + k]
         }
       }
     })
@@ -1989,13 +2037,18 @@ export function bestAlignments(a, b, mode) {
   return states.map((state, m) => {
     let count = Infinity
     let skipped = Infinity
+    let blank = Infinity
     for (let n = 0; n < cells; n += 1) {
-      if (keys[m](state.count[n], state.skipped[n]) < keys[m](count, skipped)) {
+      if (
+        keys[m](state.count[n], state.skipped[n], state.blank[n]) <
+        keys[m](count, skipped, blank)
+      ) {
         count = state.count[n]
         skipped = state.skipped[n]
+        blank = state.blank[n]
       }
     }
-    return { count, pixels: total - skipped, skipped, total }
+    return { count, pixels: total - skipped - blank, skipped, blank, total }
   })
 }
 

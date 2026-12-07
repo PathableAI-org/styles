@@ -370,7 +370,20 @@ errs toward a violation, never a false pass.
 Two alignments are judged: the one with the fewest differing pixels (then the
 fewest left out), and the one that also weighs left-out pixels (each differing
 pixel counting as 100, the inverse of the 1% rule, so a pair passes only when
-no alignment would be a violation). If more than 10% of the compared area is left out, that
+no alignment would be a violation). The 1% is a share of the compared area
+less the left-out pixels and the blank columns. An aligned column pair is blank
+when the narrower capture's column and the wider capture's column are each all
+paper (every pixel under 2:1 from that capture's paper, over its full height,
+including any dropped row) and the pair has no differing and no left-out pixel
+under that alignment. A blank column holds no difference by definition, so its
+pixels leave the area the 1% is taken of, as left-out pixels do, and a small cue
+in a wide, mostly paper region can be enough. The alignment's key counts blank
+pixels like left-out ones, so each judged alignment is still the most
+violation-prone. The floor of 4 differing pixels stays. The cap below is still
+measured against the whole compared area, blank columns included. In forced
+colours papers that differ by 3:1 or more give differing pixels, so those
+columns are not blank. A colour-only pair still has no differing pixel, so it
+stays a violation. If more than 10% of the compared area is left out, that
 alignment is indeterminate ("too many pixels lie between ink and paper").
 Otherwise two regions differ when their ink masks differ at enough of the
 remaining pixels, and if not it is a violation: "regions <a> and <b> differ
@@ -446,7 +459,7 @@ must still look different from the others.
 - `forced-colours/focus-ring`: the ring rule of `focus-visible/ring`, at each
   focus stop.
 - `forced-colours/distinct`: like `colour-alone/distinct`, with the same height and
-  text rules and the same alignment, but two regions differ when enough pixels differ by 3:1 as
+  text rules and the same alignment and blank columns, but two regions differ when enough pixels differ by 3:1 as
   rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
   the <palette> palette". A claimed `forced-colours` whose cases include a
   declared state declares `distinct` covering each such state at each
