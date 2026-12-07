@@ -1,5 +1,8 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import '@pathableai/styles/css/site-alert.css'
+// The emergency example makes the message a styles-only `pathable-paragraph`
+// with `textClassName`; it has no React component.
+import '@pathableai/styles/css/paragraph.css'
 import { AlertBox } from '../../internal/alert/alert-box.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 

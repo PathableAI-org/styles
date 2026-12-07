@@ -89,6 +89,75 @@ react:
       description: Utility classes on the paragraph that holds the message. Not with `list`.
     - name: ref
       description: A ref to the section.
+accessibility:
+  regions:
+    - id: default-status-icon
+      fixture: default-status
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: emergency-icon
+      fixture: emergency
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: info-icon
+      fixture: info
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: list-icon
+      fixture: list
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: no-heading-icon
+      fixture: no-heading
+      selector: '.pathable-alert__body'
+      pseudo: before
+    - id: slim-icon
+      fixture: slim
+      selector: '.pathable-alert__body'
+      pseudo: before
+  families:
+    text-contrast:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    non-text-contrast:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+      regions:
+        [
+          default-status-icon,
+          emergency-icon,
+          info-icon,
+          list-icon,
+          no-heading-icon,
+          slim-icon,
+        ]
+    colour-alone:
+      not-applicable: The site alert shows no state. Its status is a variant, whose urgency the words carry, as The consumer owns sets out.
+    focus-visible:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    keyboard:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    name-role-state:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    target-size:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    reflow:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    text-resize:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    text-spacing:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+    forced-colours:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
+      regions:
+        [
+          default-status-icon,
+          emergency-icon,
+          info-icon,
+          list-icon,
+          no-heading-icon,
+          slim-icon,
+        ]
+    reduced-motion:
+      cases: [default-status, emergency, info, list, no-heading, no-icon, slim]
 guarantees:
   - id: body-font
     claim: The site alert is a block that fills the width of its container and sets its text in the PathAble body font.
@@ -238,7 +307,10 @@ the body, as in the list state.
   no-heading modifier.
 - `pathable-alert__text`: the message, a `<p>` inside the body. Start it with
   a `<strong>` lead-in with the no-heading modifier. Put a `pathable-link` in it
-  for a next step.
+  for a next step. It may also carry `pathable-paragraph`, which takes the
+  site alert's text colour and limits the line length to the paragraph measure,
+  about 68 characters, and adds a 1em space before what follows it, as the
+  emergency example shows.
 - The body may hold a `<ul>` with `pathable-list` instead of the text for
   several short messages.
 
@@ -253,7 +325,10 @@ the body, as in the list state.
   `headingLevel` with it. Leave both out with `headingVariant="no-heading"`.
 - `children` is the message, rendered in a `<p>` with `pathable-alert__text`.
   Start it with a `<strong>` lead-in with `headingVariant="no-heading"`. Put a
-  `Link` in it for a next step.
+  `Link` in it for a next step. `textClassName="pathable-paragraph"` makes the
+  message a paragraph too; it takes the site alert's text colour and limits the
+  line length to the paragraph measure, about 68 characters, as the emergency
+  example shows.
 - Pass `list`, normally a `List`, instead of `children` for several short
   messages; it renders in the body in place of the paragraph.
 
@@ -263,6 +338,8 @@ the body, as in the list state.
 
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
+
+<!-- accessibility -->
 
 ## The consumer owns
 
@@ -278,7 +355,15 @@ is expected behaviour.
 - Removing the banner when it no longer applies, and any dismiss control or
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
-- The words. Say what is affected, when it ends and what to do now.
+- The words. Say what is affected, when it ends and what to do now. The
+  urgency is never carried by the colour or icon alone: the no-icon site alert
+  shows it only by colour.
+- Anything else put in the body, such as a button, and its contrast on the
+  site alert's surface: the accessibility claims cover the heading, the text,
+  a link in the text, a list and the status icon, as the examples show them.
+- The surface around the banner. The claims hold on the white page surface the
+  examples use; the site alert's own surface, bar and text colours do not
+  depend on it.
 
 <!-- /package -->
 
@@ -294,6 +379,15 @@ is expected behaviour.
 - Removing the banner when it no longer applies, and any dismiss control or
   memory of it; no script ships with this component.
 - Serving the status icons at the path the stylesheet expects.
-- The words. Say what is affected, when it ends and what to do now.
+- The words. Say what is affected, when it ends and what to do now. The
+  urgency is never carried by the colour or icon alone: the no-icon site alert
+  shows it only by colour.
+- Anything else put in the message besides text and a `Link`, and its
+  contrast on the site alert's surface: the accessibility claims cover the
+  heading, the text, a link in the text, a list and the status icon, as the
+  examples show them.
+- The surface around the banner. The claims hold on the white page surface the
+  examples use; the site alert's own surface, bar and text colours do not
+  depend on it.
 
 <!-- /package -->
