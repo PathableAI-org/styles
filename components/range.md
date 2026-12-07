@@ -41,7 +41,7 @@ accessibility:
       cases: [default, with-hint]
       regions: [default-slider, with-hint-slider]
     colour-alone:
-      not-applicable: The slider shows no state by colour. Its value is shown by where the thumb sits on the track, and its only other state, disabled, is inactive and explained in text by the application.
+      not-applicable: The slider has no state to claim here. Its value is shown by where the thumb sits on the track, and the disabled state, shown by colour alone, is not claimed under colour-alone, as on every component page; The consumer owns says the application explains in text why a disabled slider is unavailable.
     focus-visible:
       cases: [default, with-hint, disabled, aria-disabled]
     keyboard:
