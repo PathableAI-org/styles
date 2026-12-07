@@ -1897,22 +1897,29 @@ function pixelComparer(a, b, mode) {
 
 /**
  * For each column of a capture, 1 when every pixel of it, over the capture's
- * full height, is under 2:1 from the capture's paper, else 0.
+ * full height, is under 2:1 from the capture's paper, else 0. A rule row, a
+ * row of the capture that is ink (2:1 or more from paper) across its full
+ * width, is ignored: it stops no column from counting as paper.
  */
 function paperColumns(image) {
   const paper = luminance(paperOf(image))
   const columns = new Uint8Array(image.width).fill(1)
   for (let y = 0; y < image.height; y += 1) {
+    const inked = new Uint8Array(image.width)
+    let rule = true
     for (let x = 0; x < image.width; x += 1) {
-      if (
-        columns[x] === 1 &&
+      inked[x] =
         ratioOfLuminances(
           lumAt(image.data, (y * image.width + x) * 4),
           paper,
         ) >= 2
-      ) {
-        columns[x] = 0
-      }
+          ? 1
+          : 0
+      if (inked[x] === 0) rule = false
+    }
+    if (rule) continue
+    for (let x = 0; x < image.width; x += 1) {
+      if (inked[x] === 1) columns[x] = 0
     }
   }
   return columns
@@ -1924,7 +1931,8 @@ function paperColumns(image) {
  * `count / ENOUGH_FRACTION + skipped + blank`, and the one with the least
  * `count` (then the fewest `skipped + blank`). A blank column pair is an
  * aligned pair that is all paper in both captures (every pixel under 2:1 from
- * that capture's paper, over its full height, dropped rows included) and holds
+ * that capture's paper, over its full height, dropped rows included, ignoring
+ * that capture's rule rows, those that are ink across its full width) and holds
  * no differing or left-out pixel under the cell's row alignment. It holds no
  * difference by definition, so its `h` positions leave `pixels`, the area the
  * `enough` threshold is a share of, as left-out positions do; `total` still

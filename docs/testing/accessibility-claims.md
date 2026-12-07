@@ -374,8 +374,12 @@ no alignment would be a violation). The 1% is a share of the compared area
 less the left-out pixels and the blank columns. An aligned column pair is blank
 when the narrower capture's column and the wider capture's column are each all
 paper (every pixel under 2:1 from that capture's paper, over its full height,
-including any dropped row) and the pair has no differing and no left-out pixel
-under that alignment. A blank column holds no difference by definition, so its
+including any dropped row, but ignoring that capture's rule rows: rows that are
+ink, 2:1 or more from paper, across the capture's full width, such as a 1 px
+divider along the region's edge) and the pair has no differing and no left-out
+pixel under that alignment. A rule must therefore match in both captures: one
+that changes colour (by 3:1 in forced colours) or position, or exists in only
+one capture, gives a differing pixel, so its cell is not blank. A blank column holds no difference by definition, so its
 pixels leave the area the 1% is taken of, as left-out pixels do, and a small cue
 in a wide, mostly paper region can be enough. The alignment's key counts blank
 pixels like left-out ones, so each judged alignment is still the most

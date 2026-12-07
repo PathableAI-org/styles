@@ -97,10 +97,15 @@ function bruteForce(a, b, mode) {
     (count, skipped, blank) => count * (total + 1) + skipped + blank,
   ]
   // A column is paper when every pixel is under 2:1 from its capture's paper.
+  // Rows that are ink across the full width of their capture are ignored.
   const paperColumn = (img, x) => {
     const paper = paperOf(img)
+    const isInk = (px, y) => contrast(pixel(img, px, y), paper) >= 2
     return Array.from({ length: img.height }, (_, y) => y).every(
-      (y) => contrast(pixel(img, x, y), paper) < 2,
+      (y) =>
+        Array.from({ length: img.width }, (_, px) => px).every((px) =>
+          isInk(px, y),
+        ) || !isInk(x, y),
     )
   }
   const narrowPaper = Array.from({ length: narrow.width }, (_, i) =>
@@ -353,4 +358,120 @@ test('in forced mode two paper columns at 3:1 or more are not blank', () => {
   )
   assert.equal(c.blank, 200)
   assert.equal(c.count, 0)
+})
+
+/** A column of one kind, plus a full-width ink row at row `rule` when given. */
+function withRule(columnAt, rule) {
+  return (x, y) => (y === rule ? INK : columnAt(x, y))
+}
+
+test('bestAlignments matches the search on images with full-width rows', () => {
+  const random = prng(4242)
+  for (const mode of ['colour', 'forced']) {
+    for (let trial = 0; trial < 80; trial += 1) {
+      const w = 2 + Math.floor(random() * 3)
+      const d = Math.floor(random() * 4)
+      const h = 3 + Math.floor(random() * 3)
+      const dH = Math.floor(random() * 2)
+      const make = (width, height) => {
+        const columns = Array.from({ length: width }, () =>
+          structuredColumn(random, height),
+        )
+        const rules = new Set()
+        for (let y = 0; y < height; y += 1) if (random() < 0.4) rules.add(y)
+        return image(width, height, (x, y) =>
+          rules.has(y) ? (random() < 0.8 ? INK : BLACK) : columns[x](y),
+        )
+      }
+      const small = make(w, h + (random() < 0.5 ? dH : 0))
+      const large = make(w + d, h)
+      const [x, y] = random() < 0.5 ? [small, large] : [large, small]
+      assert.deepEqual(
+        bestAlignments(x, y, mode),
+        bruteForce(x, y, mode),
+        `${mode} trial ${trial}`,
+      )
+    }
+  }
+})
+
+test('a matching full-width row does not stop the columns being blank', () => {
+  // As the mostly paper case, plus a 1 px ink row at the bottom of both.
+  const h = 20
+  const narrow = image(
+    300,
+    h,
+    withRule((x, y) => (x < 5 && y < 10 ? INK : WHITE), h - 1),
+  )
+  const wide = image(
+    303,
+    h,
+    withRule(() => WHITE, h - 1),
+  )
+  const [a, b] = bestAlignments(narrow, wide, 'colour')
+  for (const measure of [a, b]) {
+    assert.equal(measure.count, 50)
+    assert.equal(measure.skipped, 0)
+    assert.equal(measure.total, 6000)
+    assert.equal(measure.blank, 295 * h)
+    assert.equal(measure.pixels, 6000 - 295 * h)
+  }
+  assert.deepEqual(judgePair([a, b], 'colour', 'a and b', 'light'), {
+    faults: [],
+    unclear: [],
+  })
+})
+
+test('a full-width row in only one capture leaves no column blank there', () => {
+  const h = 20
+  const plain = image(300, h, () => WHITE)
+  const ruled = image(
+    303,
+    h,
+    withRule(() => WHITE, h - 1),
+  )
+  const [a, b] = bestAlignments(plain, ruled, 'colour')
+  for (const measure of [a, b]) {
+    // Every column pair differs in its last row, so none is blank.
+    assert.equal(measure.blank, 0)
+    assert.equal(measure.count, 300)
+    assert.equal(measure.pixels, 6000)
+  }
+})
+
+test('a row that moves is not blank where the rows differ', () => {
+  const h = 20
+  const at = (rule) =>
+    image(
+      300,
+      h,
+      withRule(() => WHITE, rule),
+    )
+  const [a, b] = bestAlignments(at(h - 1), at(h - 3), 'colour')
+  for (const measure of [a, b]) {
+    assert.equal(measure.blank, 0)
+    assert.equal(measure.count, 600)
+  }
+})
+
+test('in forced mode a full-width rule differing by 3:1 is not blank', () => {
+  const h = 20
+  const make = (rule) => image(300, h, (x, y) => (y === h - 1 ? rule : WHITE))
+  const [a, b] = bestAlignments(make(BLACK), make([200, 200, 200]), 'forced')
+  for (const measure of [a, b]) {
+    assert.equal(measure.blank, 0)
+    assert.equal(measure.count, 300)
+  }
+})
+
+test('a colour-only pair with a matching rule row is still not enough', () => {
+  const h = 20
+  const make = (ink) =>
+    image(300, h, (x, y) => (y === h - 1 || x < 5 ? ink : WHITE))
+  const [a, b] = bestAlignments(make(INK), make(BLACK), 'colour')
+  for (const measure of [a, b]) assert.equal(measure.count, 0)
+  assert.deepEqual(judgePair([a, b], 'colour', 'a and b', 'light'), {
+    faults: ['regions a and b differ only in colour'],
+    unclear: [],
+  })
 })
