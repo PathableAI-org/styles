@@ -703,3 +703,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The approved brand typeface, Fredoka, ships only Regular, so bold is synthesised, and USWDS settings cannot set the icon list title weight: they set only its font family. The weight decides what text-contrast measures: a title between 18.66px and 24px is large text when bold and needs 3:1, but normal text at weight 400 and needs 4.5:1. It is not a fix for a measured contrast failure.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-icon-list/src/styles/_usa-icon-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-064: Radio tile focus ring colour
+
+- **Component:** radio
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-radio.scss
+- **USWDS does:** The focus ring of a checked tile is the default USWDS focus colour, Bright Blue Brooks.
+- **PathAble changes:** On a focused checked tile that is not disabled, the ring takes the PathAble ink colour. Width, style and offset stay as USWDS sets them.
+- **Reason:** The tile is tinted rgba(1, 90, 118, 0.1), and Bright Blue Brooks on that tint is 2.55:1, under the 3:1 a focus indicator needs. Ink is 10.6:1 on the tint.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-radio/src/styles/_usa-radio.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

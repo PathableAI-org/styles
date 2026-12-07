@@ -99,6 +99,7 @@ $-radio-circle-top: math.div(
 // offset stay as usa-radio sets them. A disabled tile is white, not tinted,
 // and keeps the default ring. The selector is more specific than usa-radio's
 // `:focus` rule, so it wins whatever the source order.
+// USWDS deviation DEV-064.
 .pathable-radio__input--tile:checked:not(
     :disabled,
     [aria-disabled='true']
