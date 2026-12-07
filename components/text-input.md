@@ -110,6 +110,225 @@ react:
       description: Decorative content before the input, inside a pathable-input-group, such as an icon or a currency symbol; give a prefix or a suffix, not both, and not with multiline.
     - name: suffix
       description: Decorative content after the input, inside a pathable-input-group, such as a unit; give a prefix or a suffix, not both, and not with multiline.
+accessibility:
+  regions:
+    - id: default-input
+      fixture: default
+      selector: '#text-input-default-name'
+      inset: -4
+    - id: with-hint-input
+      fixture: with-hint
+      selector: '#text-input-with-hint-case-number'
+      inset: -4
+    - id: error-input
+      fixture: error
+      selector: '#text-input-error-employer'
+      inset: -4
+    - id: success-input
+      fixture: success
+      selector: '#text-input-success-email'
+      inset: -4
+    - id: disabled-input
+      fixture: disabled
+      selector: '#text-input-disabled-case-number'
+      inset: -4
+    - id: aria-disabled-input
+      fixture: aria-disabled
+      selector: '#text-input-aria-disabled-case-number'
+      inset: -4
+    - id: readonly-input
+      fixture: readonly
+      selector: '#text-input-readonly-case-number'
+      inset: -4
+    - id: textarea-input
+      fixture: textarea
+      selector: '#text-input-textarea-note'
+      inset: -4
+  families:
+    text-contrast:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    focus-visible:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    keyboard:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    name-role-state:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    target-size:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    reflow:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    text-resize:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    text-spacing:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    reduced-motion:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+      regions:
+        [
+          aria-disabled-input,
+          default-input,
+          disabled-input,
+          error-input,
+          readonly-input,
+          success-input,
+          textarea-input,
+          with-hint-input,
+        ]
+    colour-alone:
+      cases: [error]
+      cues:
+        error: An error message in text above the input, and a thicker border on the input.
+      distinct:
+        - [default-input, error-input]
+    forced-colours:
+      cases:
+        [
+          aria-disabled,
+          default,
+          disabled,
+          error,
+          readonly,
+          success,
+          textarea,
+          width-aliases,
+          widths,
+          with-hint,
+        ]
+      regions:
+        [
+          aria-disabled-input,
+          default-input,
+          disabled-input,
+          error-input,
+          readonly-input,
+          success-input,
+          textarea-input,
+          with-hint-input,
+        ]
+      distinct:
+        - [default-input, error-input]
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.
@@ -223,6 +442,8 @@ page assume a 16 px root font size.
 The guarantees are the list in the front matter at the top of this page. Each
 is expected behaviour.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -238,6 +459,17 @@ is expected behaviour.
 - A text cue for success: the green border is not enough on its own, so show a
   visible success message.
 - Choosing a width that suits the expected value.
+- The disabled and `aria-disabled` state. `disabled` removes the input from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: typing, pasting and the submitted value.
+- The disabled and `aria-disabled` state is shown by colour alone, grey text
+  on a grey background, and in forced colours only by the system grey text
+  colour, so the application says in nearby visible text why the input is
+  unavailable.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the input's
+  border, the focus ring and the label, hint and error text.
 - At least 1.25 rem of space to the left of a `pathable-form-group--error`
   group, from a viewport 64 em wide upward (20 px and 1024 px at a 16 px root
   font size). There the group moves 1.25 rem to the left so that its dark red
@@ -267,6 +499,10 @@ is expected behaviour.
 - A text cue for success: the success state requires a `hint`, which is the
   visible success message. Write it to say what passed.
 - Choosing a `width` that suits the expected value.
+- The disabled and `aria-disabled` state. `disabled` removes the field from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: typing, pasting and the submitted value.
 - At least 1.25 rem of space to the left of a TextInput with `state="error"`
   and no `prefix` or `suffix`, from a viewport 64 em wide upward (20 px and
   1024 px at a 16 px root font size). TextInput wraps an error field in a
