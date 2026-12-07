@@ -12,13 +12,13 @@
 .pathable-pagination {
   @extend .usa-pagination;
 
-  // The controls' focus outline is drawn on this white background, whatever
+  // USWDS deviation DEV-065: the controls' focus outline is drawn on this white background, whatever
   // surface the pagination sits in. A light ring set by a surface behind it,
   // such as the white one of bg-primary-vivid, would be 1.0:1 here, so this
   // resets it, as every light container does (see _utilities.scss).
   --pathable-surface-focus-ring: initial;
 
-  // The controls' 4px outline is drawn outside them, so it would reach above and
+  // USWDS deviation DEV-066: the controls' 4px outline is drawn outside them, so it would reach above and
   // below this box and sit on the surface behind it, under 3:1 on a coloured one.
   // The vertical padding is the outline's width, so the outline fits inside the
   // white box; the margin is reduced by the same amount, so the box takes the
@@ -33,7 +33,7 @@
 .pathable-pagination__list {
   @extend .usa-pagination__list;
 
-  // Accessibility deviation from USWDS: USWDS keeps the list on one row
+  // USWDS deviation DEV-064: USWDS keeps the list on one row
   // (`flex-flow: row nowrap`). With the 44 px touch targets a seven-item row is
   // wider than a 375 px viewport, and at 200 % text it is wider than the
   // viewport at 375 and 768 px, so the page would scroll sideways. Wrapping
@@ -46,7 +46,7 @@
 .pathable-pagination__item {
   @extend .usa-pagination__item;
 
-  // USWDS sets `flex: 1 0 auto` on items from 40em. With the wrapping list that
+  // USWDS deviation DEV-064: USWDS sets `flex: 1 0 auto` on items from 40em. With the wrapping list that
   // would stretch items across each row, so keep them at their natural width.
   flex-grow: 0;
 }
@@ -122,7 +122,7 @@
   @extend .usa-icon;
 }
 
-// USWDS sizes the arrows with px-to-rem(18px), which rounds to 1.13rem
+// USWDS deviation DEV-069: USWDS sizes the arrows with px-to-rem(18px), which rounds to 1.13rem
 // (18.08 px). The page guarantees 18 px, so set the exact value.
 .pathable-pagination .pathable-icon {
   height: 1.125rem;
@@ -132,12 +132,12 @@
 .pathable-pagination__overflow {
   @extend .usa-pagination__overflow;
 
-  // USWDS's border-box mixins do not cover this element. Its 2.5rem item height is content-box, so the overflow mark's 8 px
+  // USWDS deviation DEV-067: USWDS's border-box mixins do not cover this element. Its 2.5rem item height is content-box, so the overflow mark's 8 px
   // padding made it 56 px tall; border-box keeps it at the 40 px item height.
   box-sizing: border-box;
 }
 
-// The page guarantees 44 px targets at a viewport of 640 px (40em) or
+// USWDS deviation DEV-068: the page guarantees 44 px targets at a viewport of 640 px (40em) or
 // narrower, so the bound includes 40em itself.
 @media (max-width: 40em), (pointer: coarse) {
   // The 44 px targets extend 0.25rem below their 40 px item, so the bottom
@@ -156,7 +156,7 @@
   }
 }
 
-// USWDS draws the link focus outline from its element styles (uswds-elements),
+// USWDS deviation DEV-065: USWDS draws the link focus outline from its element styles (uswds-elements),
 // which this package does not load, so the controls draw it here. The ring is
 // drawn on the pagination's own white background and takes the ring colour the
 // pagination resets to: Bright Blue Brooks, 3.0:1 on white and 4.2:1 against
