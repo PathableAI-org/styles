@@ -19,14 +19,14 @@
 
 .pathable-input-group--success {
   @extend .usa-input-group--success;
-  // USWDS deviation DEV-064. USWDS draws this border in the theme's success
+  // USWDS deviation DEV-073. USWDS draws this border in the theme's success
   // colour, which PathAble sets to Intelligent Jade (2.8:1 on white). A state
   // border needs 3:1, so use the text-safe dark jade (5.3:1), as the text
   // input's success state does.
   border-color: color('success-dark');
 }
 
-// USWDS deviation DEV-065. USWDS moves the focus ring out by the state border
+// USWDS deviation DEV-074. USWDS moves the focus ring out by the state border
 // width, which leaves it flush against the 4px border. Keep the 1px gap the
 // default group has between its border and the ring (the brand ring sits 2px
 // out from a 1px border).
@@ -39,7 +39,7 @@
 
 // One modifier per USWDS input width, including the small and medium aliases.
 //
-// USWDS deviation DEV-066. USWDS caps the whole group at the input width.
+// USWDS deviation DEV-075. USWDS caps the whole group at the input width.
 // The input inside keeps 3rem of padding for the affix (USWDS's icon offset on
 // the affix side, its input padding on the other) and the group has a 1px
 // border, so at 2xs the affix would spill out of the group and no value would
@@ -58,7 +58,7 @@
 .pathable-input-prefix {
   @extend .usa-input-prefix;
 
-  // USWDS deviation DEV-067. USWDS colours the affix with the base colour,
+  // USWDS deviation DEV-076. USWDS colours the affix with the base colour,
   // Shilling Silver (1.3:1 on white). Use the muted text colour, Tech Teal
   // (7.71:1). The disabled look from `@extend` is more specific and keeps its
   // own colours.
@@ -68,13 +68,13 @@
 .pathable-input-suffix {
   @extend .usa-input-suffix;
 
-  // USWDS deviation DEV-067, as on the prefix.
+  // USWDS deviation DEV-076, as on the prefix.
   color: var(--pathable-color-text-muted);
 }
 
 .pathable-input-prefix,
 .pathable-input-suffix {
-  // USWDS deviation DEV-068. USWDS sets a line height of 0, which leaves a
+  // USWDS deviation DEV-077. USWDS sets a line height of 0, which leaves a
   // text affix with a box 0 px tall: the text still shows, centred on the
   // group, but its glyphs overflow the box, so contrast checkers cannot
   // measure it, and over the grey disabled background they report it as
