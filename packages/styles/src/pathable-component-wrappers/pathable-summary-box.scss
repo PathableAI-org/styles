@@ -14,14 +14,15 @@
   @extend .usa-summary-box;
 
   // Enlarged text on a narrow screen: break a word wider than the box instead
-  // of letting it run past the border.
+  // of letting it run past the border. USWDS deviation DEV-097.
   overflow-wrap: break-word;
 
   // Bright Blue Brooks (#4899e8) is 2.73:1 on the box background (#edf5fd),
   // under the 3:1 a focus outline needs. The ring takes PathAble Blue (about
   // 11:1). It is compiled rather than read from a theme token, and setting its
   // own ring also keeps one inherited from an enclosing background, such as the
-  // white ring of bg-primary-vivid, from reaching the box.
+  // white ring of bg-primary-vivid, from reaching the box. USWDS deviation
+  // DEV-098.
   --pathable-surface-focus-ring: #{color('ink')};
 
   // Paragraphs in it take the box's text colour.
@@ -38,6 +39,7 @@
 
 .pathable-summary-box__link {
   @extend .usa-summary-box__link;
+  // The PathAble focus ring. USWDS deviation DEV-098.
   @include states.state-focus;
 }
 
@@ -48,6 +50,7 @@
 }
 
 // Guarantee text-margins: the first and last child add no space of their own.
+// USWDS deviation DEV-099.
 .pathable-summary-box__text > :first-child {
   margin-top: 0;
 }
