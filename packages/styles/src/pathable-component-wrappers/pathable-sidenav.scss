@@ -53,15 +53,17 @@
   outline-offset: 0;
 }
 
-// Forced colours replace the ring's colour with a palette one, so the ring
-// takes Highlight. USWDS deviation DEV-099.
+// Forced colours replace the ring's colour with a palette one. The ring takes
+// SelectedItem, not Highlight: the ring's top and bottom sit on the item
+// dividers, which forced colours draw in CanvasText, and Chromium's light
+// palette Highlight is about 1.1:1 against them. USWDS deviation DEV-099.
 //
 // They also replace the bar's background colour with Canvas, so the current
 // page's bar is not drawn. Draw it in LinkText, the colour forced colours give
 // the current link's text. USWDS deviation DEV-100.
 @media (forced-colors: active) {
   .pathable-sidenav a:focus-visible {
-    outline-color: Highlight;
+    outline-color: SelectedItem;
   }
 
   .pathable-sidenav .pathable-current::after,

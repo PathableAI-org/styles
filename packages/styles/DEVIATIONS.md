@@ -1095,8 +1095,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
 - **USWDS does:** Leaves the browser default outline on a focused link.
-- **PathAble changes:** In forced colours the focus ring of a link is `Highlight`.
-- **Reason:** The ring must use a palette colour that forced colours keep, so it stays visible in light and dark palettes.
+- **PathAble changes:** In forced colours the focus ring of a link is `SelectedItem`, not the `Highlight` the other PathAble rings use there.
+- **Reason:** The ring must use a palette colour that forced colours keep. Forced colours draw the 1 px item dividers in `CanvasText`, and the ring's top and bottom sit on them. Chromium's light palette gives `Highlight` as a translucent dark navy, about 1.1:1 against the black divider, so those sides were lost. `SelectedItem` is an opaque blue there, about 3.8:1 on the divider and 4.6:1 on Canvas. On some Windows contrast themes `SelectedItem` is the same colour as `Highlight`.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
