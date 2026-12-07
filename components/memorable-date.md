@@ -261,12 +261,5 @@ assume a 16 px root font size.
   so that its dark red bar hangs outside the field's left edge, as in USWDS,
   and a container with less left padding or margin clips the bar. Set the
   gutter in rem, not px, so it grows with the reader's font size.
-- Contrast on any surface other than the white page surface the fixtures use.
-  The claims hold on white; contrast on another surface is the application's.
-- Any disabled state. `MemorableDate` has none of its own and its examples show
-  no disabled control. A control disabled through `monthProps`, `dayProps` or
-  `yearProps` takes the select's or text input's disabled look, a grey fill and
-  grey text, which is colour alone, so the application says in text why a part
-  is disabled.
 
 <!-- /package -->
