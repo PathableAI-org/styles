@@ -96,6 +96,8 @@ const PROBES = {
       '<input type="submit" value="" style="color: #cccccc; background: #ffffff" />',
     'text-value':
       '<input type="text" aria-label="Name" value="Ada" style="color: #cccccc; background: #ffffff" />',
+    'text-value-dark':
+      '<input type="text" aria-label="Year" value="2025" style="width: 4ch; color: #1b1b1b; background: #ffffff" />',
     'text-hint':
       '<style>input::placeholder { color: #1b1b1b; opacity: 1 }</style><input type="text" aria-label="Name" placeholder="Your name" style="background: #ffffff" />',
     'option-label-blank':
@@ -1132,6 +1134,9 @@ test('text-contrast: a select label and a submit value are measured', () => {
     'violation',
     /\("Ada"\) has contrast 1\.6\d:1/u,
   )
+  // Focusing the input with Tab selects its value; the selection highlight
+  // must not leave the focused measurement undecided.
+  expectRow(match('text-value-dark'), 'pass', /3 checked/u)
   expectRow(
     match('text-hint-pale'),
     'violation',
