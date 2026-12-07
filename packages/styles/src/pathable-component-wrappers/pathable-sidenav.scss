@@ -43,11 +43,13 @@
 }
 
 // Deviation from USWDS (`focus-ring`): USWDS leaves the browser default
-// outline. The page guarantees the 2 px design-system ring with no offset on
-// every sidenav link, current or not. USWDS deviation DEV-098.
+// outline. The page guarantees a 2 px solid ring with no offset on every
+// sidenav link, current or not, in the PathAble ink colour (or the focus ring
+// colour a surface sets). The theme focus ring colour is about 2.6:1 on the
+// 1 px item dividers the ring crosses, so it is not used.
+// USWDS deviation DEV-098.
 .pathable-sidenav a:focus-visible {
-  outline: 2px solid
-    var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+  outline: 2px solid var(--pathable-surface-focus-ring, #{color('ink')});
   outline-offset: 0;
 }
 

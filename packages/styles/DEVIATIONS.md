@@ -1084,8 +1084,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** focus-visible
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
 - **USWDS does:** Leaves the browser default outline on a focused link.
-- **PathAble changes:** A link focused with the keyboard has a 2px solid outline in `--pathable-surface-focus-ring`, falling back to the design-system focus ring colour, with no offset.
-- **Reason:** The default outline is not the design-system ring and is not guaranteed to be visible on every link, current or not.
+- **PathAble changes:** A link focused with the keyboard has a 2px solid outline in `--pathable-surface-focus-ring`, falling back to the PathAble ink colour, with no offset.
+- **Reason:** The default outline is not the design-system ring and is not guaranteed to be visible on every link, current or not. The theme focus ring colour is about 2.6:1 on the 1 px item dividers the ring crosses, so the ring is ink.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 

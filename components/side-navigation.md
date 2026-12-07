@@ -27,6 +27,18 @@ accessibility:
       selector: 'a[href="/account/profile"]'
       pseudo: after
       hide: element
+    - id: two-levels-all-pathways
+      fixture: two-levels
+      selector: 'a[href="/pathways"]'
+    - id: two-levels-first-current-all-pathways
+      fixture: two-levels-first-current
+      selector: 'a[href="/pathways"]'
+    - id: three-levels-help-home
+      fixture: three-levels
+      selector: 'a[href="/help"]'
+    - id: three-levels-first-current-help-home
+      fixture: three-levels-first-current
+      selector: 'a[href="/help"]'
     - id: default-bar
       fixture: default
       selector: 'a[href="/account/notifications"]'
@@ -34,40 +46,134 @@ accessibility:
       hide: element
   families:
     text-contrast:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     non-text-contrast:
       cases: [default, first-current]
       regions: [default-bar, first-current-bar]
     colour-alone:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
       cues:
         default: The current link is bold and has a 4 px bar along its left edge.
         first-current: The current link is bold and has a 4 px bar along its left edge.
         two-levels: The current link is bold and has a 4 px bar along its left edge.
+        two-levels-first-current: The current link is bold and has a 4 px bar along its left edge.
         three-levels: The current link is bold and has a 4 px bar along its left edge.
+        three-levels-first-current: The current link is bold and has a 4 px bar along its left edge.
       distinct:
         - [default-profile, first-current-profile]
+        - [two-levels-all-pathways, two-levels-first-current-all-pathways]
+        - [three-levels-help-home, three-levels-first-current-help-home]
     focus-visible:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     keyboard:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     name-role-state:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     target-size:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     reflow:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     text-resize:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     text-spacing:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
     forced-colours:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
       regions: [default-bar, first-current-bar]
       distinct:
         - [default-profile, first-current-profile]
+        - [two-levels-all-pathways, two-levels-first-current-all-pathways]
+        - [three-levels-help-home, three-levels-first-current-help-home]
     reduced-motion:
-      cases: [default, first-current, two-levels, three-levels]
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
 guarantees:
   - id: list
     claim: The list has no bullets, margin or padding, and a 1 px light grey border below the last item.
@@ -82,7 +188,7 @@ guarantees:
   - id: sublist
     claim: A nested list uses the smaller text size and indents its links a further 16 px for each level of nesting.
   - id: focus-ring
-    claim: When a link is focused with the keyboard, it has a 2 px solid outline in the theme's focus ring colour with no offset, so the outline stays inside the list.
+    claim: When a link is focused with the keyboard, it has a 2 px solid outline in the PathAble ink colour (or the focus ring colour a surface sets) with no offset, so the outline stays inside the list.
 ---
 
 # Side navigation
