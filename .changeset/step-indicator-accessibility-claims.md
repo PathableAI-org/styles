@@ -10,5 +10,5 @@ drawn, and an upcoming, a complete and the current step look different: an
 upcoming bar is dashed and its circle a thin ring, a complete bar is solid and
 its circle a thicker ring, and the current bar is double and its circle the
 thickest ring, both in Highlight. The colours, sizes and layout outside forced
-colours do not change. The consumer owns says that the claims hold on the white
-page surface the examples use.
+colours do not change. The page's "The consumer owns" section now says that the
+claims hold on the white page surface the examples use.

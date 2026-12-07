@@ -174,14 +174,21 @@
 // `forced-color-adjust: none`, and each state differs in style or width, not in
 // colour alone: an upcoming step is dashed or a thin ring, a complete step is
 // solid or a medium ring, and the current step takes Highlight with a double
-// bar or the thickest ring. The outline sits inside each circle, so its size
-// and the digit's place do not change.
+// bar or the thickest ring. A bar's border is as thick as USWDS's bar height,
+// from the same settings, so it always fills the bar's box. The outline sits
+// inside each circle, so its size and the digit's place do not change.
 @media (forced-colors: active) {
   @each $segment in $pathable-step-indicator-segments {
     // USWDS deviation DEV-097: the bars.
     #{$segment}::after {
-      border-top: 0.5rem dashed CanvasText;
+      border-top: units(styles.$step-indicator-segment-height-mobile)
+        dashed
+        CanvasText;
       box-sizing: border-box;
+
+      @include at-media($theme-step-indicator-min-width) {
+        border-top-width: units($theme-step-indicator-segment-height);
+      }
     }
 
     #{$segment}--complete::after {
@@ -189,7 +196,8 @@
     }
 
     #{$segment}--current::after {
-      border-top: 0.5rem double Highlight;
+      border-top-color: Highlight;
+      border-top-style: double;
     }
 
     // USWDS deviation DEV-098: the counter circles.

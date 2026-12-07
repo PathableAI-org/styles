@@ -645,9 +645,6 @@ row's right-hand part empty.
 - Which step is current: `currentStep` must move with the process, and it
   throws a RangeError when it is out of range.
 - The heading level (`headingLevel`), and the label text and its length.
-- The surface: the accessibility claims hold on a white page background. On
-  another background the application checks the contrast of the bars, the
-  circles, the labels and the heading.
 - Layout around the block, including space above it.
 
 <!-- /package -->

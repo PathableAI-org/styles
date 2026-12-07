@@ -1073,7 +1073,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-step-indicator.scss
 - **USWDS does:** Draws each segment's bar as a background colour, upcoming, complete and current alike, and leaves it to the forced colour palette, which replaces every background with Canvas, so the bars disappear.
-- **PathAble changes:** In forced colours each bar is a 0.5rem top border inside the same 0.5rem box (`box-sizing: border-box`): a dashed CanvasText border for an upcoming step, a solid CanvasText border for a complete step and a double Highlight border for the current step. There is no `forced-color-adjust: none`.
+- **PathAble changes:** In forced colours each bar is a top border as thick as USWDS's bar height, from the same settings (0.5rem at the current ones), so it fills the same box (`box-sizing: border-box`): a dashed CanvasText border for an upcoming step, a solid CanvasText border for a complete step and a double Highlight border for the current step. There is no `forced-color-adjust: none`.
 - **Reason:** The bars show where the person is in the process, so they must stay drawn and the three states must look different from one another in the user's palette, light or dark.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
