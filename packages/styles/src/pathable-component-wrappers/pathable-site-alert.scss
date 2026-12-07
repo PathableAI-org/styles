@@ -19,6 +19,7 @@
   --pathable-surface-text: currentColor;
 }
 
+// USWDS deviation DEV-092.
 // Info is the default status: a site alert without --emergency looks like the
 // info site alert, at the same specificity.
 .pathable-site-alert--info,
@@ -51,6 +52,7 @@
   @extend .usa-alert__body;
 }
 
+// USWDS deviation DEV-088.
 // The site-alert rules place the icon absolutely, with `left` set to the
 // padding plus usa-alert's optical adjustment, and its status rules set
 // `position: absolute` again. Apply the in-flow icon of pathable-alert.scss
@@ -68,6 +70,7 @@
   @include icons.in-flow-icon-slim;
 }
 
+// USWDS deviation DEV-089.
 @media (forced-colors: active) {
   .pathable-site-alert
     .pathable-alert.pathable-alert
@@ -76,6 +79,7 @@
   }
 }
 
+// USWDS deviation DEV-090.
 // The status rules make the nested body a flex column, where margins do not
 // collapse: a list after the heading would add its 1em top margin to the
 // heading's units(1) bottom margin. Take the heading's margin off the list's
@@ -85,6 +89,8 @@
   margin-top: calc(1em - #{units(1)});
 }
 
+// USWDS deviation DEV-086 for the ring and USWDS deviation DEV-087 for the
+// links.
 // Bright Blue Brooks is 2.3:1 on the emergency red, and the Tech Teal link
 // colour is under 2:1; as in pathable-alert--emergency, the ring and links take
 // the alert's white text colour.
@@ -97,6 +103,7 @@
   color: inherit;
 }
 
+// USWDS deviation DEV-091.
 // USWDS has no rule for usa-site-alert--no-heading: the body keeps the icon,
 // padding and indent of a site alert with a heading. The modifier sets the
 // bold lead-in that stands in for the heading in the PathAble bold weight.
