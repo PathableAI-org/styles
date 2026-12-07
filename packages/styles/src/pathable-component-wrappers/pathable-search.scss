@@ -9,7 +9,6 @@
 // pathable-search__submit-text elements of the submit button.
 
 @use 'uswds-core' as *;
-@use 'pathable-forced-colors-mixins' as forced;
 
 @use 'usa-search/src/styles';
 @use 'pathable-sr-only';
@@ -100,16 +99,9 @@
 }
 
 @media (forced-colors: active) {
-  // USWDS draws the submit button's search icon as a mask over a ButtonText
-  // background, which forced colours replace with Canvas, so the icon is lost.
-  // Draw it in the button's forced text colour. USWDS deviation DEV-083.
-  .pathable-search [type='submit']::before {
-    @include forced.graphic-fill(ButtonText);
-  }
-
   // USWDS sets the focused submit button's outline offset to 0, so its ring
   // sits on the field's right border and covers it. Keep the button's normal
-  // 0.25rem offset. USWDS deviation DEV-084.
+  // 0.25rem offset. USWDS deviation DEV-083.
   .pathable-search [type='submit']:focus {
     outline-offset: 0.25rem;
   }

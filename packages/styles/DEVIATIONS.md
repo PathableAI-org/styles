@@ -913,18 +913,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-083: Search icon in forced colours
-
-- **Component:** search
-- **Claim family:** forced-colours
-- **Override:** packages/styles/src/pathable-component-wrappers/pathable-search.scss
-- **USWDS does:** Draws the submit button's search icon as a mask over a `ButtonText` background colour, which forced colours replace with Canvas.
-- **PathAble changes:** In forced colours, the icon is filled with `ButtonText` and `forced-color-adjust: none`.
-- **Reason:** The icon would otherwise not be drawn.
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
-## DEV-084: Search submit focus offset in forced colours
+## DEV-083: Search submit focus offset in forced colours
 
 - **Component:** search
 - **Claim family:** forced-colours
