@@ -33,7 +33,7 @@
 // darker colour, 4 px in from the left below 40em, and hides it on current
 // links in a sublist. The page guarantees a 4 px bar at the left edge of the
 // link, in the link text colour, at every width and nesting level.
-// USWDS deviation DEV-097.
+// USWDS deviation DEV-100.
 .pathable-sidenav .pathable-current::after,
 .pathable-sidenav .pathable-sidenav__sublist .pathable-current::after {
   display: block;
@@ -47,7 +47,7 @@
 // sidenav link, current or not, in the PathAble ink colour (or the focus ring
 // colour a surface sets). The theme focus ring colour is about 2.6:1 on the
 // 1 px item dividers the ring crosses, so it is not used.
-// USWDS deviation DEV-098.
+// USWDS deviation DEV-101.
 .pathable-sidenav a:focus-visible {
   outline: 2px solid var(--pathable-surface-focus-ring, #{color('ink')});
   outline-offset: 0;
@@ -56,11 +56,11 @@
 // Forced colours replace the ring's colour with a palette one. The ring takes
 // SelectedItem, not Highlight: the ring's top and bottom sit on the item
 // dividers, which forced colours draw in CanvasText, and Chromium's light
-// palette Highlight is about 1.1:1 against them. USWDS deviation DEV-099.
+// palette Highlight is about 1.1:1 against them. USWDS deviation DEV-102.
 //
 // They also replace the bar's background colour with Canvas, so the current
 // page's bar is not drawn. Draw it in LinkText, the colour forced colours give
-// the current link's text. USWDS deviation DEV-100.
+// the current link's text. USWDS deviation DEV-103.
 @media (forced-colors: active) {
   .pathable-sidenav a:focus-visible {
     outline-color: SelectedItem;
