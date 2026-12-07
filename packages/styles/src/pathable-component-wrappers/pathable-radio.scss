@@ -64,6 +64,7 @@
 // derived from the settings usa-radio uses: the circle size, its border
 // offset, its top margin, the label's start padding (the circle's size plus
 // `$input-select-margin-right`) and the tile's start padding of `units(5)`.
+// USWDS deviation DEV-065.
 $-radio-label-padding: units($input-select-margin-right) +
   units($theme-input-select-size);
 $-radio-circle-top: math.div(
