@@ -305,7 +305,16 @@ the detail.
   the four sides, at least 50% of the side's length must have a pixel that
   differs between the two captures within the 6 px band straddling the border
   box edge (3 px outside to 3 px inside). A violation names the field and the
-  sides that fail.
+  sides that fail. With the declaration's `field-boundary` key (see
+  [Declaration](#declaration)), a field that has an ancestor inside the fixture
+  matching the selector and draws no border of its own (on each side the
+  computed border width is 0 or the style is `none` or `hidden`) is measured
+  differently: the nearest such ancestor's
+  border box is the box, and that ancestor, not the field, is hidden for the
+  second capture. A violation then ends `(boundary drawn by <path>)`, and an
+  indeterminate result names the field the same way. A field with no matching
+  ancestor, or that draws a border of its own, is measured as above, without the
+  suffix.
 - `non-text-contrast/regions`: each region the family lists (see
   [Declaration](#declaration)) that is in a fixture of the case, by the drawn
   rule below. In a state case, a region whose element is not inside the state's
@@ -409,7 +418,7 @@ and every declared state, including a state held by one element of a fixture,
 must still look different from the others.
 
 - `forced-colours/fields`: the field boundary rule of
-  `non-text-contrast/fields`, in forced colours.
+  `non-text-contrast/fields`, in forced colours, including `field-boundary`.
 - `forced-colours/regions`: the drawn rule, in forced colours, at the widths a
   region's `widths` lists, or at both widths without it. A graphic drawn
   with a mask or a background colour is lost to the forced palette, and a fixed
@@ -494,6 +503,15 @@ accessibility:
   `widths` (a non-empty list of 1280 and 375, without repeats) limits the region
   to those viewport widths, the widths the region families run at; without it a
   region is drawn at both. A state accepts none of the four.
+- `field-boundary` (optional) is a CSS selector for an element that draws the
+  boundary of the text-entry fields inside it, such as a bordered wrapper around
+  a borderless input with a prefix or suffix. The selector must name the
+  element that the page's own guarantees say draws the field's boundary, for
+  example a group guarantee that gives the wrapper the border and the input
+  none. The runner's guard is mechanical (a field with a border of its own is
+  measured itself); that the match is the right element is a review rule. It
+  applies to `non-text-contrast/fields` and
+  `forced-colours/fields` (see [Non-text contrast](#non-text-contrast)).
 - `families` (required) holds every family of the closed list once. An entry is
   either a claim with `cases`, or `not-applicable` with a reason. A claim may
   add `focus-order` (`keyboard`), `cues` and `distinct` (`colour-alone`),
@@ -509,8 +527,13 @@ The component page check and the runner share one validator
 anything when it reports an error. A declaration is an error when:
 
 - the page is not `kind: static`, or `accessibility` is not a mapping;
-- it has a key other than `states`, `regions` and `families`, or lacks
-  `families`;
+- it has a key other than `states`, `regions`, `field-boundary` and `families`,
+  or lacks `families`;
+- `field-boundary` is not non-empty text, is not a valid selector, matches no
+  element inside the fixture's own markup (not `html` or `body`) that is the
+  nearest match around a text-entry field in any fixture of the component, or
+  is declared while neither `non-text-contrast` nor `forced-colours` is claimed
+  (it is never measured);
 - `families` names a family outside the closed list, omits one, or an entry has
   a key other than `cases`, `not-applicable` and the keys its family accepts
   (`focus-order`, `cues`, `regions`, `distinct`);

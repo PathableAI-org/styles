@@ -704,7 +704,29 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-icon-list/src/styles/_usa-icon-list.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-064: Pagination list wraps
+## DEV-064: Radio tile focus ring colour
+
+- **Component:** radio
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-radio.scss
+- **USWDS does:** The focus ring of a checked tile is the default USWDS focus colour, Bright Blue Brooks.
+- **PathAble changes:** On a focused checked tile that is not disabled, the ring takes the PathAble ink colour. Width, style and offset stay as USWDS sets them.
+- **Reason:** The tile is tinted rgba(1, 90, 118, 0.1), and Bright Blue Brooks on that tint is 2.55:1, under the 3:1 a focus indicator needs. Ink is 10.6:1 on the tint.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-radio/src/styles/_usa-radio.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-065: Radio circle in normal flow
+
+- **Component:** radio
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-radio.scss
+- **USWDS does:** Draws the circle as a `position: absolute` `::before` on the label.
+- **PathAble changes:** The circle is a block in the label's normal flow with `position: relative`, pulled back over the label's start padding by a negative start margin, and its negative bottom margin gives back its height, so the label's size and text do not move and the circle sits where USWDS puts it.
+- **Reason:** It renders the same as USWDS. axe cannot tell what is behind text whose ancestor has an absolutely positioned pseudo-element with an opaque background larger than a quarter of the text's own box, so the contrast of a short label was left undecided.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-radio/src/styles/_usa-radio.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-066: Pagination list wraps
 
 - **Component:** pagination
 - **Claim family:** reflow
@@ -715,7 +737,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-065: Pagination focus ring
+## DEV-067: Pagination focus ring
 
 - **Component:** pagination
 - **Claim family:** focus-visible
@@ -726,7 +748,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-066: Pagination padding holds the focus ring
+## DEV-068: Pagination padding holds the focus ring
 
 - **Component:** pagination
 - **Claim family:** focus-visible
@@ -737,7 +759,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-067: Pagination overflow mark box sizing
+## DEV-069: Pagination overflow mark box sizing
 
 - **Component:** pagination
 - **Claim family:** target-size
@@ -748,7 +770,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-068: Pagination touch targets
+## DEV-070: Pagination touch targets
 
 - **Component:** pagination
 - **Claim family:** target-size
@@ -759,7 +781,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-069: Pagination arrow icon size
+## DEV-071: Pagination arrow icon size
 
 - **Component:** pagination
 - **Claim family:** non-text-contrast
@@ -770,13 +792,13 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-070: Pagination arrow label stays on one line
+## DEV-072: Pagination arrow label stays on one line
 
 - **Component:** pagination
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-pagination.scss
 - **USWDS does:** Leaves `usa-pagination__link-text` unstyled, so the visible "Previous" or "Next" label wraps like any text.
 - **PathAble changes:** `pathable-pagination__link-text` has `white-space: nowrap`, so the label stays on one line beside its arrow icon.
-- **Reason:** Keeps the label on one line inside the 40 px item. Filed under text-resize because the register requires a claim family: it is a layout choice, not a fix for a measured text-resize failure. A longer translated label widens the item instead of wrapping, and the list wraps onto further rows (DEV-064).
+- **Reason:** Keeps the label on one line inside the 40 px item. Filed under text-resize because the register requires a claim family: it is a layout choice, not a fix for a measured text-resize failure. A longer translated label widens the item instead of wrapping, and the list wraps onto further rows (DEV-066).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
