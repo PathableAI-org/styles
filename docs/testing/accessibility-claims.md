@@ -271,14 +271,17 @@ the detail.
   `filter` or `backdrop-filter` other than `none`, or a `mix-blend-mode` other
   than `normal` on the text's element or any ancestor up to the root makes the
   text indeterminate, even above an opaque background.
-- Pixel cross-check: the page is captured with all text transparent and the
-  centre of each client rectangle of the text is sampled. Each sample must match
-  the computed background within a ratio of 1.05, else that text is
-  indeterminate ("the rendered background differs from computed style").
-  While an element is focused, a rectangle whose sample point lies in that
-  element's outline band (its box grown by outline offset plus width, excluding
-  its box grown by the offset) is left out; the remaining rectangles decide, and
-  text with none left is not a mismatch. An element drawn in more than one box
+- Pixel cross-check: the page is captured with all text transparent, and any
+  text selection transparent too (Chromium selects a text input's value when
+  Tab focuses it), and the centre of each client rectangle of the text is
+  sampled. Selection colours, the browser's or a stylesheet's `::selection`,
+  are therefore not measured. Each sample must match the computed background
+  within a ratio of 1.05, else that text is indeterminate ("the rendered
+  background differs from computed style"). While an element is focused, a
+  rectangle whose sample point lies in that element's outline band (its box
+  grown by outline offset plus width, excluding its box grown by the offset) is
+  left out; the remaining rectangles decide, and text with none left is not a
+  mismatch. An element drawn in more than one box
   (an inline element wrapped onto several lines) has the band of each box, one
   per client rectangle, and a point in any of them is left out. A
   backdrop that computed style does not see, such as a positioned

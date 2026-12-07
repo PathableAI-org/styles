@@ -7,6 +7,7 @@ import { Button, Form, TextInput } from '@pathableai/react'
     type="text"
     inputMode="numeric"
     pattern="[0-9]*"
+    defaultValue="32"
     suffix="hrs."
   />
   <Button type="submit">Save</Button>

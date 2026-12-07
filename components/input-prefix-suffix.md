@@ -110,6 +110,165 @@ react:
       description: Decorative content before the input, such as an icon or a currency symbol; give a prefix or a suffix, not both.
     - name: suffix
       description: Decorative content after the input, such as a unit; give a prefix or a suffix, not both.
+accessibility:
+  field-boundary: '.pathable-input-group'
+  regions:
+    - id: field
+      fixture: prefix-text
+      selector: '.pathable-input-group'
+    - id: error-field
+      fixture: error
+      selector: '.pathable-input-group'
+    - id: unit-field
+      fixture: suffix
+      selector: '.pathable-input-group'
+    - id: success-field
+      fixture: success
+      selector: '.pathable-input-group'
+  families:
+    text-contrast:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    non-text-contrast:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    colour-alone:
+      cases: [error, success]
+      cues:
+        error: An error message in text above the field, and a thicker border on the group.
+        success: A message in text above the field, and a thicker border on the group.
+      distinct:
+        - [field, error-field]
+        - [unit-field, success-field]
+    focus-visible:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    keyboard:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    name-role-state:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    target-size:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    reflow:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    text-resize:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    text-spacing:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+    forced-colours:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
+      distinct:
+        - [field, error-field]
+        - [unit-field, success-field]
+    reduced-motion:
+      cases:
+        [
+          disabled,
+          error,
+          prefix-icon,
+          prefix-text,
+          success,
+          suffix,
+          widths,
+          width-aliases,
+        ]
 guarantees:
   - id: group-box
     claim: The group is a flex row, 2.5rem (40 px at a 16 px root) tall, at most 30rem (480 px) wide, with a 1 px border in the input border colour, a 0.5rem top margin and no padding, and its input has no border of its own.
@@ -257,6 +416,8 @@ is expected behaviour.
 
 The pixel figures assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -268,8 +429,13 @@ The pixel figures assume a 16 px root font size.
   `autocomplete`.
 - The error message, `aria-invalid` and `aria-describedby`. The error modifier
   draws a border and nothing more; colour is never the only cue.
-- Disabled state, validation and the format of the value.
+- Validation and the format of the value.
+- The disabled and `aria-disabled` state is shown by colour alone, a grey affix
+  and input, so the application says in text why a field is unavailable.
 - Not putting a button, link or other focusable element in the affix.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the group border,
+  the affix, the focus ring and the text.
 
 <!-- /package -->
 
