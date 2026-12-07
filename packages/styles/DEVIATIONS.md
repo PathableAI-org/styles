@@ -945,3 +945,124 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** At enlarged text on a narrow viewport, a 15rem select, 480 px at 200 % text, would force the fieldset wider than the viewport; a flex basis lets the group shrink when 10rem does not fit.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-memorable-date/src/styles/_usa-memorable-date.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-086: Site alert emergency focus ring colour
+
+- **Component:** site-alert
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Draws the focus ring of a link inside an emergency site alert in the default focus colour, Bright Blue Brooks.
+- **PathAble changes:** The nested alert sets the ring colour to the status danger text colour (white) on the emergency site alert. Width, style and offset stay as USWDS sets them.
+- **Reason:** Bright Blue Brooks is 2.3:1 on the emergency red (#9c3d10), under the 3:1 a focus indicator needs. White is 6.8:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/general/focus-outline.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-087: Site alert emergency links take the text colour
+
+- **Component:** site-alert
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Styles only `usa-link` inside the alert, with a reverse link colour chosen for the emergency fill; a `pathable-link` is not styled by it.
+- **PathAble changes:** Links with `pathable-link` in the emergency site alert, visited or not, take the alert's white text colour (`inherit`).
+- **Reason:** The Tech Teal link colour is under 2:1 on the emergency red; white is 6.8:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`alert-status-body-styles`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-088: Site alert status icon in normal flow
+
+- **Component:** site-alert
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Draws the status icon as a `position: absolute` `::before` on the nested alert body, with `left` set from the site alert padding.
+- **PathAble changes:** The icon is a flex item of the body in normal flow, nudged by USWDS's optical offsets, as in the alert (DEV-038); the slim icon likewise. The rules are repeated with a doubled class so they out-rank the site-alert rules.
+- **Reason:** It renders the same as USWDS. axe cannot tell what is behind text whose ancestor has an absolutely positioned pseudo-element larger than a quarter of the text's box, so the contrast of a short lead-in or a link was left undecided.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`add-alert-icon`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-089: Site alert status icon in forced colours
+
+- **Component:** site-alert
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Draws the status icon as a CSS mask over a background colour, which forced colours replace with Canvas, so the icon is not drawn and its indent is left empty.
+- **PathAble changes:** In forced colours the icon takes `CanvasText`, with `forced-color-adjust: none`.
+- **Reason:** The status icon must stay visible next to the heading and text in the user's palette, light or dark.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`add-alert-icon`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-090: Site alert list after the heading
+
+- **Component:** site-alert
+- **Claim family:** text-spacing
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Leaves the list's own top margin after the heading, and the nested body is a flex column, where margins do not collapse.
+- **PathAble changes:** A list that follows the heading takes `margin-top: calc(1em - 0.5rem)`, so the gap is the larger of the two margins, as in normal flow.
+- **Reason:** Without it the list's 1em top margin and the heading's bottom margin add up, a gap wider than the one in a block flow.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`alert-status-body-styles`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-091: Site alert no-heading lead-in weight
+
+- **Component:** site-alert
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Styles nothing for `usa-site-alert--no-heading`, which its emergency example uses; the body keeps the icon, padding and indent of a site alert with a heading.
+- **PathAble changes:** With `pathable-site-alert--no-heading` the bold lead-in in the message takes the PathAble bold weight.
+- **Reason:** The lead-in stands in for the heading, and its weight decides how its contrast is measured.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-site-alert/src/styles/_usa-site-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-092: Site alert with no status modifier is the info site alert
+
+- **Component:** site-alert
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-site-alert.scss
+- **USWDS does:** Gives a site alert with no status modifier the base alert look, with no info rules.
+- **PathAble changes:** A site alert with no status modifier takes the info site alert's rules, so it looks like `pathable-site-alert--info`.
+- **Reason:** An approved PathAble choice that USWDS settings cannot express: the component page makes info the default status, so a site alert always shows one of the documented status looks (see DEV-041).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-site-alert/src/styles/_usa-site-alert.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-093: Select focus ring
+
+- **Component:** select
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-select.scss
+- **USWDS does:** Draws the select's focus outline only from its element styles (uswds-elements): a 4 px solid outline at no offset in the theme focus colour, on `:focus` of a select that is not disabled.
+- **PathAble changes:** The select takes the shared PathAble focus ring: on `:focus-visible` and `:focus-within`, a 2 px solid outline at a 2 px offset in the surface focus ring colour (`--pathable-surface-focus-ring`, falling back to `--pathable-color-focus-ring`), `Highlight` in forced colours.
+- **Reason:** The package does not load USWDS element styles, so without this the select would show only the browser's own focus ring. The shared ring is the focus indicator every other PathAble control shows, and it takes the ring colour of the surface it is drawn on.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-select/src/styles/_usa-select.scss` and `packages/uswds-elements/src/styles/_focus.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-094: Select value wraps and the select grows
+
+- **Component:** select
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-select.scss
+- **USWDS does:** Fixes the select at 2.5rem high (`units(5)`) with 0.5rem of padding, where the browser keeps the selected value on one line, so a long value at a larger text size is cut off behind the arrow. In the error state the 0.25rem border is drawn inside that fixed height.
+- **PathAble changes:** Outside forced colours, a select without `multiple` has `height: auto`, a 2.5rem minimum height, `white-space: normal` and block padding sized so a one-line select is exactly 2.5rem high (at least 0.25rem). With `pathable-input--error`, the block padding is sized for the 0.25rem error border on both sides, so a one-line error select is 2.5rem high too. A multiple select and a select in forced colours keep the USWDS sizing.
+- **Reason:** At 200 % text on a narrow viewport, the selected value must stay readable: it wraps and the select grows instead of clipping the text (WCAG 1.4.4). A multiple select already sizes itself to its list, and in forced colours the select is drawn natively and ignores the wrapping.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-select/src/styles/_usa-select.scss` and `%block-input-styles` in `packages/uswds-core/src/styles/placeholders/_forms.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-095: Select arrow drawn with ::picker-icon
+
+- **Component:** select
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-select.scss
+- **USWDS does:** Sets `appearance: none` and draws the `unfold_more` arrow as a 1.25rem background image, 0.5rem from the right edge and centred vertically.
+- **PathAble changes:** In browsers that support `appearance: base-select`, a select without `multiple`, outside forced colours, has `appearance: base-select`, no background image, `display: flex` with its value centred vertically and `position: relative`. Its `::picker-icon` draws the same icon as a black mask, 1.25rem square, 0.5rem from the right edge and centred vertically. The 2rem right padding stays, so the value wraps clear of the icon. Other browsers keep the USWDS background image.
+- **Reason:** A background image on a `<select>` makes axe's colour-contrast result incomplete, so the contrast of the selected value cannot be decided (<https://github.com/PathableAI-org/styles/issues/736>); a mask on the pseudo-element does not.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-select/src/styles/_usa-select.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-096: Select touch target height
+
+- **Component:** select
+- **Claim family:** target-size
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-select.scss
+- **USWDS does:** Sizes the select 2.5rem high (`units(5)`) at every width and pointer.
+- **PathAble changes:** At a viewport width of 39.99em or narrower, and on a device with a coarse pointer at any width, a select is at least 2.75rem high.
+- **Reason:** A touch target needs about 44 px, which the USWDS height does not give.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-select/src/styles/_usa-select.scss` and `%block-input-styles` in `packages/uswds-core/src/styles/placeholders/_forms.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
