@@ -14,6 +14,7 @@
   @extend .usa-select;
   // USWDS colours this focus outline only through its global element rule,
   // which this package does not include, so apply the shared brand focus ring.
+  // USWDS deviation DEV-093
   @include states.state-focus;
 
   // Single selects only: a multiple select is a list box that already sizes
@@ -25,6 +26,7 @@
       // larger text sizes on narrow screens a long selected value is cut off
       // behind the arrow area (WCAG 1.4.4). Let the value wrap and the control
       // grow, keeping the USWDS height as the minimum.
+      // USWDS deviation DEV-094
       height: auto;
       min-height: units(5);
       // Size the block padding so a one-line control is exactly units(5) tall
@@ -37,6 +39,7 @@
       // background image on a <select> makes axe's color-contrast result
       // incomplete (#736); a mask on the pseudo-element does not. Other
       // browsers keep the USWDS background-image arrow.
+      // USWDS deviation DEV-095
       @supports (appearance: base-select) {
         appearance: base-select;
         background-image: none;
@@ -66,6 +69,7 @@
 
       // The error state's thicker border would otherwise add to that height,
       // so size the padding for the error border on both sides instead.
+      // USWDS deviation DEV-094
       &.pathable-input--error {
         padding-block: max(
           0px,
@@ -82,6 +86,8 @@
   }
 }
 
+// USWDS deviation DEV-096: at least 44px tall on narrow viewports and coarse
+// pointers, for touch targets.
 @media (max-width: 39.99em), (pointer: coarse) {
   .pathable-select {
     min-height: 2.75rem;
