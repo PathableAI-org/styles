@@ -732,7 +732,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** focus-visible
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-pagination.scss
 - **USWDS does:** Sets no padding on the pagination and a 1rem top and bottom margin.
-- **PathAble changes:** Top and bottom padding of 0.25rem (0.5rem at 640 px or narrower and on a coarse pointer) and the margin reduced by the same amount.
+- **PathAble changes:** Top and bottom padding of 0.25rem, with the top and bottom margin each reduced by the same amount. At a viewport of 640 px or narrower, or on a coarse pointer, the bottom padding is 0.5rem and the bottom margin is reduced to match; the top is unchanged.
 - **Reason:** The 4 px outline is drawn outside the controls and would sit on the surface behind the pagination, under 3:1 on a coloured one. Padding keeps it inside the white box; the reduced margin keeps the space taken the same.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -744,7 +744,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-pagination.scss
 - **USWDS does:** Sizes the overflow item as a 2.5rem content box.
 - **PathAble changes:** The overflow item is `box-sizing: border-box`.
-- **Reason:** Its 8 px padding made it 56 px tall instead of the 40 px item height.
+- **Reason:** Its 8 px padding made it 56 px tall instead of the 40 px item height. Filed under target-size because the register requires a claim family: the overflow mark is not a target, and this is a layout fix, not a fix for a measured target-size failure.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -766,6 +766,17 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-pagination.scss
 - **USWDS does:** Sizes the arrow icon with px-to-rem(18px), which rounds to 1.13rem (18.08 px).
 - **PathAble changes:** The arrow icons are exactly 1.125rem (18 px) wide and tall.
-- **Reason:** The page guarantees 18 px and the claims measure the icon at that size.
+- **Reason:** The page guarantees 18 px. Filed under non-text-contrast because the register requires a claim family: it is an exact-size choice, not a fix for a measured contrast failure.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-070: Pagination arrow label stays on one line
+
+- **Component:** pagination
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-pagination.scss
+- **USWDS does:** Leaves `usa-pagination__link-text` unstyled, so the visible "Previous" or "Next" label wraps like any text.
+- **PathAble changes:** `pathable-pagination__link-text` has `white-space: nowrap`, so the label stays on one line beside its arrow icon.
+- **Reason:** Keeps the label on one line inside the 40 px item. Filed under text-resize because the register requires a claim family: it is a layout choice, not a fix for a measured text-resize failure. A longer translated label widens the item instead of wrapping, and the list wraps onto further rows (DEV-064).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-pagination/src/styles/_usa-pagination.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

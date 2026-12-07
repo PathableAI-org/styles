@@ -104,6 +104,7 @@
   @extend .usa-pagination__item;
 }
 
+// USWDS deviation DEV-070
 // USWDS ships usa-pagination__link-text unstyled; keeps the visible
 // "Previous"/"Next" label on one line inside the 40 px item.
 .pathable-pagination__link-text {
