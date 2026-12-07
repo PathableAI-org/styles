@@ -13,5 +13,6 @@
   @extend .usa-range;
   // USWDS removes the outline on focus and moves the indicator to the thumb.
   // Keep that thumb treatment and add the shared brand focus ring on the input.
+  // USWDS deviation DEV-073
   @include states.state-focus;
 }

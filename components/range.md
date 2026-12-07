@@ -16,6 +16,57 @@ react:
       description: Helper text shown between the label and the slider.
     - name: ref
       description: A ref to the input element.
+accessibility:
+  regions:
+    - id: default-slider
+      fixture: default
+      selector: '#range-default-hours'
+      inset: -4
+    - id: with-hint-slider
+      fixture: with-hint
+      selector: '#range-with-hint-hours'
+      inset: -4
+    - id: disabled-slider
+      fixture: disabled
+      selector: '#range-disabled-hours'
+      inset: -4
+    - id: aria-disabled-slider
+      fixture: aria-disabled
+      selector: '#range-aria-disabled-hours'
+      inset: -4
+  families:
+    text-contrast:
+      cases: [default, with-hint, disabled, aria-disabled]
+    non-text-contrast:
+      cases: [default, with-hint]
+      regions: [default-slider, with-hint-slider]
+    colour-alone:
+      not-applicable: The slider shows no state by colour. Its value is shown by where the thumb sits on the track, and its only other state, disabled, is inactive and explained in text by the application.
+    focus-visible:
+      cases: [default, with-hint, disabled, aria-disabled]
+    keyboard:
+      cases: [default, with-hint, disabled, aria-disabled]
+    name-role-state:
+      cases: [default, with-hint, disabled, aria-disabled]
+    target-size:
+      cases: [default, with-hint, disabled, aria-disabled]
+    reflow:
+      cases: [default, with-hint, disabled, aria-disabled]
+    text-resize:
+      cases: [default, with-hint, disabled, aria-disabled]
+    text-spacing:
+      cases: [default, with-hint, disabled, aria-disabled]
+    forced-colours:
+      cases: [default, with-hint, disabled, aria-disabled]
+      regions:
+        [
+          default-slider,
+          with-hint-slider,
+          disabled-slider,
+          aria-disabled-slider,
+        ]
+    reduced-motion:
+      cases: [default, with-hint, disabled, aria-disabled]
 guarantees:
   - id: track
     claim: The slider fills its container up to 480 px, with a track 16 px tall, fully rounded, with a 2 px border in the theme's PathAble Blue and a light grey background.
@@ -117,6 +168,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -132,7 +185,13 @@ assume a 16 px root font size.
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
   itself: arrow keys, Home and End, dragging, and the submitted value.
-- Explaining why a control is disabled in nearby visible text.
+- The disabled and `aria-disabled` state is shown by colour alone, a grey
+  track and thumb, and in forced colours only by the system grey text colour,
+  so the application says in nearby visible text why the slider is
+  unavailable.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the track, the
+  thumb, the focus ring and the label text.
 
 <!-- /package -->
 
