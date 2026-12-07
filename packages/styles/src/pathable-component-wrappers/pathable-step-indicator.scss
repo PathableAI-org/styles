@@ -36,10 +36,18 @@
 .pathable-step-indicator__current-step {
   @extend .usa-step-indicator__current-step !optional;
 
-  // USWDS designs the counter for border-box and gets it from a global reset
-  // this package does not emit; USWDS's border-box mixins do not cover it. Without it the padding is added to the 2.5rem.
+  // USWDS deviation DEV-103: USWDS designs the counter for border-box and gets
+  // it from a global reset this package does not emit; USWDS's border-box
+  // mixins do not cover it. Without it the padding is added to the 2.5rem.
   // Border-box keeps the circle at 2.5rem with the digit centred.
   box-sizing: border-box;
+
+  // USWDS deviation DEV-102: in forced colours the circle's fill is lost, so
+  // a ring in the current-step system colour keeps the circle drawn.
+  @media (forced-colors: active) {
+    outline: 0.125rem solid Highlight;
+    outline-offset: -0.125rem;
+  }
 }
 
 .pathable-step-indicator__heading-text {
@@ -84,8 +92,8 @@
   @extend .usa-step-indicator--no-labels;
 }
 
-// A segment lays its bar, counter circle and label in one grid cell instead of
-// positioning the bar and circle absolutely. axe reports colour contrast on the
+// USWDS deviation DEV-104: a segment lays its bar, counter circle and label in
+// one grid cell instead of positioning the bar and circle absolutely. axe reports colour contrast on the
 // label as incomplete when an absolute pseudo-element with a background sits on
 // an ancestor, and the fixture harness fails on incomplete results. Relative
 // positioning in the cell keeps USWDS's top and left offsets, so at the default
@@ -108,9 +116,10 @@
     }
 
     &::before {
-      // USWDS designs the circle for border-box and gets it from a global reset
-      // this package does not emit; USWDS's border-box mixins do not cover it. Without it the padding is added to the
-      // circle size.
+      // USWDS deviation DEV-103: USWDS designs the circle for border-box and
+      // gets it from a global reset this package does not emit; USWDS's
+      // border-box mixins do not cover it. Without it the padding is added to
+      // the circle size.
       box-sizing: border-box;
       justify-self: start;
     }
@@ -127,8 +136,8 @@
   }
 }
 
-// Relative items ignore right and shift with left, so the centred bars use
-// margins where USWDS uses left: 50% and right: 50%.
+// USWDS deviation DEV-105: relative items ignore right and shift with left, so
+// the centred bars use margins where USWDS uses left: 50% and right: 50%.
 @include at-media($theme-step-indicator-min-width) {
   @each $segment in $pathable-step-indicator-segments {
     .pathable-step-indicator--counters.pathable-step-indicator--center,
@@ -145,6 +154,8 @@
   }
 }
 
+// USWDS deviation DEV-105: with no labels the centred bars run the full width
+// of the first and last segment, so the margins above are cleared.
 @each $segment in $pathable-step-indicator-segments {
   .pathable-step-indicator--center.pathable-step-indicator--no-labels
     #{$segment}:first-child::after {
@@ -154,5 +165,70 @@
   .pathable-step-indicator--center.pathable-step-indicator--no-labels
     #{$segment}:last-child::after {
     margin-right: 0;
+  }
+}
+
+// Forced colours replace every background with Canvas and drop box shadows, so the bars and counter circles, which
+// USWDS draws as fills, would disappear. Each mark is drawn with a border or
+// outline instead, which keeps a system colour without
+// `forced-color-adjust: none`, and each state differs in style or width, not in
+// colour alone: an upcoming step is dashed or a thin ring, a complete step is
+// solid or a medium ring, and the current step takes Highlight with a double
+// bar or the thickest ring. A bar's border is as thick as USWDS's bar height,
+// from the same settings, so it always fills the bar's box. The outline sits
+// inside each circle, so its size and the digit's place do not change.
+@media (forced-colors: active) {
+  @each $segment in $pathable-step-indicator-segments {
+    // USWDS deviation DEV-100: the bars.
+    #{$segment}::after {
+      border-top: units(styles.$step-indicator-segment-height-mobile)
+        dashed
+        CanvasText;
+      box-sizing: border-box;
+
+      @include at-media($theme-step-indicator-min-width) {
+        border-top-width: units($theme-step-indicator-segment-height);
+      }
+    }
+
+    #{$segment}--complete::after {
+      border-top-style: solid;
+    }
+
+    #{$segment}--current::after {
+      border-top-color: Highlight;
+      border-top-style: double;
+    }
+
+    // USWDS deviation DEV-101: the counter circles.
+    .pathable-step-indicator--counters #{$segment}::before {
+      outline: 0.125rem solid CanvasText;
+      outline-offset: -0.125rem;
+    }
+
+    .pathable-step-indicator--counters #{$segment}--complete::before {
+      outline-width: 0.25rem;
+      outline-offset: -0.25rem;
+    }
+
+    .pathable-step-indicator--counters #{$segment}--current::before {
+      outline: 0.375rem solid Highlight;
+      outline-offset: -0.375rem;
+    }
+
+    .pathable-step-indicator--counters-sm #{$segment}::before {
+      outline: 0.0625rem solid CanvasText;
+      outline-offset: -0.0625rem;
+    }
+
+    .pathable-step-indicator--counters-sm #{$segment}--complete::before {
+      outline-width: 0.125rem;
+      outline-offset: -0.125rem;
+    }
+
+    .pathable-step-indicator--counters-sm #{$segment}--current::before {
+      outline: 0.1875rem solid Highlight;
+      outline-offset: -0.1875rem;
+    }
   }
 }
