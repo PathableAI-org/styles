@@ -23,7 +23,6 @@ import { SideNavigation } from '@pathableai/react'
             {
               href: '/help/applications/documents/accepted-formats',
               label: 'Accepted file formats',
-              current: true,
             },
           ],
         },

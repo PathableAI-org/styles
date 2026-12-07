@@ -39,6 +39,16 @@ accessibility:
     - id: three-levels-first-current-help-home
       fixture: three-levels-first-current
       selector: 'a[href="/help"]'
+    - id: two-levels-nested-bar
+      fixture: two-levels
+      selector: 'a[href="/pathways/healthcare/patient-care-technician"]'
+      pseudo: after
+      hide: element
+    - id: three-levels-nested-bar
+      fixture: three-levels
+      selector: 'a[href="/help/applications/documents/accepted-formats"]'
+      pseudo: after
+      hide: element
     - id: default-bar
       fixture: default
       selector: 'a[href="/account/notifications"]'
@@ -56,8 +66,14 @@ accessibility:
           three-levels-first-current,
         ]
     non-text-contrast:
-      cases: [default, first-current]
-      regions: [default-bar, first-current-bar]
+      cases: [default, first-current, two-levels, three-levels]
+      regions:
+        [
+          default-bar,
+          first-current-bar,
+          two-levels-nested-bar,
+          three-levels-nested-bar,
+        ]
     colour-alone:
       cases:
         [
@@ -159,7 +175,13 @@ accessibility:
           three-levels,
           three-levels-first-current,
         ]
-      regions: [default-bar, first-current-bar]
+      regions:
+        [
+          default-bar,
+          first-current-bar,
+          two-levels-nested-bar,
+          three-levels-nested-bar,
+        ]
       distinct:
         - [default-profile, first-current-profile]
         - [two-levels-all-pathways, two-levels-first-current-all-pathways]

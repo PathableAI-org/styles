@@ -1106,7 +1106,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** non-text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
 - **USWDS does:** Draws the current-page bar in a darker colour, 4px in from the left below 40em, and hides it on a current link in a nested list.
-- **PathAble changes:** The bar is 0.25rem wide at the left edge of the current link, in the theme link colour, at every width and nesting level.
+- **PathAble changes:** The bar is a 0.25rem solid left border, in the theme link colour, on the bar's own zero-width, transparent-background box at the left edge of the current link, at every width and nesting level.
 - **Reason:** The page guarantees the bar in the link text colour at every width and level, so the bar and the text read as one mark and a current link in a nested list is marked.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -1139,7 +1139,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
 - **USWDS does:** Draws the bar with a background colour, which forced colours replace with Canvas, so the bar is not drawn.
-- **PathAble changes:** In forced colours the bar is filled `LinkText`, with `forced-color-adjust: none`, the colour forced colours give the current link text.
-- **Reason:** The current page must still be marked by more than text weight, as the page guarantees the bar. Technique of DEV-003 and DEV-034.
+- **PathAble changes:** The bar is drawn with a border (DEV-100), not a background colour, so forced colours keep it in a system colour with no `forced-color-adjust: none` and no forced-colours rule.
+- **Reason:** The current page must still be marked by more than text weight, as the page guarantees the bar. The technique is the one for solid bars that mark a state in `packages/styles/AGENTS.md`, "Forced Colours".
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
