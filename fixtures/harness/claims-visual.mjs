@@ -1178,11 +1178,13 @@ async function textMeasure(kit, item) {
         y < box.y + box.h + by
       return within(source.offset + source.width) && !within(source.offset)
     })
+  // Hiding the text leaves a selection highlight painted (Tab into a text
+  // input selects its value), so the selection is made transparent too.
   const transparent = () =>
     withStyle(
       kit,
       null,
-      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
+      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important } *::selection { color: transparent !important; -webkit-text-fill-color: transparent !important; background-color: transparent !important }',
       () => capture(kit.page),
     )
   // Text clipped by a scroll container is measured where it is painted: it
