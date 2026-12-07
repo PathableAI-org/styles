@@ -1871,41 +1871,96 @@ function paperOf(image) {
 }
 
 /**
- * How many pixels of the shared top-left area differ between two captures,
- * out of how many were compared, and how many positions were left out. In
- * `colour` mode a pixel is ink at 3:1 or more from its region's paper, paper
- * under 2:1 and ambiguous between; a position ambiguous in either region is
- * left out.
+ * A function giving, for a pixel of each capture, 0 when they match, 1 when
+ * they differ and 2 when the position is left out. In `colour` mode a pixel is
+ * ink at 3:1 or more from its region's paper, paper under 2:1 and ambiguous
+ * between; a position ambiguous in either region is left out. In `forced` mode
+ * pixels differ at 3:1 as rendered.
+ */
+function pixelComparer(a, b, mode) {
+  const paperA = luminance(paperOf(a))
+  const paperB = luminance(paperOf(b))
+  const kind = (ratio) => (ratio >= 3 ? 'ink' : ratio < 2 ? 'paper' : 'unsure')
+  return (i, j) => {
+    if (mode === 'forced') {
+      return ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3 ? 1 : 0
+    }
+    const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
+    const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
+    if (inkA === 'unsure' || inkB === 'unsure') return 2
+    return inkA !== inkB ? 1 : 0
+  }
+}
+
+/**
+ * The least differing positions between a narrower and a wider capture of the
+ * same height, over every alignment that maps the narrow region's columns, in
+ * order, to columns of the wider one and drops exactly the difference in
+ * widths. Narrow column i maps to wide column j with i <= j <= i + d, and j
+ * strictly increases with i. Ties go to the alignment that leaves out fewer
+ * positions. Returns `{ count, skipped }`.
+ */
+function bestAlignment(narrow, wide, height, compare) {
+  const d = wide.width - narrow.width
+  const unit = 1e7
+  const column = (i, j) => {
+    let count = 0
+    let skipped = 0
+    for (let y = 0; y < height; y += 1) {
+      const r = compare((y * narrow.width + i) * 4, (y * wide.width + j) * 4)
+      if (r === 1) count += 1
+      else if (r === 2) skipped += 1
+    }
+    return count * unit + skipped
+  }
+  // best[k]: the least cost of the columns so far with the last one at offset k.
+  let best = Array.from({ length: d + 1 }, (_, k) => column(0, k))
+  for (let i = 1; i < narrow.width; i += 1) {
+    const next = []
+    let floor = Infinity
+    for (let k = 0; k <= d; k += 1) {
+      floor = Math.min(floor, best[k])
+      next.push(floor + column(i, i + k))
+    }
+    best = next
+  }
+  const cost = Math.min(...best)
+  return { count: Math.floor(cost / unit), skipped: cost % unit }
+}
+
+/**
+ * How many pixels differ between two captures, out of how many were compared,
+ * and how many positions were left out. Captures within 1 px of the same width
+ * are compared over their shared top-left area. When widths differ by more,
+ * the narrower capture is compared with the wider under the best column
+ * alignment (see `bestAlignment`), so a pass holds wherever the extra width
+ * sits. A difference only in how wide a vertical stroke is on the wider
+ * region can be lost that way.
  */
 function distinctPixels(a, b, mode) {
   const width = Math.min(a.width, b.width)
   const height = Math.min(a.height, b.height)
-  const paperA = luminance(paperOf(a))
-  const paperB = luminance(paperOf(b))
-  const kind = (ratio) => (ratio >= 3 ? 'ink' : ratio < 2 ? 'paper' : 'unsure')
   let count = 0
   let skipped = 0
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = (y * a.width + x) * 4
-      const j = (y * b.width + x) * 4
-      if (mode === 'forced') {
-        if (ratioOfLuminances(lumAt(a.data, i), lumAt(b.data, j)) >= 3)
-          count += 1
-      } else {
-        const inkA = kind(ratioOfLuminances(lumAt(a.data, i), paperA))
-        const inkB = kind(ratioOfLuminances(lumAt(b.data, j), paperB))
-        if (inkA === 'unsure' || inkB === 'unsure') skipped += 1
-        else if (inkA !== inkB) count += 1
+  if (Math.abs(a.width - b.width) > 1) {
+    const flip = a.width > b.width
+    const [narrow, wide] = flip ? [b, a] : [a, b]
+    const same = pixelComparer(narrow, wide, mode)
+    const best = bestAlignment(narrow, wide, height, same)
+    count = best.count
+    skipped = best.skipped
+  } else {
+    const compare = pixelComparer(a, b, mode)
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const r = compare((y * a.width + x) * 4, (y * b.width + x) * 4)
+        if (r === 1) count += 1
+        else if (r === 2) skipped += 1
       }
     }
   }
-  return {
-    count,
-    pixels: width * height - skipped,
-    skipped,
-    total: width * height,
-  }
+  const total = width * height
+  return { count, pixels: total - skipped, skipped, total }
 }
 
 /**
@@ -1985,10 +2040,7 @@ export async function measureDistinct({
         const b = regions[j]
         if (a.undecided || b.undecided) continue
         const names = `${a.decl.id} and ${b.decl.id}`
-        if (
-          Math.abs(a.image.width - b.image.width) > 1 ||
-          Math.abs(a.image.height - b.image.height) > 1
-        ) {
+        if (Math.abs(a.image.height - b.image.height) > 1) {
           undecided.push(
             `regions ${names} differ in size (${a.image.width} × ${a.image.height} px and ${b.image.width} × ${b.image.height} px), so they cannot be compared`,
           )
