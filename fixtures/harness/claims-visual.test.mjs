@@ -414,6 +414,70 @@ const PROBES = {
       },
     }
   })(),
+  // Full-width blocks of 1240 px with short text: the cue is a small share of
+  // the area, but every other column is paper in both captures.
+  'alone-blocks': (() => {
+    const block = (id, style) =>
+      `<div id="${id}" style="box-sizing: border-box; width: 1240px; height: 36px; line-height: 36px; padding: 0 4px; background: #ffffff; color: #1b1b1b; ${style}">Home</div>`
+    const bar = 'border-left: 4px solid; padding-left: 0; font-weight: bold'
+    const fixtures = {
+      // A 4 px bar and bold text against the plain block.
+      bar: `${block('a', 'border-left: 0')} ${block('b', bar)}`,
+      // Only the text colour changes.
+      'text-colour': `${block('a', 'color: #1b1b1b')} ${block('b', 'color: #005ea2')}`,
+      // Both have the bar and only its colour changes.
+      'bar-colour': `${block('a', 'border-left: 4px solid #1b1b1b; padding-left: 0')} ${block('b', 'border-left: 4px solid #005ea2; padding-left: 0')}`,
+    }
+    const names = Object.keys(fixtures)
+    const claim = {
+      cases: names,
+      distinct: names.map((name) => [`${name}-plain`, `${name}-current`]),
+    }
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-plain`, fixture: name, selector: '#a' },
+        { id: `${name}-current`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'colour-alone': {
+          ...claim,
+          cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
+        },
+        'forced-colours': claim,
+      },
+    }
+  })(),
+  // The same blocks, each with a 1 px full-width divider along the bottom in
+  // both versions: a rule row, which does not stop the columns being paper.
+  'alone-divided': (() => {
+    const block = (id, style) =>
+      `<div id="${id}" style="box-sizing: border-box; width: 1240px; height: 37px; line-height: 36px; padding: 0 4px; background: #ffffff; color: #1b1b1b; border-bottom: 1px solid #1b1b1b; ${style}">Home</div>`
+    const bar = 'border-left: 4px solid; padding-left: 0; font-weight: bold'
+    const fixtures = {
+      bar: `${block('a', 'border-left: 0')} ${block('b', bar)}`,
+      'text-colour': `${block('a', 'color: #1b1b1b')} ${block('b', 'color: #005ea2')}`,
+    }
+    const names = Object.keys(fixtures)
+    const claim = {
+      cases: names,
+      distinct: names.map((name) => [`${name}-plain`, `${name}-current`]),
+    }
+    return {
+      fixtures,
+      regions: names.flatMap((name) => [
+        { id: `${name}-plain`, fixture: name, selector: '#a' },
+        { id: `${name}-current`, fixture: name, selector: '#b' },
+      ]),
+      claims: {
+        'colour-alone': {
+          ...claim,
+          cues: Object.fromEntries(names.map((name) => [name, 'A cue.'])),
+        },
+        'forced-colours': claim,
+      },
+    }
+  })(),
   'forced-widths': (() => {
     const box = (id, width, border) =>
       `<button type="button" id="${id}" style="box-sizing: border-box; width: ${width}px; height: 36px; padding: 0; ${border}">Save</button>`
@@ -929,6 +993,50 @@ test('colour-alone: regions of different widths are compared under the best colu
   expectRow(match('one-px'), 'violation', /differ only in colour/u)
   expectRow(match('one-high'), 'violation', /differ only in colour/u)
   expectRow(match('arrow'), 'pass')
+})
+
+test('colour-alone: blank columns of a full-width block leave the threshold', () => {
+  const match = (fixture) => ({
+    component: 'alone-blocks',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  expectRow(match('bar'), 'pass')
+  expectRow(match('text-colour'), 'violation', /differ only in colour/u)
+  expectRow(match('bar-colour'), 'violation', /differ only in colour/u)
+})
+
+test('forced-colours: a bar border on a full-width block is enough in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('alone-blocks', palette, 'forced-colours/distinct', {
+        fixture: 'bar',
+      }),
+      'pass',
+      /1 pair\(s\) of regions differ/u,
+    )
+  }
+})
+
+test('a full-width bottom divider does not stop the columns being blank', () => {
+  const match = (fixture) => ({
+    component: 'alone-divided',
+    fixture,
+    condition: 'width-1280',
+    checker: 'colour-alone/distinct',
+  })
+  expectRow(match('bar'), 'pass')
+  expectRow(match('text-colour'), 'violation', /differ only in colour/u)
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('alone-divided', palette, 'forced-colours/distinct', {
+        fixture: 'bar',
+      }),
+      'pass',
+      /1 pair\(s\) of regions differ/u,
+    )
+  }
 })
 
 test('focus-visible: a 2 px #005ea2 ring passes; none, #ccc, clipped and covered rings fail', () => {
