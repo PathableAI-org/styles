@@ -463,10 +463,10 @@ is expected behaviour.
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
   itself: typing, pasting and the submitted value.
-- The disabled and `aria-disabled` state is shown by colour alone, grey text
-  on a grey background, and in forced colours only by the system grey text
-  colour, so the application says in nearby visible text why the input is
-  unavailable.
+- The disabled and `aria-disabled` state is shown by colour alone: grey text
+  on a grey background, and in forced colours the system grey text colour with
+  a 2 px border in that colour. The application says in nearby visible text
+  why the input is unavailable.
 - The surface: the accessibility claims hold on a white page background. On
   another background the application checks the contrast of the input's
   border, the focus ring and the label, hint and error text.
@@ -503,6 +503,8 @@ is expected behaviour.
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
   itself: typing, pasting and the submitted value.
+- Explaining why a field is disabled in nearby visible text: the disabled and
+  `aria-disabled` state is shown by colour alone.
 - At least 1.25 rem of space to the left of a TextInput with `state="error"`
   and no `prefix` or `suffix`, from a viewport 64 em wide upward (20 px and
   1024 px at a 16 px root font size). TextInput wraps an error field in a
