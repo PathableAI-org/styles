@@ -1,0 +1,64 @@
+<!-- description: A memorable date with a text month where only the month is wrong. The group carries the error modifier and the message sits between the hint and the controls; only the month is marked invalid, and every control references both the hint and the message. -->
+<div class="pathable-form-group pathable-form-group--error">
+  <fieldset class="pathable-fieldset">
+    <legend class="pathable-legend">Credential expiry date</legend>
+    <span class="pathable-hint" id="memorable-date-error-part-hint"
+      >For example: 4 28 2027</span
+    >
+    <span class="pathable-error-message" id="memorable-date-error-part-message">
+      Enter a month from 1 to 12.
+    </span>
+    <div class="pathable-memorable-date">
+      <div class="pathable-form-group pathable-form-group--month">
+        <label class="pathable-label" for="memorable-date-error-part-month"
+          >Month</label
+        >
+        <input
+          class="pathable-input pathable-input--error"
+          type="text"
+          aria-invalid="true"
+          aria-describedby="memorable-date-error-part-hint memorable-date-error-part-message"
+          id="memorable-date-error-part-month"
+          name="expiry_month"
+          maxlength="2"
+          pattern="[0-9]*"
+          inputmode="numeric"
+          value="13"
+        />
+      </div>
+      <div class="pathable-form-group pathable-form-group--day">
+        <label class="pathable-label" for="memorable-date-error-part-day"
+          >Day</label
+        >
+        <input
+          class="pathable-input"
+          type="text"
+          aria-describedby="memorable-date-error-part-hint memorable-date-error-part-message"
+          id="memorable-date-error-part-day"
+          name="expiry_day"
+          maxlength="2"
+          pattern="[0-9]*"
+          inputmode="numeric"
+          value="13"
+        />
+      </div>
+      <div class="pathable-form-group pathable-form-group--year">
+        <label class="pathable-label" for="memorable-date-error-part-year"
+          >Year</label
+        >
+        <input
+          class="pathable-input"
+          type="text"
+          aria-describedby="memorable-date-error-part-hint memorable-date-error-part-message"
+          id="memorable-date-error-part-year"
+          name="expiry_year"
+          minlength="4"
+          maxlength="4"
+          pattern="[0-9]*"
+          inputmode="numeric"
+          value="2027"
+        />
+      </div>
+    </div>
+  </fieldset>
+</div>

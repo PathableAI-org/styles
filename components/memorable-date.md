@@ -49,6 +49,47 @@ guarantees:
     claim: A numeric input inside the memorable date hides the browser's spin buttons and contacts auto-fill button.
   - id: control-text
     claim: The month select and the day and year inputs use Nunito in the theme's PathAble Blue at the form text size, with the same border and focus ring as a text input.
+accessibility:
+  regions:
+    - id: field
+      fixture: error-part
+      selector: '#memorable-date-error-part-day'
+      inset: -4
+    - id: error-field
+      fixture: error-part
+      selector: '#memorable-date-error-part-month'
+      inset: -4
+  families:
+    text-contrast:
+      cases: [default, error, text-month, error-part]
+    non-text-contrast:
+      cases: [default, error, text-month, error-part]
+    colour-alone:
+      cases: [error-part]
+      cues:
+        error-part: An error message in text above the fields, and a thicker border on the field that is wrong.
+      distinct:
+        - [field, error-field]
+    focus-visible:
+      cases: [default, error, text-month, error-part]
+    keyboard:
+      cases: [default, error, text-month, error-part]
+    name-role-state:
+      cases: [default, error, text-month, error-part]
+    target-size:
+      cases: [default, error, text-month, error-part]
+    reflow:
+      cases: [default, error, text-month, error-part]
+    text-resize:
+      cases: [default, error, text-month, error-part]
+    text-spacing:
+      cases: [default, error, text-month, error-part]
+    forced-colours:
+      cases: [default, error, text-month, error-part]
+      distinct:
+        - [field, error-field]
+    reduced-motion:
+      cases: [default, error, text-month, error-part]
 ---
 
 # Memorable date
@@ -164,6 +205,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -183,6 +226,12 @@ assume a 16 px root font size.
   bar hangs outside the field's left edge, as in USWDS, and a container with
   less left padding or margin clips the bar. Set the gutter in rem, not px, so
   it grows with the reader's font size.
+- Contrast on any surface other than the white page surface the fixtures use.
+  The claims hold on white; contrast on another surface is the application's.
+- Any disabled state. The memorable date has none of its own and its fixtures
+  show no disabled control. A disabled month, day or year control takes the
+  select's or text input's disabled look, a grey fill and grey text, which is
+  colour alone, so the application says in text why a part is disabled.
 
 <!-- /package -->
 
