@@ -32,7 +32,7 @@
 // Unlike usa-search__submit-text, which uses display: none below mobile-lg and
 // so removes the button's only accessible name, hide the text in place the way
 // pathable-sr-only does (it reuses pathable-sr-only below mobile-lg), and show
-// it as block text from mobile-lg up. USWDS deviation DEV-078.
+// it as block text from mobile-lg up. USWDS deviation DEV-079.
 .pathable-search__submit-text {
   @extend .pathable-sr-only;
 
@@ -54,7 +54,7 @@
 // When the button needs more than half, the field and button share the shrink
 // in proportion to their bases, so a long label wraps and the field stays
 // usable. Below mobile-lg the icon-only button never shrinks, so the field
-// gives way in a very narrow row. USWDS deviation DEV-079.
+// gives way in a very narrow row. USWDS deviation DEV-080.
 .pathable-search [type='search'] {
   flex: 1 1 50%;
 }
@@ -68,7 +68,7 @@
 // The touch-target block sets only min-height. A min-width here would override
 // the small modifier's min-width: 3rem and the button's min-width: auto floor.
 // The 2.75rem width guarantee holds because the icon-only button is 3rem wide
-// and a text button is its text plus padding. USWDS deviation DEV-080.
+// and a text button is its text plus padding. USWDS deviation DEV-081.
 @media (max-width: 39.99em), (pointer: coarse) {
   .pathable-search {
     input,
@@ -83,7 +83,7 @@
 // USWDS removes the field's right border, so the joint with the button has
 // only the button's own edge. Keep a 1px right border in the pathable-input
 // border colour, so the field's boundary is visible on all four sides. The
-// corners stay square. USWDS deviation DEV-081.
+// corners stay square. USWDS deviation DEV-082.
 .pathable-search [type='search'] {
   border-right: 1px solid color('base-dark');
 }
@@ -91,7 +91,7 @@
 // The field and the button sit edge to edge, so the later sibling's box covers
 // the neighbour's focus outline. Raise whichever has focus, so its ring paints
 // over the other and shows on every side. Only the focused one is positioned,
-// so at rest the two stay in normal flow. USWDS deviation DEV-082.
+// so at rest the two stay in normal flow. USWDS deviation DEV-083.
 .pathable-search [type='search']:focus,
 .pathable-search [type='submit']:focus {
   position: relative;
@@ -101,7 +101,7 @@
 @media (forced-colors: active) {
   // USWDS sets the focused submit button's outline offset to 0, so its ring
   // sits on the field's right border and covers it. Keep the button's normal
-  // 0.25rem offset. USWDS deviation DEV-083.
+  // 0.25rem offset. USWDS deviation DEV-084.
   .pathable-search [type='submit']:focus {
     outline-offset: 0.25rem;
   }

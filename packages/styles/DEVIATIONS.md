@@ -858,7 +858,18 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-input-prefix-suffix/src/styles/_usa-input-prefix-suffix.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-078: Search submit text hidden in place
+## DEV-078: Range focus ring
+
+- **Component:** range
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-range.scss
+- **USWDS does:** Removes the input's outline on `:focus` and shows focus only on the thumb, which turns white with a 2 px ring in the theme focus colour.
+- **PathAble changes:** Keeps the USWDS thumb treatment and adds the shared PathAble focus ring on the input: on `:focus-visible` and `:focus-within`, a 2 px solid outline at a 2 px offset in the surface focus ring colour (`--pathable-surface-focus-ring`, falling back to `--pathable-color-focus-ring`), `Highlight` in forced colours.
+- **Reason:** The thumb's ring alone is a small mark that moves with the value. The outline around the whole slider is the same focus indicator every other PathAble control shows, and it takes the ring colour of the surface it is drawn on.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-range/src/styles/_usa-range.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-079: Search submit text hidden in place
 
 - **Component:** search
 - **Claim family:** name-role-state
@@ -869,7 +880,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-079: Search field and button flex sizing
+## DEV-080: Search field and button flex sizing
 
 - **Component:** search
 - **Claim family:** reflow
@@ -880,7 +891,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-080: Search touch-target height
+## DEV-081: Search touch-target height
 
 - **Component:** search
 - **Claim family:** target-size
@@ -891,7 +902,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-081: Search field right border
+## DEV-082: Search field right border
 
 - **Component:** search
 - **Claim family:** non-text-contrast
@@ -902,7 +913,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-082: Search focus ring stacking
+## DEV-083: Search focus ring stacking
 
 - **Component:** search
 - **Claim family:** focus-visible
@@ -913,7 +924,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-083: Search submit focus offset in forced colours
+## DEV-084: Search submit focus offset in forced colours
 
 - **Component:** search
 - **Claim family:** forced-colours
