@@ -379,7 +379,9 @@ ink, 2:1 or more from paper, across the capture's full width, such as a 1 px
 divider along the region's edge) and the pair has no differing and no left-out
 pixel under that alignment. A rule must therefore match in both captures: one
 that changes colour (by 3:1 in forced colours) or position, or exists in only
-one capture, gives a differing pixel, so its cell is not blank. A blank column holds no difference by definition, so its
+one capture, gives a differing pixel, so its cell is not blank. The exception
+is a rule on a row the taller capture drops: that row is never compared, so the
+rule is not seen. A blank column holds no difference by definition, so its
 pixels leave the area the 1% is taken of, as left-out pixels do, and a small cue
 in a wide, mostly paper region can be enough. The alignment's key counts blank
 pixels like left-out ones, so each judged alignment is still the most

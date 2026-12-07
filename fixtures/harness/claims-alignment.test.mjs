@@ -332,7 +332,17 @@ test('a colour-only pair is still not enough', () => {
   const h = 20
   const make = (ink) => image(300, h, (x) => (x < 5 ? ink : WHITE))
   const [a, b] = bestAlignments(make(INK), make(BLACK), 'colour')
-  for (const measure of [a, b]) assert.equal(measure.count, 0)
+  // The 295 paper columns leave the area and the 5 inked ones stay in it:
+  // the floor alone does not decide the verdict, the measure is pinned too.
+  for (const measure of [a, b]) {
+    assert.deepEqual(measure, {
+      count: 0,
+      pixels: 5 * h,
+      skipped: 0,
+      blank: 295 * h,
+      total: 300 * h,
+    })
+  }
   assert.deepEqual(judgePair([a, b], 'colour', 'a and b', 'light'), {
     faults: ['regions a and b differ only in colour'],
     unclear: [],
@@ -469,7 +479,17 @@ test('a colour-only pair with a matching rule row is still not enough', () => {
   const make = (ink) =>
     image(300, h, (x, y) => (y === h - 1 || x < 5 ? ink : WHITE))
   const [a, b] = bestAlignments(make(INK), make(BLACK), 'colour')
-  for (const measure of [a, b]) assert.equal(measure.count, 0)
+  // The 295 paper columns leave the area and the 5 inked ones stay in it:
+  // the floor alone does not decide the verdict, the measure is pinned too.
+  for (const measure of [a, b]) {
+    assert.deepEqual(measure, {
+      count: 0,
+      pixels: 5 * h,
+      skipped: 0,
+      blank: 295 * h,
+      total: 300 * h,
+    })
+  }
   assert.deepEqual(judgePair([a, b], 'colour', 'a and b', 'light'), {
     faults: ['regions a and b differ only in colour'],
     unclear: [],
