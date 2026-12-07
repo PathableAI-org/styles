@@ -1904,7 +1904,7 @@ function pixelComparer(a, b, mode) {
  * columns are swept once, holding the best cost so far for every dropped row
  * and column offset, so memory is O(h * d) and time O(w * d * h).
  */
-function bestAlignments(a, b, mode) {
+export function bestAlignments(a, b, mode) {
   const [narrow, wide] = a.width <= b.width ? [a, b] : [b, a]
   const w = narrow.width
   const d = wide.width - w

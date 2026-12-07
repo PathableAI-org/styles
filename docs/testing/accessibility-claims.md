@@ -353,27 +353,32 @@ its placeholder, a select's
 selected option labels, a button input's value; a checkbox, radio, range,
 color, hidden, file or image input adds nothing). For a region declared with `pseudo`, the compared text is the
 pseudo-element's own generated text (its string `content`), not its host's
-text. If the regions differ in height or text, the check is indeterminate. The regions are
-compared under the alignment that makes them most alike: the narrower region's
-columns map in order onto the wider one's, dropping the extra columns, and when
-the heights differ by 1 px the taller region drops one row, wherever that makes
-the two most alike. The compared area is the narrower width by the smaller
-height. Ink that only the wider (or taller) region has, in columns totalling no
-more than the width difference or in the one dropped row, such as a narrow bar
-or icon only the wider region has, may not count. That errs toward a violation,
-never a false pass. Two alignments are judged, the one with the fewest differing
-pixels, and the one that also weighs left-out pixels (each differing pixel
-counting as 100); the pair is
-a violation if either is one. Each capture is reduced to ink and
-paper: paper is its most common colour, ink is every pixel at least 3:1 from
-paper, and a pixel under 2:1 from paper is paper; in between it is ambiguous.
-A position ambiguous in either region is left out, and if more than 10% of the
-compared area is left out the check is indeterminate ("too many pixels
-lie between ink and paper"). Two regions differ when their ink masks differ at
-enough of the remaining pixels; otherwise it is a violation: "regions <a>
-and <b> differ only in colour". A claimed `colour-alone` declares `cues` and
-`distinct`, and every case must be covered by a group at each width (1280 and
-375). A group counts only at the widths all its regions are drawn at.
+text. If the regions differ in height or text, the check is indeterminate. Each
+capture is reduced to ink and paper: paper is its most common colour, ink is
+every pixel at least 3:1 from paper, and a pixel under 2:1 from paper is paper;
+in between it is ambiguous. A position ambiguous in either region is left out.
+
+The regions are compared under the alignment that makes them most alike: the
+narrower region's columns map in order onto the wider one's, dropping the extra
+columns, and when the heights differ by 1 px the taller region drops one row,
+wherever that makes the two most alike. The compared area is the narrower width
+by the smaller height. Ink that only the wider (or taller) region has, in
+columns totalling no more than the width difference or in the one dropped row,
+such as a narrow bar or icon only the wider region has, may not count. That
+errs toward a violation, never a false pass.
+
+Two alignments are judged: the one with the fewest differing pixels (then the
+fewest left out), and the one that also weighs left-out pixels (each differing
+pixel counting as 100). If more than 10% of the compared area is left out, that
+alignment is indeterminate ("too many pixels lie between ink and paper").
+Otherwise two regions differ when their ink masks differ at enough of the
+remaining pixels, and if not it is a violation: "regions <a> and <b> differ
+only in colour". If either alignment is a violation, the pair is a violation;
+otherwise, if either is indeterminate, it is indeterminate.
+
+A claimed `colour-alone` declares `cues` and `distinct`, and every case must be
+covered by a group at each width (1280 and 375). A group counts only at the
+widths all its regions are drawn at.
 
 ### Focus visible
 
@@ -439,8 +444,8 @@ must still look different from the others.
   colour can be indistinguishable from a system colour fill.
 - `forced-colours/focus-ring`: the ring rule of `focus-visible/ring`, at each
   focus stop.
-- `forced-colours/distinct`: like `colour-alone/distinct`, with the same height,
-  width and text rules, but two regions differ when enough pixels differ by 3:1 as
+- `forced-colours/distinct`: like `colour-alone/distinct`, with the same height and
+  text rules and the same alignment, but two regions differ when enough pixels differ by 3:1 as
   rendered. Otherwise it is a violation: "regions <a> and <b> look the same in
   the <palette> palette". A claimed `forced-colours` whose cases include a
   declared state declares `distinct` covering each such state at each
