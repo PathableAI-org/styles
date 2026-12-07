@@ -24,6 +24,32 @@ react:
       description: Utility classes on the text.
     - name: ref
       description: A ref to the section.
+accessibility:
+  families:
+    text-contrast:
+      cases: [default, following-content, text-only]
+    non-text-contrast:
+      not-applicable: 'The box draws no graphic or control boundary needed to understand or operate it: its heading and text carry the content, and its border and fill only group it. A link in it is identified by its text.'
+    colour-alone:
+      not-applicable: The component shows no state.
+    focus-visible:
+      cases: [default, following-content, text-only]
+    keyboard:
+      cases: [default, following-content, text-only]
+    name-role-state:
+      cases: [default, following-content, text-only]
+    target-size:
+      cases: [default, following-content, text-only]
+    reflow:
+      cases: [default, following-content, text-only]
+    text-resize:
+      cases: [default, following-content, text-only]
+    text-spacing:
+      cases: [default, following-content, text-only]
+    forced-colours:
+      cases: [default, following-content, text-only]
+    reduced-motion:
+      cases: [default, following-content, text-only]
 guarantees:
   - id: box-surface
     claim: The box has 24 px of padding on every side, a 1 px solid border and 4 px rounded corners, on a light information-blue background with the theme text colour.
@@ -165,6 +191,8 @@ The guarantees are the list in the front matter at the top of this page. The
 colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -176,6 +204,13 @@ assume a 16 px root font size.
 - The heading level, which must follow the page outline.
 - The content: keep it short, and put the most important point first.
 - Link targets, and link text that makes sense out of context.
+- Anything else put in the box. The accessibility claims cover the heading, the
+  text, a `pathable-list` and the `pathable-summary-box__link` links in the
+  text, as the examples show them; other content, and a plain `pathable-link`
+  on the box background, is yours to check.
+- The surface around the box. The claims hold on the white page surface the
+  examples use; the box's own fill, text, link and focus ring colours do not
+  depend on it.
 
 <!-- /package -->
 

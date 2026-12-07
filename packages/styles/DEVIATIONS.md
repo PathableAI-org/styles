@@ -1067,7 +1067,40 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-select/src/styles/_usa-select.scss` and `%block-input-styles` in `packages/uswds-core/src/styles/placeholders/_forms.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-097: Step indicator bars in forced colours
+## DEV-097: Summary box wraps a long word
+
+- **Component:** summary box
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-summary-box.scss
+- **USWDS does:** Sets no `overflow-wrap` on the box, so a word wider than the box runs past its border.
+- **PathAble changes:** The box has `overflow-wrap: break-word`.
+- **Reason:** An accessibility defect: at 200 % text on a 375 px viewport, a word wider than the box runs past its border and is cut off from the box it belongs to (WCAG 1.4.4, 1.4.10).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-summary-box/src/styles/_usa-summary-box.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-098: Summary box link focus ring
+
+- **Component:** summary box
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-summary-box.scss
+- **USWDS does:** Gives `usa-summary-box__link` the default USWDS focus ring, Bright Blue Brooks (#4899e8).
+- **PathAble changes:** The link uses the PathAble focus-state mixin, and the box sets the shared focus-ring colour to PathAble Blue (#00365c), which also stops a ring inherited from an enclosing background reaching the box.
+- **Reason:** An accessibility defect: Bright Blue Brooks is 2.73:1 on the box background (#edf5fd), under the 3:1 a focus indicator needs; PathAble Blue is about 11:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-summary-box/src/styles/_usa-summary-box.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-099: Summary box text edge margins
+
+- **Component:** summary box
+- **Claim family:** text-spacing
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-summary-box.scss
+- **USWDS does:** Removes only the bottom margin of a `usa-list` that is the last child of the text, and the text's own vertical margins.
+- **PathAble changes:** The first child of the text has no top margin and its last child no bottom margin, whatever the element, so a paragraph adds no space above or below.
+- **Reason:** An approved PathAble choice that USWDS settings cannot express: the component page's text-margins guarantee makes the box's 24 px padding the only space round the text, whatever element starts or ends it. It is a layout choice, not an accessibility fix; it is filed under text-spacing, the family nearest to the text's vertical spacing, only because the register requires a claim family.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-summary-box/src/styles/_usa-summary-box.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-100: Step indicator bars in forced colours
 
 - **Component:** step-indicator
 - **Claim family:** forced-colours
@@ -1078,7 +1111,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-098: Step indicator counter circles in forced colours
+## DEV-101: Step indicator counter circles in forced colours
 
 - **Component:** step-indicator
 - **Claim family:** forced-colours
@@ -1089,7 +1122,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-099: Step indicator heading counter in forced colours
+## DEV-102: Step indicator heading counter in forced colours
 
 - **Component:** step-indicator
 - **Claim family:** forced-colours
@@ -1100,7 +1133,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-100: Step indicator counters box sizing
+## DEV-103: Step indicator counters box sizing
 
 - **Component:** step-indicator
 - **Claim family:** non-text-contrast
@@ -1111,7 +1144,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-101: Step indicator segment grid
+## DEV-104: Step indicator segment grid
 
 - **Component:** step-indicator
 - **Claim family:** text-contrast
@@ -1122,13 +1155,13 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-102: Step indicator centred bars use margins
+## DEV-105: Step indicator centred bars use margins
 
 - **Component:** step-indicator
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-step-indicator.scss
 - **USWDS does:** Starts the centred first bar at `left: 50%` and ends the last at `right: 50%` of an absolutely positioned bar, and with no labels leaves the first and last bars the full width of their segments.
 - **PathAble changes:** With the center modifier and a counters modifier, from 40em, the first bar takes `left: 0` and a 50% left margin and the last bar a 50% right margin, which a relatively positioned bar honours. With the center and no-labels modifiers the margins are 0.
-- **Reason:** The bars are relatively positioned in the segment grid of DEV-101, where `right` has no effect and `left` only shifts the bar, so margins give the same centred bar.
+- **Reason:** The bars are relatively positioned in the segment grid of DEV-104, where `right` has no effect and `left` only shifts the bar, so margins give the same centred bar.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-step-indicator/src/styles/_usa-step-indicator.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
