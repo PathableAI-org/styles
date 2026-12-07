@@ -14,6 +14,60 @@ react:
       description: The top-level links as `{ href, label, current?, items? }` objects. At least one. `items` nests the next level, up to three levels.
     - name: ref
       description: A ref to the nav element.
+accessibility:
+  regions:
+    - id: default-profile
+      fixture: default
+      selector: 'a[href="/account/profile"]'
+    - id: first-current-profile
+      fixture: first-current
+      selector: 'a[href="/account/profile"]'
+    - id: first-current-bar
+      fixture: first-current
+      selector: 'a[href="/account/profile"]'
+      pseudo: after
+      hide: element
+    - id: default-bar
+      fixture: default
+      selector: 'a[href="/account/notifications"]'
+      pseudo: after
+      hide: element
+  families:
+    text-contrast:
+      cases: [default, first-current, two-levels, three-levels]
+    non-text-contrast:
+      cases: [default, first-current]
+      regions: [default-bar, first-current-bar]
+    colour-alone:
+      cases: [default, first-current, two-levels, three-levels]
+      cues:
+        default: The current link is bold and has a 4 px bar along its left edge.
+        first-current: The current link is bold and has a 4 px bar along its left edge.
+        two-levels: The current link is bold and has a 4 px bar along its left edge.
+        three-levels: The current link is bold and has a 4 px bar along its left edge.
+      distinct:
+        - [default-profile, first-current-profile]
+    focus-visible:
+      cases: [default, first-current, two-levels, three-levels]
+    keyboard:
+      cases: [default, first-current, two-levels, three-levels]
+    name-role-state:
+      cases: [default, first-current, two-levels, three-levels]
+    target-size:
+      cases: [default, first-current, two-levels, three-levels]
+    reflow:
+      cases: [default, first-current, two-levels, three-levels]
+    text-resize:
+      cases: [default, first-current, two-levels, three-levels]
+    text-spacing:
+      cases: [default, first-current, two-levels, three-levels]
+    forced-colours:
+      cases: [default, first-current, two-levels, three-levels]
+      regions: [default-bar, first-current-bar]
+      distinct:
+        - [default-profile, first-current-profile]
+    reduced-motion:
+      cases: [default, first-current, two-levels, three-levels]
 guarantees:
   - id: list
     claim: The list has no bullets, margin or padding, and a 1 px light grey border below the last item.
@@ -137,6 +191,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -149,6 +205,11 @@ assume a 16 px root font size.
 - Keeping the list short and the nesting to three levels at most.
 - Placing the navigation beside or above the page content and its behaviour at
   narrow widths.
+- The surface behind the navigation. The accessibility claims hold on the white
+  page surface the fixtures use; the contrast of the links, the current bar and
+  the focus ring against any other surface is the application's to check.
+- What the claims do not check: that the `aria-label` and the link text are in
+  the page's language, and that the links lead where their text says.
 
 <!-- /package -->
 
@@ -161,5 +222,10 @@ assume a 16 px root font size.
 - Keeping the list short and the nesting to three levels at most.
 - Placing the navigation beside or above the page content and its behaviour at
   narrow widths.
+- The surface behind the navigation. The accessibility claims hold on the white
+  page surface the fixtures use; the contrast of the links, the current bar and
+  the focus ring against any other surface is the application's to check.
+- What the claims do not check: that the `aria-label` and the link text are in
+  the page's language, and that the links lead where their text says.
 
 <!-- /package -->

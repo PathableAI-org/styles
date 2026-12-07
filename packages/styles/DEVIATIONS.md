@@ -934,3 +934,47 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The ring covered the field's right border, so the boundary was lost while the button had focus.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-085: Side navigation current bar
+
+- **Component:** side-navigation
+- **Claim family:** non-text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
+- **USWDS does:** Draws the current-page bar in a darker colour, 4px in from the left below 40em, and hides it on a current link in a nested list.
+- **PathAble changes:** The bar is 0.25rem wide at the left edge of the current link, in the theme link colour, at every width and nesting level.
+- **Reason:** The page guarantees the bar in the link text colour at every width and level, so the bar and the text read as one mark and a current link in a nested list is marked.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-086: Side navigation focus ring
+
+- **Component:** side-navigation
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
+- **USWDS does:** Leaves the browser default outline on a focused link.
+- **PathAble changes:** A link focused with the keyboard has a 2px solid outline in `--pathable-surface-focus-ring`, falling back to the design-system focus ring colour, with no offset.
+- **Reason:** The default outline is not the design-system ring and is not guaranteed to be visible on every link, current or not.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-087: Side navigation focus ring in forced colours
+
+- **Component:** side-navigation
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
+- **USWDS does:** Leaves the browser default outline on a focused link.
+- **PathAble changes:** In forced colours the focus ring of a link is `Highlight`.
+- **Reason:** The ring must use a palette colour that forced colours keep, so it stays visible in light and dark palettes.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-088: Side navigation current bar in forced colours
+
+- **Component:** side-navigation
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-sidenav.scss
+- **USWDS does:** Draws the bar with a background colour, which forced colours replace with Canvas, so the bar is not drawn.
+- **PathAble changes:** In forced colours the bar is filled `LinkText`, with `forced-color-adjust: none`, the colour forced colours give the current link text.
+- **Reason:** The current page must still be marked by more than text weight, as the page guarantees the bar. Technique of DEV-003 and DEV-034.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
