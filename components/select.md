@@ -216,6 +216,11 @@ assume a 16 px root font size.
   in `aria-describedby` on the select, and `aria-invalid="true"` while it has
   an error.
 - Announcing an error that appears after the page loads.
+- The disabled and `aria-disabled` state. `disabled` removes the select from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: opening the list by keyboard or pointer, choosing an option, and the
+  submitted value.
 - The disabled and `aria-disabled` state is shown by colour alone, grey text
   on a grey background, and in forced colours only by the system grey text
   colour, so the application says in nearby visible text why the select is
