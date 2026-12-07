@@ -4,6 +4,53 @@ slug: search
 kind: static
 summary: A site or section search form that joins a text field and a submit button in one row, in a default, big or small size.
 styles-class: pathable-search
+accessibility:
+  regions:
+    - id: small-icon
+      fixture: small
+      selector: '.pathable-search__submit-icon'
+    - id: default-icon
+      fixture: default
+      selector: '.pathable-search__submit-icon'
+      widths: [375]
+    - id: small-forced-icon
+      fixture: small
+      selector: 'button'
+      pseudo: before
+      hide: image
+    - id: default-forced-icon
+      fixture: default
+      selector: 'button'
+      pseudo: before
+      hide: image
+      widths: [375]
+  families:
+    text-contrast:
+      cases: [big, default, long-label, small]
+    non-text-contrast:
+      cases: [big, default, long-label, small]
+      regions: [small-icon, default-icon]
+    colour-alone:
+      not-applicable: The search shows no state of its own. Its sizes change only dimensions, and the field and button states are those of the input and button pages.
+    focus-visible:
+      cases: [big, default, long-label, small]
+    keyboard:
+      cases: [big, default, long-label, small]
+    name-role-state:
+      cases: [big, default, long-label, small]
+    target-size:
+      cases: [big, default, long-label, small]
+    reflow:
+      cases: [big, default, long-label, small]
+    text-resize:
+      cases: [big, default, long-label, small]
+    text-spacing:
+      cases: [big, default, long-label, small]
+    forced-colours:
+      cases: [big, default, long-label, small]
+      regions: [small-forced-icon, default-forced-icon]
+    reduced-motion:
+      cases: [big, default, long-label, small]
 react:
   export: Search
   props:
@@ -51,7 +98,7 @@ guarantees:
   - id: control-height
     claim: By default the field and the submit button are 2rem (32 px at a 16 px root) tall, the field text is 0.93rem, and the submit button has no margin.
   - id: joined-edges
-    claim: The search field has no right border and square right corners, and the submit button has square left corners, so the two read as one control.
+    claim: The search field keeps a 1 px border on all four sides in the pathable-input border colour, with square right corners, and the submit button has square left corners, so the two read as one control.
   - id: submit-width
     claim: Below a viewport width of 480 px the submit button shows only its icon, 3rem (48 px) wide with no padding, and its text stays available to assistive technology; from 480 px the submit text is visible, the icon is hidden and the button is as wide as its content plus 1rem (16 px) of padding on each side.
   - id: touch-target
@@ -181,6 +228,8 @@ The guarantees are the list in the front matter at the top of this page. The
 pixel figures assume a 16 px root font size, and the breakpoints follow the
 viewport.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -196,6 +245,12 @@ viewport.
   server does with the query.
 - Not using `pathable-search` for filters or for a form with other fields.
 - Search results, suggestions and the empty-results message.
+- The surface behind the search. The accessibility claims hold on the white
+  page surface the examples use; the contrast of the field's border, the
+  button and the focus ring against any other surface around the search is the
+  application's to check.
+- What the claims do not check: that the landmark name, the label and the
+  button text are in the page's language and say what is searched.
 
 <!-- /package -->
 
