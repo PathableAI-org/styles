@@ -6,6 +6,7 @@ import { Button, Form, TextInput } from '@pathableai/react'
     name="hourlyWage"
     type="text"
     inputMode="decimal"
+    required
     prefix="$"
     state="error"
     error="Enter an hourly wage, such as 18.50."

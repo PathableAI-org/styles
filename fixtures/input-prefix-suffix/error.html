@@ -1,8 +1,11 @@
 <!-- description: The error modifier on the group, with the message tied to the input. The modifier draws the border; the message and aria-invalid carry the meaning. -->
 <form class="pathable-form">
-  <label class="pathable-label" for="input-prefix-suffix-error-wage"
-    >Hourly wage, in dollars</label
-  >
+  <label class="pathable-label" for="input-prefix-suffix-error-wage">
+    Hourly wage, in dollars
+    <abbr title="required" class="pathable-hint pathable-hint--required"
+      >*</abbr
+    >
+  </label>
   <span
     class="pathable-error-message"
     id="input-prefix-suffix-error-wage-message"
@@ -16,6 +19,7 @@
       name="hourlyWage"
       type="text"
       inputmode="decimal"
+      required
       aria-invalid="true"
       aria-describedby="input-prefix-suffix-error-wage-message"
     />

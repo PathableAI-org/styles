@@ -68,6 +68,7 @@
 .pathable-input-suffix {
   @extend .usa-input-suffix;
 
+  // USWDS deviation DEV-067, as on the prefix.
   color: var(--pathable-color-text-muted);
 }
 
