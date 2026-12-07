@@ -35,6 +35,12 @@ const probe = (family, fixtures, claim, extra = {}) => ({
   ...extra,
 })
 
+/** A borderless input in a bordered wrapper, with a prefix inside the wrapper. */
+const boundaryField = (border, input = 'border: 0; outline: 0') =>
+  pad(
+    `<span class="wrap" style="display: inline-flex; align-items: center; border: 1px solid ${border}; background: #ffffff"><span style="padding: 0 8px">Pre</span><input type="text" aria-label="Name" style="${input}; background: #ffffff" /></span>`,
+  )
+
 const PROBES = {
   'text-good': probe('text-contrast', {
     good: '<p style="color: #1b1b1b">Dark text on white.</p><p style="color: #949494; font-size: 24px">Large text at three to one.</p>',
@@ -90,6 +96,8 @@ const PROBES = {
       '<input type="submit" value="" style="color: #cccccc; background: #ffffff" />',
     'text-value':
       '<input type="text" aria-label="Name" value="Ada" style="color: #cccccc; background: #ffffff" />',
+    'text-value-dark':
+      '<input type="text" aria-label="Year" value="2025" style="width: 4ch; color: #1b1b1b; background: #ffffff" />',
     'text-hint':
       '<style>input::placeholder { color: #1b1b1b; opacity: 1 }</style><input type="text" aria-label="Name" placeholder="Your name" style="background: #ffffff" />',
     'option-label-blank':
@@ -280,6 +288,24 @@ const PROBES = {
     faint:
       '<input type="text" aria-label="Name" style="border: 2px solid #dddddd; background: #ffffff" />',
   }),
+  'ntc-boundary': {
+    fixtures: {
+      dark: boundaryField('#565c65'),
+      pale: boundaryField('#dddddd'),
+      own: boundaryField('#565c65', 'border: 1px solid #dddddd; outline: 0'),
+    },
+    claims: { 'non-text-contrast': cases('dark', 'pale', 'own') },
+    'field-boundary': '.wrap',
+  },
+  'ntc-no-boundary': probe('non-text-contrast', {
+    dark: boundaryField('#565c65'),
+  }),
+  'forced-boundary': probe(
+    'forced-colours',
+    { dark: boundaryField('CanvasText') },
+    undefined,
+    { 'field-boundary': '.wrap' },
+  ),
   'ntc-regions': {
     fixtures: {
       dark: pad(svgIcon('#1b1b1b')),
@@ -763,6 +789,39 @@ test('non-text-contrast: a #565c65 field border passes and #dddddd fails', () =>
   )
 })
 
+test('non-text-contrast: field-boundary measures the wrapper that draws the boundary', () => {
+  const match = (component, fixture) => ({
+    component,
+    fixture,
+    condition: 'width-1280',
+    checker: 'non-text-contrast/fields',
+  })
+  expectRow(match('ntc-boundary', 'dark'), 'pass')
+  expectRow(
+    match('ntc-boundary', 'pale'),
+    'violation',
+    /has no boundary that reaches 3:1.*boundary drawn by/su,
+  )
+  const own = rowsOf(probes(), match('ntc-boundary', 'own'))
+  assert.equal(own.length, 1)
+  assert.equal(own[0].result, 'violation', own[0].detail)
+  assert.doesNotMatch(own[0].detail, /boundary drawn by/u)
+  expectRow(
+    match('ntc-no-boundary', 'dark'),
+    'violation',
+    /has no boundary that reaches 3:1/u,
+  )
+})
+
+test('forced-colours: field-boundary passes a CanvasText wrapper in both palettes', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('forced-boundary', palette, 'forced-colours/fields'),
+      'pass',
+    )
+  }
+})
+
 test('non-text-contrast: a dark icon passes, a #cccccc icon fails, a missing pseudo-element is indeterminate', () => {
   const match = (fixture) => ({
     component: 'ntc-regions',
@@ -1075,6 +1134,9 @@ test('text-contrast: a select label and a submit value are measured', () => {
     'violation',
     /\("Ada"\) has contrast 1\.6\d:1/u,
   )
+  // Focusing the input with Tab selects its value; the selection highlight
+  // must not leave the focused measurement undecided.
+  expectRow(match('text-value-dark'), 'pass', /3 checked/u)
   expectRow(
     match('text-hint-pale'),
     'violation',

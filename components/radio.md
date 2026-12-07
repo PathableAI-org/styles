@@ -45,6 +45,113 @@ react:
           description: The `Radio` choices.
         - name: ref
           description: A ref to the fieldset element.
+accessibility:
+  regions:
+    - id: empty-circle
+      fixture: default
+      selector: 'label[for="radio-default-phone"]'
+      pseudo: before
+      inset: -4
+    - id: checked-circle
+      fixture: checked
+      selector: 'label[for="radio-checked-job-search"]'
+      pseudo: before
+      inset: -4
+    - id: checked-dot
+      fixture: checked
+      selector: 'label[for="radio-checked-job-search"]'
+      pseudo: before
+      inset: 4
+    - id: disabled-empty-circle
+      fixture: disabled
+      selector: 'label[for="radio-disabled-home"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-checked-circle
+      fixture: disabled
+      selector: 'label[for="radio-disabled-office"]'
+      pseudo: before
+      inset: -4
+    - id: disabled-checked-dot
+      fixture: disabled
+      selector: 'label[for="radio-disabled-office"]'
+      pseudo: before
+      inset: 4
+    - id: tile-empty-circle
+      fixture: tile
+      selector: 'label[for="radio-tile-intensive"]'
+      pseudo: before
+      inset: -4
+    - id: tile-checked-circle
+      fixture: tile
+      selector: 'label[for="radio-tile-standard"]'
+      pseudo: before
+      inset: -4
+    - id: tile-checked-dot
+      fixture: tile
+      selector: 'label[for="radio-tile-standard"]'
+      pseudo: before
+      inset: 4
+    - id: tile-disabled-circle
+      fixture: tile
+      selector: 'label[for="radio-tile-self-directed"]'
+      pseudo: before
+      inset: -4
+  families:
+    text-contrast:
+      cases: [default, checked, disabled, tile, yes-no]
+    non-text-contrast:
+      cases: [default, checked, tile, yes-no]
+      regions:
+        [
+          empty-circle,
+          checked-circle,
+          checked-dot,
+          tile-empty-circle,
+          tile-checked-circle,
+          tile-checked-dot,
+        ]
+    colour-alone:
+      cases: [checked]
+      cues:
+        checked: A filled dot inside the circle.
+      distinct:
+        - [empty-circle, checked-circle]
+    focus-visible:
+      cases: [default, checked, disabled, tile, yes-no]
+    keyboard:
+      cases: [default, checked, disabled, tile, yes-no]
+    name-role-state:
+      cases: [default, checked, disabled, tile, yes-no]
+    target-size:
+      cases: [default, checked, disabled, tile, yes-no]
+    reflow:
+      cases: [default, checked, disabled, tile, yes-no]
+    text-resize:
+      cases: [default, checked, disabled, tile, yes-no]
+    text-spacing:
+      cases: [default, checked, disabled, tile, yes-no]
+    forced-colours:
+      cases: [default, checked, disabled, tile, yes-no]
+      regions:
+        [
+          empty-circle,
+          checked-circle,
+          checked-dot,
+          disabled-empty-circle,
+          disabled-checked-circle,
+          disabled-checked-dot,
+          tile-empty-circle,
+          tile-checked-circle,
+          tile-checked-dot,
+          tile-disabled-circle,
+        ]
+      distinct:
+        - [empty-circle, checked-circle]
+        - [disabled-empty-circle, disabled-checked-circle]
+        - [tile-empty-circle, tile-checked-circle]
+    reduced-motion:
+      cases: [default, checked, disabled, tile, yes-no]
 guarantees:
   - id: input-hidden
     claim: The native input is moved off-screen (position absolute, 999em to the left) but stays in the tab order, and the label draws the visible control.
@@ -153,6 +260,8 @@ is expected behaviour.
 
 The pixel figures on this page assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -169,6 +278,11 @@ The pixel figures on this page assume a 16 px root font size.
 - Validation: any required marker, error message and `aria-describedby` link
   from the input to a hint or error.
 - Layout beyond one choice per line, such as columns of choices.
+- The disabled and `aria-disabled` state is shown by colour alone, a grey label
+  and circle, so the application says in text why a choice is unavailable.
+- The surface: the accessibility claims hold on a white page background. On
+  another background the application checks the contrast of the circle, the
+  selected dot, the focus ring and the label text.
 
 <!-- /package -->
 

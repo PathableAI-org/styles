@@ -22,6 +22,72 @@ react:
       description: "The URL the arrow icons' sprite is served from, passed to `Icon`."
     - name: ref
       description: 'A ref to the nav element.'
+accessibility:
+  regions:
+    - id: first-page-one
+      fixture: first-page
+      selector: 'a[href="/participants?page=1"]'
+      inset: -4
+    - id: default-one
+      fixture: default
+      selector: 'a[href="/participants?page=1"]'
+      inset: -4
+    - id: last-page-one
+      fixture: last-page
+      selector: 'a[href="/participants?page=1"]'
+      inset: -4
+    - id: unbounded-one
+      fixture: unbounded
+      selector: 'a[href="/participants?page=1"]'
+      inset: -4
+    - id: previous-arrow
+      fixture: default
+      selector: '.pathable-pagination__previous-page .pathable-icon'
+      widths: [1280]
+    - id: next-arrow
+      fixture: default
+      selector: '.pathable-pagination__next-page .pathable-icon'
+      widths: [1280]
+  families:
+    text-contrast:
+      cases: [default, first-page, last-page, unbounded]
+    non-text-contrast:
+      cases: [default, first-page, last-page, unbounded]
+      regions: [first-page-one, previous-arrow, next-arrow]
+    colour-alone:
+      cases: [default, first-page, last-page, unbounded]
+      cues:
+        default: The current page is a filled button; the other pages have an outline.
+        first-page: The current page is a filled button; the other pages have an outline.
+        last-page: The current page is a filled button; the other pages have an outline.
+        unbounded: The current page is a filled button; the other pages have an outline.
+      distinct:
+        - [first-page-one, default-one]
+        - [first-page-one, last-page-one]
+        - [first-page-one, unbounded-one]
+    focus-visible:
+      cases: [default, first-page, last-page, unbounded]
+    keyboard:
+      cases: [default, first-page, last-page, unbounded]
+    name-role-state:
+      cases: [default, first-page, last-page, unbounded]
+    target-size:
+      cases: [default, first-page, last-page, unbounded]
+    reflow:
+      cases: [default, first-page, last-page, unbounded]
+    text-resize:
+      cases: [default, first-page, last-page, unbounded]
+    text-spacing:
+      cases: [default, first-page, last-page, unbounded]
+    forced-colours:
+      cases: [default, first-page, last-page, unbounded]
+      regions: [first-page-one, default-one, last-page-one, unbounded-one]
+      distinct:
+        - [first-page-one, default-one]
+        - [first-page-one, last-page-one]
+        - [first-page-one, unbounded-one]
+    reduced-motion:
+      cases: [default, first-page, last-page, unbounded]
 guarantees:
   - id: row-layout
     claim: The list is a centred row with no list markers or left padding that wraps onto further centred rows, 8 px apart, when it does not fit its container, and each list item is 40 px tall and at least 40 px wide with 4 px of margin on each side.
@@ -198,6 +264,8 @@ The guarantees are the list in the front matter at the top of this page. The
 pixel figures assume a 16 px root font size, and the breakpoint follows the
 viewport.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -217,6 +285,12 @@ viewport.
   state.
 - Focus after a page change: move it to the start of the new results when the
   page does not reload.
+- The surface behind the pagination. The accessibility claims hold on the white
+  page surface the fixtures use; the pagination draws its own white background
+  and focus ring, but the contrast of the pagination against any other surface
+  around it is the application's to check.
+- What the claims do not check: that the names and the label are in the page's
+  language, and that the links lead where their names say.
 
 <!-- /package -->
 

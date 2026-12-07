@@ -22,7 +22,7 @@ const fixturesRoot = join(scratch, 'fixtures')
 mkdirSync(join(fixturesRoot, 'widget'), { recursive: true })
 writeFileSync(
   join(fixturesRoot, 'widget', 'default.html'),
-  '<div class="widget"><button id="first">One</button><button id="second">Two</button><span class="twin"></span><span class="twin"></span></div>',
+  '<div class="widget"><button id="first">One</button><button id="second">Two</button><span class="twin"></span><span class="twin"></span><span class="wrap"><input type="text" aria-label="Name" /></span></div>',
 )
 writeFileSync(
   join(fixturesRoot, 'widget', 'checked.html'),
@@ -99,6 +99,41 @@ test('a valid full declaration has no errors', () => {
     [],
   )
   assert.equal(enrolled(page(declaration())), true)
+})
+
+test('field-boundary: a selector around a field is accepted; anything else is an error', () => {
+  const key = (selector) => (value) => {
+    value['field-boundary'] = selector
+  }
+  assert.deepEqual(errorsOf(key('.wrap')), [])
+  for (const bad of [5, '', '  ', ['.wrap']]) {
+    only(errorsOf(key(bad)), '"field-boundary" must be a non-empty selector')
+  }
+  only(errorsOf(key('###')), 'is not a valid selector')
+  for (const outer of ['body', ':root', 'html']) {
+    only(
+      errorsOf(key(outer)),
+      '"field-boundary" matches no element around a field',
+    )
+  }
+  only(
+    errorsOf(key('.twin')),
+    '"field-boundary" matches no element around a field in fixtures/widget/',
+  )
+  only(
+    errorsOf((value) => {
+      value['field-boundary'] = '.wrap'
+      value.families['non-text-contrast'] = { 'not-applicable': 'None.' }
+      value.families['forced-colours'] = { 'not-applicable': 'None.' }
+    }),
+    '"field-boundary" is never measured',
+  )
+  only(
+    errorsOf((value) => {
+      value['field-bounds'] = '.wrap'
+    }),
+    'unknown key "field-bounds"',
+  )
 })
 
 test('a page without a declaration is not enrolled and has no errors', () => {

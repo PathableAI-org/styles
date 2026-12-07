@@ -773,21 +773,44 @@ export function restoreScroll() {
   scrolled.clear()
 }
 
-/** In page: the fields of the scope with their border boxes. */
-export function collectFields(selector) {
+/** The text-entry fields the field rule measures: one source for the rule and the declaration check. */
+export const TEXT_ENTRY_FIELD =
+  'select, textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color])'
+
+/**
+ * In page: the fields of the scope with the border box of what draws their
+ * boundary: the field itself or, when `boundary` matches an ancestor inside the
+ * fixture root, the nearest such ancestor. The element hidden for the second
+ * capture is kept as list[index].
+ */
+export function collectFields({ selector, fieldSelector, boundary }) {
   const claims = window.__claims
   const visual = window.__visual
-  const field =
-    'select, textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color])'
+  const root = document.getElementById('fixture')
   const fields = claims
     .all(claims.scope(selector))
     .filter(
-      (el) => el.matches(field) && claims.rendered(el) && !claims.offPage(el),
+      (el) =>
+        el.matches(fieldSelector) && claims.rendered(el) && !claims.offPage(el),
     )
-  visual.list = fields
-  return fields.map((el) => ({
+  const borderless = (el) => {
+    const style = getComputedStyle(el)
+    return ['Top', 'Right', 'Bottom', 'Left'].every(
+      (side) =>
+        parseFloat(style[`border${side}Width`]) === 0 ||
+        ['none', 'hidden'].includes(style[`border${side}Style`]),
+    )
+  }
+  const drawn = fields.map((el) => {
+    const around =
+      boundary && borderless(el) ? el.parentElement?.closest(boundary) : null
+    return around && around !== root && root.contains(around) ? around : null
+  })
+  visual.list = fields.map((el, i) => drawn[i] ?? el)
+  return fields.map((el, i) => ({
     path: claims.path(el),
-    box: visual.box(el.getBoundingClientRect()),
+    boundaryPath: drawn[i] ? claims.path(drawn[i]) : null,
+    box: visual.box((drawn[i] ?? el).getBoundingClientRect()),
   }))
 }
 
@@ -1155,11 +1178,13 @@ async function textMeasure(kit, item) {
         y < box.y + box.h + by
       return within(source.offset + source.width) && !within(source.offset)
     })
+  // Hiding the text leaves a selection highlight painted (Tab into a text
+  // input selects its value), so the selection is made transparent too.
   const transparent = () =>
     withStyle(
       kit,
       null,
-      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important }',
+      '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important } *::selection { color: transparent !important; -webkit-text-fill-color: transparent !important; background-color: transparent !important }',
       () => capture(kit.page),
     )
   // Text clipped by a scroll container is measured where it is painted: it
@@ -1268,10 +1293,17 @@ function failingSides(shown, hidden, box) {
   ])
 }
 
+const by = (field) =>
+  field.boundaryPath ? ` (boundary drawn by ${field.boundaryPath})` : ''
+
 /** non-text-contrast/fields and forced-colours/fields */
 async function fieldsMeasure(kit, item) {
   const out = newOutcome()
-  const fields = await kit.page.evaluate(collectFields, item.kase.selector)
+  const fields = await kit.page.evaluate(collectFields, {
+    selector: item.kase.selector,
+    fieldSelector: TEXT_ENTRY_FIELD,
+    boundary: item.page.data.accessibility['field-boundary'] ?? null,
+  })
   out.checked = fields.length
   if (fields.length === 0) return out
   const shown = await kit.shown()
@@ -1279,7 +1311,7 @@ async function fieldsMeasure(kit, item) {
     const area = grown(field.box, 0)
     if (!insideImage(shown, area)) {
       out.undecided.push(
-        `${field.path} cannot be brought inside the page to be measured`,
+        `${field.path} cannot be brought inside the page to be measured${by(field)}`,
       )
       continue
     }
@@ -1292,7 +1324,7 @@ async function fieldsMeasure(kit, item) {
     const failing = failingSides(shown, hidden, field.box)
     if (failing.length > 0) {
       out.faults.push(
-        `${field.path} has no boundary that reaches 3:1 against what is behind it on its ${failing.map(([side, share]) => `${side} side (${Math.round(share * 100)}% covered)`).join(', ')}`,
+        `${field.path} has no boundary that reaches 3:1 against what is behind it on its ${failing.map(([side, share]) => `${side} side (${Math.round(share * 100)}% covered)`).join(', ')}${by(field)}`,
       )
     }
   }
