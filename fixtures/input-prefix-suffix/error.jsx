@@ -6,10 +6,9 @@ import { Button, Form, TextInput } from '@pathableai/react'
     name="hourlyWage"
     type="text"
     inputMode="decimal"
-    defaultValue="-4"
     prefix="$"
     state="error"
-    error="Enter a wage of 0 or more, such as 18.50."
+    error="Enter an hourly wage, such as 18.50."
   />
   <Button type="submit">Save</Button>
 </Form>
