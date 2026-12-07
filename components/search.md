@@ -264,11 +264,5 @@ viewport.
 - The form's `action` and `method`, and what the server does with the query.
 - Not using `Search` for filters or for a form with other fields.
 - Search results, suggestions and the empty-results message.
-- The surface behind the search. The accessibility claims hold on the white
-  page surface the examples use; the contrast of the field's border, the
-  button and the focus ring against any other surface around the search is the
-  application's to check.
-- What the claims do not check: that the landmark name, the label and the
-  button text are in the page's language and say what is searched.
 
 <!-- /package -->

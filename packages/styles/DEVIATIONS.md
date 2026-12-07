@@ -861,7 +861,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 ## DEV-078: Search submit text hidden in place
 
 - **Component:** search
-- **Claim family:** text-resize
+- **Claim family:** name-role-state
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-search.scss
 - **USWDS does:** Hides `usa-search__submit-text` with `display: none` below 480px, which removes the icon-only button's only accessible name.
 - **PathAble changes:** `pathable-search__submit-text` is visually hidden in place, as `pathable-sr-only` does, below 480px, and shows as block text from 480px.
@@ -927,7 +927,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 ## DEV-084: Search submit focus offset in forced colours
 
 - **Component:** search
-- **Claim family:** focus-visible
+- **Claim family:** forced-colours
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-search.scss
 - **USWDS does:** Sets `outline-offset: 0` on the focused submit button in forced colours, so the ring sits on the field's right border.
 - **PathAble changes:** In forced colours, the focused submit button keeps a 0.25rem outline offset.
