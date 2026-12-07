@@ -211,8 +211,11 @@ function crop(image, area) {
   return { width, height, data }
 }
 
+/** The share of the compared area that must differ for two captures to differ. */
+const ENOUGH_FRACTION = 0.01
+
 /** The enough-pixels rule: at least 4 and at least 1% of the area. */
-const enough = (count, pixels) => count >= Math.max(4, 0.01 * pixels)
+const enough = (count, pixels) => count >= Math.max(4, ENOUGH_FRACTION * pixels)
 
 // --- In-page code -------------------------------------------------------------
 
@@ -1895,8 +1898,8 @@ function pixelComparer(a, b, mode) {
 /**
  * The most-alike alignment of two captures, as `{ count, pixels, skipped,
  * total }` for each of two measures: the alignment with the least
- * `100 * count + skipped`, and the one with the least `count` (then the fewest
- * skipped). The narrower capture's columns map in order onto the wider one's
+ * `count / ENOUGH_FRACTION + skipped`, and the one with the least `count`
+ * (then the fewest skipped). The narrower capture's columns map in order onto the wider one's
  * (column i to column j with i <= j <= i + d, j rising), dropping exactly the
  * d extra columns. When the heights differ by 1 px, the taller capture also
  * drops one row r, with the rows above r aligned and those below shifted by
@@ -1914,7 +1917,10 @@ export function bestAlignments(a, b, mode) {
   const compare = pixelComparer(narrow, wide, mode)
   const total = w * h
   const keys = [
-    (count, skipped) => 100 * count + skipped,
+    // Each left-out position lowers the threshold by ENOUGH_FRACTION of a
+    // pixel, so one differing pixel is worth 1 / ENOUGH_FRACTION left-out
+    // ones. A pass then means no in-order alignment would be a violation.
+    (count, skipped) => count * (1 / ENOUGH_FRACTION) + skipped,
     (count, skipped) => count * (total + 1) + skipped,
   ]
   // Dropped rows: every r from 0 to h when the heights differ, else only h.
@@ -1991,6 +1997,35 @@ export function bestAlignments(a, b, mode) {
     }
     return { count, pixels: total - skipped, skipped, total }
   })
+}
+
+/**
+ * Judges one pair from its two measures (see `bestAlignments`). A measure with
+ * more than 10 % of the area left out is indeterminate; otherwise one that
+ * fails `enough` is a violation. The pair is a violation if either measure is,
+ * else indeterminate if either is, else a pass. Returns the distinct
+ * violation messages and, when there are none, the indeterminate ones.
+ */
+export function judgePair(measures, mode, names, paletteName) {
+  const faulty = new Set()
+  const unclear = new Set()
+  for (const { count, pixels, skipped, total } of measures) {
+    if (skipped > 0.1 * total) {
+      unclear.add(
+        `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
+      )
+    } else if (!enough(count, pixels)) {
+      faulty.add(
+        mode === 'forced'
+          ? `regions ${names} look the same in the ${paletteName} palette`
+          : `regions ${names} differ only in colour`,
+      )
+    }
+  }
+  return {
+    faults: [...faulty],
+    unclear: faulty.size > 0 ? [] : [...unclear],
+  }
 }
 
 /**
@@ -2083,27 +2118,14 @@ export async function measureDistinct({
           continue
         }
         pairs += 1
-        const faulty = new Set()
-        const unclear = new Set()
-        for (const { count, pixels, skipped, total } of bestAlignments(
-          a.image,
-          b.image,
+        const verdict = judgePair(
+          bestAlignments(a.image, b.image, mode),
           mode,
-        )) {
-          if (skipped > 0.1 * total) {
-            unclear.add(
-              `regions ${names}: too many pixels lie between ink and paper (${skipped} of ${total}), so they cannot be compared`,
-            )
-          } else if (!enough(count, pixels)) {
-            faulty.add(
-              mode === 'forced'
-                ? `regions ${names} look the same in the ${palette.name} palette`
-                : `regions ${names} differ only in colour`,
-            )
-          }
-        }
-        if (faulty.size > 0) faults.push(...faulty)
-        else undecided.push(...unclear)
+          names,
+          palette?.name,
+        )
+        if (verdict.faults.length > 0) faults.push(...verdict.faults)
+        else undecided.push(...verdict.unclear)
       }
     }
     const prefix = named ? `${named}: ` : ''

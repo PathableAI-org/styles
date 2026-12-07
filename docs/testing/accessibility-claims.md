@@ -369,7 +369,8 @@ errs toward a violation, never a false pass.
 
 Two alignments are judged: the one with the fewest differing pixels (then the
 fewest left out), and the one that also weighs left-out pixels (each differing
-pixel counting as 100). If more than 10% of the compared area is left out, that
+pixel counting as 100, the inverse of the 1% rule, so a pair passes only when
+no alignment would be a violation). If more than 10% of the compared area is left out, that
 alignment is indeterminate ("too many pixels lie between ink and paper").
 Otherwise two regions differ when their ink masks differ at enough of the
 remaining pixels, and if not it is a violation: "regions <a> and <b> differ
