@@ -10,6 +10,10 @@
 
 @use 'usa-breadcrumb/src/styles';
 
+// The width of a word space in Nunito, the breadcrumb font: the space that
+// sat between a link and its separator in the markup.
+$pathable-breadcrumb-separator-gap: 0.2578125em;
+
 .pathable-breadcrumb {
   @extend .usa-breadcrumb;
 
@@ -68,6 +72,32 @@
       position: relative;
       left: auto;
       z-index: 1;
+    }
+
+    // The separator is an inline-block after the link, so when the link's last
+    // line fills the item the separator wrapped onto a line of its own. Taken
+    // out of the flow, it stays at the end of the link's last line, and the
+    // item's end padding keeps its room. The space before it in the markup
+    // now ends the line and collapses, so its margin stands in for it, and
+    // markup without that space gets the same gap. The item is the
+    // separator's containing block, so the separator scrolls and clips with
+    // its link; `left: auto` clears the narrow layout's off-screen offset. An
+    // absolutely positioned box starts at the top of the line, not on the
+    // baseline, so the separator moves down by the half-leading beyond the
+    // breadcrumb's 1.5 line height plus 0.3em: within a pixel of where USWDS
+    // puts it at 100% to 200% text in Nunito, at any line height.
+    // USWDS deviation DEV-115.
+    &:not(:last-child) {
+      position: relative;
+      left: auto;
+      padding-inline-end: calc(#{$pathable-breadcrumb-separator-gap} + 2ex);
+
+      &::after {
+        position: absolute;
+        bottom: auto;
+        margin-inline-start: $pathable-breadcrumb-separator-gap;
+        translate: 0 calc((1lh - 1.5em) / 2 + 0.3em);
+      }
     }
   }
 }
