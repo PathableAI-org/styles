@@ -9,6 +9,9 @@ on:
   push:
     branches:
       - main
+  # main requires a merge queue, whose merge groups need the "CI result"
+  # check. A merge group runs every job, as workflow_dispatch does.
+  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -26,24 +29,24 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      js: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js == 'true' }}
-      js_fixtures: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_fixtures == 'true' }}
-      js_styles: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_styles == 'true' }}
-      js_react: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_react == 'true' }}
-      js_contracts: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_contracts == 'true' }}
-      js_app_storybook: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_app_storybook == 'true' }}
-      js_root_scripts: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_root_scripts == 'true' }}
-      js_config: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.js_config == 'true' }}
-      stylelint: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stylelint == 'true' }}
-      formattable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.formattable == 'true' }}
-      react_parity: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_parity == 'true' }}
-      agent_guidance: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.agent_guidance == 'true' }}
-      bundler_smoke: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.bundler_smoke == 'true' }}
-      react_inventory: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_inventory == 'true' }}
-      react_unit: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.react_unit == 'true' }}
+      js: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js == 'true' }}
+      js_fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_fixtures == 'true' }}
+      js_styles: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_styles == 'true' }}
+      js_react: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_react == 'true' }}
+      js_contracts: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_contracts == 'true' }}
+      js_app_storybook: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_app_storybook == 'true' }}
+      js_root_scripts: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_root_scripts == 'true' }}
+      js_config: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.js_config == 'true' }}
+      stylelint: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.stylelint == 'true' }}
+      formattable: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.formattable == 'true' }}
+      react_parity: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_parity == 'true' }}
+      agent_guidance: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.agent_guidance == 'true' }}
+      bundler_smoke: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.bundler_smoke == 'true' }}
+      react_inventory: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_inventory == 'true' }}
+      react_unit: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_unit == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
-      fixtures: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.fixtures == 'true' }}
-      fixture_harness: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.fixture_harness == 'true' }}
+      fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
+      fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'

@@ -103,7 +103,8 @@ skip as passing. The jobs run on a pull request that changes `fixtures/**`,
 `check-packed-css.mjs`,
 `packages/styles/src/**`, `packages/styles/package.json`, `pnpm-lock.yaml`,
 `pnpm-workspace.yaml`, `patches/**`, `.github/actions/setup/**` or the
-workflow itself, and on every manual run. `fixtures-harness` also runs when a
+workflow itself, and on every manual run and merge-queue merge group.
+`fixtures-harness` also runs when a
 pull request changes `packages/react/**` or any file under `components/`.
 
 | Job                                                                  | Runs                                                                                                                                                                                                            |
@@ -119,9 +120,10 @@ a tracking issue.
 The claims jobs of `ci-full.yml`, which `CI result` requires, run
 `test:claims` and `check:claims` on a pull request that changes
 `components/*.md`, `fixtures/**` or the styles source or build, on every
-manual run and on every push to `main`. `accessibility-claims-affected`
-chooses the enrolled components to check: on a pull request only those the
-change affects, on a push or manual run every one
+manual run and merge-queue merge group, and on every push to `main`.
+`accessibility-claims-affected` chooses the enrolled components to check: on
+a pull request only those the change affects, on a push, manual run or merge
+group every one
 ([Affected components](accessibility-claims.md#affected-components)). Then
 `accessibility-claims-declarations`,
 a matrix `accessibility-claims (<shard>)` of browser conditions, and
@@ -206,8 +208,9 @@ CI Full runs it in the `react-parity` job, which also builds both packages;
 the harness tests and the contract check run in the `fixtures-harness` job
 ([In CI](#in-ci)). The `react-parity` job runs when a pull
 request touches the React package, `fixtures/`, `components/`, the lockfile,
-the shared setup action or the workflow, and `CI result` requires it (a
-skipped job counts as passing). The harness tests use plain-element examples
+the shared setup action or the workflow, and on every manual run and
+merge-queue merge group, and `CI result` requires it (a skipped job counts as
+passing). The harness tests use plain-element examples
 and a fake package, so they need no React build.
 
 ### The server-safe check

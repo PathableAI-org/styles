@@ -52,5 +52,7 @@ It runs when a pull request changes the React package (source, tests,
 manifest or test configuration), the styles package (the React source imports
 its built CSS), `fixtures/`, the root manifest, the lockfile, the workspace
 file, the shared setup action or the workflow, and on every manual
-(`workflow_dispatch`) run. `CI result` requires it, and treats it as passing
-when the path filter skips it.
+(`workflow_dispatch`) run and merge-queue (`merge_group`) run. `CI result`
+requires it, and treats it as passing when the path filter skips it. A merge
+group skips no job by path: the queue needs `CI result` on the merge group
+itself.
