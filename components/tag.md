@@ -38,6 +38,32 @@ guarantees:
     claim: A tag has a 0.25rem right margin, which is 0 when the tag is the only element of its element type among its siblings.
   - id: inline-wrap
     claim: Outside a flex or grid container the tag is inline, so long text wraps onto further lines with the text around it inside a narrow container instead of overflowing it.
+accessibility:
+  families:
+    text-contrast:
+      cases: [default, big, group]
+    non-text-contrast:
+      not-applicable: 'The tag draws no graphic or control boundary needed to understand it: its words carry the meaning, and its grey fill only sets it apart from the text around it.'
+    colour-alone:
+      not-applicable: The component shows no state. The tag is the same grey for every value, and its words carry the meaning.
+    focus-visible:
+      cases: [default, big, group]
+    keyboard:
+      cases: [default, big, group]
+    name-role-state:
+      cases: [default, big, group]
+    target-size:
+      cases: [default, big, group]
+    reflow:
+      cases: [default, big, group]
+    text-resize:
+      cases: [default, big, group]
+    text-spacing:
+      cases: [default, big, group]
+    forced-colours:
+      cases: [default, big, group]
+    reduced-motion:
+      cases: [default, big, group]
 ---
 
 # Tag
@@ -151,6 +177,8 @@ The guarantees are the list in the front matter at the top of this page.
 The rem figures scale with the root font size; the pixel figures are those at
 a 16 px root.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 - Accessibility. The tag text is read as part of the surrounding content. If
@@ -161,3 +189,8 @@ a 16 px root.
 - The content: short, meaningful words in normal case.
 - Layout around the tag: spacing in a flex row, alignment with a heading and
   wrapping in narrow containers.
+- Separating the tag from the text around it in words or spacing, not by its
+  fill alone. In forced colours the grey fill is replaced by the system
+  background, so the tag shows as capitalized text with no box.
+- The surface around the tag. The claims hold on the white page surface the
+  examples use; the tag's own fill and text colours do not depend on it.
