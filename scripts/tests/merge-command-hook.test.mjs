@@ -291,7 +291,7 @@ const decideBash = (command) =>
 void describe('merge-queue allow rule', () => {
   void it('is in .claude/settings.json next to the merge rule', () => {
     const { allow } = settings.permissions
-    assert.ok(allow.includes(QUEUE_ALLOW_RULE))
+    assert.equal(allow.includes(QUEUE_ALLOW_RULE), true)
     assert.equal(
       allow.indexOf(QUEUE_ALLOW_RULE),
       allow.indexOf(MERGE_ALLOW_RULE) + 1,
@@ -304,7 +304,7 @@ void describe('merge-queue allow rule', () => {
   })
 
   void it('lets the exact queue form through with an explicit allow', () => {
-    assert.ok(queueRuleMatches(QUEUE))
+    assert.equal(queueRuleMatches(QUEUE), true)
     assert.equal(allowRuleMatches(QUEUE), false)
     for (const command of [
       QUEUE,
@@ -313,7 +313,7 @@ void describe('merge-queue allow rule', () => {
       'gh api -X PUT repos/PathableAI-org/styles/pulls/7/merge-async -f merge_action=merge_queue',
     ]) {
       assert.equal(denies(command), false, command)
-      assert.ok(isExactQueueCommand(command), command)
+      assert.equal(isExactQueueCommand(command), true, command)
       assert.equal(isExactMergeCommand(command), false, command)
       assert.equal(decideBash(command), 'allow', command)
     }
@@ -363,10 +363,10 @@ void describe('merge-queue allow rule', () => {
       `${QUEUE} x`,
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=/merge-async x',
     ]) {
-      assert.ok(queueRuleMatches(command), `rule matches: ${command}`)
+      assert.equal(queueRuleMatches(command), true, `rule matches: ${command}`)
       const reason = mergeCommandDenial(command)
-      assert.ok(reason, command)
-      assert.ok(reason.includes(QUEUE_COMMAND), command)
+      assert.equal(typeof reason, 'string', command)
+      assert.equal(reason.includes(QUEUE_COMMAND), true, command)
       assert.equal(decideBash(command), 'deny', command)
     }
     // Another letter case is denied too, as for the pinned form.
@@ -425,7 +425,7 @@ void describe('merge-queue allow rule', () => {
       ],
     ]) {
       const reason = mergeCommandDenial(command)
-      assert.ok(reason?.includes(form), command)
+      assert.equal(reason?.includes(form), true, command)
       assert.equal(decideBash(command), 'deny', command)
     }
   })
@@ -437,10 +437,11 @@ void describe('merge-queue allow rule', () => {
         ?.hookSpecificOutput.permissionDecisionReason,
       ALLOW_REASON,
     )
-    assert.ok(
+    assert.equal(
       mergeCommandDenial(`${MERGE} -f commit_title=x`)?.includes(
         'merge_method=squash -f sha=<head SHA>',
       ),
+      true,
     )
     assert.equal(
       hookOutput({
