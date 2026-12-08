@@ -119,10 +119,11 @@ them. The sections, in order:
   checker then requires that class's rule, and the default's `styles`
   binding is still `none`.
 
-  A static page may declare the accessibility claims it makes in an optional
-  `accessibility` field; no other kind may. A page with it is enrolled in the
-  claims check. See [Accessibility claims](../docs/testing/accessibility-claims.md)
-  for its format and rules.
+  Every static page declares the accessibility claims it makes in the
+  `accessibility` field; no other kind may. A new static page enrolls when it
+  is added, and a static page without the field fails the claims check. See
+  [Accessibility claims](../docs/testing/accessibility-claims.md) for its
+  format and rules.
 
   Each axis in `variants` has a `default` and a `values` list. Every value is
   an object with a `value`, a `description` (what it is for, one non-empty

@@ -35,7 +35,7 @@ const row = (component, result) => ({
 const goodReport = () => ({
   declarationErrors: [],
   removed: [],
-  results: [row('alpha', 'pass'), row('beta', 'not-enrolled')],
+  results: [row('alpha', 'pass'), row('beta', 'pass')],
 })
 
 /** A runner that records commands; `onCheck` plays the claims check. */
@@ -134,12 +134,22 @@ describe('release: publish gate', () => {
     assert.match(errors.join(''), /"beta" is missing/u)
   })
 
-  it('refuses a not-enrolled component that also has a pass row', () => {
+  it('refuses a report with a not-enrolled row', () => {
     const report = goodReport()
-    report.results.push(row('beta', 'pass'))
-    const { calls, go } = harness({ report })
+    report.results = [row('alpha', 'pass'), row('beta', 'not-enrolled')]
+    const { calls, errors, go } = harness({ report })
     assert.equal(go(), 1)
     assert.equal(published(calls).length, 0)
+    assert.match(errors.join(''), /result "not-enrolled" for beta/u)
+  })
+
+  it('refuses a not-enrolled component that also has a pass row', () => {
+    const report = goodReport()
+    report.results.push(row('beta', 'not-enrolled'))
+    const { calls, errors, go } = harness({ report })
+    assert.equal(go(), 1)
+    assert.equal(published(calls).length, 0)
+    assert.match(errors.join(''), /"beta" is both not enrolled and checked/u)
   })
 
   it('refuses an empty or invalid report', () => {

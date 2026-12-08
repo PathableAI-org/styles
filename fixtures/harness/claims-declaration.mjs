@@ -1,6 +1,6 @@
 /**
- * The accessibility claim declaration: the optional `accessibility` front
- * matter field of a static component page. Declaring it enrolls the component.
+ * The accessibility claim declaration: the `accessibility` front matter field
+ * every static component page declares. Declaring it enrolls the component.
  * This module owns the closed list of families, the rules a declaration must
  * satisfy and the comparison of two revisions of the pages, so the component
  * page check and the claims runner read one source.
@@ -505,6 +505,23 @@ function checkFamily(where, id, entry, context, errors) {
     }
   }
   checkExtras(where, id, entry, cases, context, errors)
+}
+
+/**
+ * One error per static page with no `accessibility` field, naming the page
+ * file. Only the claims runner calls this: the component page check also reads
+ * rendered pages, whose front matter has the declaration removed.
+ */
+export function missingDeclarations(pages) {
+  return pages
+    .filter(
+      (page) =>
+        page.data?.kind === 'static' && page.data.accessibility === undefined,
+    )
+    .map(
+      (page) =>
+        `${page.file ?? `${page.slug}.md`}: a static page must declare its accessibility claims in an "accessibility" field; a new static page enrolls when it is added`,
+    )
 }
 
 /**

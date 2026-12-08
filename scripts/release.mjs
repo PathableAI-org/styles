@@ -29,7 +29,7 @@ export const RELEASE_REPORT_PATH = join(
 )
 export const COMPONENTS_DIR = join(root, 'components')
 
-const PASSING = new Set(['pass', 'not-applicable', 'not-enrolled'])
+const PASSING = new Set(['pass', 'not-applicable'])
 
 /** Runs a command, passing its output through and returning `{ status, stdout }`. */
 export function runCommand(command, args, { env } = {}) {
