@@ -267,9 +267,10 @@ workflow:
 - In `storybook-quality.yml`, the component-page checks
   (`check:component-pages` and `check:component-pages:executed`) and the
   `component-pages` job. Both checks pass: every component page agrees with
-  the compiled CSS, and the guarantee check fails only when a story cites a
-  guarantee id that no page states. They stay off until a maintainer decides
-  to turn them on. In `docs-deploy.yml`, the accessibility test run on
+  the compiled CSS, and the guarantee check requires every guarantee id a
+  story executed to name a guarantee on a page, not every guarantee to have a
+  citing test (no story cites one yet). They stay off until a maintainer
+  decides to turn them on. In `docs-deploy.yml`, the accessibility test run on
   `main` and the records-cache steps it feeds stay off with them, and also
   need Playwright and an unprefixed Storybook build before they can pass
   there.

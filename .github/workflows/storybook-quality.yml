@@ -103,8 +103,9 @@ jobs:
   # tests the HTML Storybook itself.
   # Disabled until a maintainer decides to turn it on, with the Docs Deploy
   # records steps. Its guarantee check (check:component-pages:executed)
-  # passes: it fails only when a story cites a guarantee id that no page
-  # states, and a guarantee no test cites is allowed.
+  # passes. It requires every guarantee id a story executed to name a
+  # guarantee on a page, not every guarantee to have a citing test; no story
+  # cites a guarantee yet, so its records are empty.
   component-pages:
     name: Component pages
     needs: changes
@@ -151,7 +152,7 @@ jobs:
         if: steps.records.outputs.cache-hit != 'true'
         run: pnpm test:storybook-styles
 
-      - name: Component page guarantees are covered by tests that ran
+      - name: Guarantee ids the stories executed name guarantees on a page
         run: pnpm --filter @pathableai/styles check:component-pages:executed
 
   # One aggregate check for the branch ruleset to require. It passes when
