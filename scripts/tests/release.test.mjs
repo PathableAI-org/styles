@@ -146,9 +146,10 @@ describe('release: publish gate', () => {
   it('refuses a not-enrolled component that also has a pass row', () => {
     const report = goodReport()
     report.results.push(row('beta', 'not-enrolled'))
-    const { calls, go } = harness({ report })
+    const { calls, errors, go } = harness({ report })
     assert.equal(go(), 1)
     assert.equal(published(calls).length, 0)
+    assert.match(errors.join(''), /"beta" is both not enrolled and checked/u)
   })
 
   it('refuses an empty or invalid report', () => {

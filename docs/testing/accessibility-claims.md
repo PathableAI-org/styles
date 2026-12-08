@@ -633,8 +633,9 @@ result and detail. The result is one of:
   colour or region the check cannot resolve). It fails the run.
 - `not-applicable`: the family is marked not applicable; the detail is the
   reason. It never fails the run.
-- `not-enrolled`: the page declares no claims. The page also has a declaration
-  error, which fails the run, and the release gate refuses the row.
+- `not-enrolled`: the page declares no claims. A run never reports one: a
+  static page with no declaration is a declaration error, which fails the run
+  before anything is checked, and the release gate refuses the row.
 
 The run exits 1 on any declaration error, removed declaration, violation or
 indeterminate result. It prints one line to stderr for each, a summary line to

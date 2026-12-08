@@ -6,8 +6,9 @@
  *   node harness/claims.mjs [--base <git ref>] [--shard <id> | --declarations-only]
  *     [<slug> | <slug>/<fixture> …]
  *
- * With no target, every static page runs: an enrolled one is checked, any
- * other is reported `not-enrolled`. Each fixture is built into a page exactly
+ * With no target, every static page runs. A static page with no declaration
+ * is a declaration error, which stops the run before anything is checked.
+ * Each fixture is built into a page exactly
  * as axe.mjs builds it, then checked under the conditions its families need:
  * viewport widths, 200% text, the WCAG 1.4.12 text spacing overrides, forced
  * colours in a light and a dark palette and reduced motion. A condition is

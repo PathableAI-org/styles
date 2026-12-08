@@ -220,9 +220,9 @@ You own:
 Each release runs the accessibility claims check on the commit it publishes
 and attaches the check's report to its GitHub release. The report for this
 version is {{accessibility-report}}. It names the claims (families and
-checkers), fixtures, conditions, tool versions and each result. A component
-whose page declares no claims is listed as `not-enrolled`, which means nothing
-was checked, never that it passed. The checks run in Chromium only and claim
+checkers), fixtures, conditions, tool versions and each result. Every static
+component declares claims and is checked: a release whose report leaves one
+out, or lists one as not enrolled, is not published. The checks run in Chromium only and claim
 nothing about Firefox, Safari or any other browser engine; the report states
 this in its `scope` entry.
 
