@@ -1364,6 +1364,42 @@ test('accepts a valid accessibility declaration on a static page', () => {
   assert.deepEqual(checkPage(valid, facts({ fixturesRoot: claimsRoot })), [])
 })
 
+// A declaring page as the package renders it: placeholders in place.
+const declaredConverted = (accessibility) =>
+  page(
+    converted
+      .replace(
+        'guarantees:',
+        `${stringify({ accessibility: { regions: REGIONS, ...accessibility } })}guarantees:`,
+      )
+      .replace(
+        '## Guarantees\n\nText.\n',
+        '## Guarantees\n\nText.\n\n<!-- accessibility -->\n',
+      ),
+  )
+
+test('reports declaration errors through the rendered page', () => {
+  const duplicate = declaredConverted({
+    families: declaredFamilies(),
+    regions: [REGIONS[0], { ...REGIONS[1], id: 'first-part' }],
+  })
+  const { page: rendered, errors } = renderForCheck(duplicate, sources())
+  assert.deepEqual(errors, [])
+  assert.ok(
+    includes(
+      checkPage(rendered, facts({ fixturesRoot: claimsRoot })),
+      'duplicate id',
+    ),
+  )
+})
+
+test('accepts a valid declaration through the rendered page', () => {
+  const valid = declaredConverted({ families: declaredFamilies() })
+  const { page: rendered, errors } = renderForCheck(valid, sources())
+  assert.deepEqual(errors, [])
+  assert.deepEqual(checkPage(rendered, facts({ fixturesRoot: claimsRoot })), [])
+})
+
 test('reports a malformed accessibility declaration', () => {
   const families = declaredFamilies()
   delete families.keyboard

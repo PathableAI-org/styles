@@ -798,7 +798,9 @@ function checkStates(page, errors) {
  * Renders a source page as the styles package ships it and checks its
  * placeholders. Returns { page, errors }: `page` is the rendered page, ready
  * for checkPage (with the source kept as `page.source`), or undefined when
- * the placeholders do not resolve.
+ * the placeholders do not resolve. The rendered page keeps the source's
+ * `accessibility` declaration (the rendered Markdown strips it) so checkPage
+ * validates it.
  */
 export function renderForCheck(page, sources) {
   const errors = []
@@ -830,8 +832,13 @@ export function renderForCheck(page, sources) {
       }
     }
   }
+  const parsed = parsePage(markdown)
+  const data =
+    page.data?.accessibility === undefined
+      ? parsed.data
+      : { ...parsed.data, accessibility: page.data.accessibility }
   return {
-    page: { ...page, ...parsePage(markdown), markdown, source: page.markdown },
+    page: { ...page, ...parsed, data, markdown, source: page.markdown },
     errors,
   }
 }
