@@ -766,7 +766,10 @@ function overlapCheck(selector) {
     let box = owner
     while (box && getComputedStyle(box).display === 'contents')
       box = box.parentElement
+    // Visibility is inherited, so the owner's covers a hidden
+    // `display: contents` ancestor that the box above does not.
     if (!box || !claims.rendered(box)) continue
+    if (getComputedStyle(owner).visibility !== 'visible') continue
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
       if (getComputedStyle(el).display === 'contents') continue
