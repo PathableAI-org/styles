@@ -266,10 +266,13 @@ workflow:
 
 - In `storybook-quality.yml`, the component-page checks
   (`check:component-pages` and `check:component-pages:executed`) and the
-  `component-pages` job, because some component pages and the compiled CSS
-  still disagree on variants and most page guarantees have no test that
-  cites them yet. In `docs-deploy.yml`, the accessibility test run on `main`
-  and the records-cache steps it feeds stay off with them.
+  `component-pages` job. Both checks pass: every component page agrees with
+  the compiled CSS, and the guarantee check fails only when a story cites a
+  guarantee id that no page states. They stay off until a maintainer decides
+  to turn them on. In `docs-deploy.yml`, the accessibility test run on
+  `main` and the records-cache steps it feeds stay off with them, and also
+  need Playwright and an unprefixed Storybook build before they can pass
+  there.
 - In the `fixtures-axe` job of `ci-full.yml`, axe skips the folders in `AXE_DEFERRED_FOLDERS`, each
   with a maintainer's acceptance and a tracking issue.
 

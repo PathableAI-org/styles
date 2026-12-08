@@ -82,10 +82,8 @@ jobs:
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
 
-      # Disabled: check:component-pages still fails. Some pages and the
-      # compiled CSS disagree on variants (alert, button, card, site-alert,
-      # table).
-      # Re-enable when it passes.
+      # Disabled until a maintainer decides to turn it on. The step passes:
+      # every component page agrees with the compiled CSS.
       - name: Component pages agree with the compiled CSS
         if: false
         run: |
@@ -103,9 +101,10 @@ jobs:
   # checks the pages against those records; on a miss (the pull request is
   # behind main on those inputs, or that run has not finished) it builds and
   # tests the HTML Storybook itself.
-  # Disabled: its guarantee check (check:component-pages:executed) still
-  # fails, because most component page guarantees have no test that cites
-  # them. Re-enable with the Docs Deploy records steps when it passes.
+  # Disabled until a maintainer decides to turn it on, with the Docs Deploy
+  # records steps. Its guarantee check (check:component-pages:executed)
+  # passes: it fails only when a story cites a guarantee id that no page
+  # states, and a guarantee no test cites is allowed.
   component-pages:
     name: Component pages
     needs: changes
@@ -134,10 +133,8 @@ jobs:
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
 
-      # Disabled: check:component-pages still fails. Some pages and the
-      # compiled CSS disagree on variants (alert, button, card, site-alert,
-      # table).
-      # Re-enable when it passes.
+      # Disabled until a maintainer decides to turn it on. The step passes:
+      # every component page agrees with the compiled CSS.
       - name: Component pages agree with the compiled CSS
         if: false
         run: |
