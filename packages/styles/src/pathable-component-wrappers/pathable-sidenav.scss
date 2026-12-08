@@ -31,26 +31,42 @@
 // Deviation from USWDS (`current`): USWDS draws the current-page bar in a
 // darker colour, 4 px in from the left below 40em, and hides it on current
 // links in a sublist. The page guarantees a 4 px bar at the left edge of the
-// link, in the link text colour, at every width and nesting level.
+// link, in the link text colour, at every width and nesting level. The bar is
+// a border, not a background colour, so forced colours keep it in a system
+// colour (packages/styles/AGENTS.md, "Forced Colours"): the element's own
+// width is zero and its background is cleared, and the 0.25rem left border
+// draws the bar. USWDS deviation DEV-106.
 .pathable-sidenav .pathable-current::after,
 .pathable-sidenav .pathable-sidenav__sublist .pathable-current::after {
   display: block;
   left: 0;
-  width: 0.25rem;
-  background-color: color($theme-link-color);
+  width: 0;
+  background-color: transparent;
+  border-left: 0.25rem solid color($theme-link-color);
 }
 
 // Deviation from USWDS (`focus-ring`): USWDS leaves the browser default
-// outline. The page guarantees the 2 px design-system ring with no offset on
-// every sidenav link, current or not.
+// outline. The page guarantees a 2 px solid ring with no offset on every
+// sidenav link, current or not, in the PathAble ink colour (or the focus ring
+// colour a surface sets). The theme focus ring colour is about 2.6:1 on the
+// 1 px item dividers the ring crosses, so it is not used.
+// USWDS deviation DEV-107.
 .pathable-sidenav a:focus-visible {
-  outline: 2px solid
-    var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+  outline: 2px solid var(--pathable-surface-focus-ring, #{color('ink')});
   outline-offset: 0;
 }
 
+// Forced colours replace the ring's colour with a palette one. The ring takes
+// SelectedItem, not Highlight: the ring's top and bottom sit on the item
+// dividers, which forced colours draw in CanvasText, and Chromium's light
+// palette Highlight is about 1.1:1 against them. USWDS deviation DEV-108.
+//
+// USWDS draws the bar with a background colour, which forced colours replace
+// with Canvas. The bar is a border (see above), which forced colours keep in a
+// system colour, so no forced-colours rule is needed for it.
+// USWDS deviation DEV-109.
 @media (forced-colors: active) {
   .pathable-sidenav a:focus-visible {
-    outline-color: Highlight;
+    outline-color: SelectedItem;
   }
 }
