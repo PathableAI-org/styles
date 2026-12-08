@@ -189,8 +189,13 @@ a 16 px root.
 - The content: short, meaningful words in normal case.
 - Layout around the tag: spacing in a flex row, alignment with a heading and
   wrapping in narrow containers.
+
+<!-- package: styles -->
+
 - Separating the tag from the text around it in words or spacing, not by its
   fill alone. In forced colours the grey fill is replaced by the system
-  background, so the tag shows as capitalized text with no box.
+  background, so the tag shows as uppercase text with no box.
 - The surface around the tag. The claims hold on the white page surface the
   examples use; the tag's own fill and text colours do not depend on it.
+
+<!-- /package -->
