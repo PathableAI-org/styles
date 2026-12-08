@@ -37,7 +37,7 @@ jobs:
       # two steps below save. Pull requests that change only component pages
       # restore these records instead of building and testing the HTML
       # Storybook (Storybook Quality's component-pages job). All three are
-      # disabled with that job until check:component-pages:executed passes;
+      # disabled with that job until a maintainer decides to turn it on;
       # re-enable them together. As written they cannot pass here: the setup
       # step does not install Playwright, and the only build uses the
       # /styles/ base path while this step serves it at the root. Re-enabling

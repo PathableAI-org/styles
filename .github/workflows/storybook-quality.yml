@@ -82,10 +82,8 @@ jobs:
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
 
-      # Disabled: check:component-pages still fails. Some pages and the
-      # compiled CSS disagree on variants (alert, button, card, site-alert,
-      # table).
-      # Re-enable when it passes.
+      # Disabled until a maintainer decides to turn it on. The step passes:
+      # every component page agrees with the compiled CSS.
       - name: Component pages agree with the compiled CSS
         if: false
         run: |
@@ -103,9 +101,11 @@ jobs:
   # checks the pages against those records; on a miss (the pull request is
   # behind main on those inputs, or that run has not finished) it builds and
   # tests the HTML Storybook itself.
-  # Disabled: its guarantee check (check:component-pages:executed) still
-  # fails, because most component page guarantees have no test that cites
-  # them. Re-enable with the Docs Deploy records steps when it passes.
+  # Disabled until a maintainer decides to turn it on, with the Docs Deploy
+  # records steps. Its guarantee check (check:component-pages:executed)
+  # passes. It requires every guarantee id a story executed to name a
+  # guarantee on a page, not every guarantee to have a citing test; no story
+  # cites a guarantee yet, so its records hold no guarantee ids.
   component-pages:
     name: Component pages
     needs: changes
@@ -134,10 +134,8 @@ jobs:
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
 
-      # Disabled: check:component-pages still fails. Some pages and the
-      # compiled CSS disagree on variants (alert, button, card, site-alert,
-      # table).
-      # Re-enable when it passes.
+      # Disabled until a maintainer decides to turn it on. The step passes:
+      # every component page agrees with the compiled CSS.
       - name: Component pages agree with the compiled CSS
         if: false
         run: |
@@ -154,7 +152,7 @@ jobs:
         if: steps.records.outputs.cache-hit != 'true'
         run: pnpm test:storybook-styles
 
-      - name: Component page guarantees are covered by tests that ran
+      - name: Guarantee ids the stories executed name guarantees on a page
         run: pnpm --filter @pathableai/styles check:component-pages:executed
 
   # One aggregate check for the branch ruleset to require. It passes when
