@@ -240,6 +240,13 @@ const PROBES = {
     },
     claims: { 'text-resize': cases('default') },
   },
+  'contents-text': {
+    fixtures: {
+      default:
+        '<div style="font-size: 1rem; line-height: 16px; margin: 0"><span style="display: contents">First paragraph</span><br><span style="display: contents">Second paragraph</span></div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
   'paragraph-spacing': {
     fixtures: {
       default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
@@ -658,15 +665,17 @@ test('a display: contents wrapper does not hide its content from the checks', ()
 })
 
 test('a display: contents wrapper does not hide overlapping text from the overlap check', () => {
-  expectRow(
-    {
-      component: 'contents-overlap',
-      condition: 'text-200-width-375',
-      checker: 'text-resize/overlap',
-    },
-    'violation',
-    /overlaps text of/u,
-  )
+  for (const component of ['contents-overlap', 'contents-text']) {
+    expectRow(
+      {
+        component,
+        condition: 'text-200-width-375',
+        checker: 'text-resize/overlap',
+      },
+      'violation',
+      /overlaps text of/u,
+    )
+  }
 })
 
 test('paragraph spacing and font doubling that did not take effect are indeterminate', () => {

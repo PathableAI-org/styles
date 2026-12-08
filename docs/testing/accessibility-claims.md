@@ -166,7 +166,9 @@ Runs at 200% text, at 1280 px and 375 px. Checks:
 
 An element is off the page when its box has a size and lies entirely at a
 negative page x or a negative page y, where no scrolling can bring it into view.
-A box with no size, such as `display: contents`, is never off the page.
+A box with no size, such as `display: contents`, is never off the page. A
+`display: contents` element has no box of its own, so it neither hides the
+text inside it from the overlap checks nor puts it off the page.
 
 ### Text spacing
 
