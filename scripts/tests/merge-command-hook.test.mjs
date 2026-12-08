@@ -12,6 +12,10 @@ import {
   mcpMergeDenial,
   MERGE_ALLOW_RULE,
   mergeCommandDenial,
+  isExactQueueCommand,
+  QUEUE_ALLOW_REASON,
+  QUEUE_ALLOW_RULE,
+  QUEUE_COMMAND,
 } from '../claude/merge-command-hook.mjs'
 
 const settings = JSON.parse(
@@ -262,6 +266,215 @@ void describe('merge allow rule', () => {
       }),
       encoding: 'utf8',
     })
+    assert.equal(quiet.status, 0)
+    assert.equal(quiet.stdout, '')
+  })
+})
+
+const QUEUE =
+  'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -f merge_action=merge_queue'
+
+// The queue allow rule as Claude Code reads it: `*` matches any characters.
+const queueRuleMatches = (command) => {
+  const pattern = QUEUE_ALLOW_RULE.slice('Bash('.length, -1)
+  const source = pattern
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*')
+  return new RegExp(`^${source}$`, 's').test(command)
+}
+
+const decideBash = (command) =>
+  hookOutput({ tool_name: 'Bash', tool_input: { command } })?.hookSpecificOutput
+    .permissionDecision
+
+void describe('merge-queue allow rule', () => {
+  void it('is in .claude/settings.json next to the merge rule', () => {
+    const { allow } = settings.permissions
+    assert.ok(allow.includes(QUEUE_ALLOW_RULE))
+    assert.equal(
+      allow.indexOf(QUEUE_ALLOW_RULE),
+      allow.indexOf(MERGE_ALLOW_RULE) + 1,
+    )
+    assert.equal(
+      QUEUE_COMMAND.replace('<number>', '1042'),
+      QUEUE,
+      'the documented form is the tested one',
+    )
+  })
+
+  void it('lets the exact queue form through with an explicit allow', () => {
+    assert.ok(queueRuleMatches(QUEUE))
+    assert.equal(allowRuleMatches(QUEUE), false)
+    for (const command of [
+      QUEUE,
+      `${QUEUE} `,
+      `  ${QUEUE}\t`,
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/7/merge-async -f merge_action=merge_queue',
+    ]) {
+      assert.equal(denies(command), false, command)
+      assert.ok(isExactQueueCommand(command), command)
+      assert.equal(isExactMergeCommand(command), false, command)
+      assert.equal(decideBash(command), 'allow', command)
+    }
+    assert.deepEqual(
+      hookOutput({ tool_name: 'Bash', tool_input: { command: QUEUE } }),
+      {
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'allow',
+          permissionDecisionReason: QUEUE_ALLOW_REASON,
+        },
+      },
+    )
+    assert.equal(isExactQueueCommand(undefined), false)
+    assert.equal(
+      hookOutput({ tool_name: 'Edit', tool_input: { command: QUEUE } }),
+      undefined,
+    )
+  })
+
+  void it('leaves polling and other repositories to the permission rules', () => {
+    for (const command of [
+      'gh api repos/PathableAI-org/styles/pulls/1042/merge-async/0f1e2d3c-aaaa-bbbb-cccc-000000000000',
+      'gh api -X GET repos/PathableAI-org/styles/pulls/1042/merge-async/abc',
+      'gh api -X PUT repos/someone-else/styles/pulls/1/merge-async -f merge_action=merge_queue',
+    ]) {
+      assert.equal(queueRuleMatches(command), false, command)
+      assert.equal(denies(command), false, command)
+      assert.equal(decideBash(command), undefined, command)
+    }
+  })
+
+  void it('denies every other command the queue rule matches, naming the exact form', () => {
+    for (const command of [
+      `${QUEUE} -f merge_method=squash`,
+      `${QUEUE} -f commit_title=x`,
+      `${QUEUE} -f commit_message=x`,
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -f merge_method=squash -f merge_action=merge_queue',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -f merge_action=merge',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -f merge_action=merge_queue_x',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -F merge_action=merge_queue',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async --input body.json',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/0/merge-async -f merge_action=merge_queue',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/x/merge-async -f merge_action=merge_queue',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1/2/merge-async -f merge_action=merge_queue',
+      `${QUEUE} -X DELETE`,
+      `${QUEUE} x`,
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=/merge-async x',
+    ]) {
+      assert.ok(queueRuleMatches(command), `rule matches: ${command}`)
+      const reason = mergeCommandDenial(command)
+      assert.ok(reason, command)
+      assert.ok(reason.includes(QUEUE_COMMAND), command)
+      assert.equal(decideBash(command), 'deny', command)
+    }
+    // Another letter case is denied too, as for the pinned form.
+    assert.equal(
+      decideBash(
+        'gh api -X PUT repos/pathableai-org/styles/pulls/1/merge-async -f merge_action=merge_queue',
+      ),
+      'deny',
+    )
+  })
+
+  void it('denies a queue call behind a wrapper or a pipe', () => {
+    for (const command of [
+      `xargs ${QUEUE}`,
+      `echo -f merge_method=squash | xargs ${QUEUE}`,
+      `timeout 30 ${QUEUE}`,
+      `env GH_HOST=x ${QUEUE}`,
+      `sudo ${QUEUE}`,
+      `nice ${QUEUE}`,
+      `cat body.json | ${QUEUE}`,
+      `(${QUEUE})`,
+      `sleep 1 & ${QUEUE}`,
+      `timeout 30 \\\n  ${QUEUE}`,
+    ]) {
+      assert.equal(denies(command), true, command)
+      assert.equal(decideBash(command), 'deny', command)
+    }
+  })
+
+  void it('gives a compound command that holds the exact form no decision', () => {
+    for (const command of [
+      `git fetch origin && ${QUEUE}`,
+      `git fetch origin || ${QUEUE}`,
+      `git fetch origin; ${QUEUE}`,
+      `git fetch origin\n${QUEUE}`,
+      `${QUEUE} && git status`,
+      `${QUEUE}; echo queued`,
+      `${QUEUE} | jq .uuid`,
+      `${QUEUE}\n`,
+      `${QUEUE} && ${MERGE}`,
+      `${MERGE} && ${QUEUE}`,
+    ]) {
+      assert.equal(denies(command), false, command)
+      assert.equal(isExactQueueCommand(command), false, command)
+      assert.equal(decideBash(command), undefined, command)
+    }
+  })
+
+  void it('denies a non-exact queue or merge call anywhere in a compound command', () => {
+    for (const [command, form] of [
+      [`${QUEUE}; ${QUEUE} -f merge_method=squash`, QUEUE_COMMAND],
+      [`git status && ${QUEUE} -f commit_title=x`, QUEUE_COMMAND],
+      [
+        `${QUEUE} && gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash`,
+        'merge_method=squash -f sha=<head SHA>',
+      ],
+    ]) {
+      const reason = mergeCommandDenial(command)
+      assert.ok(reason?.includes(form), command)
+      assert.equal(decideBash(command), 'deny', command)
+    }
+  })
+
+  void it('leaves the pinned merge form and the MCP rule as before', () => {
+    assert.equal(decideBash(MERGE), 'allow')
+    assert.equal(
+      hookOutput({ tool_name: 'Bash', tool_input: { command: MERGE } })
+        ?.hookSpecificOutput.permissionDecisionReason,
+      ALLOW_REASON,
+    )
+    assert.ok(
+      mergeCommandDenial(`${MERGE} -f commit_title=x`)?.includes(
+        'merge_method=squash -f sha=<head SHA>',
+      ),
+    )
+    assert.equal(
+      hookOutput({
+        tool_name: MCP_MERGE_TOOL,
+        tool_input: {
+          owner: 'PathableAI-org',
+          repo: 'styles',
+          pullNumber: 1,
+          merge_method: 'squash',
+        },
+      }),
+      undefined,
+    )
+  })
+
+  void it('prints the queue decision from the hook script', () => {
+    const run = (command) =>
+      spawnSync(process.execPath, [hookPath], {
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+        encoding: 'utf8',
+      })
+    const allowed = run(QUEUE)
+    assert.equal(allowed.status, 0)
+    assert.equal(
+      JSON.parse(allowed.stdout).hookSpecificOutput.permissionDecision,
+      'allow',
+    )
+    const denied = run(`${QUEUE} -f merge_method=squash`)
+    assert.equal(denied.status, 0)
+    assert.equal(
+      JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision,
+      'deny',
+    )
+    const quiet = run(`${QUEUE} && git status`)
     assert.equal(quiet.status, 0)
     assert.equal(quiet.stdout, '')
   })

@@ -147,6 +147,17 @@ describes. Whether that hook gets a Claude Code session in Auto mode past its
 classifier is not yet known, so such a session may still need a person to
 merge.
 
+When `main` requires a merge queue, GitHub rejects that pinned merge, so
+agents instead add the pull request to the queue with one exact `merge-async`
+request, which the same hook narrows. That request takes no head SHA, so it
+cannot pin the head a person approved. The agent re-reads the head on GitHub
+and checks it equals the approved SHA immediately before the request, the
+queue builds a merge group and reruns the required checks, and a head change
+after enqueueing drops the pull request from the queue. The few seconds
+between the check and the request remain open; that is the trade-off for
+merging through the queue at all.
+[Merging](../../.agents/git-workflow.md#merging) gives the exact form.
+
 - A person may add the `hold` label to keep a pull request from merging.
 - Renovate's automerge (configured in [`renovate.json5`](../../renovate.json5))
   is the maintainer's standing exception for dependency updates. It never

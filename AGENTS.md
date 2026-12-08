@@ -173,11 +173,10 @@ Some of these rules are enforced for Claude Code by
   pull request's `merge` endpoint and the `mergePullRequest` mutation are not
   denied in [`.claude/settings.json`](.claude/settings.json); auto-merge
   (`enable_pr_auto_merge`, the `auto_merge` endpoints and the
-  `enablePullRequestAutoMerge` mutation) remains denied. Two merge routes run
-  without a permission prompt: the GitHub MCP
-  `merge_pull_request` tool, and
-  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`.
-  The allow rule for the second is
+  `enablePullRequestAutoMerge` mutation) remains denied. Three merge routes run
+  without a permission prompt: the GitHub MCP `merge_pull_request` tool,
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
+  and the merge-queue request below. The allow rule for the second is
   `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)`. Its `*`
   matches any text, so a `PreToolUse` hook,
   [`scripts/claude/merge-command-hook.mjs`](scripts/claude/merge-command-hook.mjs),
@@ -189,10 +188,20 @@ Some of these rules are enforced for Claude Code by
   `merge_pull_request` call unless it names owner `PathableAI-org`, repo
   `styles` and `merge_method: squash`. That tool takes no head SHA, so it
   cannot pin the head: merge with the `gh api` form, whose `sha` makes GitHub
-  refuse a head that has moved. A hook's deny is
+  refuse a head that has moved. The third route adds a pull request to the
+  merge queue when `main` requires one, which rejects the pinned merge:
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`,
+  allowed by
+  `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge-async *)`.
+  The same hook denies every command that rule could match that is not
+  exactly that form, with no `merge_method`, `commit_title` or
+  `commit_message` and the same rules for what comes before and after it.
+  That request takes no head SHA either, so the agent checks the head on
+  GitHub equals the approved SHA immediately before it
+  ([Merging](.agents/git-workflow.md#merging)). A hook's deny is
   used because it is the decision the documentation says wins over an allow
-  rule. When the whole command is that one exact `gh api` merge and nothing
-  else, the hook returns an `allow` decision with its reason, because the
+  rule. When the whole command is one exact `gh api` merge or queue request
+  and nothing else, the hook returns an `allow` decision with its reason, because the
   allow rule alone did not get an Auto mode session past Auto mode's
   classifier; a compound command that holds the exact form gets no decision,
   since an allow would cover its other parts too. The hooks documentation says

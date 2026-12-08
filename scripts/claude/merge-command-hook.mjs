@@ -2,9 +2,10 @@
 // Claude Code PreToolUse hook for Bash and for the GitHub MCP
 // `merge_pull_request` tool.
 //
-// `.claude/settings.json` allows two merge routes without a permission prompt.
+// `.claude/settings.json` allows three merge routes without a permission
+// prompt.
 //
-// Bash: the REST merge of one of this repository's pull requests
+// Bash, pinned merge: the REST merge of one of this repository's pull requests
 // (MERGE_ALLOW_RULE). A `*` in a permission rule matches any characters,
 // spaces included, so that rule on its own would also match other `gh api`
 // writes, such as `.../pulls/1/reviews/2/dismissals -f message=/merge x`. This
@@ -15,6 +16,15 @@
 // `xargs` or `timeout` and no pipe can add arguments; only the end of the
 // command or a shell operator may come after it.
 //
+// Bash, merge queue: the REST request that adds one of this repository's pull
+// requests to the merge queue (QUEUE_ALLOW_RULE), for when `main` requires a
+// merge queue and rejects the pinned merge. Every `gh api -X PUT` call that
+// rule could match must be exactly QUEUE_COMMAND, with no other argument (no
+// `merge_method`, `commit_title` or `commit_message`) and the same rules for
+// what may come before and after it. The request takes no head SHA, so this
+// route cannot pin the head a person approved; the agent checks the head on
+// GitHub immediately before it.
+//
 // MCP: the tool call must name owner PathableAI-org, repo styles and
 // merge_method squash. The tool takes no head SHA, so this route cannot pin
 // the head a person approved.
@@ -23,10 +33,10 @@
 // tells the agent the exact form; a person runs anything else.
 //
 // The allow rule alone did not get an Auto mode session past Auto mode's
-// classifier, so when the whole Bash command is one exact merge call and
-// nothing else, the hook also returns an explicit `allow` decision. It never
-// allows a compound command, even one whose only `gh api -X PUT` call is the
-// exact form, because an allow covers every part of the command; such a command
+// classifier, so when the whole Bash command is one exact merge call, or one
+// exact queue call, and nothing else, the hook also returns an explicit
+// `allow` decision. It never allows a compound command, even one whose only
+// `gh api -X PUT` call is an exact form, because an allow covers every part of the command; such a command
 // gets no decision and the permission rules decide. Whether a hook's allow gets
 // past the classifier is not yet known.
 // See docs/engineering/git-workflow.md#merge-timing.
@@ -41,6 +51,14 @@ export const MERGE_ALLOW_RULE =
 /** The only command form the allow rule may let through. */
 export const MERGE_COMMAND =
   'gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>'
+
+/** The allow rule in `.claude/settings.json` for the merge-queue request. */
+export const QUEUE_ALLOW_RULE =
+  'Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge-async *)'
+
+/** The only command form the queue allow rule may let through. */
+export const QUEUE_COMMAND =
+  'gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue'
 
 const PREFIX = 'gh api -X PUT repos/PathableAI-org/styles/pulls/'
 const ARGS = String.raw`(?: -f merge_method=squash -f sha=[0-9a-f]{40}| -f sha=[0-9a-f]{40} -f merge_method=squash)`
@@ -58,6 +76,24 @@ const STRICT = new RegExp(
 // The whole command, with only spaces or tabs around it, is one exact merge.
 const EXACT = new RegExp(
   String.raw`^[ \t]*gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*$`,
+)
+// The same three patterns for the merge-queue request.
+const QUEUE_ARGS = ' -f merge_action=merge_queue'
+const QUEUE_LOOSE = new RegExp(
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/.*/merge-async `,
+  'is',
+)
+const QUEUE_STRICT = new RegExp(
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge-async${QUEUE_ARGS}[ \t]*(?:$|[;&|\n])`,
+)
+const QUEUE_EXACT = new RegExp(
+  String.raw`^[ \t]*gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge-async${QUEUE_ARGS}[ \t]*$`,
+)
+// Whether the call's own path, not later text, ends in `/merge-async`; it
+// picks which exact form a denial names.
+const QUEUE_PATH = new RegExp(
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/\S*/merge-async(?:\s|$)`,
+  'i',
 )
 // Matched against the text before PREFIX: empty, or ending in `&&`, `||`, `;`
 // or a newline that no backslash escapes (a line continuation would join the
@@ -85,10 +121,22 @@ export function mcpMergeDenial(input) {
   return `${MCP_MERGE_TOOL} is allowed without a prompt only with owner PathableAI-org, repo styles and merge_method squash. Use those, or ask a person to merge.`
 }
 
+const MERGE_DENIAL = [
+  `This \`gh api -X PUT\` call on a pull request is not the exact merge form that ${MERGE_ALLOW_RULE} in .claude/settings.json allows:`,
+  `  ${MERGE_COMMAND}`,
+  'with the 40-character head SHA, nothing before it but the start of the command, `&&`, `||`, `;` or an unescaped newline, and nothing after it. Use that form, or ask a person to run any other.',
+].join('\n')
+
+const QUEUE_DENIAL = [
+  `This \`gh api -X PUT\` call on a pull request is not the exact merge-queue form that ${QUEUE_ALLOW_RULE} in .claude/settings.json allows:`,
+  `  ${QUEUE_COMMAND}`,
+  'with no other argument (no `merge_method`, `commit_title` or `commit_message`), nothing before it but the start of the command, `&&`, `||`, `;` or an unescaped newline, and nothing after it. Use that form, or ask a person to run any other.',
+].join('\n')
+
 /**
  * The reason to deny a Bash command, or `undefined` when every
- * `gh api -X PUT` call in it that the allow rule could match is the exact merge
- * form.
+ * `gh api -X PUT` call in it that either allow rule could match is the exact
+ * merge form or the exact merge-queue form.
  * @param {string} command
  * @returns {string | undefined}
  */
@@ -102,16 +150,19 @@ export function mergeCommandDenial(command) {
     at = lower.indexOf(prefix, at + 1)
   ) {
     const rest = text.slice(at)
+    const merge = LOOSE.test(rest)
+    const queue = QUEUE_LOOSE.test(rest)
+    if (!merge && !queue) continue
+    // An exact call of either form passes, even when text after it is what
+    // makes the other rule match: that text is checked as its own call.
     if (
-      LOOSE.test(rest) &&
-      (!STRICT.test(rest) || !STARTS.test(text.slice(0, at)))
-    ) {
-      return [
-        `This \`gh api -X PUT\` call on a pull request is not the exact merge form that ${MERGE_ALLOW_RULE} in .claude/settings.json allows:`,
-        `  ${MERGE_COMMAND}`,
-        'with the 40-character head SHA, nothing before it but the start of the command, `&&`, `||`, `;` or an unescaped newline, and nothing after it. Use that form, or ask a person to run any other.',
-      ].join('\n')
-    }
+      STARTS.test(text.slice(0, at)) &&
+      (STRICT.test(rest) || QUEUE_STRICT.test(rest))
+    )
+      continue
+    return queue && (!merge || QUEUE_PATH.test(rest))
+      ? QUEUE_DENIAL
+      : MERGE_DENIAL
   }
   return undefined
 }
@@ -125,8 +176,21 @@ export function isExactMergeCommand(command) {
   return typeof command === 'string' && EXACT.test(command)
 }
 
+/**
+ * Whether a Bash command is exactly one allowed merge-queue call and nothing
+ * else.
+ * @param {unknown} command
+ * @returns {boolean}
+ */
+export function isExactQueueCommand(command) {
+  return typeof command === 'string' && QUEUE_EXACT.test(command)
+}
+
 /** The reason the hook gives with its allow decision. */
 export const ALLOW_REASON = `The command is exactly ${MERGE_COMMAND}, with a 40-character head SHA and nothing else, which ${MERGE_ALLOW_RULE} in .claude/settings.json allows. The agent merges only a pull request that docs/engineering/git-workflow.md#merge-timing lets it merge.`
+
+/** The reason the hook gives with its allow decision for the queue request. */
+export const QUEUE_ALLOW_REASON = `The command is exactly ${QUEUE_COMMAND} and nothing else, which ${QUEUE_ALLOW_RULE} in .claude/settings.json allows. This request cannot pin the head SHA, so the agent must first check that the pull request's head on GitHub equals the SHA the approval covers, and enqueues only a pull request that docs/engineering/git-workflow.md#merge-timing lets it merge.`
 
 /**
  * The hook's stdout for a PreToolUse payload, or `undefined` to leave the
@@ -140,6 +204,8 @@ export function hookOutput(payload) {
     reason = mergeCommandDenial(command)
     if (reason === undefined && isExactMergeCommand(command))
       return decision('allow', ALLOW_REASON)
+    if (reason === undefined && isExactQueueCommand(command))
+      return decision('allow', QUEUE_ALLOW_REASON)
   } else if (payload?.tool_name === MCP_MERGE_TOOL)
     reason = mcpMergeDenial(payload?.tool_input)
   if (reason === undefined) return undefined

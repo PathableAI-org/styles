@@ -265,6 +265,24 @@ that matched, under Tier in the pull request body.
   other command that rule could match, and any MCP merge call that is not a
   squash merge in this repository. The MCP `merge_pull_request` tool is
   allowed but cannot pin the head, so do not use it.
+- When `main` requires a merge queue, GitHub rejects that merge with
+  "Changes must be made through the merge queue". Then enqueue with exactly
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`
+  as the whole command, under the same rules for when you may merge. Send no
+  `merge_method`, `commit_title` or `commit_message`: GitHub rejects them in a
+  queue request, and the hook denies any other form. It returns 202 and a
+  request `uuid`, 200 if the pull request is already queued or merged, and 409
+  while an earlier request is pending. Poll
+  `gh api repos/PathableAI-org/styles/pulls/<number>/merge-async/<uuid>`
+  until the state is `enqueued`, `merged` or `failed`; `pending` is not final.
+- `merge-async` takes no head SHA, so it cannot pin the head a person approved
+  the way the pinned form's `sha` does. Immediately before the request,
+  re-read the pull request's head on GitHub and check it equals the SHA the
+  approval or your review covers. The queue then builds a merge group and
+  reruns the required checks, and a head change after enqueueing drops the
+  pull request from the queue. The few seconds between that check and the
+  request remain open. Approval still never covers a non-trivial change to
+  the head.
 - Never merge with failing or pending CI, never enable auto-merge and never
   merge a release pull request or mark one ready. Merging
   `ci: version packages` publishes to npm, so only a person merges it.
