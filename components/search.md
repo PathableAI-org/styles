@@ -251,6 +251,10 @@ viewport.
   application's to check.
 - What the claims do not check: that the landmark name, the label and the
   button text are in the page's language and say what is searched.
+- Any disabled state. Search has none of its own and its fixtures show no
+  disabled field or button. A disabled or `aria-disabled` field or button is
+  shown by colour alone, as the text-input and button pages describe, so the
+  application says in nearby visible text why the search is unavailable.
 
 <!-- /package -->
 
