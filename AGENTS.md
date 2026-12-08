@@ -197,7 +197,10 @@ Some of these rules are enforced for Claude Code by
   exactly that form, with no `merge_method`, `commit_title` or
   `commit_message` and the same rules for what comes before and after it.
   That request takes no head SHA either, so the agent checks the head on
-  GitHub equals the approved SHA immediately before it
+  GitHub equals the approved SHA immediately before it; the queue then builds
+  a merge group and reruns the required checks, and a head change after
+  enqueueing drops the pull request from the queue. The few seconds between
+  that check and the request remain open
   ([Merging](.agents/git-workflow.md#merging)). A hook's deny is
   used because it is the decision the documentation says wins over an allow
   rule. When the whole command is one exact `gh api` merge or queue request

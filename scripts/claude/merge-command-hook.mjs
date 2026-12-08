@@ -77,10 +77,13 @@ const STRICT = new RegExp(
 const EXACT = new RegExp(
   String.raw`^[ \t]*gh api -X PUT repos/PathableAI-org/styles/pulls/[1-9][0-9]*/merge${ARGS}[ \t]*$`,
 )
-// The same three patterns for the merge-queue request.
+// The same three patterns for the merge-queue request. QUEUE_LOOSE also
+// covers a bare call with no arguments. The permissions documentation says a
+// trailing ` *` matches the bare command only when it is the rule's only
+// wildcard, which it is not here, so this is defence in depth.
 const QUEUE_ARGS = ' -f merge_action=merge_queue'
 const QUEUE_LOOSE = new RegExp(
-  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/.*/merge-async `,
+  String.raw`^gh api -X PUT repos/PathableAI-org/styles/pulls/.*/merge-async(?:\s|[;&|]|$)`,
   'is',
 )
 const QUEUE_STRICT = new RegExp(

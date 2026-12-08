@@ -222,7 +222,9 @@ When an orchestrator names a queue owner in your prompt:
    [Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
    requires. Then push, wait for CI and merge with the
    [pinned merge form](git-workflow.md#merging), or, when `main` requires a
-   merge queue, enqueue with the merge-queue request there.
+   merge queue, enqueue with the merge-queue request there and poll it until
+   the pull request has merged. Report a `failed` request, or a pull request
+   the queue dropped, to the queue owner instead of "merged".
    Whenever the pull request needs a person and no approval covers its head
    (before the update, or after a conflict that renews the need), **step
    aside**: send "waiting for approval" to the queue owner, end your turn, and

@@ -274,13 +274,16 @@ void describe('merge allow rule', () => {
 const QUEUE =
   'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async -f merge_action=merge_queue'
 
-// The queue allow rule as Claude Code reads it: `*` matches any characters.
+// The queue allow rule read broadly: `*` matches any characters, and the
+// trailing ` *` is also taken to match nothing. The documentation says it
+// does not for a rule with two wildcards, so this is wider than Claude Code.
 const queueRuleMatches = (command) => {
   const pattern = QUEUE_ALLOW_RULE.slice('Bash('.length, -1)
   const source = pattern
     .split('*')
     .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
     .join('.*')
+    .replace(/ \.\*$/, '(?: .*)?')
   return new RegExp(`^${source}$`, 's').test(command)
 }
 
@@ -361,6 +364,11 @@ void describe('merge-queue allow rule', () => {
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1/2/merge-async -f merge_action=merge_queue',
       `${QUEUE} -X DELETE`,
       `${QUEUE} x`,
+      `${QUEUE}\r`,
+      `${QUEUE}#x`,
+      `${QUEUE} > out`,
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async',
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async ',
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=/merge-async x',
     ]) {
       assert.equal(queueRuleMatches(command), true, `rule matches: ${command}`)
@@ -369,6 +377,12 @@ void describe('merge-queue allow rule', () => {
       assert.equal(reason.includes(QUEUE_COMMAND), true, command)
       assert.equal(decideBash(command), 'deny', command)
     }
+    // A bare call is denied inside a compound command too.
+    for (const command of [
+      'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async; git status',
+      'git status && gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async',
+    ])
+      assert.equal(decideBash(command), 'deny', command)
     // Another letter case is denied too, as for the pinned form.
     assert.equal(
       decideBash(
@@ -405,9 +419,17 @@ void describe('merge-queue allow rule', () => {
       `${QUEUE} && git status`,
       `${QUEUE}; echo queued`,
       `${QUEUE} | jq .uuid`,
+      `${QUEUE}&&git status`,
+      `${QUEUE};git status`,
+      `${QUEUE}|jq .uuid`,
+      `${QUEUE} &`,
       `${QUEUE}\n`,
       `${QUEUE} && ${MERGE}`,
       `${MERGE} && ${QUEUE}`,
+      // The text after an exact call is checked only as its own commands, so
+      // this relies on Claude Code matching each part of a compound command
+      // against the allow rules on its own.
+      `${QUEUE}; echo /merge x`,
     ]) {
       assert.equal(denies(command), false, command)
       assert.equal(isExactQueueCommand(command), false, command)
