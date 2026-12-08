@@ -64,7 +64,7 @@
   // containers nested in the teal one, where it is 1.0:1, so the white bg-white
   // utility and every light component container reset
   // --pathable-surface-focus-ring themselves (a new light container needs the
-  // same reset). The Jade, Silver and error utilities, every alert and the
+  // same reset, and an entry in pathable-link.scss's list of light surfaces). The Jade, Silver and error utilities, every alert and the
   // summary box set a ring of their own, so they hold inside the teal container too. The hover
   // variants of the utilities set the ring the same way, for a container that
   // changes under the pointer while a control in it has focus. The shared

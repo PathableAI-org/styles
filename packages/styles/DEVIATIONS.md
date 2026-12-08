@@ -467,8 +467,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Component:** link
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
-- **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4, including a link on a light surface inside it.
-- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except anywhere inside `pathable-dark-background` outside an alert body, a light surface nested in it included, where the USWDS reverse colour applies as it does to an unvisited link (on a nested light surface that is 1.14:1 in both states, tracked in <https://github.com/PathableAI-org/styles/issues/1227>). Hover and active colours stay as USWDS sets them.
+- **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4, including a link on a light surface inside it (see DEV-110).
+- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except anywhere inside `pathable-dark-background` outside an alert body, a light surface nested in it excepted, where the USWDS reverse colour applies as it does to an unvisited link; a link on a nested light surface takes the colours of DEV-110. Hover and active colours stay as USWDS sets them.
 - **Reason:** USWDS compiles the visited colour from the theme settings, so a theme override of `--pathable-color-link` would not reach a visited link and it would no longer match an unvisited one. A visited link in an alert body inside `pathable-dark-background` would otherwise be #eef0f4 on the alert's light background, far under the 4.5:1 text needs. Tech Teal is 7.0:1 on the info alert's tint, #edf5fd.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/set-link-from-bg.scss` and `packages/uswds-core/src/styles/mixins/typography/typeset.scss` (`typeset-link`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -1209,3 +1209,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The current page must still be marked by more than text weight, as the page guarantees the bar. The technique is the one for solid bars that mark a state in `packages/styles/AGENTS.md`, "Forced Colours".
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-110: Link colours on a light surface inside a dark background
+
+- **Component:** link
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
+- **USWDS does:** Inside `usa-dark-background`, sets every `a` to #eef0f4 and its visited, hovered and pressed states to pale colours, including a link on a light surface nested in it, where #eef0f4 on white is 1.14:1.
+- **PathAble changes:** Inside `pathable-dark-background`, a `.pathable-link` on a light surface nested in it (the `bg-white` utility, `.pathable-card__container`, `.pathable-summary-box`, the cells of `.pathable-table`, `.pathable-breadcrumb`, `.pathable-pagination`) takes the link colour at rest and visited, and the theme hover and active colours when hovered and pressed. A link in a dark background nested in such a light surface keeps the reverse colour. The rule checks every ancestor rather than the nearest surface, so a light surface nested in a dark background that is itself nested in a light surface inside a dark background keeps the reverse colour, 1.14:1 on white.
+- **Reason:** A link on a light surface needs the colours it has outside the dark container to reach 4.5:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
