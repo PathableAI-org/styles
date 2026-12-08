@@ -221,10 +221,11 @@ assume a 16 px root font size.
   looks and is announced, so the application must stop the value changing
   itself: opening the list by keyboard or pointer, choosing an option, and the
   submitted value.
-- The disabled and `aria-disabled` state is shown by colour alone: grey text
-  on a grey background, and in forced colours the system grey text colour with
-  a 2 px border in that colour. The application says in nearby visible text
-  why the select is unavailable. Avoid a disabled select where the person
+- The disabled and `aria-disabled` state is shown by colour alone in normal
+  colours: grey text on a grey background. In forced colours the select has
+  the system grey text colour and a 2 px border in that colour, thicker than
+  the 1 px border it has otherwise. The application says in nearby visible
+  text why the select is unavailable. Avoid a disabled select where the person
   needs to read its value.
 - The surface: the accessibility claims hold on a white page background. On
   another background the application checks the contrast of the select's
