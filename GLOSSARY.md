@@ -180,8 +180,10 @@ A person or agent changing this repository.
 **Maintainer**:
 The human with authority over this repository: sets and alone lowers risk
 tiers, accepts outcomes, answers escalations, reviews guardrail changes, and
-approves and merges every pull request that needs a person (routine ones an
-agent merges, as Merge timing in `.agents/git-workflow.md` sets).
+approves every pull request that needs a person (High work), which its lead
+then enqueues; routine ones are approved by the session coordinating the
+lead, or by the lead itself, as Merge timing in `.agents/git-workflow.md`
+sets.
 _Avoid_: Person, human reviewer, reviewer (for this role)
 
 ## Planning and delivery

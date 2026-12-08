@@ -57,11 +57,17 @@ field names, as they bear on the change:
 
 Stop, notify the person and wait at these points:
 
-- A pull request that needs a person (`.agents/git-workflow.md#merge-timing`)
-  is ready for review. A routine pull request is not a stop point: merge it
-  once CI passes on the head, or, in a merge queue, once you are next
-  ([Lead sessions in the merge queue](#lead-sessions-in-the-merge-queue)), and
-  tell the person.
+- A pull request that needs a person (High,
+  `.agents/git-workflow.md#merge-timing`) is ready for review: ask for the
+  person's approval, naming the head SHA. A routine pull request is not a
+  stop point: once CI passes on its head, get its
+  [approval](git-workflow.md#approval) from your coordinating session, or
+  give it yourself when none coordinates you, enqueue it
+  ([Merging](git-workflow.md#merging)) and tell the person once it merged.
+- A design or product decision the delivery issue did not already accept: a
+  `Contract change`, or a `Tradeoff` that chooses between designs, in
+  Decisions for the reviewer. The person's answer accepts it; it is not a
+  separate merge approval.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Report which packages and bumps it carries; only a person
   merges it.
@@ -88,9 +94,11 @@ Stop, notify the person and wait at these points:
   script writing no manifest twice in a row. A manifest that reports errors is
   not a stop point: pass it to the visual reviewer.
 
-Approval reaches you as the person's message or an approving review on the
-pull request. Merge a pull request that needs a person only when the person
-has asked you to.
+A person's approval reaches you as the person's message, relayed word for
+word by an orchestrating session, or as an approving review on the pull
+request. Enqueue a pull request that needs a person only while the person's
+approval covers its head. An answer at any other stop point is not a merge
+approval.
 
 ## Defects found along the way
 
@@ -138,7 +146,9 @@ without further approval. Use only synthetic content.
 - Never poll. Run long commands and subagents in the background and end your
   turn. While waiting on CI or a person, schedule at most one check-in about
   two hours out (`send_later` in cloud sessions), and do not reschedule it as
-  a loop.
+  a loop. The one exception is a pull request in the merge queue: follow it
+  with one check-in about 30 minutes out at a time until it merges or is
+  dropped, as [Merging](git-workflow.md#merging) sets.
 - Run short lookups (a git or `gh` command, a quick read of a check's output)
   yourself. Start a lookup subagent only to read and digest a lot of
   material.
@@ -158,21 +168,23 @@ session follows when one of them coordinates it.
 
 - The budget counts the sessions in the whole orchestration tree that are
   actively working towards landing a pull request: lead sessions building,
-  reviewing, waiting on CI or a person, or waiting in the merge queue.
-  Coordinating sessions (a milestone or spec session) do not count.
-- The orchestrator may **park** a lead session so other work can go first. A
-  parked session stops counting even if its pull request is open: it ends its
-  turn, leaves its branch as it is and leaves the merge queue. Resuming it
-  takes a free slot, like starting a new session.
+  reviewing, waiting on CI or a person, or following their pull request in
+  GitHub's merge queue. A lead whose pull request is enqueued keeps counting
+  until it merges or is dropped. Coordinating sessions (a milestone or spec
+  session) do not count.
+- The orchestrator may **park** a lead session so other work can go first,
+  but only before its pull request is enqueued; never park a lead while its
+  pull request is in the merge queue. A parked session stops counting even if
+  its pull request is open: it ends its turn and leaves its branch as it is.
+  Resuming it takes a free slot, like starting a new session.
 - A milestone frees a spec's slots by lowering its budget, never by parking
   the spec session. A spec session whose budget drops below its working lead
-  sessions parks the ones furthest from merging until it is within the new
-  budget, and reports the freed slots and the parked pull requests to the
-  milestone, which drops those from its merge queue.
+  sessions parks the not-yet-enqueued ones furthest from merging until it is
+  within the new budget, waits for enqueued ones to merge or be dropped when
+  that is not enough, and reports the freed slots to the milestone.
 - When the top-most orchestrator's budget is `max-sessions=1`, only one lead
-  session works at a time and there is no merge queue: the lead is not
-  coordinated, so it keeps its pull request up to date and merges it when
-  ready, as it does when no orchestrator runs.
+  session works at a time. It gets its approval, enqueues and updates from
+  `main` by the same rules as every other lead.
 
 ### When to parallelise
 
@@ -190,57 +202,44 @@ or an open blocker outside the spec or milestone still is.
 
 ### Merge queue
 
-- The top-most orchestrating session (the milestone session in a nested run,
-  the spec session otherwise) is the **queue owner**. It keeps one
-  first-ready, first-merged queue for every pull request in its tree. There is
-  no separate merge session.
-- Keep the queue in a form you can rebuild from GitHub after context
-  compaction: the open pull requests of the issues the tree delivers, less
-  the parked ones, ordered by their "ready to merge" reports, or, where a
-  report is lost, by when CI last completed on each head. Each report names
-  its lead session; where that is lost in a nested run, ask the spec session
-  that started the lead.
-- Only one entry is next at a time. Tell the first entry that it is next, and
-  tell another only once the entry that is currently next reports "merged" or
-  steps aside.
-- An entry that steps aside to wait for a person keeps its place at the
-  front: once it reports the approval, it is the next to be told.
+- `main` requires GitHub's merge queue, and it is the only merge queue. Each
+  lead enqueues its own pull request as soon as it is ready, with exactly
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`
+  as the whole command, which runs without a permission prompt, as
+  [Merging](git-workflow.md#merging) sets; the pinned merge there is only
+  the fallback for a `main` without a queue. No session keeps a queue of its
+  own, orders merges or tells a lead when to merge.
+- A coordinating session approves its leads' routine pull requests, as
+  [Approval](git-workflow.md#approval) sets: on a lead's approval request it
+  confirms the four items there and replies `approved <head SHA>`, or says
+  which item fails. It approves no pull request that needs a person; it
+  relays those to the person.
 
 ### Lead sessions in the merge queue
 
-When an orchestrator names a queue owner in your prompt:
+When an orchestrator started you:
 
-1. Take the pull request to **ready**: every local review round clean, CI
-   passed on its own head, and approval requested if it needs a person
-   ([Merge timing](git-workflow.md#merge-timing)).
-2. Send "ready to merge", with the pull request URL, head SHA and your
-   session ID, to the queue owner, and end your turn. While queued, do not
-   merge `main`, re-run checks, schedule a check-in or poll.
-3. When the queue owner tells you that you are next, merge `origin/main`
-   ([Keeping up to date](git-workflow.md#keeping-up-to-date)), run the checks
-   through a checker and run any review or verification round that
-   [Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
-   requires. Then push, wait for CI and merge with the
-   [pinned merge form](git-workflow.md#merging), or, when `main` requires a
-   merge queue, enqueue with the merge-queue request there and follow it, as
-   that section sets, until the pull request has merged. Report a `failed`
-   request, or a pull request the queue dropped, to the queue owner instead
-   of "merged".
-   Whenever the pull request needs a person and no approval covers its head
-   (before the update, or after a conflict that renews the need), **step
-   aside**: send "waiting for approval" to the queue owner, end your turn, and
-   tell the queue owner once the approval arrives. Never merge `main` again
-   until you are next again.
+1. Take the pull request to ready: every local review round clean and CI
+   passed on its own head ([Merging](git-workflow.md#merging)).
+2. Ask for its [approval](git-workflow.md#approval), naming the head SHA:
+   for a pull request that needs a person, from the person, routed as your
+   prompt says; otherwise from the coordinating session your prompt names,
+   with the pull request URL, head SHA, tier and that every local review
+   round is clean with no escalation open. Record a routine approval in the
+   pull request body. End your turn while you wait.
+3. Enqueue it and follow it until it merges or is dropped, as
+   [Merging](git-workflow.md#merging) sets. Merge `origin/main` only as
+   [Keeping up to date](git-workflow.md#keeping-up-to-date) sets.
 4. Report "merged", with the pull request URL and each trivial conflict and
    its resolution, as [Trivial conflicts](#trivial-conflicts) sets, to the
-   queue owner and, in a nested run, to your spec session.
+   session that started you. Report "dropped from the queue and not
+   recoverable", with the reason, to the same session.
 
 ### Trivial conflicts
 
 A lead session judges and resolves trivial conflicts as
 [Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
-sets. Getting them to the person works the same in every orchestrated run,
-with or without a merge queue owner:
+sets. Getting them to the person works the same in every orchestrated run:
 
 - Every "merged" report a lead session sends to an orchestrating session
   names each trivial conflict it resolved while merging `main` into the pull
@@ -271,9 +270,9 @@ these cases only:
 - A milestone session archives a standalone issue session once that issue is
   closed, and a spec session once the person has closed the spec.
 
-It asks for no extra approval: a merged pull request already carries a
-person's approval or the allowed merge rules, and a spec is closed only by the
-person.
+It asks for no extra approval: a merged pull request already carries the
+approval [Merge timing](git-workflow.md#merge-timing) requires, and a spec is
+closed only by the person.
 
 It archives only the sessions it started itself, never their children: a
 milestone leaves the spec's lead and audit sessions to the spec session. It

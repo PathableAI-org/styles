@@ -159,24 +159,30 @@ Some of these rules are enforced for Claude Code by
   ask a human. Its tests run with `pnpm test:tooling`.
 - Force pushes, `--no-verify`, `HUSKY=0`, `git reset --hard`, `git clean -f`,
   environment dumps, `.env` reads and publishing commands are denied.
-- An agent may merge its own **routine** pull request once every local review
-  round is clean and every CI check on the head it merges has passed, with
-  none pending. A pull request that **needs a person** (High tier, a guardrail
-  path, a check, lint or test script or anything such a script runs other
-  than the tests themselves, a package entry point, a rule every component follows, an unaccepted
-  design decision, an escalation or stop point, a release pull request or a
-  `hold` label) merges only after a person has approved it, by the person or
-  by an agent the person asked, while that approval still covers its head.
-  [Merge timing](.agents/git-workflow.md#merge-timing) owns both definitions. Never enable auto-merge, never merge a release pull
+- `main` requires GitHub's merge queue. The session that leads a pull request
+  enqueues it itself as soon as it is ready: every local review round clean,
+  every CI check on its head passed with none pending, and an approval
+  covering that head. A pull request **needs a person** exactly when it is
+  High (which includes changing a guardrail path, or a check, lint or test
+  script or anything such a script runs other than the tests themselves); it
+  enqueues only once a person has approved its head. Every other pull
+  request is **routine** and is approved by the session coordinating its lead,
+  or by the lead itself when none does. A release pull request, the `hold`
+  label and a person's request to wait are vetoes no agent merges past.
+  [Merge timing](.agents/git-workflow.md#merge-timing) owns these
+  definitions. Never enable auto-merge, never merge a release pull
   request and never merge with failing or pending CI. `gh pr merge`, the
   GitHub MCP `merge_pull_request` tool, the `gh api` and `curl` routes to a
   pull request's `merge` endpoint and the `mergePullRequest` mutation are not
   denied in [`.claude/settings.json`](.claude/settings.json); auto-merge
   (`enable_pr_auto_merge`, the `auto_merge` endpoints and the
   `enablePullRequestAutoMerge` mutation) remains denied. Three merge routes run
-  without a permission prompt: the GitHub MCP `merge_pull_request` tool,
+  without a permission prompt: the merge-queue request below, which is the
+  route for `main`; the pinned merge
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
-  and the merge-queue request below. The allow rule for the second is
+  the fallback only when GitHub reports `main` does not require a queue; and
+  the GitHub MCP `merge_pull_request` tool. The allow rule for the pinned
+  merge is
   `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)`. Its `*`
   matches any text, so a `PreToolUse` hook,
   [`scripts/claude/merge-command-hook.mjs`](scripts/claude/merge-command-hook.mjs),
@@ -188,8 +194,8 @@ Some of these rules are enforced for Claude Code by
   `merge_pull_request` call unless it names owner `PathableAI-org`, repo
   `styles` and `merge_method: squash`. That tool takes no head SHA, so it
   cannot pin the head: merge with the `gh api` form, whose `sha` makes GitHub
-  refuse a head that has moved. The third route adds a pull request to the
-  merge queue when `main` requires one, which rejects the pinned merge:
+  refuse a head that has moved. The merge-queue request adds a pull request
+  to the queue `main` requires, which rejects the pinned merge:
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`,
   allowed by
   `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge-async *)`.
