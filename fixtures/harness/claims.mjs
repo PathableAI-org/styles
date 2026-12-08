@@ -761,8 +761,11 @@ function overlapCheck(selector) {
   for (const node of claims.textNodes(claims.scope(selector))) {
     const owner = node.parentElement
     if (!claims.rendered(owner)) continue
+    // A `display: contents` element has no box of its own (it reports
+    // 0 × 0), so it never hides the text inside it.
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
+      if (getComputedStyle(el).display === 'contents') continue
       if (claims.tiny(el)) hidden = true
     }
     if (hidden || claims.offPage(owner)) continue
