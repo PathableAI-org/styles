@@ -10,9 +10,9 @@
 
 @use 'usa-breadcrumb/src/styles';
 
-// The width of the word space, in the breadcrumb font, that sat between a link
-// and its separator.
-$pathable-breadcrumb-separator-gap: 0.28125em;
+// The width of a word space in Nunito, the breadcrumb font: the space that
+// sat between a link and its separator in the markup.
+$pathable-breadcrumb-separator-gap: 0.2578125em;
 
 .pathable-breadcrumb {
   @extend .usa-breadcrumb;
@@ -78,13 +78,14 @@ $pathable-breadcrumb-separator-gap: 0.28125em;
     // line fills the item the separator wrapped onto a line of its own. Taken
     // out of the flow, it stays at the end of the link's last line, and the
     // item's end padding keeps its room. The space before it in the markup
-    // now ends the line and collapses, so its margin stands in for it. The
-    // item is the separator's containing block, so the separator scrolls and
-    // clips with its link; `left: auto` clears the narrow layout's off-screen
-    // offset. An absolutely positioned box starts at the top of the line, not
-    // on the baseline, so the separator moves down 0.22em, to within a pixel of
-    // where USWDS puts it at 100% to 200% text in the breadcrumb's font and
-    // line height. USWDS deviation DEV-115.
+    // now ends the line and collapses, so its margin stands in for it, and
+    // markup without that space gets the same gap. The item is the
+    // separator's containing block, so the separator scrolls and clips with
+    // its link; `left: auto` clears the narrow layout's off-screen offset. An
+    // absolutely positioned box starts at the top of the line, not on the
+    // baseline, so the separator moves down 0.3em, to within a pixel of where
+    // USWDS puts it at 100% to 200% text in Nunito and the breadcrumb's line
+    // height. USWDS deviation DEV-115.
     &:not(:last-child) {
       position: relative;
       left: auto;
@@ -94,7 +95,7 @@ $pathable-breadcrumb-separator-gap: 0.28125em;
         position: absolute;
         bottom: auto;
         margin-inline-start: $pathable-breadcrumb-separator-gap;
-        translate: 0 0.22em;
+        translate: 0 0.3em;
       }
     }
   }
