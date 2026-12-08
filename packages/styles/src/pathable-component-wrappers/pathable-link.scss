@@ -20,7 +20,7 @@
 // Tech Teal the settings give. The visited rule (0,3,0) skips every link inside
 // pathable-dark-background, so USWDS's reverse visited colour applies there as
 // it does to an unvisited link, except in an alert body and on a light surface
-// nested in the dark container (see DEV-106 below). Not while hovered or
+// nested in the dark container (see DEV-110 below). Not while hovered or
 // pressed, so USWDS's hover and active colours, which follow its visited rule,
 // still apply.
 // The light surfaces a link can sit on inside the dark container: the light
@@ -42,7 +42,7 @@ $-light-surfaces: '.bg-white, .pathable-card__container, .pathable-summary-box, 
   }
 }
 
-// USWDS deviation DEV-106. A link on a light surface nested in
+// USWDS deviation DEV-110. A link on a light surface nested in
 // pathable-dark-background takes the colours it has outside the dark container,
 // not USWDS's reverse colours (1.14:1 on white). Specificity (0,2,0) for rest
 // and (0,3,0) for hover and active beats usa-dark-background's (0,1,1) and
@@ -50,7 +50,7 @@ $-light-surfaces: '.bg-white, .pathable-card__container, .pathable-summary-box, 
 // nested in such a light surface keeps the reverse colour, so the guard
 // excludes it. The guard looks at every ancestor, not the nearest surface, so
 // a light surface nested one level deeper again (dark, light, dark, light)
-// gets the reverse colour too; DEV-106 records that limit.
+// gets the reverse colour too; DEV-110 records that limit.
 :where(.pathable-dark-background)
   :is(#{$-light-surfaces})
   .pathable-link:not(
