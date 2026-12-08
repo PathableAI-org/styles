@@ -223,10 +223,9 @@ assume a 16 px root font size.
   submitted value.
 - The disabled and `aria-disabled` state is shown by colour alone in normal
   colours: grey text on a grey background. In forced colours the select has
-  the system grey text colour and a 2 px border in that colour, thicker than
-  the 1 px border it has otherwise. The application says in nearby visible
-  text why the select is unavailable. Avoid a disabled select where the person
-  needs to read its value.
+  the system grey text colour and a 2 px border in that colour. The
+  application says in nearby visible text why the select is unavailable. Avoid
+  a disabled select where the person needs to read its value.
 - The surface: the accessibility claims hold on a white page background. On
   another background the application checks the contrast of the select's
   border, the focus ring and the label, hint and error text.
