@@ -137,10 +137,11 @@ escalated or the lead stopped, or when it is a release pull request or has a
 enough. [Merge timing](../../.agents/git-workflow.md#merge-timing) lists them
 exactly.
 
-Agents merge only with a command that pins the head SHA, so GitHub refuses a
-merge if the branch moved after review. A hook denies any other command the
-merge allow rule could match and any MCP merge call that is not a squash
-merge in this repository, and deny rules in `.claude/settings.json` block
+Agents normally merge with a command that pins the head SHA, so GitHub
+refuses a merge if the branch moved after review; the merge-queue request
+below is the one exception. A hook denies any other command either merge
+allow rule could match and any MCP merge call that is not a squash merge in
+this repository, and deny rules in `.claude/settings.json` block
 auto-merge, as
 [Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)
 describes. Whether that hook gets a Claude Code session in Auto mode past its

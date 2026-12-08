@@ -275,6 +275,10 @@ that matched, under Tier in the pull request body.
   while an earlier request is pending. Poll
   `gh api repos/PathableAI-org/styles/pulls/<number>/merge-async/<uuid>`
   until the state is `enqueued`, `merged` or `failed`; `pending` is not final.
+  `enqueued` is final for the request but does not mean merged: then watch
+  `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged` until the
+  pull request merges or leaves the queue. Say it merged only once it has;
+  report a `failed` request, or a pull request the queue dropped, instead.
 - `merge-async` takes no head SHA, so it cannot pin the head a person approved
   the way the pinned form's `sha` does. Immediately before the request,
   re-read the pull request's head on GitHub and check it equals the SHA the
