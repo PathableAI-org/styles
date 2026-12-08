@@ -105,7 +105,7 @@ jobs:
   # records steps. Its guarantee check (check:component-pages:executed)
   # passes. It requires every guarantee id a story executed to name a
   # guarantee on a page, not every guarantee to have a citing test; no story
-  # cites a guarantee yet, so its records are empty.
+  # cites a guarantee yet, so its records hold no guarantee ids.
   component-pages:
     name: Component pages
     needs: changes
