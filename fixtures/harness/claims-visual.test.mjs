@@ -705,6 +705,28 @@ const PROBES = {
     regions: [{ id: 'circle', fixture: 'progress', selector: '#circle' }],
     claims: { 'forced-colours': { cases: ['progress'], regions: ['circle'] } },
   },
+  'forced-1262-ring': {
+    fixtures: {
+      circle: pad(
+        '<style>.k { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 40px; height: 40px; border-radius: 50%; background-color: #ffffff; color: #1b1b1b; font: 20px/1 sans-serif } .l { position: relative; display: inline-block } .l::before { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; border-top: 2px solid CanvasText } @media (forced-colors: active) { .k { outline: 2px solid CanvasText; outline-offset: -2px } }</style><span class="l"><span id="circle" class="k">8</span></span>',
+      ),
+    },
+    regions: [
+      { id: 'ring', fixture: 'circle', selector: '#circle', hide: 'outline' },
+    ],
+    claims: { 'forced-colours': { cases: ['circle'], regions: ['ring'] } },
+  },
+  'forced-1262-bare': {
+    fixtures: {
+      circle: pad(
+        '<style>.k { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 40px; height: 40px; border-radius: 50%; background-color: #ffffff; color: #1b1b1b; font: 20px/1 sans-serif } .l { position: relative; display: inline-block } .l::before { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; border-top: 2px solid CanvasText }</style><span class="l"><span id="circle" class="k">8</span></span>',
+      ),
+    },
+    regions: [
+      { id: 'ring', fixture: 'circle', selector: '#circle', hide: 'outline' },
+    ],
+    claims: { 'forced-colours': { cases: ['circle'], regions: ['ring'] } },
+  },
   'forced-648': {
     fixtures: {
       buttons:
@@ -1258,6 +1280,21 @@ test('forced-colours #665, #641, #728 and #817: graphics drawn with a mask or a 
       forced(component, 'light', 'forced-colours/regions'),
       'violation',
       checker,
+    )
+  }
+})
+
+test('forced-colours #1262: a ring around text is decided by the ring, even over a line behind it', () => {
+  for (const palette of ['light', 'dark']) {
+    expectRow(
+      forced('forced-1262-ring', palette, 'forced-colours/regions'),
+      'pass',
+      new RegExp(`${palette} palette`, 'u'),
+    )
+    expectRow(
+      forced('forced-1262-bare', palette, 'forced-colours/regions'),
+      'violation',
+      /nothing drawn in region ring reaches 3:1/u,
     )
   }
 })
