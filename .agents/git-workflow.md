@@ -217,10 +217,10 @@ committing" routes for the changed paths:
 
 ### Routine or needs a person
 
-A pull request **needs a person** exactly when its tier is High, including a
-`major` changeset or a `minor` one marked `**Breaking change**`, and the
-guardrail-path and check triggers in [Triggers](#triggers). Every other pull
-request is **routine**. When unsure whether work is High, it is High. Record
+A pull request **needs a person** exactly when its tier is High, for any of
+the [Triggers](#triggers) (among them changing a guardrail path or a check)
+or a `major` changeset or a `minor` one marked `**Breaking change**`. Every
+other pull request is **routine**. When unsure whether work is High, it is High. Record
 which it is, and the trigger that matched, under Tier in the pull request
 body.
 
@@ -305,23 +305,33 @@ No agent merges or enqueues past any of these, whatever approval it holds:
   This takes seconds and is not polling. Report a `failed` request with its
   reason.
 - `enqueued` does not mean merged. End the turn with one check-in about 30
-  minutes out (`send_later` in cloud sessions). At each check-in, read
-  `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged` and the
-  latest merge-queue event on the pull request's timeline:
+  minutes out (`send_later` in cloud sessions). At each check-in, first read
+  the latest merge-queue event on the pull request's timeline, then
+  `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged`. Read
+  every timeline page, `page=1`, `2` and on until a page holds fewer than
+  100 events, and take the last queue event across all of them; a page
+  without one says nothing:
 
   ```sh
   gh api 'repos/PathableAI-org/styles/issues/<number>/timeline?per_page=100&page=<n>' \
-    --jq '[.[] | select(.event == "added_to_merge_queue" or .event == "removed_from_merge_queue")] | last | .event'
+    --jq '.[] | select(.event == "added_to_merge_queue" or .event == "removed_from_merge_queue") | "\(.event) \(.actor.login)"'
   ```
 
-  Read the last page (`page=<n>`, raised until a page comes back short). Then:
+  Then:
   - `merged` is true: the pull request merged. Report "merged".
   - The latest queue event is `removed_from_merge_queue` and `merged` is
-    false: the queue **dropped** it. `removed_from_merge_queue` also appears
-    on a successful merge, so only both together are a drop. Handle it as
-    [Keeping up to date](#keeping-up-to-date) sets.
-  - Otherwise it is still queued: schedule the next check-in, about 30
-    minutes out.
+    false: the pull request left the queue without merging.
+    `removed_from_merge_queue` also appears on a successful merge, so only
+    both together count, and read `merged` once more before acting. When the
+    event's actor is `github-merge-queue[bot]`, the queue **dropped** it:
+    handle it as [Keeping up to date](#keeping-up-to-date) sets. When the
+    actor is a person, that person took it out of the queue: treat it as a
+    request to wait ([Vetoes](#vetoes)), do not enqueue it again, and report
+    it.
+  - The latest queue event is `added_to_merge_queue`: it is still queued.
+    Schedule the next check-in, about 30 minutes out.
+  - No queue event on any page: report it instead of scheduling another
+    check-in.
 
   This is the one exception to "do not reschedule it as a loop"
   (`.agents/orchestration.md#concurrency`): at most one check-in is scheduled
@@ -361,8 +371,9 @@ or the queue. Merge `origin/main` into it only when:
 
 1. GitHub reports a conflict with `main` (the pull request's `mergeable` is
    `false`); or
-2. the queue dropped it ([Merging](#merging)) because its merge group failed
-   or it conflicted with an entry ahead of it; or
+2. the queue dropped it ([Merging](#merging)): a conflict with an entry
+   ahead of it (`mergeable` is `false` once that entry merged) or, with no
+   conflict, a failed merge group; or
 3. the queue refuses to enqueue it because it is behind `main`, although it
    has no conflict.
 
