@@ -18,19 +18,46 @@
 // the theme settings, so a theme override of --pathable-color-link would not
 // reach them. .pathable-link reads the property instead; its default is the
 // Tech Teal the settings give. The visited rule (0,3,0) skips every link inside
-// pathable-dark-background, a light surface nested in it included, so USWDS's
-// reverse visited colour applies there as it does to an unvisited link. The
-// alert body branch keeps a visited link in an alert inside the dark container
-// Tech Teal on the alert's light background: pathable-alert.scss relies on it,
-// so keep it. A link on a light surface nested in the dark container takes
-// the reverse colour in both states (#1227). Not while hovered or pressed, so USWDS's hover and active
-// colours, which follow its visited rule, still apply.
+// pathable-dark-background, so USWDS's reverse visited colour applies there as
+// it does to an unvisited link, except in an alert body and on a light surface
+// nested in the dark container (see DEV-106 below). Not while hovered or
+// pressed, so USWDS's hover and active colours, which follow its visited rule,
+// still apply.
+$pathable-link-light: '.bg-white, .pathable-card__container, .pathable-summary-box, .pathable-table, .pathable-breadcrumb, .pathable-pagination';
+
 .pathable-link {
   color: var(--pathable-color-link);
 
   &:visited:not(:hover, :active):not(:where(.pathable-dark-background *)),
-  :where(.pathable-alert__body) &:visited:not(:hover, :active) {
+  :where(.pathable-alert__body) &:visited:not(:hover, :active),
+  :where(.pathable-dark-background :is(#{$pathable-link-light}))
+    &:visited:not(:hover, :active):not(
+      :where(:is(#{$pathable-link-light}) .pathable-dark-background *)
+    ) {
     color: var(--pathable-color-link);
+  }
+}
+
+// USWDS deviation DEV-106. A link on a light surface nested in
+// pathable-dark-background takes the colours it has outside the dark container,
+// not USWDS's reverse colours (1.14:1 on white). Specificity (0,2,0) for rest
+// and (0,3,0) for hover and active beats usa-dark-background's (0,1,1) and
+// (0,2,1). The visited colour is the branch above. A link in a dark background
+// nested in such a light surface keeps the reverse colour, so the guard
+// excludes it.
+:where(.pathable-dark-background)
+  :is(#{$pathable-link-light})
+  .pathable-link:not(
+    :where(:is(#{$pathable-link-light}) .pathable-dark-background *)
+  ) {
+  color: var(--pathable-color-link);
+
+  &:hover {
+    color: color($theme-link-hover-color);
+  }
+
+  &:active {
+    color: color($theme-link-active-color);
   }
 }
 
