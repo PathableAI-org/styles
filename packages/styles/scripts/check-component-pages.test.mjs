@@ -1385,12 +1385,21 @@ test('reports declaration errors through the rendered page', () => {
   })
   const { page: rendered, errors } = renderForCheck(duplicate, sources())
   assert.deepEqual(errors, [])
-  assert.ok(
-    includes(
-      checkPage(rendered, facts({ fixturesRoot: claimsRoot })),
-      'duplicate id',
-    ),
+  assert.deepEqual(checkPage(rendered, facts({ fixturesRoot: claimsRoot })), [
+    'accessibility: region "first-part": duplicate id',
+    'accessibility family "colour-alone": "distinct" names "second-part", which is not a declared region',
+  ])
+})
+
+test('reports a react declaration error through the rendered page', () => {
+  const reactless = page(
+    converted.replace('variants:', 'react:\n  export: Widget\nvariants:'),
   )
+  const { page: rendered, errors } = renderForCheck(reactless, sources())
+  assert.deepEqual(errors, [])
+  assert.deepEqual(checkPage(rendered, facts()), [
+    'widget: react.props must be a list (it may be empty)',
+  ])
 })
 
 test('accepts a valid declaration through the rendered page', () => {

@@ -136,6 +136,7 @@ import { pageSources } from '../../../scripts/component-docs/write.mjs'
 import {
   declarationErrors,
   enrolled,
+  missingDeclarations,
 } from '../../../fixtures/harness/claims-declaration.mjs'
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
@@ -799,8 +800,8 @@ function checkStates(page, errors) {
  * placeholders. Returns { page, errors }: `page` is the rendered page, ready
  * for checkPage (with the source kept as `page.source`), or undefined when
  * the placeholders do not resolve. The rendered page keeps the source's
- * `accessibility` declaration (the rendered Markdown strips it) so checkPage
- * validates it.
+ * front matter data, since the rendered Markdown strips the `accessibility`
+ * and `react` declarations that checkPage validates.
  */
 export function renderForCheck(page, sources) {
   const errors = []
@@ -832,13 +833,14 @@ export function renderForCheck(page, sources) {
       }
     }
   }
-  const parsed = parsePage(markdown)
-  const data =
-    page.data?.accessibility === undefined
-      ? parsed.data
-      : { ...parsed.data, accessibility: page.data.accessibility }
   return {
-    page: { ...page, ...parsed, data, markdown, source: page.markdown },
+    page: {
+      ...page,
+      ...parsePage(markdown),
+      data: page.data,
+      markdown,
+      source: page.markdown,
+    },
     errors,
   }
 }
@@ -1230,6 +1232,7 @@ async function main() {
     const css = await readCompiledCss()
     const utilities = await readUtilityCss()
     const patterns = utilityPatterns(allPages)
+    errors.push(...missingDeclarations(pages))
     const coverage = await readCoverage()
     const manifest = readManifest()
     for (const page of pages) {
