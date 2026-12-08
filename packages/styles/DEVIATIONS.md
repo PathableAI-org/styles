@@ -1264,3 +1264,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The columns stack in that range, so the gutter does nothing visible, but the margin is rem-based and poked past the address column, so the slim footer scrolled sideways with 200% text.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-115: Breadcrumb separator stays on its link's line
+
+- **Component:** breadcrumb
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-breadcrumb.scss
+- **USWDS does:** From 480px draws each separator as an inline-block after the link, preceded by the word space in the markup, so when a link's last line fills its item the separator wraps onto a line of its own.
+- **PathAble changes:** From 480px the separator is absolutely positioned at its place in the line, with a 0.25em left margin for the collapsed word space and a `translate` for its USWDS vertical offset. Each item but the current page takes a right padding of the margin plus the separator's 2ex width.
+- **Reason:** At 200% text a separator alone on a line split it from the link it follows and made the trail's hierarchy unclear (<https://github.com/PathableAI-org/styles/issues/1212>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
