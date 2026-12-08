@@ -695,8 +695,8 @@ named groups, so that every condition is in exactly one shard: `width-1280`,
 
 `--shard <id>` plans as usual and runs only the work of that shard's
 conditions, in one browser. Its report names the shard in `shard`, lists only
-that shard's `conditions` and holds the plan rows (`not-enrolled` and
-`not-applicable`) as well as the shard's results. `--declarations-only`
+that shard's `conditions` and holds the plan rows (`not-applicable`) as well
+as the shard's results. `--declarations-only`
 checks the declarations, and with `--base` the removed ones, starts no browser
 and writes a report with no results and `shard` set to `declarations`; it
 exits 1 on any declaration error or removed declaration. The two options
