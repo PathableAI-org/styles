@@ -189,6 +189,64 @@ accessibility:
     - id: default-heading-counter
       fixture: default
       selector: '.pathable-step-indicator__current-step'
+    - id: counters-circle-upcoming-ring
+      fixture: counters-first-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: counters-circle-current-ring
+      fixture: counters
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: counters-circle-complete-ring
+      fixture: counters-third-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: counters-small-circle-upcoming-ring
+      fixture: counters-small-first-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: counters-small-circle-current-ring
+      fixture: counters-small
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: counters-small-circle-complete-ring
+      fixture: counters-small-third-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: centered-circle-upcoming-ring
+      fixture: centered-first-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: centered-circle-current-ring
+      fixture: centered
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: centered-circle-complete-ring
+      fixture: centered-third-current
+      selector: '.pathable-step-indicator__segment:nth-child(2)'
+      pseudo: before
+      hide: outline
+      widths: [1280]
+    - id: default-heading-counter-ring
+      fixture: default
+      selector: '.pathable-step-indicator__current-step'
+      hide: outline
   families:
     text-contrast:
       cases:
@@ -400,6 +458,16 @@ accessibility:
           centered-circle-current,
           centered-circle-complete,
           default-heading-counter,
+          counters-circle-upcoming-ring,
+          counters-circle-current-ring,
+          counters-circle-complete-ring,
+          counters-small-circle-upcoming-ring,
+          counters-small-circle-current-ring,
+          counters-small-circle-complete-ring,
+          centered-circle-upcoming-ring,
+          centered-circle-current-ring,
+          centered-circle-complete-ring,
+          default-heading-counter-ring,
         ]
       distinct:
         - [default-bar-complete, default-bar-current, default-bar-upcoming]

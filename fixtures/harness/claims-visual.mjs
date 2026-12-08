@@ -1113,6 +1113,9 @@ async function regionBox(kit, decl, located, image) {
 /** The CSS that hides a region's graphic. */
 function hideCss(decl) {
   const target = `[data-claims-hide]${decl.pseudo ? `::${decl.pseudo}` : ''}`
+  if (decl.hide === 'outline') {
+    return `${target} { outline-style: none !important }`
+  }
   return decl.hide === 'image'
     ? `${target} { background-image: none !important; mask-image: none !important; -webkit-mask-image: none !important }`
     : `${target} { visibility: hidden !important }`

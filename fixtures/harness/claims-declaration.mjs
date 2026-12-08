@@ -156,8 +156,10 @@ function checkAreas(where, declaration, context, errors) {
             `${where}: ${label}: "inset" must be a finite number of px`,
           )
         }
-        if (!['element', 'image', undefined].includes(rest.hide)) {
-          errors.push(`${where}: ${label}: "hide" must be "element" or "image"`)
+        if (!['element', 'image', 'outline', undefined].includes(rest.hide)) {
+          errors.push(
+            `${where}: ${label}: "hide" must be "element", "image" or "outline"`,
+          )
         }
         widthsOk = checkWidths(where, label, rest.widths, errors)
       }

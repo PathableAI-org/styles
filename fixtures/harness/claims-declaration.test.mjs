@@ -372,7 +372,11 @@ test('accepts the optional pseudo, inset and hide of a region and rejects bad va
   for (const inset of ['2px', null, Number.POSITIVE_INFINITY, Number.NaN]) {
     only(errorsOf(region({ inset })), '"inset" must be a finite number of px')
   }
-  only(errorsOf(region({ hide: 'all' })), '"hide" must be "element" or "image"')
+  assert.deepEqual(errorsOf(region({ hide: 'outline' })), [])
+  only(
+    errorsOf(region({ hide: 'all' })),
+    '"hide" must be "element", "image" or "outline"',
+  )
   only(
     errorsOf((value) => {
       value.states[0].pseudo = 'before'
