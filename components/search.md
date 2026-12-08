@@ -255,11 +255,11 @@ viewport.
   disabled field or button. `disabled` on the button also stops Enter in the
   field from submitting the form. Disabling only the field does not stop the
   button submitting the form without the query, so disable the button too, or
-  stop the submission in the application. `aria-disabled="true"` only changes how the
-  field or button looks and is announced, so the application must stop the
-  search being submitted itself. A disabled or `aria-disabled` field or button
-  is shown by colour alone, as the text-input and button pages describe, so
-  the application says in nearby visible text why the search is unavailable.
+  stop the submission in the application. `aria-disabled="true"` only changes
+  how the field or button looks and is announced, so the application must stop
+  the search being submitted itself. A disabled or `aria-disabled` field or
+  button is shown by colour alone, as the text-input and button pages describe,
+  so the application says in nearby visible text why the search is unavailable.
 
 <!-- /package -->
 
