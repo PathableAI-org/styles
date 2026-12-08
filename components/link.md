@@ -54,31 +54,108 @@ accessibility:
       hide: image
   families:
     text-contrast:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     non-text-contrast:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
       regions: [external-icon, new-tab-icon, dark-external-icon]
     colour-alone:
       not-applicable: The link shows no state by colour alone. A visited link keeps the colour of an unvisited link on every surface, and a link is told from the text around it by its underline at rest, hovered, pressed and focused.
     focus-visible:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     keyboard:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     name-role-state:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     target-size:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     reflow:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     text-resize:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     text-spacing:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
     forced-colours:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
       regions: [external-icon, new-tab-icon, dark-external-icon]
     reduced-motion:
-      cases: [default, external, external-new-tab, dark-background]
+      cases:
+        [
+          default,
+          external,
+          external-new-tab,
+          dark-background,
+          dark-background-light-surface,
+        ]
 react:
   export: Link
   props:
@@ -97,8 +174,10 @@ guarantees:
     claim: An external link shows a launch icon after its text, drawn in the text colour.
   - id: external-label
     claim: An external link has a visually hidden label "External." before its text, or "External, opens in a new tab." when it has target="_blank". The labels are English whatever the page language.
+  - id: nested-light-colour
+    claim: 'On a light surface nested in a dark background (the bg-white utility, the card container, summary box, table cells, breadcrumb and pagination), a link, visited or not, takes the colours it has outside the dark background, Tech Teal, #015a76; hovered and pressed as in hover-active-colour.'
   - id: dark-colour
-    claim: 'On a dark background, a link, visited or not, takes the reverse link colour, #eef0f4, not the PathAble link colour.'
+    claim: 'On a dark background, outside a light surface nested in it, a link, visited or not, takes the reverse link colour, #eef0f4, not the PathAble link colour.'
   - id: alt-external
     claim: With pathable-link--alt, an external link on a dark background has an external icon with enough contrast.
 ---
@@ -237,8 +316,9 @@ the markup and they are not in the page language.
   needed.
 - A translated hidden label on pages that are not in English, since the
   stylesheet's labels are English.
-- The accessibility claims hold on the white page surface and on
-  `pathable-dark-background`, the surfaces the fixtures use. The contrast of
+- The accessibility claims hold on the white page surface, on
+  `pathable-dark-background` and on a `bg-white` surface nested in it, the
+  surfaces the fixtures use. The contrast of
   the link text, the external icon and the focus outline on any other surface
   the application puts behind a link is the application's.
 - The claims cover the link's own rules, on its examples. Whether link text

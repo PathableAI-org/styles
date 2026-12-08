@@ -14,6 +14,188 @@ react:
       description: The top-level links as `{ href, label, current?, items? }` objects. At least one. `items` nests the next level, up to three levels.
     - name: ref
       description: A ref to the nav element.
+accessibility:
+  regions:
+    - id: default-profile
+      fixture: default
+      selector: 'a[href="/account/profile"]'
+    - id: first-current-profile
+      fixture: first-current
+      selector: 'a[href="/account/profile"]'
+    - id: first-current-bar
+      fixture: first-current
+      selector: 'a[href="/account/profile"]'
+      pseudo: after
+      hide: element
+    - id: two-levels-all-pathways
+      fixture: two-levels
+      selector: 'a[href="/pathways"]'
+    - id: two-levels-first-current-all-pathways
+      fixture: two-levels-first-current
+      selector: 'a[href="/pathways"]'
+    - id: three-levels-help-home
+      fixture: three-levels
+      selector: 'a[href="/help"]'
+    - id: three-levels-first-current-help-home
+      fixture: three-levels-first-current
+      selector: 'a[href="/help"]'
+    - id: two-levels-nested-bar
+      fixture: two-levels
+      selector: 'a[href="/pathways/healthcare/patient-care-technician"]'
+      pseudo: after
+      hide: element
+    - id: three-levels-nested-bar
+      fixture: three-levels
+      selector: 'a[href="/help/applications/documents/accepted-formats"]'
+      pseudo: after
+      hide: element
+    - id: default-bar
+      fixture: default
+      selector: 'a[href="/account/notifications"]'
+      pseudo: after
+      hide: element
+  families:
+    text-contrast:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    non-text-contrast:
+      cases: [default, first-current, two-levels, three-levels]
+      regions:
+        [
+          default-bar,
+          first-current-bar,
+          two-levels-nested-bar,
+          three-levels-nested-bar,
+        ]
+    colour-alone:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+      cues:
+        default: The current link is bold and has a 4 px bar along its left edge.
+        first-current: The current link is bold and has a 4 px bar along its left edge.
+        two-levels: The current link is bold and has a 4 px bar along its left edge.
+        two-levels-first-current: The current link is bold and has a 4 px bar along its left edge.
+        three-levels: The current link is bold and has a 4 px bar along its left edge.
+        three-levels-first-current: The current link is bold and has a 4 px bar along its left edge.
+      distinct:
+        - [default-profile, first-current-profile]
+        - [two-levels-all-pathways, two-levels-first-current-all-pathways]
+        - [three-levels-help-home, three-levels-first-current-help-home]
+    focus-visible:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    keyboard:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    name-role-state:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    target-size:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    reflow:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    text-resize:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    text-spacing:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+    forced-colours:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
+      regions:
+        [
+          default-bar,
+          first-current-bar,
+          two-levels-nested-bar,
+          three-levels-nested-bar,
+        ]
+      distinct:
+        - [default-profile, first-current-profile]
+        - [two-levels-all-pathways, two-levels-first-current-all-pathways]
+        - [three-levels-help-home, three-levels-first-current-help-home]
+    reduced-motion:
+      cases:
+        [
+          default,
+          first-current,
+          two-levels,
+          two-levels-first-current,
+          three-levels,
+          three-levels-first-current,
+        ]
 guarantees:
   - id: list
     claim: The list has no bullets, margin or padding, and a 1 px light grey border below the last item.
@@ -28,7 +210,7 @@ guarantees:
   - id: sublist
     claim: A nested list uses the smaller text size and indents its links a further 16 px for each level of nesting.
   - id: focus-ring
-    claim: When a link is focused with the keyboard, it has a 2 px solid outline in the theme's focus ring colour with no offset, so the outline stays inside the list.
+    claim: When a link is focused with the keyboard, it has a 2 px solid outline in the PathAble ink colour (or the focus ring colour a surface sets) with no offset, so the outline stays inside the list.
 ---
 
 # Side navigation
@@ -137,6 +319,8 @@ is expected behaviour.
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- accessibility -->
+
 ## The consumer owns
 
 <!-- package: styles -->
@@ -149,6 +333,11 @@ assume a 16 px root font size.
 - Keeping the list short and the nesting to three levels at most.
 - Placing the navigation beside or above the page content and its behaviour at
   narrow widths.
+- The surface behind the navigation. The accessibility claims hold on the white
+  page surface the fixtures use; the contrast of the links, the current bar and
+  the focus ring against any other surface is the application's to check.
+- What the claims do not check: that the `aria-label` and the link text are in
+  the page's language, and that the links lead where their text says.
 
 <!-- /package -->
 
@@ -161,5 +350,10 @@ assume a 16 px root font size.
 - Keeping the list short and the nesting to three levels at most.
 - Placing the navigation beside or above the page content and its behaviour at
   narrow widths.
+- The surface behind the navigation. The accessibility claims hold on the white
+  page surface the fixtures use; the contrast of the links, the current bar and
+  the focus ring against any other surface is the application's to check.
+- What the claims do not check: that the `aria-label` and the link text are in
+  the page's language, and that the links lead where their text says.
 
 <!-- /package -->
