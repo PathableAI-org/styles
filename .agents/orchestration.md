@@ -203,8 +203,11 @@ or an open blocker outside the spec or milestone still is.
 ### Merge queue
 
 - `main` requires GitHub's merge queue, and it is the only merge queue. Each
-  lead enqueues its own pull request as soon as it is ready, as
-  [Merging](git-workflow.md#merging) sets. No session keeps a queue of its
+  lead enqueues its own pull request as soon as it is ready, with exactly
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`
+  as the whole command, which runs without a permission prompt, as
+  [Merging](git-workflow.md#merging) sets; the pinned merge there is only
+  the fallback for a `main` without a queue. No session keeps a queue of its
   own, orders merges or tells a lead when to merge.
 - A coordinating session approves its leads' routine pull requests, as
   [Approval](git-workflow.md#approval) sets: on a lead's approval request it
