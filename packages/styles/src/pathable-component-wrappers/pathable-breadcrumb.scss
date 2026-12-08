@@ -82,8 +82,9 @@ $pathable-breadcrumb-separator-gap: 0.28125em;
     // item is the separator's containing block, so the separator scrolls and
     // clips with its link; `left: auto` clears the narrow layout's off-screen
     // offset. An absolutely positioned box starts at the top of the line, not
-    // on the baseline, so the separator moves down 0.3em, to where USWDS puts
-    // it in the breadcrumb's font and line height. USWDS deviation DEV-115.
+    // on the baseline, so the separator moves down 0.22em, to within a pixel of
+    // where USWDS puts it at 100% to 200% text in the breadcrumb's font and
+    // line height. USWDS deviation DEV-115.
     &:not(:last-child) {
       position: relative;
       left: auto;
@@ -93,7 +94,7 @@ $pathable-breadcrumb-separator-gap: 0.28125em;
         position: absolute;
         bottom: auto;
         margin-inline-start: $pathable-breadcrumb-separator-gap;
-        translate: 0 0.3em;
+        translate: 0 0.22em;
       }
     }
   }
