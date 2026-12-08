@@ -175,7 +175,7 @@ guarantees:
   - id: external-label
     claim: An external link has a visually hidden label "External." before its text, or "External, opens in a new tab." when it has target="_blank". The labels are English whatever the page language.
   - id: nested-light-colour
-    claim: 'On a light surface nested in a dark background (the bg-white utility, the card container, summary box, table, breadcrumb and pagination), a link, visited or not, takes the colours it has outside the dark background, Tech Teal, #015a76; hovered and pressed as in hover-active-colour.'
+    claim: 'On a light surface nested in a dark background (the bg-white utility, the card container, summary box, table cells, breadcrumb and pagination), a link, visited or not, takes the colours it has outside the dark background, Tech Teal, #015a76; hovered and pressed as in hover-active-colour.'
   - id: dark-colour
     claim: 'On a dark background, outside a light surface nested in it, a link, visited or not, takes the reverse link colour, #eef0f4, not the PathAble link colour.'
   - id: alt-external
