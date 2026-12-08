@@ -233,6 +233,27 @@ const PROBES = {
       'text-resize': cases('default'),
     },
   },
+  'contents-overlap': {
+    fixtures: {
+      default:
+        '<div style="display: contents"><p style="font-size: 1rem; line-height: 16px; margin: 0">First paragraph</p><p style="font-size: 1rem; line-height: 16px; margin: 0">Second paragraph</p></div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  'contents-text': {
+    fixtures: {
+      default:
+        '<div style="font-size: 1rem; line-height: 16px; margin: 0"><span style="display: contents">First paragraph</span><br><span style="display: contents">Second paragraph</span></div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  'contents-hidden': {
+    fixtures: {
+      default:
+        '<div style="font-size: 1rem; line-height: 16px; margin: 0"><span style="display: contents; visibility: hidden">First paragraph</span><br><span>Second paragraph</span></div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
   'paragraph-spacing': {
     fixtures: {
       default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
@@ -647,6 +668,31 @@ test('a display: contents wrapper does not hide its content from the checks', ()
     },
     'violation',
     /clips its text/u,
+  )
+})
+
+test('a display: contents wrapper does not hide overlapping text from the overlap check', () => {
+  for (const component of ['contents-overlap', 'contents-text']) {
+    expectRow(
+      {
+        component,
+        condition: 'text-200-width-375',
+        checker: 'text-resize/overlap',
+      },
+      'violation',
+      /overlaps text of/u,
+    )
+  }
+})
+
+test('hidden text inside a display: contents element is not checked for overlap', () => {
+  expectRow(
+    {
+      component: 'contents-hidden',
+      condition: 'text-200-width-375',
+      checker: 'text-resize/overlap',
+    },
+    'pass',
   )
 })
 

@@ -760,9 +760,19 @@ function overlapCheck(selector) {
   const runs = []
   for (const node of claims.textNodes(claims.scope(selector))) {
     const owner = node.parentElement
-    if (!claims.rendered(owner)) continue
+    // A `display: contents` element has no box of its own (it reports
+    // 0 × 0 and is not rendered), so it never hides the text inside it:
+    // decide from the nearest ancestor that has a box.
+    let box = owner
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    // Visibility is inherited, so the owner's covers a hidden
+    // `display: contents` ancestor that the box above does not.
+    if (!box || !claims.rendered(box)) continue
+    if (getComputedStyle(owner).visibility !== 'visible') continue
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
+      if (getComputedStyle(el).display === 'contents') continue
       if (claims.tiny(el)) hidden = true
     }
     if (hidden || claims.offPage(owner)) continue
