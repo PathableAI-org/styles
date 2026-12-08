@@ -18,7 +18,12 @@ import {
   selectTargets,
 } from './claims.mjs'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
-import { enrolled, readPages, REGION_WIDTHS } from './claims-declaration.mjs'
+import {
+  enrolled,
+  missingDeclarations,
+  readPages,
+  REGION_WIDTHS,
+} from './claims-declaration.mjs'
 import {
   cases,
   pageMarkdown,
@@ -238,7 +243,6 @@ const PROBES = {
     fixtures: { default: '<p style="font-size: 16px">Text</p>' },
     claims: { 'text-resize': cases('default') },
   },
-  plain: { fixtures: { default: '<p>Text</p>' } },
 }
 
 let probeRun
@@ -263,13 +267,7 @@ test('the probe run exits 1 and reports every result kind', () => {
   assert.equal(run.status, 1, run.stderr)
   assert.equal(run.report.declarationErrors.length, 0)
   const kinds = new Set(run.report.results.map((row) => row.result))
-  for (const kind of [
-    'pass',
-    'violation',
-    'indeterminate',
-    'not-applicable',
-    'not-enrolled',
-  ]) {
+  for (const kind of ['pass', 'violation', 'indeterminate', 'not-applicable']) {
     assert.ok(kinds.has(kind), `no ${kind} result`)
   }
 })
@@ -703,15 +701,34 @@ test('a state scopes the check to its element', () => {
   )
 })
 
-test('a page without a declaration is not enrolled and does not fail the run', () => {
-  const [row, ...others] = rows(probes(), { component: 'plain' })
-  assert.equal(others.length, 0)
-  assert.equal(row.result, 'not-enrolled')
-  assert.equal(row.family, '-')
-  const scratch = scratchOf({ plain: PROBES.plain })
+test('a static page without a declaration fails the run with a declaration error', () => {
+  const scratch = scratchOf({ plain: { fixtures: { default: '<p>Text</p>' } } })
   const run = runClaims(scratch)
-  assert.equal(run.status, 0, run.stderr)
-  assert.match(run.stdout, /1 not enrolled/u)
+  assert.equal(run.status, 1)
+  assert.equal(run.report.declarationErrors.length, 1)
+  assert.match(
+    run.report.declarationErrors[0],
+    /^plain\.md: a static page must declare its accessibility claims/u,
+  )
+  assert.match(run.stderr, /a static page must declare its accessibility/u)
+  assert.deepEqual(run.report.results, [])
+  const only = runClaims(scratch, ['--declarations-only'])
+  assert.equal(only.status, 1)
+  assert.equal(only.report.declarationErrors.length, 1)
+  assert.match(only.stderr, /a static page must declare its accessibility/u)
+  assert.deepEqual(only.report.results, [])
+})
+
+test('the plan still gives a page without a declaration a not-enrolled row', () => {
+  const scratch = scratchOf({ plain: { fixtures: { default: '<p>Text</p>' } } })
+  const root = join(scratch, 'fx')
+  const pages = readPages(join(scratch, 'components'))
+  const { rows, work } = planRuns(selectTargets(pages, [], root), root)
+  assert.equal(work.length, 0)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].component, 'plain')
+  assert.equal(rows[0].result, 'not-enrolled')
+  assert.equal(rows[0].family, '-')
 })
 
 test('a not-applicable family is reported with its reason', () => {
@@ -729,7 +746,7 @@ test('a run covers one fixture, one component or every page', () => {
       fixtures: { one: '<p>One</p>', two: '<p>Two</p>' },
       claims: {},
     },
-    beta: { fixtures: { default: '<p>Text</p>' } },
+    beta: { fixtures: { default: '<p>Text</p>' }, claims: {} },
   })
   const pairs = (run, result) =>
     run.report.results
@@ -740,8 +757,9 @@ test('a run covers one fixture, one component or every page', () => {
   assert.deepEqual([...new Set(pairs(all, 'pass'))].sort(), [
     'alpha/one',
     'alpha/two',
+    'beta/default',
   ])
-  assert.deepEqual(pairs(all, 'not-enrolled'), ['beta/-'])
+  assert.deepEqual(pairs(all, 'not-enrolled'), [])
 
   const component = runClaims(scratch, ['alpha'])
   assert.equal(component.status, 0, component.stderr)
@@ -758,7 +776,7 @@ test('a run covers one fixture, one component or every page', () => {
 
   const idle = runClaims(scratch, ['beta'])
   assert.equal(idle.status, 0, idle.stderr)
-  assert.deepEqual(pairs(idle, 'not-enrolled'), ['beta/-'])
+  assert.deepEqual([...new Set(pairs(idle, 'pass'))], ['beta/default'])
 })
 
 test('an unknown component or fixture target is an error', () => {
@@ -827,7 +845,9 @@ test('--base fails when a declaration the base had is gone, and passes when kept
   assert.equal(removed.report.removed.length, 1)
 
   const without = runClaims(scratch)
-  assert.equal(without.status, 0, without.stderr)
+  assert.equal(without.status, 1)
+  assert.match(without.stderr, /alpha\.md: a static page must declare/u)
+  assert.deepEqual(without.report.removed, [])
   assert.match(
     without.stdout,
     /no --base: removed declarations were not compared/u,
@@ -835,27 +855,26 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 })
 
 // The real pages' own claims, and the browser run over them, are
-// check:claims's job, so this asserts only what the plan holds whatever is
-// enrolled: each static page without a declaration gets a not-enrolled row,
-// and no enrolled page does. It starts no browser.
-test('the real repository reports each static page without a declaration as not enrolled', () => {
+// check:claims's job, so this asserts only that every static page declares its
+// claims: no missing-declaration error and no not-enrolled row in the plan. It
+// starts no browser.
+test('every static page in the real repository declares its claims', () => {
   const repoFixtures = join(import.meta.dirname, '..')
   const pages = readPages(join(repoFixtures, '..', 'components'))
+  const statics = pages.filter((page) => page.data.kind === 'static')
+  assert.ok(statics.length > 0)
+  for (const page of statics) {
+    assert.equal(enrolled(page), true, page.slug)
+  }
+  assert.deepEqual(missingDeclarations(pages), [])
   const { rows } = planRuns(
     selectTargets(pages, [], repoFixtures),
     repoFixtures,
   )
-  const notEnrolled = new Set(
-    rows
-      .filter((row) => row.result === 'not-enrolled')
-      .map((row) => row.component),
+  assert.deepEqual(
+    rows.filter((row) => row.result === 'not-enrolled'),
+    [],
   )
-  const statics = pages.filter((page) => page.data.kind === 'static')
-  assert.ok(statics.length > 0)
-  for (const page of statics) {
-    assert.equal(notEnrolled.has(page.slug), !enrolled(page), page.slug)
-  }
-  assert.equal(notEnrolled.size, statics.filter((p) => !enrolled(p)).length)
 })
 
 test('arguments name an optional base ref and the targets', () => {

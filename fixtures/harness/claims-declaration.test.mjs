@@ -9,6 +9,7 @@ import {
   FAMILIES,
   declarationErrors,
   enrolled,
+  missingDeclarations,
   pagesAtRef,
   readPages,
   REGION_WIDTHS,
@@ -136,10 +137,33 @@ test('field-boundary: a selector around a field is accepted; anything else is an
   )
 })
 
-test('a page without a declaration is not enrolled and has no errors', () => {
+test('a page without a declaration is not enrolled and has no declaration errors', () => {
   const plain = { slug: 'widget', data: { kind: 'static' } }
   assert.equal(enrolled(plain), false)
   assert.deepEqual(declarationErrors(plain, { fixturesRoot }), [])
+})
+
+test('a static page without a declaration is one missing-declaration error naming the file', () => {
+  const plain = { file: 'widget.md', slug: 'widget', data: { kind: 'static' } }
+  const errors = missingDeclarations([plain])
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^widget\.md: a static page must declare its/u)
+  assert.match(errors[0], /"accessibility" field/u)
+})
+
+test('a declared static page and a page of another kind are not missing a declaration', () => {
+  const declared = {
+    slug: 'a',
+    data: { kind: 'static', accessibility: { claims: {} } },
+  }
+  assert.deepEqual(missingDeclarations([declared]), [])
+  for (const kind of ['token', 'component', undefined]) {
+    assert.deepEqual(
+      missingDeclarations([{ slug: 'w', data: { kind } }]),
+      [],
+      String(kind),
+    )
+  }
 })
 
 test('rejects a declaration on a page that is not static', () => {

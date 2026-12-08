@@ -15,9 +15,12 @@ not shown how the claims are checked.
 - Every claim is decided by an automated check and traces to a criterion.
 - An indeterminate result is never a pass. It fails the run.
 - No exception, allowlist or suppression is used to reach a pass.
-- Declaring claims enrolls a component. A declaration present on the base
-  branch cannot be removed, and a family claimed there cannot be dropped or
-  marked not applicable.
+- Every static component page declares its claims. A static page without a
+  declaration is a declaration error, so a new static page enrolls when it is
+  added. A declaration present on the base branch cannot be removed, and a
+  family claimed there cannot be dropped or marked not applicable.
+- A failure whose cause is shared CSS gets its own issue, ordered before every
+  component it blocks.
 - Claims come from one source, the page's declaration, and read the same on
   every surface that shows them.
 - Every component page states what the consumer owns, including what the checks
@@ -27,9 +30,9 @@ not shown how the claims are checked.
   an upstream reference, and its override cites it.
 - Every declared claim passes on every enrolled fixture in every release.
 - Each release's evidence names what it covers: the claims, fixtures,
-  conditions, tool versions, the browser engine (Chromium only) and results,
-  and every component that is not enrolled. The checks claim nothing about
-  Firefox, Safari or any other browser engine.
+  conditions, tool versions, the browser engine (Chromium only) and results.
+  No static component is left out as not enrolled. The checks claim nothing
+  about Firefox, Safari or any other browser engine.
 
 ## Families
 
@@ -487,8 +490,9 @@ that only exists under `prefers-reduced-motion: no-preference` passes.
 
 ## Declaration
 
-A static page declares claims in an optional `accessibility` front matter
-field. No other kind of page may. The example below is one page's declaration.
+Every static page declares its claims in a required `accessibility` front
+matter field. No other kind of page may. The example below is one page's
+declaration.
 
 ```yaml
 accessibility:
@@ -629,7 +633,8 @@ result and detail. The result is one of:
   colour or region the check cannot resolve). It fails the run.
 - `not-applicable`: the family is marked not applicable; the detail is the
   reason. It never fails the run.
-- `not-enrolled`: the page declares no claims. It never fails the run.
+- `not-enrolled`: the page declares no claims. The page also has a declaration
+  error, which fails the run, and the release gate refuses the row.
 
 The run exits 1 on any declaration error, removed declaration, violation or
 indeterminate result. It prints one line to stderr for each, a summary line to
@@ -657,9 +662,9 @@ pnpm --filter @pathableai/fixtures check:claims --base origin/main
 file;
 the fixtures package's general `test` script leaves them out, so in CI they
 run only in the `accessibility-claims-declarations` job. Those tests start a browser only
-on scratch pages: the test over the real repository checks the not-enrolled
-rows from the plan alone, and the browser run over every enrolled page is
-`check:claims`'s alone. `check:claims` takes optional
+on scratch pages: the test over the real repository checks that every static
+page declares its claims, from the pages alone, and the browser run over every
+static page is `check:claims`'s alone. `check:claims` takes optional
 targets before or after `--base`:
 
 | Run              | Command                                                               |
@@ -669,8 +674,8 @@ targets before or after `--base`:
 | The enrolled set | `pnpm --filter @pathableai/fixtures check:claims`                     |
 | Base comparison  | add `--base origin/main` (CI uses `origin/<the pull request's base>`) |
 
-Without a target it covers every static page: enrolled ones are checked and the
-others reported not enrolled. Without `--base`, no declaration is compared and
+Without a target it covers every static page; a static page that declares
+nothing is a declaration error. Without `--base`, no declaration is compared and
 the output says so; a full history (not a shallow clone) is needed for it. An
 unknown component or fixture is an error.
 
@@ -797,7 +802,8 @@ package and exits non-zero when:
 - it writes no report (an earlier report is deleted first, so a stale one
   never counts) or the report is not valid JSON or has no results;
 - the report lists a declaration error or a removed declaration;
-- any result is other than `pass`, `not-applicable` or `not-enrolled`;
+- any result is other than `pass` or `not-applicable`, so a `not-enrolled`
+  row is refused;
 - a static component page is missing from the results;
 - a component has a `not-enrolled` row and any other row.
 
@@ -807,8 +813,7 @@ release as `accessibility-claims-report.json`. The consumer entry point of that
 version links to the asset, and the attach step fails if the uploaded asset's
 download URL differs from that link once percent-encoding is decoded. The
 upload and that check are tried up to three times, with a pause between
-attempts, before the step fails. A `not-enrolled` component appears in the
-report as not enrolled, never as passing.
+attempts, before the step fails.
 
 When the attach step still fails after a publish, repair it by running the
 Release workflow by hand (`workflow_dispatch`) with the published
@@ -818,6 +823,8 @@ version that is not plain semver or differs from the checked-out package, and
 it never publishes.
 
 ## Enrolling a component
+
+A new static page enrolls when it is added, in the same pull request.
 
 1. Add the `accessibility` field to the static page's front matter, with every
    family claimed or marked not applicable, and any `states` the claims need.
@@ -834,8 +841,10 @@ it never publishes.
    regions of a `distinct` group must be the same height and have the same text.
 4. Run `check:claims <slug>` and read each violation and indeterminate result.
 5. Fix the cause in the CSS or the fixture's markup, as the page and fixtures
-   are the specification. Do not narrow the declaration, add an exception or
-   mark a family not applicable to get a pass. When a fix departs from USWDS,
+   are the specification. When the cause is shared CSS, stop, file its own
+   issue and order it before every component it blocks. Do not narrow the
+   declaration, add an exception or mark a family not applicable to get a
+   pass. When a fix departs from USWDS,
    add an entry to the [deviation register](../../packages/styles/DEVIATIONS.md)
    and cite its id in the SCSS.
 6. Add to The consumer owns what the claims leave to the application.

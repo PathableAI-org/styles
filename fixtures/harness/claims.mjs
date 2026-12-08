@@ -39,6 +39,7 @@ import {
 import {
   declarationErrors,
   enrolled,
+  missingDeclarations,
   FAMILIES,
   pagesAtRef,
   readPages,
@@ -1417,7 +1418,10 @@ async function main(argv) {
   const dir = componentsRoot()
   const pages = readPages(dir)
   const selection = selectTargets(pages, targets)
-  const errors = pages.flatMap((page) => declarationErrors(page))
+  const errors = [
+    ...missingDeclarations(pages),
+    ...pages.flatMap((page) => declarationErrors(page)),
+  ]
   const removed = base
     ? removedDeclarations(pagesAtRef(base, repoRootOf(dir)), pages)
     : []
