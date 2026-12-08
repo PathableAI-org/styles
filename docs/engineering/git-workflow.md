@@ -213,7 +213,10 @@ explains the queue.
 ## CI checks
 
 `ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
-(and on demand), and `docs-deploy.yml` on pushes to `main` only:
+(and on demand), and `docs-deploy.yml` on pushes to `main` only.
+`ci-full.yml` also runs for each merge-queue merge group (`merge_group`),
+where every job runs, as on a manual run, because the queue needs
+`CI result` on the merge group itself:
 
 - `ci-full.yml`: ESLint and the repository tooling tests, Markdownlint,
   stylelint (on a pull request, only the changed `.scss` files) with the
@@ -226,7 +229,7 @@ explains the queue.
   nothing gates the push. `accessibility-claims-affected` first chooses the
   enrolled components to check: on a pull request only those the change
   affects, found by comparing the compiled CSS of the base and the head with
-  the changed paths, and on a push or manual run every one.
+  the changed paths, and on a push, manual run or merge group every one.
   Then `accessibility-claims-declarations` (the runner
   tests, the declarations and the removed-declaration check), a matrix of
   `accessibility-claims (<shard>)` jobs, each running one group of browser
@@ -267,18 +270,23 @@ React unit tests, including the supported React versions tests
 ([React unit tests](../testing/README.md#react-unit-tests)). It runs when a
 pull request touches `packages/react/`, `packages/styles/`, `fixtures/`, the
 root manifest, the lockfile, the workspace file, the shared setup action or
-the workflow, and on every manual run, and `CI result` requires it. The
+the workflow, and on every manual run and merge group, and `CI result`
+requires it. The
 `react-parity` job builds the styles and React packages and runs the parity
 check, the server-safe check and
 the CSS coverage check for every React example ([the parity check](../testing/fixtures.md#the-parity-check),
 [the server-safe check](../testing/fixtures.md#the-server-safe-check),
 [the CSS coverage check](../testing/fixtures.md#the-css-coverage-check)). It runs when a
 pull request touches `packages/react/`, `fixtures/`, `components/`, the
-lockfile, the shared setup action or the workflow, and `CI result` requires it.
+lockfile, the shared setup action or the workflow, and on every manual run
+and merge group, and `CI result` requires it.
 
-GitHub's required checks are the aggregate jobs `CI result` and
-`Storybook result`. `CI result` covers every other job in `ci-full.yml`,
-the React jobs included. They treat skipped jobs as passing.
+The `main` ruleset requires one check, the aggregate job `CI result`, which
+covers every other job in `ci-full.yml`, the React jobs included, and treats
+skipped jobs as passing. `Storybook result` aggregates
+`storybook-quality.yml` the same way but is not required: that workflow runs
+on pull requests only, so requiring it would also need a `merge_group`
+trigger, or every merge group would wait for it until the queue times out.
 
 ## Corrections
 

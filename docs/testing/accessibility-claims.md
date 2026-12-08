@@ -738,8 +738,8 @@ Every enrolled component runs (`all`) when:
   a file added, removed or differing in bytes under either folder selects
   every component, with a reason such as
   `served asset img/sprite.svg changed, which any fixture may load`;
-- the run is a push to `main` or a manual run, which always check every
-  enrolled component.
+- the run is a push to `main`, a manual run or a merge-queue merge group,
+  which always check every enrolled component.
 
 The comparison takes the `@pathableai/styles` package roots of a build of the
 base and a build of the head
@@ -780,7 +780,7 @@ which merges every report and uploads the single `accessibility-claims-report`
 artifact. The merge job runs even when a shard failed, so the artifact and the
 job summary hold what was found; a shard whose report is missing fails it. The
 jobs run on a pull request that changes the claims' inputs, on every manual
-run and on every push to `main`. A push to `main` runs only the claims jobs, as
+run and merge-queue merge group, and on every push to `main`. A push to `main` runs only the claims jobs, as
 a backstop: nothing blocks the push. See
 [Git workflow](../engineering/git-workflow.md#ci-checks).
 
