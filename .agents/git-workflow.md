@@ -310,11 +310,12 @@ No agent merges or enqueues past any of these, whatever approval it holds:
   `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged`. Read
   every timeline page, `page=1`, `2` and on until a page holds fewer than
   100 events, and take the last queue event across all of them; a page
-  without one says nothing:
+  without one says nothing. The first line the command prints is the page's
+  event count:
 
   ```sh
   gh api 'repos/PathableAI-org/styles/issues/<number>/timeline?per_page=100&page=<n>' \
-    --jq '.[] | select(.event == "added_to_merge_queue" or .event == "removed_from_merge_queue") | "\(.event) \(.actor.login)"'
+    --jq '"events: \(length)", (.[] | select(.event == "added_to_merge_queue" or .event == "removed_from_merge_queue") | "\(.event) \(.actor.login)")'
   ```
 
   Then:
@@ -327,15 +328,19 @@ No agent merges or enqueues past any of these, whatever approval it holds:
     handle it as [Keeping up to date](#keeping-up-to-date) sets. When the
     actor is a person, that person took it out of the queue: treat it as a
     request to wait ([Vetoes](#vetoes)), do not enqueue it again, and report
-    it.
+    "dropped from the queue and not recoverable", with the reason "taken out
+    of the queue by <login>", as
+    [Keeping up to date](#keeping-up-to-date) sets.
   - The latest queue event is `added_to_merge_queue`: it is still queued.
     Schedule the next check-in, about 30 minutes out.
-  - No queue event on any page: report it instead of scheduling another
-    check-in.
+  - No queue event on any page: report "dropped from the queue and not
+    recoverable", with the reason "no merge-queue event found", the same
+    way, instead of scheduling another check-in.
 
   This is the one exception to "do not reschedule it as a loop"
   (`.agents/orchestration.md#concurrency`): at most one check-in is scheduled
-  at a time, and the chain ends when the pull request merges or is dropped.
+  at a time, and the chain ends when the pull request merges or is reported
+  dropped.
 - Say it merged only once it has.
 - Fallback: only when GitHub reports that `main` does not require a merge
   queue, merge with exactly
