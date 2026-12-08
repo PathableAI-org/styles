@@ -1,5 +1,5 @@
 ---
-description: Deliver a milestone's top-level issues, independent ones in parallel within a session budget, each in its own cloud session running orchestrate-spec on Sonnet (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Coordinates one merge queue for the whole milestone.
+description: Deliver a milestone's top-level issues, independent ones in parallel within a session budget, each in its own cloud session running orchestrate-spec on Sonnet (or the orchestrate skill for an issue with no sub-issues), then review the milestone with Opus. Approves the standalone issues' routine pull requests; each lead enqueues its own in GitHub's merge queue.
 argument-hint: <milestone-url> [max-sessions=3]
 disable-model-invocation: true
 ---
@@ -14,12 +14,16 @@ The first argument is the milestone URL,
 The optional `max-sessions=N` argument is the session budget for the whole
 milestone, default 3, under the rules in
 [Parallel delivery](../../.agents/orchestration.md#parallel-delivery).
-`max-sessions=1` delivers the issues one at a time, with no merge queue. When it is above 1, this session owns
-the milestone's merge queue.
+`max-sessions=1` delivers the issues one at a time. Each lead enqueues its
+own pull request in GitHub's merge queue, which `main` requires; no session
+orders merges ([Merge queue](../../.agents/orchestration.md#merge-queue)).
 
-This session coordinates only. It does not implement, review, approve, close
-or merge anything itself, and it does not relay questions from the issue
-sessions: each one puts its own questions to the person directly. Each spec is
+This session coordinates only. It does not implement, review, close or merge
+anything itself, and it does not relay questions from the issue sessions:
+each one puts its own questions to the person directly. It approves only the
+standalone issues' routine (non-High) pull requests, as
+[Approval](../../.agents/git-workflow.md#approval) sets; a spec session
+approves its own children's. Each spec is
 delivered by the [`orchestrate-spec` command](orchestrate-spec.md) in its own
 cloud session, which owns the sessions and models it starts in turn.
 
@@ -122,31 +126,40 @@ run beside every issue already running:
      Its blockers are closed: <each blocker issue, or none>.
      Follow .agents/orchestration.md through to a pull request.
 
-     Merging: this session's person asks you to merge your own pull request once
-     a person has approved it, as the repository rules require for every pull
-     request (AGENTS.md, Enforced agent guardrails). Approval is an approving
-     review by a person on the pull request, or the person's own answer in this
-     session approving it. When you ask for approval, name the head SHA.
-     Before merging, check GitHub for that review or quote the person's answer
-     in your report, and confirm the approval still covers the head you merge,
-     as "Approval and review across merges of `main`" in
-     .agents/git-workflow.md sets; when it does not, ask again. This replaces only the orchestrate skill's
-     hand-off step: never merge before that approval, never enable auto-merge,
-     and never merge a release pull request.
+     Merging: main requires GitHub's merge queue. Once your pull request is
+     ready and approved, enqueue it yourself straight away with exactly
+     gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue
+     as the whole command. It runs without a permission prompt. Follow it
+     until it merges or is dropped, as Merging in .agents/git-workflow.md
+     sets, and "Lead sessions in the merge queue" in
+     .agents/orchestration.md. Merge origin/main only as "Keeping up to
+     date" there sets.
 
-     Merge queue: <this session's ID, or none when max-sessions is 1>. With a
-     queue owner, follow "Lead sessions in the merge queue" in
-     .agents/orchestration.md: report ready to merge to the queue owner and
-     merge only when it tells you that you are next.
+     Approval, as Approval in .agents/git-workflow.md sets, naming the head
+     SHA:
+     - High: the person approves, by an approving review on the pull
+       request or their own answer in this session. Ask them directly.
+     - Otherwise milestone session <this session's ID> approves. Send it an
+       approval request with send_message: the pull request URL, head SHA
+       and tier, and that every local review round is clean with no
+       escalation open. It confirms the Tier line is not High, CI passed on
+       that head, and there is no hold label or person's request to wait,
+       and replies "approved <head SHA>". Record "Approved by session <its
+       ID> at <SHA>" in the pull request body.
+     Before enqueueing, confirm the approval still covers the head, as
+     "Approval and review across merges of `main`" in
+     .agents/git-workflow.md sets; when it does not, ask again. Never merge
+     with failing or pending CI, never enable auto-merge, and never merge a
+     release pull request.
 
      Your "merged" report names each trivial conflict you resolved merging
      main and its resolution, or none, as "Trivial conflicts" in
      .agents/orchestration.md sets.
 
      Put anything only a person can decide (an orchestration stop point, an
-     escalation from review, a guardrail-hook stop, or the pull request waiting
-     for approval) to the person directly in this session, with the options and
-     your recommendation, and wait for the answer.
+     escalation from review, a guardrail-hook stop, or a High pull request
+     waiting for approval) to the person directly in this session, with the
+     options and your recommendation, and wait for the answer.
      ```
 
    - The `append_system_prompt` for either is, filled in:
@@ -155,8 +168,6 @@ run beside every issue already running:
      This session was started by milestone session <this session's ID>, which
      is delivering milestone <milestone URL> within a session budget and
      waits for <issue URL> to be closed before starting any issue it blocks.
-     Merge queue owner for the whole milestone: <this session's ID, or none
-     when max-sessions is 1>.
      Put questions for a person to the person directly; do not send them to the
      milestone session. Use send_message to session <this session's ID> only to:
      - report that your work is done: for a spec, once you have relayed the
@@ -166,11 +177,10 @@ run beside every issue already running:
        none, as "Trivial conflicts" in .agents/orchestration.md sets.
      - report that the issue is closed, once the person says so or you see it
        closed on GitHub.
-     - send the merge queue messages that "Parallel delivery" in
-       .agents/orchestration.md sets: for a standalone issue, "ready to
-       merge", "waiting for approval", the approval and "merged"; for a spec,
-       the slots and pull requests it parks when its budget is lowered, and
-       the answer when the milestone asks for a lead's session ID.
+     - for a standalone issue: ask for approval of a pull request that is
+       not High, and report "dropped from the queue and not recoverable",
+       with the reason, when merging main cannot recover it.
+     - for a spec: report the slots it frees when its budget is lowered.
      ```
 
      For a spec, add to it, filled in:
@@ -181,8 +191,8 @@ run beside every issue already running:
      change it by message; never ask it for more.
      ```
 
-3. End the turn. Do not poll: the issue sessions' reports and the merge
-   queue's messages arrive as new turns. While any issue is open, keep
+3. End the turn. Do not poll: the issue sessions' reports and approval
+   requests arrive as new turns. While any issue is open, keep
    exactly one check-in scheduled, about two hours out (`send_later`). On
    each check-in:
    - read each running issue's state on GitHub; for one that is closed, go
@@ -193,14 +203,21 @@ run beside every issue already running:
    - schedule the next check-in.
 
    When an issue session reports, check its issue on GitHub the same way.
-   Pass any trivial conflicts a report or a "merged" queue message names on
-   to the person as
+   Pass any trivial conflicts a report names on to the person as
    [Trivial conflicts](../../.agents/orchestration.md#trivial-conflicts) sets.
 
-4. When you own the merge queue, run it for every pull request in the
-   milestone, the spec sessions' children included, as
-   [Merge queue](../../.agents/orchestration.md#merge-queue) sets. You may
-   park a standalone issue session, and resume it later, as
+4. When a standalone issue session asks you to approve a pull request that
+   is not High, approve it as
+   [Approval](../../.agents/git-workflow.md#approval) sets: read the pull
+   request on GitHub, confirm its Tier line is not High, the session reports
+   every local review round clean with no escalation open, every CI check on
+   the named head SHA passed, and it has no `hold` label and no request from
+   the person to wait. Then reply `approved <head SHA>`; otherwise say which
+   item fails. Never approve a High pull request: that session asks the
+   person directly. When a standalone issue session reports its pull request
+   "dropped from the queue and not recoverable", tell the person. You may
+   park a standalone issue session before its pull request is enqueued,
+   never while it is in the queue, and resume it later, as
    [Session budget](../../.agents/orchestration.md#session-budget) sets.
 5. Count an issue delivered only when GitHub shows it closed; its slots are
    then free. Archive its issue session as

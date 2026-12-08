@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Lead one PathAble design-system delivery issue through local implementation, independent local review and verification appropriate to its risk tier, and a single pull request, which the lead merges when it is routine and a person reviews and merges otherwise.
+description: Lead one PathAble design-system delivery issue through local implementation, independent local review and verification appropriate to its risk tier, and a single pull request, which the lead enqueues in the merge queue once it is approved, by a person for High work and otherwise by its coordinating session or itself.
 ---
 
 # Lead a delivery issue
@@ -63,20 +63,23 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   visual capture verdict line for each round. Open the pull request with the
   matching risk label.
 - **Merge or hand off.** Decide whether the pull request is routine or needs
-  a person, as
+  a person (High), as
   [Merge timing](../../git-workflow.md#merge-timing)
-  defines, and record it with the item that matched under Tier in the pull
-  request body; when unsure, it needs a person. When your prompt names a
-  merge queue owner, whichever it is, report ready, update from `main` and
-  merge only when you are next, as
-  [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue)
-  sets. Otherwise: routine, once every CI check on the head has passed, with
-  none pending, and the pull request has no `hold` label, merge it with that
-  head's SHA, or enqueue it when `main` requires a merge queue, as
-  [Merging](../../git-workflow.md#merging) sets, and tell the person its URL; needs a person, notify the person
-  and keep the branch
-  [up to date](../../git-workflow.md#keeping-up-to-date)
-  with `main` while they review.
+  defines, and record it with the trigger that matched under Tier in the pull
+  request body; when unsure, it is High. Once every CI check on the head has
+  passed, get its [approval](../../git-workflow.md#approval): for High, from
+  the person, naming the head SHA (a stop point); otherwise from the
+  coordinating session your prompt names, or give it yourself when none
+  coordinates you, after the same confirmations, and record it in the body.
+  Then enqueue it yourself straight away with the exact `merge-async`
+  request, which runs without a permission prompt, and follow it until it
+  merges or is dropped, as [Merging](../../git-workflow.md#merging) sets.
+  Under an orchestrator, also follow
+  [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue).
+  Merge `origin/main` only as
+  [Keeping up to date](../../git-workflow.md#keeping-up-to-date) sets; this
+  replaces the shared skill's "keep the branch current". Tell the person its
+  URL once it has merged.
 
 ## Requests
 

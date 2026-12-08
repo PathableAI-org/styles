@@ -1,7 +1,8 @@
 # Git workflow: rules for agents
 
 Any agent that drafts a delivery issue, sets a risk tier, branches, opens a
-pull request, keeps one up to date or merges one follows this file. The
+pull request, approves one, updates one from `main` or enqueues one follows
+this file. The
 orchestrate lead reads it through the profile, `.agents/orchestration.yml`.
 Paths are from the repository root. The reasons behind these rules are
 explained for people in `docs/engineering/git-workflow.md`; read it only when
@@ -99,6 +100,8 @@ Work is **High** when any of these holds:
 | Changes keyboard, focus or ARIA behaviour of an interactive component (focus trapping, Escape handling, roving focus, `aria-*` state, `inert`)                                | Component source in `packages/react/src/components/`, and the interaction stories that cover it                                                                                                                                                                                                                                                                                         |
 | Changes a package's consumer agent guidance contract: removes or reverses advice, or changes required imports, entry points, theming or server/client boundaries it describes | Source pages in `components/` that build `packages/styles/components/`, including `components/entry-point.md`, the source of the styles guidance entry point `packages/styles/components/SKILL.md` (built, not committed), or the React guidance sources `components/react/` and the React examples in `fixtures/`, which build `packages/react/agent-guidance/` (built, not committed) |
 | Needs a major changeset                                                                                                                                                       | The `.changeset/*.md` file in the pull request                                                                                                                                                                                                                                                                                                                                          |
+| Changes a [guardrail path](#guardrail-paths)                                                                                                                                  | The changed paths, against `guardrailPaths` in `scripts/guardrail-paths.mjs`                                                                                                                                                                                                                                                                                                            |
+| Changes how a check runs or what it accepts: a `check*`, `lint*` or `test*` script in a `package.json`, or what such a script runs other than the tests                       | Scripts, harnesses and configuration such as `scripts/check-agent-guidance.mjs`, `packages/styles/scripts/lint-tokens.mjs`, `packages/styles/scripts/check-component-pages.mjs`, `packages/styles/scripts/check-packed-css.mjs`, `fixtures/harness/axe.mjs`, the Storybook `test-runner.js` files or `packages/react/vitest.config.ts`                                                  |
 
 Otherwise, work is **Standard** when it changes the public contract additively
 or changes what a consumer sees:
@@ -214,89 +217,132 @@ committing" routes for the changed paths:
 
 ### Routine or needs a person
 
-A pull request needs a person when any of these is true; otherwise it is
-routine. When unsure, it needs a person. Record which it is, and the item
-that matched, under Tier in the pull request body.
+A pull request **needs a person** exactly when its tier is High, including a
+`major` changeset or a `minor` one marked `**Breaking change**`, and the
+guardrail-path and check triggers in [Triggers](#triggers). Every other pull
+request is **routine**. When unsure whether work is High, it is High. Record
+which it is, and the trigger that matched, under Tier in the pull request
+body.
 
-1. Its tier is High, including a `major` changeset or a `minor` one marked
-   `**Breaking change**`.
-2. It changes a [guardrail path](#guardrail-paths), or it changes how a check
-   runs or what it accepts: a `check*`, `lint*` or `test*` script in any
-   `package.json`, or a script, harness or configuration such a script runs
-   other than the tests themselves, such as
-   `scripts/check-agent-guidance.mjs`,
-   `packages/styles/scripts/lint-tokens.mjs`,
-   `packages/styles/scripts/check-component-pages.mjs`,
-   `packages/styles/scripts/check-packed-css.mjs`,
-   `fixtures/harness/axe.mjs`, the Storybook `test-runner.js` files or
-   `packages/react/vitest.config.ts`.
-3. It adds, removes or renames a package entry point: an `exports` path, a
-   `bin`, or a published file or directory in a package's `package.json`.
-4. It adds or changes a rule or convention that every component, component
-   page or fixture follows, such as in `GLOSSARY.md`,
-   `packages/styles/BRAND_RULES.md`, `components/README.md` or
-   `fixtures/README.md`.
-5. It carries a design or product decision the delivery issue did not already
-   accept: its Decisions for the reviewer lists a `Contract change`, or a
-   `Tradeoff` that chooses between designs.
-6. A review escalated something, or the lead reached a stop point
-   (`.agents/orchestration.md#stop-points`), for this change, whatever the
-   person's answer was.
-7. It is a release pull request (`ci: version packages`), or it has the `hold`
-   label, or a person asked for it to wait.
+A design or product decision the delivery issue did not already accept (a
+`Contract change`, or a `Tradeoff` that chooses between designs, in Decisions
+for the reviewer), an escalation and every other stop point go to the person
+as stop points (`.agents/orchestration.md#stop-points`). The person's answer
+settles the question; it is not a separate merge approval, and it does not
+make the pull request need a person.
+
+### Approval
+
+Every pull request is approved for the head it enqueues, before it enqueues:
+
+- **Needs a person (High).** The person approves: an approving review by a
+  person on the pull request, or the person's own answer approving it, given
+  in the lead's session or relayed word for word by an orchestrating session.
+  The request for it names the head SHA. Passing checks and bot comments are
+  not approval.
+- **Routine.** The coordinating session approves: the spec session that
+  started the lead, or the milestone session for a standalone issue. With no
+  coordinating session, the lead approves its own. Before approving, the
+  approver confirms all of these, and otherwise does not approve:
+  1. the pull request's Tier line is not High;
+  2. the lead reports every local review round clean, with no escalation
+     open;
+  3. every CI check on the named head SHA has completed and passed;
+  4. the pull request has no `hold` label, and no person has asked it to
+     wait.
+
+  The approver replies `approved <head SHA>`. The lead records
+  `Approved by <session> at <SHA>` in the pull request body, then enqueues.
+  No GitHub approving review is given: agent sessions act on GitHub as the
+  code owner's own account, the pull request's author, so GitHub cannot
+  record one and enforces none. These rules are the only approval gate.
+
+Either approval covers later heads only as
+[Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
+sets; otherwise ask again.
+
+### Vetoes
+
+No agent merges or enqueues past any of these, whatever approval it holds:
+
+- a release pull request (`ci: version packages`): merging it publishes to
+  npm, so only a person merges it, and no agent marks one ready;
+- the `hold` label;
+- a person asking for the pull request to wait.
 
 ### Merging
 
 - The repository squash-merges, with the pull request title as the commit
   subject.
-- Merge your own **routine** pull request only when, for the head you merge,
-  every local review round is clean with no escalation open, every CI check
-  has completed and passed (none pending, skipped for a failure or
-  cancelled), and there is no `hold` label. Then tell the person its URL and
-  that it merged.
-- Merge a pull request that **needs a person** only after a person has
-  approved it and asked you to merge, and only while that approval still
-  covers the head you merge
-  ([Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)).
-  Passing checks and bot comments are not approval.
-- Merge with exactly
-  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
-  with the 40-character head SHA, as the whole command. A hook denies any
-  other command that rule could match, and any MCP merge call that is not a
-  squash merge in this repository. The MCP `merge_pull_request` tool is
-  allowed but cannot pin the head, so do not use it.
-- When `main` requires a merge queue, GitHub rejects that merge with
-  "Changes must be made through the merge queue". Then enqueue with exactly
+- `main` requires GitHub's merge queue. Its ruleset squash-merges
+  all-green merge groups of up to five entries and requires the `CI result`
+  check.
+- A pull request is **ready** when, for its head, every local review round is
+  clean with no escalation open, every CI check has completed and passed (none
+  pending, skipped for a failure or cancelled), an [approval](#approval)
+  covers that head, and no [veto](#vetoes) applies.
+- The session that leads the pull request enqueues it itself, as soon as it
+  is ready, with exactly
   `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`
-  as the whole command, under the same rules for when you may merge. Send no
-  `merge_method`, `commit_title` or `commit_message`: GitHub rejects them in a
-  queue request, and the hook denies any other form. It returns 202 and a
-  request `uuid`, 200 if the pull request is already queued or merged, and 409
-  while an earlier request is pending. Poll
+  as the whole command. No session orders merges for another. This command
+  runs without a permission prompt: `.claude/settings.json` allows it, and the
+  merge-command hook allows exactly this form. Send no `merge_method`,
+  `commit_title` or `commit_message`: GitHub rejects them in a queue request,
+  and the hook denies any other form, including a shell command that only
+  quotes one.
+- `merge-async` takes no head SHA, so it cannot pin the approved head.
+  Immediately before the request, re-read the pull request's head on GitHub
+  and check it equals the SHA the approval covers. The queue then builds a
+  merge group and reruns the required checks, and a head change after
+  enqueueing drops the pull request from the queue. The few seconds between
+  that check and the request remain open. Approval still never covers a
+  non-trivial change to the head.
+- The request returns 202 and a request `uuid`, 200 if the pull request is
+  already queued or merged, and 409 while an earlier request is pending. In
+  the same turn, read
   `gh api repos/PathableAI-org/styles/pulls/<number>/merge-async/<uuid>`
-  until the state is `enqueued`, `merged` or `failed`; `pending` is not final.
-  `enqueued` is final for the request but does not mean merged: then watch
-  `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged` until the
-  pull request merges or leaves the queue. Say it merged only once it has;
-  report a `failed` request, or a pull request the queue dropped, instead.
-- `merge-async` takes no head SHA, so it cannot pin the head a person approved
-  the way the pinned form's `sha` does. Immediately before the request,
-  re-read the pull request's head on GitHub and check it equals the SHA the
-  approval or your review covers. The queue then builds a merge group and
-  reruns the required checks, and a head change after enqueueing drops the
-  pull request from the queue. The few seconds between that check and the
-  request remain open. Approval still never covers a non-trivial change to
-  the head.
-- Never merge with failing or pending CI, never enable auto-merge and never
-  merge a release pull request or mark one ready. Merging
-  `ci: version packages` publishes to npm, so only a person merges it.
-- Check for the `hold` label before merging.
+  until its state is `enqueued`, `merged` or `failed`; `pending` is not final.
+  This takes seconds and is not polling. Report a `failed` request with its
+  reason.
+- `enqueued` does not mean merged. End the turn with one check-in about 30
+  minutes out (`send_later` in cloud sessions). At each check-in, read
+  `gh api repos/PathableAI-org/styles/pulls/<number> --jq .merged` and the
+  latest merge-queue event on the pull request's timeline:
+
+  ```sh
+  gh api 'repos/PathableAI-org/styles/issues/<number>/timeline?per_page=100&page=<n>' \
+    --jq '[.[] | select(.event == "added_to_merge_queue" or .event == "removed_from_merge_queue")] | last | .event'
+  ```
+
+  Read the last page (`page=<n>`, raised until a page comes back short). Then:
+  - `merged` is true: the pull request merged. Report "merged".
+  - The latest queue event is `removed_from_merge_queue` and `merged` is
+    false: the queue **dropped** it. `removed_from_merge_queue` also appears
+    on a successful merge, so only both together are a drop. Handle it as
+    [Keeping up to date](#keeping-up-to-date) sets.
+  - Otherwise it is still queued: schedule the next check-in, about 30
+    minutes out.
+
+  This is the one exception to "do not reschedule it as a loop"
+  (`.agents/orchestration.md#concurrency`): at most one check-in is scheduled
+  at a time, and the chain ends when the pull request merges or is dropped.
+- Say it merged only once it has.
+- Fallback: only when GitHub reports that `main` does not require a merge
+  queue, merge with exactly
+  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge -f merge_method=squash -f sha=<head SHA>`,
+  with the 40-character head SHA, as the whole command, under the same rules
+  for when a pull request is ready. A hook denies any other command that
+  rule could match, and any MCP merge call that is not a squash merge in this
+  repository. The MCP `merge_pull_request` tool is allowed but cannot pin the
+  head, so do not use it.
+- Never merge or enqueue with failing or pending CI and never enable
+  auto-merge. Check for the `hold` label immediately before enqueueing.
 
 ## Guardrail paths
 
-A pull request that changes any of these needs a person, whatever its tier.
-The list in code is `guardrailPaths` in `scripts/guardrail-paths.mjs`, which
-`.github/CODEOWNERS` mirrors:
+Changing any of these makes work High ([Triggers](#triggers)), so the pull
+request needs a person. The list in code is `guardrailPaths` in
+`scripts/guardrail-paths.mjs`, which `.github/CODEOWNERS` mirrors:
 
 - `.claude/`, `scripts/claude/` and `.agents/`
 - the ESLint, stylelint, markdownlint, Prettier, lint-staged, Husky and
@@ -309,21 +355,37 @@ The list in code is `guardrailPaths` in `scripts/guardrail-paths.mjs`, which
 
 ## Keeping up to date
 
-Update your pull request from `main` only when it is next in the merge queue
-(`.agents/orchestration.md#lead-sessions-in-the-merge-queue`), or, when no
-orchestrator is coordinating it, whenever `main` moves until it merges:
+The merge queue tests each pull request against `main` in its merge group,
+so a pull request is not kept up to date while it waits for CI, an approval
+or the queue. Merge `origin/main` into it only when:
+
+1. GitHub reports a conflict with `main` (the pull request's `mergeable` is
+   `false`); or
+2. the queue dropped it ([Merging](#merging)) because its merge group failed
+   or it conflicted with an entry ahead of it; or
+3. the queue refuses to enqueue it because it is behind `main`, although it
+   has no conflict.
+
+This is one rule for every lead, orchestrated or not, including
+`max-sessions=1`. Then:
 
 - Merge `origin/main` into the branch locally and run the checks through a
   checker. Never use `update_pull_request_branch` or GitHub's "Update branch"
   button. Never rebase or force-push.
-- Whether the earlier approval and review still cover the new head is the
-  check below.
+- Run any review or verification round, and get any new approval, that the
+  check below requires. Push, wait for CI on the new head and enqueue again.
+- A drop for any other reason, or one that merging `main` cannot recover,
+  is reported as "dropped from the queue and not recoverable", with the
+  reason, to the session that started the lead, or to the person when none
+  did.
 
 ### Approval and review across merges of `main`
 
-A person's approval (an approving review on the pull request, or their own
-answer relayed word for word by an orchestrating session) and the last clean
-local code review both still cover a later head when:
+An [approval](#approval) (a person's for work that needs one: an approving
+review on the pull request, or their own answer, given to the lead or relayed
+word for word by an orchestrating session; otherwise the coordinating
+session's or the lead's own) and the last clean local code review both still
+cover a later head when:
 
 1. every commit after the approved or reviewed one is a merge of
    `origin/main`, with no non-merge commit of the branch's own since:
@@ -374,4 +436,4 @@ change; use these for the rest of the session:
 | `gh pr create`                   | The MCP tool `create_pull_request` with `draft: false`                     |
 | `gh pr edit`                     | The MCP tool `update_pull_request` (`title`, `body`, `base`)               |
 | `gh issue view`, `gh issue list` | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`       |
-| `gh pr merge`                    | The `gh api` merge form in [Merging](#merging)                             |
+| `gh pr merge`                    | The `gh api` merge-queue request in [Merging](#merging)                    |

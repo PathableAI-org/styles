@@ -82,7 +82,10 @@ lowers it.
   it removes or renames public API (a token, a class, a React export or prop,
   an entry point), changes a dependency range in a breaking way, changes
   keyboard, focus or ARIA behaviour, reverses consumer agent guidance, or
-  needs a major changeset. It gets numbered claims, an independent verifier
+  needs a major changeset. Work that changes the rules agents work under
+  (a [guardrail path](#guardrail-changes)) or how a check runs or what it
+  accepts is High too, because an agent should not approve changes to its own
+  rules or gates. High work gets numbered claims, an independent verifier
   and always a person's approval; new High behaviour also needs the
   maintainer to accept its claims and approach before work starts.
 - **Standard** work adds to the public contract or changes what a consumer
@@ -121,43 +124,52 @@ can.
 ## Merge timing
 
 The repository squash-merges, with the pull request title as the commit
-subject. A pull request is either **routine** or **needs a person**. Routine
-work, once every local review round is clean and CI has passed on its head,
-is merged by the agent that opened it, which then tells the person. Work
-that needs a person waits for a person's approval, which keeps covering the
-pull request while the only later commits are merges of `main` with trivial
-conflicts or none.
+subject, through GitHub's merge queue, which `main` requires. A pull request
+is either **routine** or **needs a person**, and either way it is approved
+for its head before it enters the queue. Work that needs a person is exactly
+High work, and waits for a person's approval. Routine work is approved by
+the session coordinating its lead (a spec or milestone session), or by the
+lead itself when none does, after confirming the tier is not High, review is
+clean, CI passed on that head and nothing holds it. Either approval keeps
+covering the pull request while the only later commits are merges of `main`
+with trivial conflicts or none.
 
-A pull request needs a person when it is High, when it changes the rules
-agents work under (the [guardrail paths](#guardrail-changes)) or how a check
-runs, when it changes a package entry point or a rule every component
-follows, when it carries a design decision nobody accepted yet, when a review
-escalated or the lead stopped, or when it is a release pull request or has a
-`hold` label. These are the places where an agent's own judgment is not
-enough. [Merge timing](../../.agents/git-workflow.md#merge-timing) lists them
-exactly.
+Agent sessions act on GitHub as the code owner's own account, so GitHub
+cannot record an approving review from them and enforces none; the written
+rules are the only approval gate. Earlier, a person also approved any pull
+request that touched a component-wide rule, carried an unaccepted design
+decision or followed an escalation. Those questions still stop for the
+person, but the person's answer settles them; it is no longer a second,
+separate merge approval. A release pull request, the `hold` label and a
+person's request to wait are vetoes no agent merges past.
+[Merge timing](../../.agents/git-workflow.md#merge-timing) states the rules.
 
-Agents normally merge with a command that pins the head SHA, so GitHub
-refuses a merge if the branch moved after review; the merge-queue request
-below is the one exception. A hook denies any other command either merge
-allow rule could match and any MCP merge call that is not a squash merge in
-this repository, and deny rules in `.claude/settings.json` block
-auto-merge, as
+Once a pull request is ready and approved, the lead session that owns it
+enqueues it itself with one exact `merge-async` request, which runs without a
+permission prompt, and follows it until it merges or the queue drops it. No
+session orders merges for another: GitHub's queue does that. That request
+takes no head SHA, so it cannot pin the approved head. The lead re-reads the
+head on GitHub and checks it equals the approved SHA immediately before the
+request, the queue builds a merge group and reruns the required checks, and a
+head change after enqueueing drops the pull request from the queue. The few
+seconds between the check and the request remain open; that is the
+trade-off for merging through the queue at all. A hook denies any other
+command either merge allow rule could match and any MCP merge call that is
+not a squash merge in this repository, and deny rules in
+`.claude/settings.json` block auto-merge, as
 [Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)
 describes. Whether that hook gets a Claude Code session in Auto mode past its
 classifier is not yet known, so such a session may still need a person to
-merge.
+enqueue.
 
-When `main` requires a merge queue, GitHub rejects that pinned merge, so
-agents instead add the pull request to the queue with one exact `merge-async`
-request, which the same hook narrows. That request takes no head SHA, so it
-cannot pin the head a person approved. The agent re-reads the head on GitHub
-and checks it equals the approved SHA immediately before the request, the
-queue builds a merge group and reruns the required checks, and a head change
-after enqueueing drops the pull request from the queue. The few seconds
-between the check and the request remain open; that is the trade-off for
-merging through the queue at all.
-[Merging](../../.agents/git-workflow.md#merging) gives the exact form.
+The lead does not poll the queue. It ends its turn and checks back about
+every 30 minutes, at most one check-in at a time, until the pull request
+merges or is dropped; that is the one exception to the rule against
+rescheduling check-ins. GitHub's timeline records `removed_from_merge_queue`
+both when a pull request merges and when it is dropped, so a drop is that
+event with the pull request not merged. The pinned merge, which names the
+head SHA, remains only as the fallback for a `main` without a queue.
+[Merging](../../.agents/git-workflow.md#merging) gives the exact forms.
 
 - A person may add the `hold` label to keep a pull request from merging.
 - Renovate's automerge (configured in [`renovate.json5`](../../renovate.json5))
@@ -170,8 +182,8 @@ merging through the queue at all.
 
 ## Guardrail changes
 
-A pull request that changes the rules agents work under waits for a person,
-whatever its tier: agent instructions and skills (`.claude/`, `.agents/`,
+A pull request that changes the rules agents work under is High, so it waits
+for a person: agent instructions and skills (`.claude/`, `.agents/`,
 every `AGENTS.md` and `CLAUDE.md`, and these process documents), the agent
 hooks, lint, format and type-check configuration, `.github/`, Renovate and
 changeset configuration, and the root `package.json`. The list lives in code,
@@ -189,17 +201,17 @@ local commits, as [Orchestration](orchestration.md) explains. It branches from
 subagent check it, commits, and runs the code, scope and (when needed) visual
 reviews, plus a verifier for High work. It answers every finding and repeats
 the round until the reviews are clean, and only then pushes and opens the
-pull request with its `risk:` label. It keeps the branch up to date with
-`main` and merges a routine pull request once CI passes, or hands one that
-needs a person to the person. When an orchestrator coordinates it, it waits in
-the merge queue instead, and updates and merges only when it is next
+pull request with its `risk:` label. Once CI passes it gets the pull
+request's approval (from the person for High work, otherwise from its
+coordinating session or itself), enqueues it in GitHub's merge queue and
+follows it until it merges. It updates from `main` only when it must
 ([Keeping up to date](#keeping-up-to-date)).
 
 ## Keeping up to date
 
-The ruleset on `main` requires branches to be up to date, and updating from
-`main` changes the head SHA. Rather than re-review and re-approve every
-update, a person's approval and the earlier clean code review keep covering
+Updating from `main` changes the head SHA. Rather than re-review and
+re-approve every update, an approval and the earlier clean code review keep
+covering
 the pull request when every later commit is a merge of `main` and each
 conflict in them was trivial: resolved without touching either change's
 intent, such as ordering two paragraphs added at the same place. The session
@@ -212,12 +224,13 @@ verified again.
 [Approval and review across merges of `main`](../../.agents/git-workflow.md#approval-and-review-across-merges-of-main)
 states the rule.
 
-When an orchestrator delivers several pull requests at once, updating every
-open one on each move of `main` would repeat the merge, the checks and CI for
-each of them every time one merges. So a coordinated pull request waits,
-unchanged, in a merge queue once it is ready, and updates from `main` only
-when it is next to merge; only a pull request that no orchestrator coordinates
-updates whenever `main` moves.
+Updating every open pull request on each move of `main` would repeat the
+merge, the checks and CI for each of them every time one merges, and GitHub's
+merge queue already tests each pull request against `main` in its merge
+group. So a pull request updates from `main` only when GitHub reports a
+conflict, when the queue drops it (a failed merge group or a conflict with an
+entry ahead), or when the queue refuses a branch that is behind. The rule is
+the same for every lead, orchestrated or not.
 [Keeping up to date](../../.agents/git-workflow.md#keeping-up-to-date) states
 the rule, and [Parallel delivery](orchestration.md#parallel-delivery)
 explains the queue.
