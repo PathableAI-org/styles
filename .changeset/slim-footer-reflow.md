@@ -2,7 +2,6 @@
 '@pathableai/styles': patch
 ---
 
-Fix the slim footer scrolling sideways between 480px and 1023px when the text
-is enlarged to 200%. The contact address row no longer extends past its
-column at those widths; the footer looks the same at 100% text and at every
-other width.
+`pathable-footer--slim` no longer scrolls the page sideways from 480px to
+1023px with 200% text, where its contact address row extended past its column.
+The footer looks the same at 100% text and at every other width.
