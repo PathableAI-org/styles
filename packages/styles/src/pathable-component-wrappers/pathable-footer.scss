@@ -201,6 +201,26 @@
   }
 }
 
+// From mobile-lg up to desktop the slim footer's address columns stack, so the
+// row's gutter does nothing visible, but its negative side margin (rem-based)
+// pokes past the address column and made the page scroll sideways at 200%
+// text. The margin and the columns' matching padding cancel, so removing both
+// leaves every box where it was. The grid utilities sit in the later
+// pathable.utilities cascade layer, so a component rule overrides them only
+// with !important.
+// USWDS deviation DEV-114
+@include at-media('mobile-lg') {
+  @include at-media-max('desktop') {
+    .pathable-footer--slim .pathable-footer__address > .grid-row.grid-gap {
+      margin-inline: 0 !important;
+
+      > * {
+        padding-inline: 0 !important;
+      }
+    }
+  }
+}
+
 // USWDS spreads the secondary section's row with space-between, which would
 // push the slim footer's name away from its logo image.
 .pathable-footer--slim

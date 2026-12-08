@@ -1253,3 +1253,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The theme's success colour, Intelligent Jade, is 2.8:1 on white, and a state border needs 3:1. The dark jade is 5.3:1, as the error state uses `error-dark`.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-input/src/styles/_usa-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-114: Slim footer address row gutters from mobile-lg to desktop
+
+- **Component:** footer
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Gives the slim footer's address row a negative side margin and each column of it side padding at every width.
+- **PathAble changes:** From mobile-lg up to, but not including, desktop, the row's negative side margin and its columns' matching side padding are both removed. It renders unchanged except that the row no longer extends past its column.
+- **Reason:** The columns stack in that range, so the gutter does nothing visible, but the margin is rem-based and poked past the address column, so the slim footer scrolled sideways with 200% text.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
