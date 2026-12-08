@@ -72,7 +72,8 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue)
   sets. Otherwise: routine, once every CI check on the head has passed, with
   none pending, and the pull request has no `hold` label, merge it with that
-  head's SHA and tell the person its URL; needs a person, notify the person
+  head's SHA, or enqueue it when `main` requires a merge queue, as
+  [Merging](../../git-workflow.md#merging) sets, and tell the person its URL; needs a person, notify the person
   and keep the branch
   [up to date](../../git-workflow.md#keeping-up-to-date)
   with `main` while they review.

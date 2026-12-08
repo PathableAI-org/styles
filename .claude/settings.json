@@ -51,6 +51,7 @@
       "Bash(gh pr ready:*)",
       "Bash(gh api *pulls/*/ccr/ready_for_review*)",
       "Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)",
+      "Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge-async *)",
       "mcp__github__merge_pull_request"
     ],
     "ask": [
