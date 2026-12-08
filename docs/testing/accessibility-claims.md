@@ -327,7 +327,10 @@ the detail.
 hidden by an injected style that is removed afterwards. `hide: element` (the
 default) sets `visibility: hidden` on the element, or on its pseudo-element;
 `hide: image` sets `background-image: none`, `mask-image: none` and
-`-webkit-mask-image: none` on it. The painted pixels are those whose two
+`-webkit-mask-image: none` on it; `hide: outline` sets `outline-style: none` on
+it, so only the pixels the outline draws count, and the text, background and
+whatever lies behind the element stay the same in both captures (for a ring
+drawn around text). The painted pixels are those whose two
 captures differ by 3:1. The region passes when there are enough of them;
 otherwise it is a violation: "nothing drawn in region <id> reaches 3:1 against
 what is behind it". The region's box is the element's border box, or with
@@ -537,7 +540,7 @@ accessibility:
   fields and rules as states, plus four optional keys: `pseudo` (`before` or
   `after`) measures that pseudo-element's box instead of the element's, `inset`
   (a finite number of px; negative grows the box) shrinks the box on every side,
-  and `hide` (`element`, the default, or `image`) says what is suppressed to
+  and `hide` (`element`, the default, `image` or `outline`) says what is suppressed to
   find what the region draws (see [the drawn rule](#non-text-contrast)), and
   `widths` (a non-empty list of 1280 and 375, without repeats) limits the region
   to those viewport widths, the widths the region families run at; without it a
@@ -589,7 +592,7 @@ anything when it reports an error. A declaration is an error when:
   `hide` and `widths`), a missing fixture, or a selector that is empty, invalid or matches
   zero or several elements in that fixture;
 - a region's `pseudo` is not `before` or `after`, its `inset` is not a finite
-  number, its `hide` is not `element` or `image`, or its `widths` is not a
+  number, its `hide` is not `element`, `image` or `outline`, or its `widths` is not a
   non-empty list, has an entry that is not 1280 or 375, or repeats one;
 - `focus-order` is on a family other than `keyboard`, names a case not in the
   family's `cases`, or gives an empty list or a selector that is not text;
@@ -825,7 +828,9 @@ it never publishes.
    the folder has one.
 3. Declare a box region large enough to hold the boundary as drawn in every
    condition, for example grown by the forced colours outline band (`inset: -4`
-   for checkbox), and a mark region inside the box with `hide: image`. The
+   for checkbox), and a mark region inside the box with `hide: image`. Declare a ring
+   drawn as an outline, such as a forced colours ring around text, as its own
+   region with `hide: outline`. The
    regions of a `distinct` group must be the same height and have the same text.
 4. Run `check:claims <slug>` and read each violation and indeterminate result.
 5. Fix the cause in the CSS or the fixture's markup, as the page and fixtures
