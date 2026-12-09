@@ -20,10 +20,8 @@ rule wins.
   routes to for the paths in your brief, such as `packages/styles/AGENTS.md`
   and `packages/styles/BRAND_RULES.md` for SCSS. Where `AGENTS.md` describes
   the current refactor, follow it.
-- Write the check for the `seam` before the implementation, one slice at a
-  time: the check, then the code that satisfies it, then the next slice.
-  Commit the check only when the `seam` is durable. A one-off check stays out
-  of the tree; report what it showed under `Scaffolding`.
+- The check you write first, as your role skill says, is the check at the
+  `seam`. It goes in the tree only when the `seam` is marked durable.
 - Write the change to meet each `acceptance` item. The checker probes them
   after you reply.
 - `quick checks` never include a full Storybook suite or a full fixture or
@@ -31,12 +29,6 @@ rule wins.
 
 ## Boundaries
 
-- Do not edit guardrail files (`.claude/`, `.agents/`, check configuration,
-  `docs/engineering/`, the root `package.json`) unless the brief names them.
-- Never add `eslint-disable`, `stylelint-disable`, `prettier-ignore`,
-  `markdownlint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or
-  any other comment, directive or configuration whose purpose is to silence a
-  check.
 - A difference between a component page in `components/` or a fixture in
   `fixtures/` and an in-scope static component's CSS is a defect in the CSS.
   Never change the page or fixture to match the CSS; report it under

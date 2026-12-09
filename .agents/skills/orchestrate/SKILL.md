@@ -15,10 +15,11 @@ requests, the visual capture, and release and wrap-up.
 Read the lead's rules in [`.agents/orchestration.md`](../../orchestration.md)
 and the tier and merge rules in [`.agents/git-workflow.md`](../../git-workflow.md)
 first. The delivery issue owns the accepted outcome, scope, contract impact,
-claims and implementation approach. `.agents/orchestration.md` owns delegation,
-the stop points, filing defects and each role's model and effort. The shared
-skill owns the round's steps, the common request fields, the findings format,
-the Evidence section and when to resume an implementer.
+claims and implementation approach. The shared skill owns the loop: the
+round's steps, delegation, the stop points, the common request fields, the
+findings format, the Evidence section, when to resume an implementer and each
+role's model and effort. `.agents/orchestration.md` holds only the styles
+additions to those, and how to file defects.
 
 ## Start
 
@@ -43,18 +44,14 @@ From the person, take the delivery issue number. This is the profile's
    from current `origin/main` as `<type>/<short-slug>`.
 3. Tell the person which tier row applies and which subagents run.
 
-If the accepted work is too large for one reviewable pull request, stop and
-propose separately releasable delivery issues. Do not create a specification
-stack inside the repository.
+When you propose a split, never create a specification stack inside the
+repository.
 
 ## Round
 
 Follow the shared skill's Round. These are the styles additions to its steps:
 
 - **Build.** Name each checker pass in the round summary, in one short clause.
-  When a change needs a changeset, whoever writes the code writes the
-  changeset: put it in the brief's `files` for an implementer, or write it with
-  your own code.
 - **Select.** The verifier runs for High work, as the profile's
   `task-properties` sets. The visual reviewer is decided by the
   [visual capture](#visual-capture), never by hand.
@@ -87,8 +84,7 @@ The shared skill's common fields, plus:
 
 - **Visual reviewer**: `task`, `capture: <manifest path>` and, from round 2,
   `previous capture: <path to the previous round's manifest, or none>`.
-- **Verifier**: `claims` and `run instructions changed`, as the shared skill
-  sets, taken from the accepted issue.
+- **Verifier**: take its `claims` from the accepted issue.
 
 ## Visual capture
 
@@ -148,14 +144,10 @@ For `acceptance:`, name the rules that bear on the change from
 `quick checks` never name a full Storybook suite or a full fixture or
 component-page run: those stay with the checker.
 
-## Resume or start fresh
-
-As the shared skill's build step sets. The `checker` runs only after the
-implementer has replied, and a new checker starts for every pass.
-
 ## Check request
 
-Pass these fields and nothing else to a new `checker`:
+The shared skill's check request, plus `acceptance` and `tamper` (the
+profile's `request-extras`):
 
 ```text
 branch: <checked-out branch>
@@ -184,13 +176,12 @@ agreed seam (a fixture check, a CSS or Storybook contract test, a
 component-page check or a unit test). `--base` is the branch's base SHA. The
 paths are the new or changed test and fixture paths only, never the
 implementation. Seams observed by screenshot stay with the visual reviewer.
-Never pass the implementer's quick-check results.
 
 ## Release and wrap-up
 
 After a changeset pull request merges, report any open `ci: version packages`
-pull request. When the pull request has merged, remove any worktree you or
-your subagents left behind, summarize the review results and checks, and name
+pull request. When the pull request has merged, summarize the review results
+and checks, and name
 the [drift review](../../drift-review.md#areas) areas the merged
 diff touched, by matching its changed paths against each area's pathspecs, so
 a person can choose whether to review one early. File nothing.

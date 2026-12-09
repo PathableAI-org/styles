@@ -54,6 +54,14 @@ brief-extras: [acceptance, seam]
 request-extras:
   checker: [acceptance, tamper]
 
+# Overrides of the shared models-and-effort table. The visual reviewer's
+# agent, .claude/agents/visual-reviewer.md, sets the same values; change them
+# together.
+models:
+  visual-reviewer:
+    model: opus
+    effort: high
+
 merge: routine-self-merge
 merge-rules: .agents/git-workflow.md#merge-timing
 
