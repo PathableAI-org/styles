@@ -86,6 +86,7 @@ import { parse } from 'yaml'
 import {
   FAMILIES,
   familiesShapeError,
+  familyRenderError,
 } from '../../fixtures/harness/claims-declaration.mjs'
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
@@ -385,6 +386,16 @@ function accessibilityProblems(page, segments) {
   const problems = []
   const shape = enrolled && familiesShapeError(page.data.accessibility)
   if (shape) problems.push(`accessibility: ${shape}`)
+  else if (enrolled) {
+    for (const family of FAMILIES) {
+      const entry = page.data.accessibility.families[family.id]
+      if (entry === undefined) continue
+      const message = familyRenderError(family.id, entry, page.slug)
+      if (message) {
+        problems.push(`accessibility family "${family.id}": ${message}`)
+      }
+    }
+  }
   if (enrolled && found.length !== 1) {
     problems.push(
       `a page with an accessibility declaration needs exactly one "<!-- accessibility -->"; found ${found.length}`,

@@ -1906,6 +1906,55 @@ describe('component docs: accessibility placeholder', () => {
     }
   })
 
+  it('names a family entry of the wrong shape on every target instead of crashing', () => {
+    const targets = [
+      ['styles', styles],
+      ['react', withFiles],
+      ['storybook', styles],
+    ]
+    const cases = [
+      [
+        { 'text-contrast': { cases: 'loud' } },
+        'accessibility family "text-contrast": "cases" must be a non-empty list',
+      ],
+      [
+        { 'target-size': { 'not-applicable': 5 } },
+        'accessibility family "target-size": "not-applicable" needs a non-empty reason',
+      ],
+      [
+        { 'text-contrast': 'loud' },
+        'accessibility family "text-contrast": must be a mapping with "cases" or "not-applicable"',
+      ],
+      [
+        { 'text-contrast': { cases: [1] } },
+        'accessibility family "text-contrast": case "1" is neither a fixture of widget nor a declared state',
+      ],
+      [
+        { 'colour-alone': { cases: ['loud'], cues: { loud: 5 } } },
+        'accessibility family "colour-alone": "cues" needs a non-empty cue for case "loud"',
+      ],
+      [
+        { 'colour-alone': { cases: ['loud'], cues: { loud: 'Bold', x: 5 } } },
+        'accessibility family "colour-alone": "cues" names "x", which is not a case',
+      ],
+    ]
+    for (const [families, expected] of cases) {
+      for (const [target, sources] of targets) {
+        const found = problems(() =>
+          render(
+            source(body, { accessibility: { families } }),
+            target,
+            sources,
+          ),
+        )
+        assert.ok(
+          found.includes(expected),
+          `${target} ${JSON.stringify(families)}: ${found.join('; ')}`,
+        )
+      }
+    }
+  })
+
   it('lists only claimed families and omits empty lists', () => {
     const small = {
       families: { 'text-contrast': { cases: ['loud'] } },

@@ -113,6 +113,47 @@ export function familiesShapeError(declaration) {
   return undefined
 }
 
+const ENTRY_SHAPE = 'must be a mapping with "cases" or "not-applicable"'
+const REFLOW_NOT_APPLICABLE =
+  'reflow cannot be marked not applicable: every fixture renders in a page that must not scroll sideways at 320 px, and two-dimensional content scrolls inside its own container, so no reason is accepted'
+const REASON_NEEDED = '"not-applicable" needs a non-empty reason'
+const CASES_NEEDED = '"cases" must be a non-empty list'
+const CUES_NEEDED = 'a claimed colour-alone family needs "cues"'
+const caseMessage = (slug, name) =>
+  `case "${name}" is neither a fixture of ${slug} nor a declared state`
+const cueMissing = (name) => `"cues" needs a non-empty cue for case "${name}"`
+const cueStray = (name) => `"cues" names "${name}", which is not a case`
+
+/**
+ * The first problem in a family entry that the component docs render cannot
+ * show, as the validator words it (the message after `<where>: `), or
+ * undefined when the render can show the entry. `slug` is the page's slug.
+ * The messages are the ones `checkFamily` reports.
+ */
+export function familyRenderError(id, entry, slug) {
+  if (!isMapping(entry)) return ENTRY_SHAPE
+  const notApplicable = entry['not-applicable']
+  if (notApplicable !== undefined && !isText(notApplicable)) {
+    return id === 'reflow' ? REFLOW_NOT_APPLICABLE : REASON_NEEDED
+  }
+  const { cases } = entry
+  if (!cases) return undefined
+  if (!Array.isArray(cases)) return CASES_NEEDED
+  const bad = cases.find((name) => typeof name !== 'string')
+  if (bad !== undefined) return caseMessage(slug, bad)
+  if (id !== 'colour-alone') return undefined
+  const { cues } = entry
+  if (!cues) return undefined
+  if (!isMapping(cues)) return CUES_NEEDED
+  for (const name of cases) {
+    if (!isText(cues[name])) return cueMissing(name)
+  }
+  for (const [name, cue] of Object.entries(cues)) {
+    if (!cases.includes(name) && !isText(cue)) return cueStray(name)
+  }
+  return undefined
+}
+
 /** Whether the page declares accessibility claims, which enrolls it. */
 export const enrolled = (page) => page.data?.accessibility !== undefined
 
@@ -419,17 +460,17 @@ function checkExtras(where, id, entry, cases, context, errors) {
   if (id !== 'colour-alone') return
   const cues = entry.cues
   if (!isMapping(cues)) {
-    errors.push(`${where}: a claimed colour-alone family needs "cues"`)
+    errors.push(`${where}: ${CUES_NEEDED}`)
     return
   }
   for (const name of cases) {
     if (!isText(cues[name])) {
-      errors.push(`${where}: "cues" needs a non-empty cue for case "${name}"`)
+      errors.push(`${where}: ${cueMissing(name)}`)
     }
   }
   for (const name of Object.keys(cues)) {
     if (!cases.includes(name)) {
-      errors.push(`${where}: "cues" names "${name}", which is not a case`)
+      errors.push(`${where}: ${cueStray(name)}`)
     }
   }
 }
@@ -478,7 +519,7 @@ function checkFieldBoundary(where, declaration, context, errors) {
 /** Checks one family entry. */
 function checkFamily(where, id, entry, context, errors) {
   if (!isMapping(entry)) {
-    errors.push(`${where}: must be a mapping with "cases" or "not-applicable"`)
+    errors.push(`${where}: ${ENTRY_SHAPE}`)
     return
   }
   const notApplicable = entry['not-applicable']
@@ -487,11 +528,9 @@ function checkFamily(where, id, entry, context, errors) {
       errors.push(`${where}: has both "cases" and "not-applicable"`)
     }
     if (id === 'reflow') {
-      errors.push(
-        `${where}: reflow cannot be marked not applicable: every fixture renders in a page that must not scroll sideways at 320 px, and two-dimensional content scrolls inside its own container, so no reason is accepted`,
-      )
+      errors.push(`${where}: ${REFLOW_NOT_APPLICABLE}`)
     } else if (!isText(notApplicable)) {
-      errors.push(`${where}: "not-applicable" needs a non-empty reason`)
+      errors.push(`${where}: ${REASON_NEEDED}`)
     }
     for (const key of Object.keys(entry)) {
       if (key !== 'not-applicable' && key !== 'cases') {
@@ -508,14 +547,12 @@ function checkFamily(where, id, entry, context, errors) {
   }
   const { cases } = entry
   if (!Array.isArray(cases) || cases.length === 0) {
-    errors.push(`${where}: "cases" must be a non-empty list`)
+    errors.push(`${where}: ${CASES_NEEDED}`)
     return
   }
   for (const name of cases) {
     if (!context.names.includes(name) && !context.stateIds.has(name)) {
-      errors.push(
-        `${where}: case "${name}" is neither a fixture of ${context.slug} nor a declared state`,
-      )
+      errors.push(`${where}: ${caseMessage(context.slug, name)}`)
     }
   }
   checkExtras(where, id, entry, cases, context, errors)
