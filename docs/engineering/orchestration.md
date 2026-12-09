@@ -144,12 +144,23 @@ did too little gets one step more effort, and a role that knew too little loses
 the task to the lead. Reviewers never step up, because a review that does too
 little passes what it should have flagged and no failed round would show it.
 
-Revisit the settings when these move: verification rounds for High pull
-requests, findings accepted against dismissed, regressions found after a visual
-review passed, defects that escaped to `main`, usage-limit pressure, rounds and
-cost per pull request, and step-ups per role. A role that steps up in most
-issues starts too low. A brief that keeps being the cause means the brief needs
-work, not a bigger model.
+Revisit the settings when these measures move:
+
+- verification rounds to a passing result for High pull requests
+- reviewer findings accepted versus dismissed (closures `fixed` against
+  `justified` and `withdrawn` in the reviewers' replies)
+- visual review findings accepted versus dismissed, and visible regressions
+  found after a merge that the visual review passed
+- defects that escaped to `main` or were first found in human review, and
+  merged pull requests that a person later reverted or corrected
+- usage-limit pressure: subagents or lead sessions stopped by limits
+- review rounds per pull request
+- reviewer cost per round, in tokens from each subagent's completion
+- checker passes per commit, from the round summaries
+- step-ups per role and their causes, from the round summaries
+
+A role that steps up in most issues starts too low. A brief that keeps being
+the cause means the brief needs work, not a bigger model.
 
 ## Wrap-up
 
