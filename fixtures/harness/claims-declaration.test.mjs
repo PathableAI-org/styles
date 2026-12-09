@@ -765,3 +765,35 @@ test('reads the pages of a directory and of a git ref', () => {
   assert.deepEqual(readPages(join(repo, 'components')), expected)
   assert.deepEqual(pagesAtRef('HEAD', repo), expected)
 })
+
+test('readPages throws one error naming every page with unreadable front matter', () => {
+  const dir = join(scratch, 'unreadable')
+  mkdirSync(dir, { recursive: true })
+  const write = (name, text) => writeFileSync(join(dir, name), text)
+  write('good.md', '---\nkind: static\n---\n')
+  write('README.md', '# Not a page\n')
+  write('missing.md', '# No front matter\n')
+  write('unclosed.md', '---\nkind: static\n\n# Never closed\n')
+  write('badyaml.md', '---\nkind: [static\n---\n')
+  write('list.md', '---\n- a\n- b\n---\n')
+  assert.throws(
+    () => readPages(dir),
+    (error) => {
+      assert.match(error.message, /^Cannot read the front matter of 4 /u)
+      for (const file of [
+        'missing.md',
+        'unclosed.md',
+        'badyaml.md',
+        'list.md',
+      ]) {
+        assert.match(error.message, new RegExp(`^  ${file}: `, 'mu'))
+      }
+      assert.doesNotMatch(error.message, /good\.md/u)
+      assert.match(
+        error.message,
+        /badyaml\.md: front matter is not valid YAML: /u,
+      )
+      return true
+    },
+  )
+})
