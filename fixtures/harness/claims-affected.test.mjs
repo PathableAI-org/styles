@@ -178,6 +178,7 @@ for (const path of [
   'pnpm-workspace.yaml',
   'patches/some.patch',
   '.github/actions/setup/action.yml',
+  '.node-version',
   '.github/workflows/ci-full.yml',
 ]) {
   test(`a change to ${path} selects every enrolled component`, () => {

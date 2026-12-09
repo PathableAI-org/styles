@@ -298,17 +298,18 @@ the styles package or the component pages, and in the two React jobs below;
 React unit tests, including the supported React versions tests
 ([React unit tests](../testing/README.md#react-unit-tests)). It runs when a
 pull request touches `packages/react/`, `packages/styles/`, `fixtures/`, the
-root manifest, the lockfile, the workspace file, the shared setup action or
-the workflow, and on every manual run and merge group, and `CI result`
-requires it. The
+root manifest, the lockfile, the workspace file, the shared setup action, the
+Node version file (`.node-version`) or the workflow, and on every manual run
+and merge group, and `CI result` requires it. The
 `react-parity` job builds the styles and React packages and runs the parity
 check, the server-safe check and
 the CSS coverage check for every React example ([the parity check](../testing/fixtures.md#the-parity-check),
 [the server-safe check](../testing/fixtures.md#the-server-safe-check),
 [the CSS coverage check](../testing/fixtures.md#the-css-coverage-check)). It runs when a
 pull request touches `packages/react/`, `fixtures/`, `components/`, the
-lockfile, the shared setup action or the workflow, and on every manual run
-and merge group, and `CI result` requires it.
+lockfile, the shared setup action, the Node version file (`.node-version`) or
+the workflow, and on every manual run and merge group, and `CI result`
+requires it.
 
 The `main` ruleset requires one check, the aggregate job `CI result`, which
 covers every other job in `ci-full.yml`, the React jobs included, and treats

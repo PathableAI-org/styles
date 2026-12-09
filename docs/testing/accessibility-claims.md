@@ -737,7 +737,8 @@ Every enrolled component runs (`all`) when:
 
 - a changed path is under `fixtures/harness/`, or is `fixtures/package.json`,
   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, anything under `patches/` or
-  `.github/actions/setup/`, or `.github/workflows/ci-full.yml`;
+  `.github/actions/setup/`, or is `.node-version` or
+  `.github/workflows/ci-full.yml`;
 - the comparison of the two builds cannot be made: the base or head
   `dist/css/manifest.json` is missing or unreadable, a module was added or
   removed, or a module's compiled CSS file is missing from a build;

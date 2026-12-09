@@ -147,6 +147,7 @@ jobs:
               - 'components/**'
               - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             agent_guidance:
               - 'packages/react/**'
@@ -158,6 +159,7 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The React and styles package source, build configuration and
             # manifests, the smoke applications and their check, and the
@@ -171,6 +173,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The React source and component pages the inventory is read
             # from, the README it is written into, and its generator.
@@ -182,6 +185,7 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The React package (source, tests, manifest and test
             # configuration), the styles package whose built CSS the React
@@ -195,6 +199,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The component pages that declare claims, the fixtures and the
             # claims runner, and the styles source and build they run against.
@@ -208,6 +213,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'patches/**'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The fixtures, the component pages and the styles scripts and
             # source they are checked against.
@@ -229,6 +235,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'patches/**'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The fixture harness tests and the contract check: the union of
             # the fixtures filter and the React parity filter, because they

@@ -32,8 +32,8 @@ import { modulesFor } from './modules.mjs'
 
 /**
  * Paths whose change can alter any claim, so every enrolled component runs:
- * the harness, the fixtures package and its dependencies, the setup action
- * and the workflow itself.
+ * the harness, the fixtures package and its dependencies, the setup action,
+ * the Node version file it reads and the workflow itself.
  */
 const FULL_RUN_PATHS = [
   (path) => path.startsWith('fixtures/harness/'),
@@ -42,6 +42,7 @@ const FULL_RUN_PATHS = [
   (path) => path === 'pnpm-workspace.yaml',
   (path) => path.startsWith('patches/'),
   (path) => path.startsWith('.github/actions/setup/'),
+  (path) => path === '.node-version',
   (path) => path === '.github/workflows/ci-full.yml',
 ]
 
