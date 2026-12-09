@@ -99,6 +99,20 @@ const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
+/**
+ * The shape problem of a declaration's `families` (the message after
+ * `accessibility: `), or undefined when it is a mapping with a mapping of
+ * `families`. The component docs render reports the same wording.
+ */
+export function familiesShapeError(declaration) {
+  if (!isMapping(declaration)) return 'must be a mapping with "families"'
+  if (declaration.families === undefined) return 'missing "families"'
+  if (!isMapping(declaration.families)) {
+    return '"families" must be a mapping of family ids'
+  }
+  return undefined
+}
+
 /** Whether the page declares accessibility claims, which enrolls it. */
 export const enrolled = (page) => page.data?.accessibility !== undefined
 
@@ -544,7 +558,7 @@ export function declarationErrors(
     ]
   }
   if (!isMapping(declaration)) {
-    return [`${where}: must be a mapping with "families"`]
+    return [`${where}: ${familiesShapeError(declaration)}`]
   }
   for (const key of Object.keys(declaration)) {
     if (!['states', 'regions', 'families', 'field-boundary'].includes(key)) {
@@ -581,15 +595,12 @@ export function declarationErrors(
     errors,
   )
 
+  const shape = familiesShapeError(declaration)
+  if (shape) {
+    errors.push(`${where}: ${shape}`)
+    return errors
+  }
   const { families } = declaration
-  if (families === undefined) {
-    errors.push(`${where}: missing "families"`)
-    return errors
-  }
-  if (!isMapping(families)) {
-    errors.push(`${where}: "families" must be a mapping of family ids`)
-    return errors
-  }
   for (const id of Object.keys(families)) {
     if (!FAMILY_IDS.includes(id)) {
       errors.push(

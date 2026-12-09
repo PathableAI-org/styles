@@ -47,7 +47,8 @@
  * no selectors, regions or check names. A page whose front matter has
  * `accessibility` must have exactly one placeholder, a page without it none,
  * and it must be the last block of the page's `## Guarantees` section;
- * otherwise the render throws ComponentDocsError. Every target also drops the
+ * otherwise the render throws ComponentDocsError, as it does for a declaration
+ * that is not a mapping with a "families" mapping. Every target also drops the
  * top-level `accessibility` key from the front matter it writes
  * (stripDeclarations).
  *
@@ -82,7 +83,10 @@ import { isDeepStrictEqual } from 'node:util'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { parse } from 'yaml'
 
-import { FAMILIES } from '../../fixtures/harness/claims-declaration.mjs'
+import {
+  FAMILIES,
+  familiesShapeError,
+} from '../../fixtures/harness/claims-declaration.mjs'
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
@@ -379,6 +383,8 @@ function accessibilityProblems(page, segments) {
   const found = segments.filter((item) => item.type === 'accessibility')
   const enrolled = page.data?.accessibility !== undefined
   const problems = []
+  const shape = enrolled && familiesShapeError(page.data.accessibility)
+  if (shape) problems.push(`accessibility: ${shape}`)
   if (enrolled && found.length !== 1) {
     problems.push(
       `a page with an accessibility declaration needs exactly one "<!-- accessibility -->"; found ${found.length}`,

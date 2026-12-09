@@ -1402,6 +1402,13 @@ test('reports a react declaration error through the rendered page', () => {
   ])
 })
 
+test('reports a declaration without families instead of throwing', () => {
+  const lacking = declaredConverted({})
+  const { page: rendered, errors } = renderForCheck(lacking, sources())
+  assert.equal(rendered, undefined)
+  assert.ok(includes(errors, 'accessibility: missing "families"'))
+})
+
 test('accepts a valid declaration through the rendered page', () => {
   const valid = declaredConverted({ families: declaredFamilies() })
   const { page: rendered, errors } = renderForCheck(valid, sources())

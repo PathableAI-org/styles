@@ -1875,6 +1875,37 @@ describe('component docs: accessibility placeholder', () => {
     assert.ok(out.startsWith('---\nname: Widget\nkind: utility\n---\n'))
   })
 
+  it('names a malformed declaration on every target instead of crashing', () => {
+    const targets = [
+      ['styles', styles],
+      ['react', withFiles],
+      ['storybook', styles],
+    ]
+    const cases = [
+      [null, 'accessibility: must be a mapping with "families"'],
+      [{ states: [] }, 'accessibility: missing "families"'],
+      [
+        { families: null },
+        'accessibility: "families" must be a mapping of family ids',
+      ],
+      [
+        { families: ['text-contrast'] },
+        'accessibility: "families" must be a mapping of family ids',
+      ],
+    ]
+    for (const [declaration, expected] of cases) {
+      for (const [target, sources] of targets) {
+        const found = problems(() =>
+          render(source(body, { accessibility: declaration }), target, sources),
+        )
+        assert.ok(
+          found.includes(expected),
+          `${target} ${JSON.stringify(declaration)}: ${found.join('; ')}`,
+        )
+      }
+    }
+  })
+
   it('lists only claimed families and omits empty lists', () => {
     const small = {
       families: { 'text-contrast': { cases: ['loud'] } },
