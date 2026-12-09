@@ -29,8 +29,8 @@ after the HTML, without rendering React. It is deployed to GitHub Pages from `ma
 ## Getting started
 
 Requirements: Node.js 24 or 26+ and pnpm 12 (the version is pinned in
-`package.json` under `packageManager`). CI runs the exact Node.js version in
-`.node-version`, which version managers such as fnm and nodenv also read.
+`package.json` under `packageManager`). CI jobs that use the shared setup
+action run the exact Node.js version in `.node-version`, which version managers such as fnm and nodenv also read.
 
 ```bash
 pnpm install

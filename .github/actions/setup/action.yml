@@ -16,10 +16,10 @@ runs:
     - name: Setup Node.js
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        # An exact version, so every job runs the same Node whatever the
-        # runner's tool cache holds: the accessibility claims report refuses
-        # shard reports from different Node versions. Renovate's nodenv
-        # manager proposes updates to this file.
+        # An exact version, so every job that uses this action runs the same
+        # Node whatever the runner's tool cache holds: the accessibility
+        # claims report refuses shard reports from different Node versions.
+        # Renovate's nodenv manager proposes updates to this file.
         node-version-file: .node-version
         cache: pnpm
 
