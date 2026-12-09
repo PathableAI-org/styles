@@ -261,8 +261,9 @@ around it that has a box is rendered and the element that holds the text has
 `display: contents`), and its size and position are those of that nearest
 element with a box. It is skipped when it has no client rectangle (as fallback
 content inside a `canvas` or `object`) or lies in the closed body of a
-`details`, since it is not painted. Like other text, it is still measured
-inside a `content-visibility: hidden` box (as `hidden="until-found"` makes). A rendered `::before`
+`details`, since it is not painted. When that nearest element with a box is
+itself `content-visibility: hidden` (as `hidden="until-found"` makes), the
+text is still measured, as text placed directly in such a box is (#1318). A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from

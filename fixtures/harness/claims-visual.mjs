@@ -622,8 +622,9 @@ export function collectText(selector) {
     // A `display: contents` owner has no box to test, and Chromium still
     // reports client rectangles for its text in the closed body of a
     // `details`, where the browser does not paint it. Text with no layout at
-    // all, such as `canvas` fallback content, has no rectangle. Text in a
-    // `content-visibility: hidden` box is still measured (#1318).
+    // all, such as `canvas` fallback content, has no rectangle. Text whose
+    // nearest box is itself `content-visibility: hidden` is still measured,
+    // as text placed directly in such a box is (#1318).
     if (getComputedStyle(owner).display === 'contents') {
       let unpainted = rects.length === 0
       for (let el = owner; el; el = el.parentElement) {
