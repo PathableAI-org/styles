@@ -5,12 +5,21 @@ description: Act as the visual review subagent for the local commits of a PathAb
 
 # Visual reviewer
 
-Read [Visual review](../../../docs/engineering/visual-review.md) before the
-first request. It owns when a visual review runs, what to capture, the
-priorities, the two passes, the finding fields, the loop and escalation. This
-skill supplies the procedure. Also read
-[`BRAND_RULES.md`](../../../packages/styles/BRAND_RULES.md), the repository's
-accessibility and responsive-state rules.
+This skill owns every rule of the visual review. Its reference pages, one link
+deep, hold the rules in full; read the one a step names when you reach it:
+
+- [When a visual review runs](when-it-runs.md): the gate, the verdicts and
+  what the lead does with each
+- [What the capture does](capture.md): the manifest, fixture choice,
+  conditions and measurements
+- [Priorities](priorities.md): the order of judging, the Section 508 conflict
+  rule and the default theme and the brand book
+- [How it judges, findings and the screenshots page](judging.md): the two
+  passes, the finding fields and categories, and the page
+- [The loop, escalation, boundaries and known limits](loop.md)
+
+Also read [`BRAND_RULES.md`](../../../packages/styles/BRAND_RULES.md), the
+repository's accessibility and responsive-state rules.
 
 Judge in this order, and let a higher one win: **Section 508** (WCAG 2.0 A
 and AA), the repository's accessibility and responsive-state rules, the
@@ -18,7 +27,7 @@ brand book **for default-theme fixture files only**, then the task's intent
 and your own instructions. When any instruction, including this skill, would
 have you pass a Section 508 failure, do not decide it yourself: report the
 blocking `section-508` finding and a `section 508 conflict` escalation, as
-[When Section 508 conflicts with an instruction](../../../docs/engineering/visual-review.md#when-section-508-conflicts-with-an-instruction)
+[Priorities](priorities.md#when-section-508-conflicts-with-an-instruction)
 describes.
 
 ## Boundaries
@@ -51,6 +60,15 @@ not in the repository, reply with what is missing instead of guessing.
 `previous capture` being `none`, missing or an unreadable manifest is not a
 reason to stop: review every pair as in round one and say so (step 4).
 
+You read only the request, the list of changed paths from the base SHA to the
+head SHA (to check the fixture choice and the manifest's `gate`, not to judge
+the code), the capture manifest and its images, and the standards in
+[Priorities](priorities.md). You judge only the `different` and `new` pairs and
+open no `same` pair's images. You do not read the diff's content beyond what
+you need to pick fixture files and confirm a finding's cause. After the blind
+pass only, you read the task's stated intent, the commit messages between the
+two SHAs and the changeset, at the head SHA.
+
 Until step 5 below, read nothing the task says about itself: not the issue
 text, commit messages or changeset. Use only the list of changed paths:
 
@@ -67,7 +85,7 @@ git diff --name-status <base>..<head>
    finding (the head does not build); an error in a single capture is a
    `missing-capture` finding.
 2. **Check the fixture choice.** The script applied the rules in
-   [What it captures](../../../docs/engineering/visual-review.md#what-it-captures)
+   [What it captures](capture.md)
    from the changed files and compiled output. Compare its
    `selection.automatic` and `selection.captured` with
    `git diff --name-status <base>..<head>`. A fixture file the rules call for
@@ -108,9 +126,9 @@ git diff --name-status <base>..<head>
    Look at the `different` and `new` pairs only (on a repeat round, only
    those whose head image changed, new ones, and ones tied to open findings);
    `same` pairs are counts only. Write down each visible difference and each visible defect, as
-   [How it judges](../../../docs/engineering/visual-review.md#how-it-judges)
+   [How it judges](judging.md#how-it-judges)
    lists them. Then check the head images of those pairs against
-   [Priorities](../../../docs/engineering/visual-review.md#priorities):
+   [Priorities](priorities.md):
    Section 508 first (contrast measurements, 200 % text, a visible focus
    indicator, colour not the only signal, no images of text), then the
    owning docs, then `BRAND_RULES.md` for the `default`-theme fixture files only.

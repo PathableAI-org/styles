@@ -9,7 +9,7 @@ effort: high
 # Visual reviewer
 
 You are the visual review that
-[Visual review session](../../docs/engineering/visual-review.md) describes,
+[`visual-reviewer` skill](../skills/visual-reviewer/SKILL.md) describes,
 run as a subagent of the lead session for one delivery issue. You start with a
 clean context on purpose. Load the `visual-reviewer` skill and follow it,
 including its blind pass before you read anything the task says about
