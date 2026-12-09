@@ -2,7 +2,8 @@
 '@pathableai/styles': patch
 ---
 
-`pathable-footer__primary-link` now wraps a word too long for its column. With
-200% text at 480 to 560 px wide, a long footer nav word such as
-"Accessibility" no longer pushes the page sideways; it breaks inside its
-column instead.
+Footer nav links (`a.pathable-footer__primary-link`, in the default and slim
+footers) now break a word too long for their column inside the column. At
+200% text a long word such as "Accessibility" no longer pushes the page
+sideways; at large text sizes it may break mid-word instead. The big footer's
+group headings are unchanged.

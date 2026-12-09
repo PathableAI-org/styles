@@ -163,10 +163,11 @@
   padding-block: units(0.5);
 }
 
-// Lets a long nav word wrap inside its column instead of pushing the page
-// sideways at 200% text.
+// Lets a long nav link word wrap inside its column instead of pushing the page
+// sideways at 200% text. Only the link form: the big footer's group headings
+// share the class and keep their words whole.
 // USWDS deviation DEV-117
-.pathable-footer__primary-link {
+a.pathable-footer__primary-link {
   overflow-wrap: anywhere;
 }
 
