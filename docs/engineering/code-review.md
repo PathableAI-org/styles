@@ -65,8 +65,10 @@ and a confidence, and the reviewer drops anything less than medium. A finding
 is blocking when it would let the slice merge with a defect, an ownership or
 accessibility violation, a story or test that cannot fail, unapproved contract
 drift, or a test change or new package a person has not accepted. The
-[addendum](../../.agents/roles/code-reviewer.md) states the fields, the
-categories and the closure states.
+plugin's `role-code-reviewer` skill and this repository's
+[addendum](../../.agents/roles/code-reviewer.md) state the fields and the
+categories, and the plugin's `role-common` skill states the closure states
+(`fixed`, `justified`, `withdrawn`).
 
 The lead answers every finding, advisory ones included, and does not push while
 a blocking finding is open. A blocking finding closed as justified goes in the

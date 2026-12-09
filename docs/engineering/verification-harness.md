@@ -61,10 +61,10 @@ the review and are not committed.
 ## When High work counts as verified
 
 The lead treats High work as verified when the latest reply is for the local
-head about to be pushed, establishes every claim of at least one, reports every
-story passing, contains no violation outside the claims and no open
-escalation, and the latest code and scope reviews cover that head with nothing
-blocking open. No gate enforces this; the lead applies it before it pushes.
+head about to be pushed, names at least one claim and establishes every claim,
+reports every story passing, and contains no violation outside the claims and
+no open escalation; and when the latest code and scope reviews cover that head
+with no blocking finding open and every scope finding answered. No gate enforces this; the lead applies it before it pushes.
 
 A later commit needs a new round unless it changes no path, so an update from
 `main` is verified again even when the pull request's own patch is unchanged.
