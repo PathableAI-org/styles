@@ -620,30 +620,12 @@ export function collectText(selector) {
         .map((rect) => visual.box(rect))
     const rects = read()
     // A `display: contents` owner has no box to test, and Chromium still
-    // reports client rectangles for its text where the browser does not paint
-    // it: inside the nearest box when that box has `content-visibility:
-    // hidden` (which `hidden="until-found"` sets), or the closed body of a
-    // `details`. The property does nothing on an element without a box, nor
-    // on a box that size containment does not apply to (a non-atomic inline
-    // box, an internal ruby box or an internal table box other than a cell),
-    // and a hidden box further out already fails `claims.textShown`. Text
-    // with no layout at all, such as `canvas` fallback content, has no
-    // rectangle.
+    // reports client rectangles for its text in the closed body of a
+    // `details`, where the browser does not paint it. Text with no layout at
+    // all, such as `canvas` fallback content, has no rectangle. Text in a
+    // `content-visibility: hidden` box is still measured (#1318).
     if (getComputedStyle(owner).display === 'contents') {
-      const uncontained =
-        /^(inline|ruby(-base|-text)?(-container)?|table-(row|row-group|header-group|footer-group|column|column-group))$/u
       let unpainted = rects.length === 0
-      let box = owner
-      while (box && getComputedStyle(box).display === 'contents')
-        box = box.parentElement
-      if (box) {
-        const style = getComputedStyle(box)
-        if (
-          !uncontained.test(style.display) &&
-          style.contentVisibility === 'hidden'
-        )
-          unpainted = true
-      }
       for (let el = owner; el; el = el.parentElement) {
         if (
           el.localName === 'details' &&

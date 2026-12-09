@@ -65,18 +65,8 @@ const PROBES = {
       '<div style="background: #fff; color: #000"><span style="display: contents; overflow: auto; color: #eee">Low contrast text</span></div>',
     details:
       '<div style="background: #fff; color: #000"><details><summary>Open me</summary><span style="display: contents; color: #eee">Hidden in closed details</span></details></div>',
-    'until-found':
-      '<div style="background: #fff; color: #000"><div hidden="until-found"><span style="display: contents; color: #eee">Hidden until found</span></div></div>',
-    'content-hidden':
-      '<div style="background: #fff; color: #000"><div style="content-visibility: hidden; height: 40px"><span style="display: contents; color: #eee">Hidden content</span></div></div>',
     'details-own':
       '<div style="background: #fff; color: #000"><details style="display: contents; color: #eee"><summary style="color: #000">Open me</summary>Pale direct body</details></div>',
-    'contents-cv':
-      '<div style="background: #fff; color: #000"><div style="display: contents; content-visibility: hidden"><span style="display: contents; color: #eee">Pale painted</span></div></div>',
-    'inline-cv':
-      '<div style="background: #fff; color: #000"><span hidden="until-found"><span style="display: contents; color: #eee">Pale inline</span></span></div>',
-    'row-cv':
-      '<div style="background: #fff; color: #000"><div style="display: table"><div hidden="until-found" style="display: table-row"><span style="display: contents; color: #eee">Pale row</span></div></div></div>',
     canvas:
       '<div style="background: #fff; color: #000"><canvas width="200" height="40"><span style="display: contents; color: #eee">Fallback</span></canvas></div>',
     hidden:
@@ -909,8 +899,6 @@ test('text-contrast: display: contents text that is not painted is skipped', () 
   const fixtures = {
     details: /^3 checked/u, // the summary: rest, hovered, focused
     'details-own': /^3 checked/u,
-    'until-found': /^0 checked/u,
-    'content-hidden': /^0 checked/u,
     canvas: /^0 checked/u,
   }
   for (const condition of both) {
@@ -926,51 +914,6 @@ test('text-contrast: display: contents text that is not painted is skipped', () 
         count,
       )
     }
-  }
-})
-
-test('text-contrast: a display: contents element with content-visibility hidden still paints its text', () => {
-  for (const condition of both) {
-    expectRow(
-      {
-        component: 'text-contents',
-        fixture: 'contents-cv',
-        condition,
-        checker: 'text-contrast/text',
-      },
-      'violation',
-      /1\.16:1/u,
-    )
-  }
-})
-
-test('text-contrast: an inline box with content-visibility hidden still paints display: contents text', () => {
-  for (const condition of both) {
-    expectRow(
-      {
-        component: 'text-contents',
-        fixture: 'inline-cv',
-        condition,
-        checker: 'text-contrast/text',
-      },
-      'violation',
-      /1\.16:1/u,
-    )
-  }
-})
-
-test('text-contrast: a table row with content-visibility hidden still paints display: contents text', () => {
-  for (const condition of both) {
-    expectRow(
-      {
-        component: 'text-contents',
-        fixture: 'row-cv',
-        condition,
-        checker: 'text-contrast/text',
-      },
-      'violation',
-      /1\.16:1/u,
-    )
   }
 })
 
