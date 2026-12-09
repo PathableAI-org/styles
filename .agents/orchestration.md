@@ -39,8 +39,8 @@ field names, as they bear on the change:
 - a visible focus indicator in every state, including checked and tinted
   states, with at least 3:1 contrast against what it sits on;
 - the rules in `fixtures/README.md` for any fixture changed;
-- any other item in Priorities in `docs/engineering/visual-review.md` that
-  bears on the change.
+- any other item in the visual-reviewer skill's
+  [Priorities](skills/visual-reviewer/priorities.md) that bears on the change.
 
 ## Stop points
 

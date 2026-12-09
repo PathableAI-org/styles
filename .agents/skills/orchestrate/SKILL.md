@@ -139,7 +139,7 @@ seam: <the seam under test, from the delivery issue's agreed verification seams,
 ```
 
 For `acceptance:`, name the rules that bear on the change from
-[Priorities](../../../docs/engineering/visual-review.md#priorities) and
+[Priorities](../visual-reviewer/priorities.md) and
 [Delegating implementation](../../orchestration.md#delegating-implementation).
 `quick checks` never name a full Storybook suite or a full fixture or
 component-page run: those stay with the checker.
