@@ -1282,7 +1282,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-card.scss
 - **USWDS does:** Inside `usa-dark-background`, sets every `p` and `span` white, which out-ranks the card's own text colour and puts white text on the card's white container.
-- **PathAble changes:** Inside `pathable-dark-background`, the paragraphs and spans in the card's container that have no `pathable-` class take the container's text colour (`#00365c` on white). A paragraph or span with a `pathable-` class, such as `pathable-tag`, keeps its own colours.
+- **PathAble changes:** Inside `pathable-dark-background`, the paragraphs and spans in the card's container that have no `pathable-` class take the container's text colour (`#00365c` on white). A paragraph or span with a `pathable-` class is left as USWDS colours it, so a `pathable-tag` keeps its white text on its fill; a component's text whose colour USWDS's white rule out-ranks is not covered (<https://github.com/PathableAI-org/styles/issues/1296>).
 - **Reason:** The card keeps its own white surface on a dark background, where white text falls to 1:1, far under 4.5:1 (<https://github.com/PathableAI-org/styles/issues/1234>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
