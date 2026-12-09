@@ -509,8 +509,8 @@ function checkFamily(where, id, entry, context, errors) {
 
 /**
  * One error per static page with no `accessibility` field, naming the page
- * file. Only the claims runner calls this: the component page check also reads
- * rendered pages, whose front matter has the declaration removed.
+ * file. The claims runner and the component page check (`main()`) both call
+ * this, over source pages.
  */
 export function missingDeclarations(pages) {
   return pages

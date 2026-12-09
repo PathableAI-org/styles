@@ -1364,6 +1364,51 @@ test('accepts a valid accessibility declaration on a static page', () => {
   assert.deepEqual(checkPage(valid, facts({ fixturesRoot: claimsRoot })), [])
 })
 
+// A declaring page as the package renders it: placeholders in place.
+const declaredConverted = (accessibility) =>
+  page(
+    converted
+      .replace(
+        'guarantees:',
+        `${stringify({ accessibility: { regions: REGIONS, ...accessibility } })}guarantees:`,
+      )
+      .replace(
+        '## Guarantees\n\nText.\n',
+        '## Guarantees\n\nText.\n\n<!-- accessibility -->\n',
+      ),
+  )
+
+test('reports declaration errors through the rendered page', () => {
+  const duplicate = declaredConverted({
+    families: declaredFamilies(),
+    regions: [REGIONS[0], { ...REGIONS[1], id: 'first-part' }],
+  })
+  const { page: rendered, errors } = renderForCheck(duplicate, sources())
+  assert.deepEqual(errors, [])
+  assert.deepEqual(checkPage(rendered, facts({ fixturesRoot: claimsRoot })), [
+    'accessibility: region "first-part": duplicate id',
+    'accessibility family "colour-alone": "distinct" names "second-part", which is not a declared region',
+  ])
+})
+
+test('reports a react declaration error through the rendered page', () => {
+  const reactless = page(
+    converted.replace('variants:', 'react:\n  export: Widget\nvariants:'),
+  )
+  const { page: rendered, errors } = renderForCheck(reactless, sources())
+  assert.deepEqual(errors, [])
+  assert.deepEqual(checkPage(rendered, facts()), [
+    'widget: react.props must be a list (it may be empty)',
+  ])
+})
+
+test('accepts a valid declaration through the rendered page', () => {
+  const valid = declaredConverted({ families: declaredFamilies() })
+  const { page: rendered, errors } = renderForCheck(valid, sources())
+  assert.deepEqual(errors, [])
+  assert.deepEqual(checkPage(rendered, facts({ fixturesRoot: claimsRoot })), [])
+})
+
 test('reports a malformed accessibility declaration', () => {
   const families = declaredFamilies()
   delete families.keyboard

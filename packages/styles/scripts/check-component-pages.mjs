@@ -63,9 +63,10 @@
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
- *     a static page may also declare `accessibility`, its claim declaration,
+ *     a static page must declare `accessibility`, its claim declaration,
  *     which fixtures/harness/claims-declaration.mjs validates (declaring it
- *     enrolls the component; docs/testing/accessibility-claims.md); a static
+ *     enrolls the component; docs/testing/accessibility-claims.md), and a
+ *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
  *     `name` and `description`, and a `react: { prop, value }` binding on each
  *     variant value); this check reads their shape only, as the React build
@@ -136,6 +137,7 @@ import { pageSources } from '../../../scripts/component-docs/write.mjs'
 import {
   declarationErrors,
   enrolled,
+  missingDeclarations,
 } from '../../../fixtures/harness/claims-declaration.mjs'
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
@@ -798,7 +800,9 @@ function checkStates(page, errors) {
  * Renders a source page as the styles package ships it and checks its
  * placeholders. Returns { page, errors }: `page` is the rendered page, ready
  * for checkPage (with the source kept as `page.source`), or undefined when
- * the placeholders do not resolve.
+ * the placeholders do not resolve. The rendered page keeps the source's
+ * front matter data, since the rendered Markdown strips the `accessibility`
+ * and `react` declarations that checkPage validates.
  */
 export function renderForCheck(page, sources) {
   const errors = []
@@ -831,7 +835,13 @@ export function renderForCheck(page, sources) {
     }
   }
   return {
-    page: { ...page, ...parsePage(markdown), markdown, source: page.markdown },
+    page: {
+      ...page,
+      ...parsePage(markdown),
+      data: page.data,
+      markdown,
+      source: page.markdown,
+    },
     errors,
   }
 }
@@ -1223,6 +1233,7 @@ async function main() {
     const css = await readCompiledCss()
     const utilities = await readUtilityCss()
     const patterns = utilityPatterns(allPages)
+    errors.push(...missingDeclarations(pages))
     const coverage = await readCoverage()
     const manifest = readManifest()
     for (const page of pages) {
