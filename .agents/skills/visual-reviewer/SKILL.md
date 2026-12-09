@@ -6,7 +6,7 @@ description: Act as the visual review subagent for the local commits of a PathAb
 # Visual reviewer
 
 This skill owns every rule of the visual review. Its reference pages, one link
-deep, hold the rules in full; read the one a step names when you reach it:
+deep, hold the rules in full; read all of them before the first request:
 
 - [When a visual review runs](when-it-runs.md): the gate, the verdicts and
   what the lead does with each
@@ -85,7 +85,7 @@ git diff --name-status <base>..<head>
    finding (the head does not build); an error in a single capture is a
    `missing-capture` finding.
 2. **Check the fixture choice.** The script applied the rules in
-   [What it captures](capture.md)
+   [What the capture does](capture.md)
    from the changed files and compiled output. Compare its
    `selection.automatic` and `selection.captured` with
    `git diff --name-status <base>..<head>`. A fixture file the rules call for
