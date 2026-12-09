@@ -31,6 +31,11 @@ judges by hand. The capture knows nothing about Storybook, because what matters
 is what the shipped CSS renders, not how a story presents it. Work that is only
 visual gets a review at every tier because the review is its evidence.
 
+The classification is in
+[`scripts/visual-capture/classify.mjs`](../../scripts/visual-capture/classify.mjs);
+the skill's [When a visual review runs](../../.agents/skills/visual-reviewer/when-it-runs.md)
+page lists the paths it admits and the verdicts.
+
 ## Why the capture is separate from the judging
 
 Capturing is mechanical and judging is not, so they are split. The lead runs the
@@ -48,7 +53,9 @@ and responsive-state rules come next, then the brand book, then the task's
 intent. A conflict between an instruction and Section 508 goes to a person
 instead of being settled by the agent, because the agent is not the one to
 decide that an accessibility failure is acceptable. Only the default theme must
-follow the brand book, because other themes are consumers' own.
+follow the brand book, because other themes are consumers' own. The criteria
+each priority covers are listed on the skill's
+[Priorities](../../.agents/skills/visual-reviewer/priorities.md) page.
 
 ## Why it judges blind first
 
