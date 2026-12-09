@@ -1,6 +1,9 @@
 import { createElement } from 'react'
 import type { LiHTMLAttributes, ReactNode, Ref } from 'react'
 import '@pathableai/styles/css/card.css'
+// The on-dark-background example renders the styles-only
+// `pathable-dark-background` container, which has no React component.
+import '@pathableai/styles/css/dark-background.css'
 // The examples put a `pathable-sr-only` span in the footer action; it has no
 // React component.
 import '@pathableai/styles/css/sr-only.css'
