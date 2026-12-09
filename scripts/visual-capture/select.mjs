@@ -1,6 +1,6 @@
 /**
- * Fixture selection for the visual capture, as "What it captures" in
- * docs/engineering/visual-review.md sets it. Pure functions only, so the rules
+ * Fixture selection for the visual capture, as "What the capture does" in
+ * .agents/skills/visual-reviewer/capture.md sets it. Pure functions only, so the rules
  * are tested without building the styles.
  */
 

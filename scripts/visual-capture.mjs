@@ -8,8 +8,8 @@
  * with the verdict `not-required`. Otherwise it builds the styles package at
  * the base and head revisions in detached worktrees and compares the built
  * outputs; when they are identical and no fixture file changed, it stops with
- * `no-render-change`. Failing both, it chooses the fixture files "What it
- * captures" in docs/engineering/visual-review.md names, renders each in the
+ * `no-render-change`. Failing both, it chooses the fixture files "What the
+ * capture does" in .agents/skills/visual-reviewer/capture.md names, renders each in the
  * fixture harness page with the compiled bundle at both revisions, compares
  * each pair, measures contrast at the head, and writes a manifest of files
  * and numbers with a verdict. It judges nothing about what it renders; the
@@ -415,7 +415,7 @@ function writeManifest(manifest, lines = []) {
     revisions: revisionsRecord,
     run: runName,
     createdAt: new Date().toISOString(),
-    rules: 'docs/engineering/visual-review.md#what-it-captures',
+    rules: '.agents/skills/visual-reviewer/capture.md',
     threshold: DIFF_THRESHOLD,
     changedPaths: changed,
     gate: classification,
