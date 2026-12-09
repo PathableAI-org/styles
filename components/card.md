@@ -113,6 +113,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     non-text-contrast:
       not-applicable: 'The card draws no graphic or control boundary needed to understand or operate it: its heading, body text and action carry the item, and its container border and image box only group the parts. An image is content the application supplies.'
@@ -133,6 +134,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     keyboard:
       cases:
@@ -149,6 +151,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     name-role-state:
       cases:
@@ -165,6 +168,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     target-size:
       cases:
@@ -181,6 +185,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     reflow:
       cases:
@@ -197,6 +202,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     text-resize:
       cases:
@@ -213,6 +219,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     text-spacing:
       cases:
@@ -229,6 +236,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     forced-colours:
       cases:
@@ -245,6 +253,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
     reduced-motion:
       cases:
@@ -261,6 +270,7 @@ accessibility:
           list,
           media,
           media-right,
+          on-dark-background,
         ]
 guarantees:
   - id: group
@@ -508,8 +518,8 @@ is the contract of the component.
   accessibility claims cover those parts as the examples show them.
 - The content of each image, including the contrast of anything it shows.
 - The surface around the card. The claims hold on the white page surface the
-  examples use, and say nothing about a card inside a dark container such as
-  `pathable-dark-background`.
+  examples use and inside `pathable-dark-background`, as the on-dark-background
+  example shows; any other surface is the application's to check.
 
 <!-- /package -->
 

@@ -121,6 +121,14 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
   --pathable-surface-text: currentColor;
 }
 
+// Inside pathable-dark-background, usa-dark-background sets white text on
+// every p and span at (0,1,1), which would put white text on the card's white
+// container. This rule, at (0,2,0), wins over it so card text keeps the
+// container's text colour. USWDS deviation DEV-116.
+.pathable-dark-background .pathable-card__container :where(p, span) {
+  color: inherit;
+}
+
 // USWDS's card parts are not covered by its border-box mixins, so the card's
 // own parts get border-box here: the flag media column's 15rem includes its
 // inset padding, for one. Only the parts, not a rule for every
