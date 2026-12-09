@@ -254,6 +254,23 @@ const PROBES = {
     },
     claims: { 'text-resize': cases('default') },
   },
+  'contents-visible': {
+    fixtures: {
+      default:
+        '<div style="visibility: hidden; font-size: 1rem; line-height: 16px; margin: 0"><span style="display: contents; visibility: visible">First paragraph</span><br><span style="display: contents; visibility: visible">Second paragraph</span></div>',
+    },
+    claims: { 'text-resize': cases('default') },
+  },
+  'contents-effect': {
+    fixtures: {
+      default:
+        '<div><span style="display: contents; font-size: 16px; letter-spacing: 0 !important">Fixed size text</span></div>',
+    },
+    claims: {
+      'text-resize': cases('default'),
+      'text-spacing': cases('default'),
+    },
+  },
   'paragraph-spacing': {
     fixtures: {
       default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
@@ -694,6 +711,46 @@ test('hidden text inside a display: contents element is not checked for overlap'
     },
     'pass',
   )
+})
+
+test('visible text inside a display: contents element in a hidden box is checked for overlap', () => {
+  expectRow(
+    {
+      component: 'contents-visible',
+      condition: 'text-200-width-375',
+      checker: 'text-resize/overlap',
+    },
+    'violation',
+    /overlaps text of/u,
+  )
+})
+
+test('text directly in a display: contents element is checked for the conditions taking effect', () => {
+  for (const condition of ['text-200-width-1280', 'text-200-width-375']) {
+    expectRow(
+      {
+        component: 'contents-effect',
+        condition,
+        checker: 'text-resize/clipped',
+      },
+      'indeterminate',
+      /200% text did not take effect.*span has font size 16px, 16px/u,
+    )
+  }
+  for (const condition of [
+    'text-spacing-width-1280',
+    'text-spacing-width-375',
+  ]) {
+    expectRow(
+      {
+        component: 'contents-effect',
+        condition,
+        checker: 'text-spacing/overlap',
+      },
+      'indeterminate',
+      /did not take effect.*span has letter-spacing/u,
+    )
+  }
 })
 
 test('paragraph spacing and font doubling that did not take effect are indeterminate', () => {

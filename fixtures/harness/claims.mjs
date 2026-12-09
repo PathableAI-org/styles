@@ -559,6 +559,21 @@ function installHelpers(interactiveSelector) {
   claims.sequence = []
   claims.visible = []
   claims.rendered = (el) => el.checkVisibility({ visibilityProperty: true })
+  // Whether the text directly inside `el` is painted. A `display: contents`
+  // element has no box of its own (it reports 0 × 0 and is not rendered), so
+  // it never hides its text: decide from the nearest ancestor that has a box.
+  // Visibility is inherited and a child can set it back to visible, so it is
+  // read on `el` itself, never on that box.
+  claims.textShown = (el) => {
+    let box = el
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    return (
+      Boolean(box) &&
+      box.checkVisibility() &&
+      getComputedStyle(el).visibility === 'visible'
+    )
+  }
   claims.path = (el) => {
     const parts = []
     for (
@@ -760,16 +775,7 @@ function overlapCheck(selector) {
   const runs = []
   for (const node of claims.textNodes(claims.scope(selector))) {
     const owner = node.parentElement
-    // A `display: contents` element has no box of its own (it reports
-    // 0 × 0 and is not rendered), so it never hides the text inside it:
-    // decide from the nearest ancestor that has a box.
-    let box = owner
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
-    // Visibility is inherited, so the owner's covers a hidden
-    // `display: contents` ancestor that the box above does not.
-    if (!box || !claims.rendered(box)) continue
-    if (getComputedStyle(owner).visibility !== 'visible') continue
+    if (!claims.textShown(owner)) continue
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
       if (getComputedStyle(el).display === 'contents') continue
@@ -968,7 +974,7 @@ function spacingEffect(selector) {
   const claims = window.__claims
   const problems = []
   for (const el of claims.all(claims.scope(selector))) {
-    if (!claims.rendered(el)) continue
+    if (!claims.textShown(el)) continue
     const hasOwnText = [...el.childNodes].some(
       (node) => node.nodeType === 3 && node.textContent.trim() !== '',
     )
@@ -1020,7 +1026,7 @@ function fontEffect({ selector, base }) {
   )
   const problems = []
   for (const el of claims.all(claims.scope(selector))) {
-    if (!positions.has(el) || !claims.rendered(el)) continue
+    if (!positions.has(el) || !claims.textShown(el)) continue
     const hasOwnText = [...el.childNodes].some(
       (node) => node.nodeType === 3 && node.textContent.trim() !== '',
     )
