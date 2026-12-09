@@ -615,31 +615,33 @@ export function declarationErrors(
   return errors
 }
 
-/** Parses the front matter of a page's Markdown, or undefined without any. */
-function frontMatter(markdown) {
+/**
+ * Reads the front matter of a page's Markdown as `{ data }` when it is a YAML
+ * mapping, or `{ problem }` saying why it is missing or not a mapping. Throws
+ * the YAML parser's error when the front matter is not valid YAML.
+ */
+function readFrontMatter(markdown) {
   const match = markdown
     .replace(/\r\n?/gu, '\n')
     .match(/^---\n([\s\S]*?)\n---\n/u)
-  if (!match) return undefined
+  if (!match) {
+    return { problem: 'front matter is missing or not closed by a "---" line' }
+  }
   const data = parse(match[1])
-  return isMapping(data) ? data : undefined
+  return isMapping(data)
+    ? { data }
+    : { problem: 'front matter is not a YAML mapping' }
 }
 
 const NOT_PAGES = new Set(['README.md', 'index.md', 'entry-point.md'])
 
-/** Why a page's front matter cannot be read, or undefined when it can. */
-function frontMatterProblem(markdown) {
-  const match = markdown
-    .replace(/\r\n?/gu, '\n')
-    .match(/^---\n([\s\S]*?)\n---\n/u)
-  if (!match) return 'front matter is missing or not closed by a "---" line'
-  let data
+/** The front matter as `{ data }` or `{ problem }`, never throwing. */
+function frontMatterOrProblem(markdown) {
   try {
-    data = parse(match[1])
+    return readFrontMatter(markdown)
   } catch (error) {
-    return `front matter is not valid YAML: ${error.message}`
+    return { problem: `front matter is not valid YAML: ${error.message}` }
   }
-  return isMapping(data) ? undefined : 'front matter is not a YAML mapping'
 }
 
 /**
@@ -652,15 +654,9 @@ export function readPages(componentsDir) {
   for (const file of readdirSync(componentsDir).sort()) {
     if (!file.endsWith('.md') || NOT_PAGES.has(file)) continue
     const markdown = readFileSync(join(componentsDir, file), 'utf8')
-    const problem = frontMatterProblem(markdown)
+    const { data, problem } = frontMatterOrProblem(markdown)
     if (problem) problems.push(`${file}: ${problem}`)
-    else {
-      pages.push({
-        file,
-        slug: basename(file, '.md'),
-        data: frontMatter(markdown),
-      })
-    }
+    else pages.push({ file, slug: basename(file, '.md'), data })
   }
   if (problems.length > 0) {
     throw new Error(
@@ -670,7 +666,11 @@ export function readPages(componentsDir) {
   return pages
 }
 
-/** The pages as `ref` has them (git ls-tree and git show), like readPages. */
+/**
+ * The pages as `ref` has them (git ls-tree and git show), like readPages, but
+ * a base page whose front matter is missing or not a mapping is skipped, not
+ * an error; front matter that is not valid YAML still throws.
+ */
 export function pagesAtRef(ref, repoRoot) {
   const git = (...args) =>
     execFileSync('git', args, {
@@ -683,7 +683,7 @@ export function pagesAtRef(ref, repoRoot) {
     .filter((path) => path.endsWith('.md') && !NOT_PAGES.has(basename(path)))
     .sort()
     .flatMap((path) => {
-      const data = frontMatter(git('show', `${ref}:${path}`))
+      const { data } = readFrontMatter(git('show', `${ref}:${path}`))
       const file = basename(path)
       return data ? [{ file, slug: basename(file, '.md'), data }] : []
     })
