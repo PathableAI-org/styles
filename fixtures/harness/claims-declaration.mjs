@@ -125,15 +125,15 @@ const cueMissing = (name) => `"cues" needs a non-empty cue for case "${name}"`
 const cueStray = (name) => `"cues" names "${name}", which is not a case`
 
 /**
- * The first problem in a family entry that the component docs render cannot
- * show, as the validator words it (the message after `<where>: `), or
- * undefined when the render can show the entry. `slug` is the page's slug.
- * The messages are the ones `checkFamily` reports.
+ * The first problem in a family entry that makes the component docs render
+ * crash, as the validator words it (the message after `<where>: `), or
+ * undefined. It reports only the shapes the render would crash on; every
+ * other rule stays with `declarationErrors`. `slug` is the page's slug.
  */
 export function familyRenderError(id, entry, slug) {
-  if (!isMapping(entry)) return ENTRY_SHAPE
+  if (!isMapping(entry)) return undefined
   const notApplicable = entry['not-applicable']
-  if (notApplicable !== undefined && !isText(notApplicable)) {
+  if (notApplicable !== undefined && typeof notApplicable !== 'string') {
     return id === 'reflow' ? REFLOW_NOT_APPLICABLE : REASON_NEEDED
   }
   const { cases } = entry
@@ -141,15 +141,11 @@ export function familyRenderError(id, entry, slug) {
   if (!Array.isArray(cases)) return CASES_NEEDED
   const bad = cases.find((name) => typeof name !== 'string')
   if (bad !== undefined) return caseMessage(slug, bad)
-  if (id !== 'colour-alone') return undefined
-  const { cues } = entry
-  if (!cues) return undefined
-  if (!isMapping(cues)) return CUES_NEEDED
-  for (const name of cases) {
-    if (!isText(cues[name])) return cueMissing(name)
-  }
-  for (const [name, cue] of Object.entries(cues)) {
-    if (!cases.includes(name) && !isText(cue)) return cueStray(name)
+  if (id !== 'colour-alone' || !entry.cues) return undefined
+  for (const [name, cue] of Object.entries(entry.cues)) {
+    if (typeof cue !== 'string') {
+      return cases.includes(name) ? cueMissing(name) : cueStray(name)
+    }
   }
   return undefined
 }

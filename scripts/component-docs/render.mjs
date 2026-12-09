@@ -48,7 +48,10 @@
  * `accessibility` must have exactly one placeholder, a page without it none,
  * and it must be the last block of the page's `## Guarantees` section;
  * otherwise the render throws ComponentDocsError, as it does for a declaration
- * that is not a mapping with a "families" mapping. Every target also drops the
+ * that is not a mapping with a "families" mapping, and for a family entry it
+ * could not render: a "not-applicable" that is not a string, "cases" that is
+ * not a list, a case that is not a string or a colour-alone cue that is not a
+ * string. Every target also drops the
  * top-level `accessibility` key from the front matter it writes
  * (stripDeclarations).
  *

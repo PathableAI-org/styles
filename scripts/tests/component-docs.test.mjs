@@ -1922,8 +1922,8 @@ describe('component docs: accessibility placeholder', () => {
         'accessibility family "target-size": "not-applicable" needs a non-empty reason',
       ],
       [
-        { 'text-contrast': 'loud' },
-        'accessibility family "text-contrast": must be a mapping with "cases" or "not-applicable"',
+        { reflow: { 'not-applicable': 5 } },
+        'accessibility family "reflow": reflow cannot be marked not applicable: every fixture renders in a page that must not scroll sideways at 320 px, and two-dimensional content scrolls inside its own container, so no reason is accepted',
       ],
       [
         { 'text-contrast': { cases: [1] } },
@@ -1952,6 +1952,23 @@ describe('component docs: accessibility placeholder', () => {
           `${target} ${JSON.stringify(families)}: ${found.join('; ')}`,
         )
       }
+    }
+  })
+
+  it('renders entries it can show without throwing', () => {
+    const families = {
+      'text-contrast': 'loud',
+      'target-size': null,
+      keyboard: { 'not-applicable': ' ' },
+      'colour-alone': { cases: ['loud'], cues: { loud: ' ' } },
+    }
+    for (const [target, sources] of [
+      ['styles', styles],
+      ['react', withFiles],
+    ]) {
+      assert.doesNotThrow(() =>
+        render(source(body, { accessibility: { families } }), target, sources),
+      )
     }
   })
 
