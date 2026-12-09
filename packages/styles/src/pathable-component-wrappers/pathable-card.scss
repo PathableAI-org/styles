@@ -123,9 +123,13 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 
 // Inside pathable-dark-background, usa-dark-background sets white text on
 // every p and span at (0,1,1), which would put white text on the card's white
-// container. This rule, at (0,2,0), wins over it so card text keeps the
-// container's text colour. USWDS deviation DEV-116.
-.pathable-dark-background .pathable-card__container :where(p, span) {
+// container. This rule, at (0,3,0), wins over it so card text keeps the
+// container's text colour. It skips any p or span with a pathable- class, so a
+// component's own span, such as pathable-tag, keeps its own colours.
+// USWDS deviation DEV-116.
+.pathable-dark-background
+  .pathable-card__container
+  :where(p, span):not([class*='pathable-']) {
   color: inherit;
 }
 

@@ -13,7 +13,8 @@ import { Button, Card, CardGroup } from '@pathableai/react'
     >
       <p>
         Join a group session to learn what the center offers, how to book
-        services and who to contact with questions. Allow about an hour.
+        services and who to contact with questions.{' '}
+        <span>Allow about an hour.</span>
       </p>
     </Card>
   </CardGroup>
