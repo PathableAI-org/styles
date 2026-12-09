@@ -69,6 +69,12 @@ const PROBES = {
       '<div style="background: #fff; color: #000"><div hidden="until-found"><span style="display: contents; color: #eee">Hidden until found</span></div></div>',
     'content-hidden':
       '<div style="background: #fff; color: #000"><div style="content-visibility: hidden; height: 40px"><span style="display: contents; color: #eee">Hidden content</span></div></div>',
+    'details-own':
+      '<div style="background: #fff; color: #000"><details style="display: contents; color: #eee"><summary style="color: #000">Open me</summary>Pale direct body</details></div>',
+    'contents-cv':
+      '<div style="background: #fff; color: #000"><div style="display: contents; content-visibility: hidden"><span style="display: contents; color: #eee">Pale painted</span></div></div>',
+    canvas:
+      '<div style="background: #fff; color: #000"><canvas width="200" height="40"><span style="display: contents; color: #eee">Fallback</span></canvas></div>',
     hidden:
       '<div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span style="display: contents; color: #eee">Visually hidden text</span></div>',
   }),
@@ -896,8 +902,15 @@ test('text-contrast: a display: contents element with overflow is not a scroll c
 })
 
 test('text-contrast: display: contents text that is not painted is skipped', () => {
+  const fixtures = {
+    details: /^3 checked/u, // the summary: rest, hovered, focused
+    'details-own': /^3 checked/u,
+    'until-found': /^0 checked/u,
+    'content-hidden': /^0 checked/u,
+    canvas: /^0 checked/u,
+  }
   for (const condition of both) {
-    for (const fixture of ['details', 'until-found', 'content-hidden']) {
+    for (const [fixture, count] of Object.entries(fixtures)) {
       expectRow(
         {
           component: 'text-contents',
@@ -906,17 +919,24 @@ test('text-contrast: display: contents text that is not painted is skipped', () 
           checker: 'text-contrast/text',
         },
         'pass',
-      )
-      assert.doesNotMatch(
-        rowsOf(probes(), {
-          component: 'text-contents',
-          fixture,
-          condition,
-          checker: 'text-contrast/text',
-        })[0].detail,
-        /Hidden/u,
+        count,
       )
     }
+  }
+})
+
+test('text-contrast: a display: contents element with content-visibility hidden still paints its text', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'contents-cv',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /1\.16:1/u,
+    )
   }
 })
 
