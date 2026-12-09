@@ -462,6 +462,8 @@ export function collectText(selector) {
     const found = []
     for (let el = start; el; el = el.parentElement) {
       const style = getComputedStyle(el)
+      // A `display: contents` element has no box and cannot scroll.
+      if (style.display === 'contents') continue
       if (
         /^(auto|scroll)$/u.test(style.overflowX) ||
         /^(auto|scroll)$/u.test(style.overflowY)

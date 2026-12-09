@@ -257,7 +257,7 @@ is its `label` attribute when that is not blank, else its text. A failure names
 the text that was measured. Text directly in a `display: contents` element is
 measured too: it has no box of its own, so it is shown when the nearest element
 around it that has a box is rendered and the element that holds the text has
-`visibility: visible` (as the text resize checks decide), and its size and
+`visibility: visible` (as [Text resize](#text-resize) sets for `display: contents`), and its size and
 position are those of that nearest element with a box. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
@@ -284,7 +284,7 @@ the detail.
   element, which paints no box and so no background. Separately, an `opacity` below 1, a
   `filter` or `backdrop-filter` other than `none`, or a `mix-blend-mode` other
   than `normal` on the text's element or any ancestor up to the root makes the
-  text indeterminate, even above an opaque background.
+  text indeterminate, even above an opaque background. That holds on a `display: contents` element too, though it paints no box (a conservative result).
 - Pixel cross-check: the page is captured with all text transparent, and any
   text selection transparent too (Chromium selects a text input's value when
   Tab focuses it), and the centre of each client rectangle of the text is
@@ -299,7 +299,7 @@ the detail.
   (an inline element wrapped onto several lines) has the band of each box, one
   per client rectangle, and a point in any of them is left out. A
   backdrop that computed style does not see, such as a positioned
-  pseudo-element, is caught here. Text clipped by an ancestor that scrolls
+  pseudo-element, is caught here. A `display: contents` element is never a scroll container. Text clipped by an ancestor that scrolls
   (computed `overflow-x` or `overflow-y` of `auto` or `scroll`) is sampled where
   it is painted: the runner scrolls those containers, innermost first, to bring
   the text's centre into their visible box, captures again (one capture serves

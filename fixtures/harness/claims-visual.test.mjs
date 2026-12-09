@@ -61,6 +61,8 @@ const PROBES = {
     pale: '<div style="background: #fff; color: #000"><span style="display: contents; color: #eee">Low contrast text</span></div>',
     background:
       '<div style="background: #fff; color: #000"><span style="display: contents; background: #000; color: #fff">White on its own black</span></div>',
+    scroller:
+      '<div style="background: #fff; color: #000"><span style="display: contents; overflow: auto; color: #eee">Low contrast text</span></div>',
     hidden:
       '<div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span style="display: contents; color: #eee">Visually hidden text</span></div>',
   }),
@@ -863,6 +865,21 @@ test('text-contrast: text directly in a display: contents element is measured', 
       {
         component: 'text-contents',
         fixture: 'pale',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /1\.16:1/u,
+    )
+  }
+})
+
+test('text-contrast: a display: contents element with overflow is not a scroll container', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'scroller',
         condition,
         checker: 'text-contrast/text',
       },
