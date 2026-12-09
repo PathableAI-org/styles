@@ -63,9 +63,10 @@
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
- *     a static page may also declare `accessibility`, its claim declaration,
+ *     a static page must declare `accessibility`, its claim declaration,
  *     which fixtures/harness/claims-declaration.mjs validates (declaring it
- *     enrolls the component; docs/testing/accessibility-claims.md); a static
+ *     enrolls the component; docs/testing/accessibility-claims.md), and a
+ *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
  *     `name` and `description`, and a `react: { prop, value }` binding on each
  *     variant value); this check reads their shape only, as the React build
