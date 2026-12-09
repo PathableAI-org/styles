@@ -115,14 +115,18 @@ what it lets through and what to do when one stops you. In short:
 
 - A hook blocks edits that newly add a suppression comment. Fix the
   underlying problem or ask a human.
-- Editing check configuration, and any shell write to a
-  [guardrail path](.agents/git-workflow.md#guardrail-paths), asks a person
-  first. If a hook says a command changed a guardrail file it was not asked
-  about, leave the files as they are and ask a human.
+- Editing check configuration asks a person first, and so does a shell
+  command whose text names a
+  [guardrail path](.agents/git-workflow.md#guardrail-paths) and writes. A
+  hook also checks after every shell command; if it says the command changed
+  a guardrail file it was not asked about, leave the files as they are and
+  ask a human.
 - Force pushes, `--no-verify`, `HUSKY=0`, `git reset --hard`, `git clean -f`,
   environment dumps, `.env` reads and publishing commands are denied.
-- `main` requires GitHub's merge queue. Enqueue or merge only with the exact
-  forms in [Merging](.agents/guardrails.md#merging), and only once
+- `main` requires GitHub's merge queue. Add a pull request to it with the
+  exact `merge-async` request; the pinned squash merge is only the fallback
+  when `main` has no queue. [Merging](.agents/git-workflow.md#merging) gives
+  both forms, and a hook denies any other. Merge or enqueue only once
   [Merge timing](.agents/git-workflow.md#merge-timing) says the pull request
   is ready. Never enable auto-merge, never merge a release pull request and
   never merge with failing or pending CI.

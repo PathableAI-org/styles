@@ -157,7 +157,7 @@ trade-off for merging through the queue at all. A hook denies any other
 command either merge allow rule could match and any MCP merge call that is
 not a squash merge in this repository, and deny rules in
 `.claude/settings.json` block auto-merge, as
-[Enforced agent guardrails](../../AGENTS.md#enforced-agent-guardrails)
+[Merging in the agent guardrails](../../.agents/guardrails.md#merging)
 describes. Whether that hook gets a Claude Code session in Auto mode past its
 classifier is not yet known, so such a session may still need a person to
 enqueue.

@@ -76,19 +76,13 @@ environment dumps, `.env` reads and publishing commands are denied.
 
 ## Merging
 
-`main` requires GitHub's merge queue. The session that leads a pull request
-enqueues it itself as soon as it is ready: every local review round clean,
-every CI check on its head passed with none pending, and an approval covering
-that head. A pull request **needs a person** exactly when it is High (which
-includes changing a guardrail path, or a check, lint or test script or
-anything such a script runs other than the tests themselves); it enqueues only
-once a person has approved its head. Every other pull request is **routine**
-and is approved by the session coordinating its lead, or by the lead itself
-when none does. A release pull request, the `hold` label and a person's
-request to wait are vetoes no agent merges past.
-[Merge timing](git-workflow.md#merge-timing) owns these definitions. Never
-enable auto-merge, never merge a release pull request and never merge with
-failing or pending CI.
+`main` requires GitHub's merge queue.
+[Merge timing](git-workflow.md#merge-timing) owns when a pull request is
+ready, who approves it and the vetoes no agent merges past, and
+[Merging](git-workflow.md#merging) owns the exact request and what to do
+after it. This section says only how the settings and the merge hook enforce
+them. Never enable auto-merge, never merge a release pull request and never
+merge with failing or pending CI.
 
 `gh pr merge`, the GitHub MCP `merge_pull_request` tool, the `gh api` and
 `curl` routes to a pull request's `merge` endpoint and the `mergePullRequest`
