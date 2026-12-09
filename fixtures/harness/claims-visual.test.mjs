@@ -75,6 +75,8 @@ const PROBES = {
       '<div style="background: #fff; color: #000"><div style="display: contents; content-visibility: hidden"><span style="display: contents; color: #eee">Pale painted</span></div></div>',
     'inline-cv':
       '<div style="background: #fff; color: #000"><span hidden="until-found"><span style="display: contents; color: #eee">Pale inline</span></span></div>',
+    'row-cv':
+      '<div style="background: #fff; color: #000"><div style="display: table"><div hidden="until-found" style="display: table-row"><span style="display: contents; color: #eee">Pale row</span></div></div></div>',
     canvas:
       '<div style="background: #fff; color: #000"><canvas width="200" height="40"><span style="display: contents; color: #eee">Fallback</span></canvas></div>',
     hidden:
@@ -948,6 +950,21 @@ test('text-contrast: an inline box with content-visibility hidden still paints d
       {
         component: 'text-contents',
         fixture: 'inline-cv',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /1\.16:1/u,
+    )
+  }
+})
+
+test('text-contrast: a table row with content-visibility hidden still paints display: contents text', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'row-cv',
         condition,
         checker: 'text-contrast/text',
       },

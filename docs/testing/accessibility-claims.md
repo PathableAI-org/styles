@@ -262,8 +262,10 @@ around it that has a box is rendered and the element that holds the text has
 element with a box. It is skipped when it has no client rectangle (as fallback
 content inside a `canvas` or `object`), or when that nearest element with a
 box has `content-visibility: hidden` (as `hidden="until-found"` makes) and is
-not `display: inline`, on which the property does nothing, or when it lies in
-the closed body of a `details`, since it is not painted. A rendered `::before`
+a box that size containment applies to (the property does nothing on a
+non-atomic inline box, an internal ruby box or an internal table box other
+than a cell), or when it lies in the closed body of a `details`, since it is
+not painted. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from

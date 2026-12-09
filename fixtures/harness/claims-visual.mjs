@@ -623,18 +623,25 @@ export function collectText(selector) {
     // reports client rectangles for its text where the browser does not paint
     // it: inside the nearest box when that box has `content-visibility:
     // hidden` (which `hidden="until-found"` sets), or the closed body of a
-    // `details`. The property does nothing on an element without a box or on
-    // an inline box, and a hidden box further out already fails
-    // `claims.textShown`. Text with no layout at all, such as `canvas`
-    // fallback content, has no rectangle.
+    // `details`. The property does nothing on an element without a box, nor
+    // on a box that size containment does not apply to (a non-atomic inline
+    // box, an internal ruby box or an internal table box other than a cell),
+    // and a hidden box further out already fails `claims.textShown`. Text
+    // with no layout at all, such as `canvas` fallback content, has no
+    // rectangle.
     if (getComputedStyle(owner).display === 'contents') {
+      const uncontained =
+        /^(inline|ruby(-base|-text)?(-container)?|table-(row|row-group|header-group|footer-group|column|column-group))$/u
       let unpainted = rects.length === 0
       let box = owner
       while (box && getComputedStyle(box).display === 'contents')
         box = box.parentElement
       if (box) {
         const style = getComputedStyle(box)
-        if (style.display !== 'inline' && style.contentVisibility === 'hidden')
+        if (
+          !uncontained.test(style.display) &&
+          style.contentVisibility === 'hidden'
+        )
           unpainted = true
       }
       for (let el = owner; el; el = el.parentElement) {
