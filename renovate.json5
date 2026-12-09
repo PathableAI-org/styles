@@ -11,7 +11,7 @@
   automerge: true,
   automergeType: 'pr',
   platformAutomerge: true,
-  enabledManagers: ['npm', 'github-actions'],
+  enabledManagers: ['npm', 'github-actions', 'nodenv'],
   labels: ['dependencies', 'renovate'],
   prConcurrentLimit: 8,
   prHourlyLimit: 2,
@@ -55,6 +55,12 @@
       groupName: 'github actions non-major updates',
       groupSlug: 'github-actions-non-major',
       addLabels: ['ci', 'github-actions'],
+    },
+    {
+      description: 'CI runs the exact Node version in .node-version. Wait 3 days, as for npm, so a bad release can be withdrawn before CI moves to it.',
+      matchManagers: ['nodenv'],
+      minimumReleaseAge: '3 days',
+      addLabels: ['ci', 'node'],
     },
     {
       description: 'Keep major GitHub Action upgrades separate.',
