@@ -57,6 +57,13 @@ const PROBES = {
   'text-bad': probe('text-contrast', {
     pale: '<p style="color: #999999">Pale text.</p>',
   }),
+  'text-contents': probe('text-contrast', {
+    pale: '<div style="background: #fff; color: #000"><span style="display: contents; color: #eee">Low contrast text</span></div>',
+    background:
+      '<div style="background: #fff; color: #000"><span style="display: contents; background: #000; color: #fff">White on its own black</span></div>',
+    hidden:
+      '<div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span style="display: contents; color: #eee">Visually hidden text</span></div>',
+  }),
   'text-hover': probe('text-contrast', {
     link: '<style>.x { color: #1b1b1b } .x:hover { color: #bbbbbb }</style><a class="x" href="#target">Hover me</a>',
   }),
@@ -848,6 +855,51 @@ test('text-contrast: #999 on white fails with its ratio', () => {
     'violation',
     /contrast 2\.85:1, needs 4\.5:1/u,
   )
+})
+
+test('text-contrast: text directly in a display: contents element is measured', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'pale',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /1\.16:1/u,
+    )
+  }
+})
+
+test('text-contrast: a display: contents element paints no background behind its text', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'background',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'violation',
+      /1\.00:1/u,
+    )
+  }
+})
+
+test('text-contrast: text in a display: contents element inside visually hidden text stays skipped', () => {
+  for (const condition of both) {
+    expectRow(
+      {
+        component: 'text-contents',
+        fixture: 'hidden',
+        condition,
+        checker: 'text-contrast/text',
+      },
+      'pass',
+      /0 checked/u,
+    )
+  }
 })
 
 test('text-contrast: text under 4.5:1 only while hovered fails naming the hover', () => {

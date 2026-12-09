@@ -491,9 +491,9 @@ export function collectText(selector) {
     Boolean(
       el.closest(':disabled, [aria-disabled="true"], fieldset:disabled'),
     ) || Boolean(el.closest('label')?.control?.matches(':disabled'))
-  const skipped = (owner) => {
-    if (!claims.rendered(owner) || claims.offPage(owner)) return true
-    if (claims.tiny(owner)) return true
+  // Whether an ancestor of `owner` is 1 by 1 px or smaller and clips its
+  // contents; a `display: contents` ancestor has no box and never clips.
+  const clippedAbove = (owner) => {
     for (
       let el = owner.parentElement;
       el && el.id !== 'fixture';
@@ -508,6 +508,22 @@ export function collectText(selector) {
         return true
     }
     return false
+  }
+  const skipped = (owner) => {
+    if (!claims.rendered(owner) || claims.offPage(owner)) return true
+    if (claims.tiny(owner)) return true
+    return clippedAbove(owner)
+  }
+  // Text directly in a `display: contents` element has no box of its own: it
+  // is shown as `claims.textShown` decides, and its size and position are
+  // those of the nearest ancestor that has a box.
+  const textSkipped = (owner) => {
+    if (!claims.textShown(owner)) return true
+    let box = owner
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    if (!box || claims.offPage(box) || claims.tiny(box)) return true
+    return clippedAbove(owner)
   }
   const entryOf = (
     owner,
@@ -541,6 +557,9 @@ export function collectText(selector) {
       chain.push({ style: getComputedStyle(node), name: describe(node) })
     }
     for (const { style, name } of chain) {
+      // An element with `display: contents` paints no box, so its background
+      // is neither composited nor a reason for the text to be indeterminate.
+      if (style.display === 'contents') continue
       const problem = style.backgroundImage !== 'none' && 'a background-image'
       if (problem) {
         reasons.push(`${name} behind the text has ${problem}`)
@@ -590,7 +609,7 @@ export function collectText(selector) {
       )
     )
       continue
-    if (skipped(owner)) continue
+    if (textSkipped(owner)) continue
     if (exempt(owner)) {
       exemptCount += 1
       continue

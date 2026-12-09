@@ -254,7 +254,11 @@ a `button` input with no value, or a text-entry field whose value or placeholder
 is only whitespace, is skipped; a password field shows a bullet for each
 character of its value, spaces included, so it is measured. An option's label
 is its `label` attribute when that is not blank, else its text. A failure names
-the text that was measured. A rendered `::before`
+the text that was measured. Text directly in a `display: contents` element is
+measured too: it has no box of its own, so it is shown when the nearest element
+around it that has a box is rendered and the element that holds the text has
+`visibility: visible` (as the text resize checks decide), and its size and
+position are those of that nearest element with a box. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
@@ -276,7 +280,8 @@ the detail.
 - Background by computed style: from the text's element up through its
   ancestors, compositing `background-color` layers until one is opaque, else
   over the canvas (white). It is indeterminate when any element on that walk has
-  a `background-image` other than `none`. Separately, an `opacity` below 1, a
+  a `background-image` other than `none`. The walk passes over a `display: contents`
+  element, which paints no box and so no background. Separately, an `opacity` below 1, a
   `filter` or `backdrop-filter` other than `none`, or a `mix-blend-mode` other
   than `normal` on the text's element or any ancestor up to the root makes the
   text indeterminate, even above an opaque background.
