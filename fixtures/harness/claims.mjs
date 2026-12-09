@@ -1013,8 +1013,8 @@ function fontSizes() {
 }
 
 /**
- * In page: every rendered element in scope with its own text has at least
- * 1.99 times its font size at the default size; `base` is fontSizes() then.
+ * In page: every element in scope whose own text is shown has at least 1.99
+ * times its font size at the default size; `base` is fontSizes() then.
  */
 function fontEffect({ selector, base }) {
   const claims = window.__claims
