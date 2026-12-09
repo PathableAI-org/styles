@@ -1409,6 +1409,20 @@ test('reports a declaration without families instead of throwing', () => {
   assert.ok(includes(errors, 'accessibility: missing "families"'))
 })
 
+test('reports a family entry of the wrong shape instead of throwing', () => {
+  const lacking = declaredConverted({
+    families: { 'text-contrast': { cases: 'loud' } },
+  })
+  const { page: rendered, errors } = renderForCheck(lacking, sources())
+  assert.equal(rendered, undefined)
+  assert.ok(
+    includes(
+      errors,
+      'accessibility family "text-contrast": "cases" must be a non-empty list',
+    ),
+  )
+})
+
 test('accepts a valid declaration through the rendered page', () => {
   const valid = declaredConverted({ families: declaredFamilies() })
   const { page: rendered, errors } = renderForCheck(valid, sources())

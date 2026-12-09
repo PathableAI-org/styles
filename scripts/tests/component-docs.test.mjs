@@ -1906,6 +1906,72 @@ describe('component docs: accessibility placeholder', () => {
     }
   })
 
+  it('names a family entry of the wrong shape on every target instead of crashing', () => {
+    const targets = [
+      ['styles', styles],
+      ['react', withFiles],
+      ['storybook', styles],
+    ]
+    const cases = [
+      [
+        { 'text-contrast': { cases: 'loud' } },
+        'accessibility family "text-contrast": "cases" must be a non-empty list',
+      ],
+      [
+        { 'target-size': { 'not-applicable': 5 } },
+        'accessibility family "target-size": "not-applicable" needs a non-empty reason',
+      ],
+      [
+        { reflow: { 'not-applicable': 5 } },
+        'accessibility family "reflow": reflow cannot be marked not applicable: every fixture renders in a page that must not scroll sideways at 320 px, and two-dimensional content scrolls inside its own container, so no reason is accepted',
+      ],
+      [
+        { 'text-contrast': { cases: [1] } },
+        'accessibility family "text-contrast": case "1" is neither a fixture of widget nor a declared state',
+      ],
+      [
+        { 'colour-alone': { cases: ['loud'], cues: { loud: 5 } } },
+        'accessibility family "colour-alone": "cues" needs a non-empty cue for case "loud"',
+      ],
+      [
+        { 'colour-alone': { cases: ['loud'], cues: { loud: 'Bold', x: 5 } } },
+        'accessibility family "colour-alone": "cues" names "x", which is not a case',
+      ],
+    ]
+    for (const [families, expected] of cases) {
+      for (const [target, sources] of targets) {
+        const found = problems(() =>
+          render(
+            source(body, { accessibility: { families } }),
+            target,
+            sources,
+          ),
+        )
+        assert.ok(
+          found.includes(expected),
+          `${target} ${JSON.stringify(families)}: ${found.join('; ')}`,
+        )
+      }
+    }
+  })
+
+  it('renders entries it can show without throwing', () => {
+    const families = {
+      'text-contrast': 'loud',
+      'target-size': null,
+      keyboard: { 'not-applicable': ' ' },
+      'colour-alone': { cases: ['loud'], cues: { loud: ' ' } },
+    }
+    for (const [target, sources] of [
+      ['styles', styles],
+      ['react', withFiles],
+    ]) {
+      assert.doesNotThrow(() =>
+        render(source(body, { accessibility: { families } }), target, sources),
+      )
+    }
+  })
+
   it('lists only claimed families and omits empty lists', () => {
     const small = {
       families: { 'text-contrast': { cases: ['loud'] } },
