@@ -612,10 +612,6 @@ export function collectText(selector) {
     )
       continue
     if (textSkipped(owner)) continue
-    if (exempt(owner)) {
-      exemptCount += 1
-      continue
-    }
     const range = document.createRange()
     range.selectNodeContents(node)
     const read = () =>
@@ -623,6 +619,28 @@ export function collectText(selector) {
         .filter((rect) => rect.width > 0 && rect.height > 0)
         .map((rect) => visual.box(rect))
     const rects = read()
+    // A `display: contents` owner has no box to test, and Chromium still
+    // reports client rectangles for its text where the browser does not paint
+    // it: inside `content-visibility: hidden` (which `hidden="until-found"`
+    // sets) or the closed body of a `details`.
+    if (getComputedStyle(owner).display === 'contents') {
+      let unpainted = false
+      for (let el = owner.parentElement; el; el = el.parentElement) {
+        if (getComputedStyle(el).contentVisibility === 'hidden')
+          unpainted = true
+        if (
+          el.localName === 'details' &&
+          !el.open &&
+          !el.querySelector(':scope > summary')?.contains(owner)
+        )
+          unpainted = true
+      }
+      if (unpainted) continue
+    }
+    if (exempt(owner)) {
+      exemptCount += 1
+      continue
+    }
     const made = entryOf(
       owner,
       getComputedStyle(owner),

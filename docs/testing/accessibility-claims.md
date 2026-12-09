@@ -258,7 +258,7 @@ the text that was measured. Text directly in a `display: contents` element is
 measured too: it has no box of its own, so it is shown when the nearest element
 around it that has a box is rendered and the element that holds the text has
 `visibility: visible` (as [Text resize](#text-resize) sets for `display: contents`), and its size and
-position are those of that nearest element with a box. A rendered `::before`
+position are those of that nearest element with a box. It is skipped when it lies inside a `content-visibility: hidden` box (as `hidden="until-found"` makes) or the closed body of a `details`, since it is not painted. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
