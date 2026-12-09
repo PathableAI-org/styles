@@ -29,8 +29,7 @@ rule wins. Claims and channels are in `.agents/verification-harness.md`.
   has, file it as a bug issue from `.github/ISSUE_TEMPLATE/bug.md` instead of
   reporting it.
 
-Nothing else: no pull request comment, note or record, and no credentials or
-sensitive content in the reply.
+Put no credentials or sensitive content in the reply.
 
 ## Reply
 

@@ -44,18 +44,14 @@ From the person, take the delivery issue number. This is the profile's
    from current `origin/main` as `<type>/<short-slug>`.
 3. Tell the person which tier row applies and which subagents run.
 
-If the accepted work is too large for one reviewable pull request, stop and
-propose separately releasable delivery issues. Do not create a specification
-stack inside the repository.
+When you propose a split, never create a specification stack inside the
+repository.
 
 ## Round
 
 Follow the shared skill's Round. These are the styles additions to its steps:
 
 - **Build.** Name each checker pass in the round summary, in one short clause.
-  When a change needs a changeset, whoever writes the code writes the
-  changeset: put it in the brief's `files` for an implementer, or write it with
-  your own code.
 - **Select.** The verifier runs for High work, as the profile's
   `task-properties` sets. The visual reviewer is decided by the
   [visual capture](#visual-capture), never by hand.
@@ -150,7 +146,8 @@ component-page run: those stay with the checker.
 
 ## Check request
 
-Pass these fields and nothing else to a new `checker`:
+The shared skill's check request, plus `acceptance` and `tamper` (the
+profile's `request-extras`):
 
 ```text
 branch: <checked-out branch>
@@ -179,13 +176,12 @@ agreed seam (a fixture check, a CSS or Storybook contract test, a
 component-page check or a unit test). `--base` is the branch's base SHA. The
 paths are the new or changed test and fixture paths only, never the
 implementation. Seams observed by screenshot stay with the visual reviewer.
-Never pass the implementer's quick-check results.
 
 ## Release and wrap-up
 
 After a changeset pull request merges, report any open `ci: version packages`
-pull request. When the pull request has merged, remove any worktree you or
-your subagents left behind, summarize the review results and checks, and name
+pull request. When the pull request has merged, summarize the review results
+and checks, and name
 the [drift review](../../drift-review.md#areas) areas the merged
 diff touched, by matching its changed paths against each area's pathspecs, so
 a person can choose whether to review one early. File nothing.

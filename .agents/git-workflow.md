@@ -337,8 +337,8 @@ No agent merges or enqueues past any of these, whatever approval it holds:
     recoverable", with the reason "no merge-queue event found", the same
     way, instead of scheduling another check-in.
 
-  This is the one exception to "do not reschedule it as a loop"
-  (`.agents/orchestration.md#concurrency`): at most one check-in is scheduled
+  This is the one exception to the shared `orchestrate` skill's "No polling"
+  rule (`.agents/orchestration.md#concurrency`): at most one check-in is scheduled
   at a time, and the chain ends when the pull request merges or is reported
   dropped.
 - Say it merged only once it has.

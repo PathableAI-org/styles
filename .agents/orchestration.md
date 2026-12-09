@@ -29,8 +29,7 @@ after the other.
 
 The shared skill's build step sets what you keep and what you delegate. In
 styles you also keep the code behind a High trigger yourself: keyboard, focus
-and ARIA behaviour, and removed or renamed public API and entry points. Code
-you write still goes through a fresh checker.
+and ARIA behaviour, and removed or renamed public API and entry points.
 
 For a change the classifier marks as rendering, the brief's `acceptance:`
 field names, as they bear on the change:
