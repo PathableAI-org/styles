@@ -462,6 +462,8 @@ export function collectText(selector) {
     const found = []
     for (let el = start; el; el = el.parentElement) {
       const style = getComputedStyle(el)
+      // A `display: contents` element has no box and cannot scroll.
+      if (style.display === 'contents') continue
       if (
         /^(auto|scroll)$/u.test(style.overflowX) ||
         /^(auto|scroll)$/u.test(style.overflowY)
@@ -491,9 +493,9 @@ export function collectText(selector) {
     Boolean(
       el.closest(':disabled, [aria-disabled="true"], fieldset:disabled'),
     ) || Boolean(el.closest('label')?.control?.matches(':disabled'))
-  const skipped = (owner) => {
-    if (!claims.rendered(owner) || claims.offPage(owner)) return true
-    if (claims.tiny(owner)) return true
+  // Whether an ancestor of `owner` is 1 by 1 px or smaller and clips its
+  // contents; a `display: contents` ancestor has no box and never clips.
+  const clippedAbove = (owner) => {
     for (
       let el = owner.parentElement;
       el && el.id !== 'fixture';
@@ -508,6 +510,22 @@ export function collectText(selector) {
         return true
     }
     return false
+  }
+  const skipped = (owner) => {
+    if (!claims.rendered(owner) || claims.offPage(owner)) return true
+    if (claims.tiny(owner)) return true
+    return clippedAbove(owner)
+  }
+  // Text directly in a `display: contents` element has no box of its own: it
+  // is shown as `claims.textShown` decides, and its size and position are
+  // those of the nearest ancestor that has a box.
+  const textSkipped = (owner) => {
+    if (!claims.textShown(owner)) return true
+    let box = owner
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    if (!box || claims.offPage(box) || claims.tiny(box)) return true
+    return clippedAbove(owner)
   }
   const entryOf = (
     owner,
@@ -541,6 +559,9 @@ export function collectText(selector) {
       chain.push({ style: getComputedStyle(node), name: describe(node) })
     }
     for (const { style, name } of chain) {
+      // An element with `display: contents` paints no box, so its background
+      // is neither composited nor a reason for the text to be indeterminate.
+      if (style.display === 'contents') continue
       const problem = style.backgroundImage !== 'none' && 'a background-image'
       if (problem) {
         reasons.push(`${name} behind the text has ${problem}`)
@@ -590,11 +611,7 @@ export function collectText(selector) {
       )
     )
       continue
-    if (skipped(owner)) continue
-    if (exempt(owner)) {
-      exemptCount += 1
-      continue
-    }
+    if (textSkipped(owner)) continue
     const range = document.createRange()
     range.selectNodeContents(node)
     const read = () =>
@@ -602,6 +619,28 @@ export function collectText(selector) {
         .filter((rect) => rect.width > 0 && rect.height > 0)
         .map((rect) => visual.box(rect))
     const rects = read()
+    // A `display: contents` owner has no box to test, and Chromium still
+    // reports client rectangles for its text in the closed body of a
+    // `details`, where the browser does not paint it. Text with no layout at
+    // all, such as `canvas` fallback content, has no rectangle. Text whose
+    // nearest box is itself `content-visibility: hidden` is still measured,
+    // as text placed directly in such a box is (#1318).
+    if (getComputedStyle(owner).display === 'contents') {
+      let unpainted = rects.length === 0
+      for (let el = owner; el; el = el.parentElement) {
+        if (
+          el.localName === 'details' &&
+          !el.open &&
+          !el.querySelector(':scope > summary')?.contains(owner)
+        )
+          unpainted = true
+      }
+      if (unpainted) continue
+    }
+    if (exempt(owner)) {
+      exemptCount += 1
+      continue
+    }
     const made = entryOf(
       owner,
       getComputedStyle(owner),

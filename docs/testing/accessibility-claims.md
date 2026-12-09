@@ -254,7 +254,16 @@ a `button` input with no value, or a text-entry field whose value or placeholder
 is only whitespace, is skipped; a password field shows a bullet for each
 character of its value, spaces included, so it is measured. An option's label
 is its `label` attribute when that is not blank, else its text. A failure names
-the text that was measured. A rendered `::before`
+the text that was measured. Text directly in a `display: contents` element is
+measured too: it has no box of its own, so it is shown when the nearest element
+around it that has a box is rendered and the element that holds the text has
+`visibility: visible` (as [Text resize](#text-resize) sets for
+`display: contents`), and its size and position are those of that nearest
+element with a box. It is skipped when it has no client rectangle (as fallback
+content inside a `canvas` or `object`) or lies in the closed body of a
+`details`, since it is not painted. When that nearest element with a box is
+itself `content-visibility: hidden` (as `hidden="until-found"` makes), the
+text is still measured, as text placed directly in such a box is (#1318). A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
@@ -276,10 +285,14 @@ the detail.
 - Background by computed style: from the text's element up through its
   ancestors, compositing `background-color` layers until one is opaque, else
   over the canvas (white). It is indeterminate when any element on that walk has
-  a `background-image` other than `none`. Separately, an `opacity` below 1, a
+  a `background-image` other than `none`. The walk passes over a
+  `display: contents` element, which paints no box and so no background.
+  Separately, an `opacity` below 1, a
   `filter` or `backdrop-filter` other than `none`, or a `mix-blend-mode` other
   than `normal` on the text's element or any ancestor up to the root makes the
-  text indeterminate, even above an opaque background.
+  text indeterminate, even above an opaque background. That holds on a
+  `display: contents` element too, though it paints no box (a conservative
+  result).
 - Pixel cross-check: the page is captured with all text transparent, and any
   text selection transparent too (Chromium selects a text input's value when
   Tab focuses it), and the centre of each client rectangle of the text is
@@ -294,7 +307,8 @@ the detail.
   (an inline element wrapped onto several lines) has the band of each box, one
   per client rectangle, and a point in any of them is left out. A
   backdrop that computed style does not see, such as a positioned
-  pseudo-element, is caught here. Text clipped by an ancestor that scrolls
+  pseudo-element, is caught here. A `display: contents` element is never a
+  scroll container. Text clipped by an ancestor that scrolls
   (computed `overflow-x` or `overflow-y` of `auto` or `scroll`) is sampled where
   it is painted: the runner scrolls those containers, innermost first, to bring
   the text's centre into their visible box, captures again (one capture serves
