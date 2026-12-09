@@ -1,185 +1,90 @@
 # Code review
 
-This document describes the code review: a subagent that reviews the local
-commits of a delivery issue, before anything is pushed, for correctness
-reasoning, the design-system's owning rules, and maintainability, with a clean
-context. It runs on `opus` at `high` effort. It explains the reviewer's scope,
-its findings, the review loop and its escalation to people.
-[The verification harness](verification-harness.md) owns the verification loop.
-[Git workflow](git-workflow.md) owns the review that a person applies. The
-reviewer's rules for agents, which win where this document differs, are the `role-common` and `role-code-reviewer`
-skills from the `pathable-engineering` plugin, which its agent preloads, plus
-this repository's addendum,
-[`.agents/roles/code-reviewer.md`](../../.agents/roles/code-reviewer.md). This
-document explains the review for people.
+This document explains to people the code review: a subagent that reviews the
+local commits of a delivery issue, before anything is pushed, for correctness
+reasoning, the design system's owning rules and maintainability, with a clean
+context. The reviewer's rules for agents, which win where this page differs,
+are the `role-common` and `role-code-reviewer` skills from the
+`pathable-engineering` plugin plus this repository's addendum,
+[`.agents/roles/code-reviewer.md`](../../.agents/roles/code-reviewer.md).
+[The verification harness](verification-harness.md) explains the verification
+loop and [Git workflow](git-workflow.md) the review a person applies.
+
+## What it is for
 
 The verifier proves what the styles Storybook and packed packages do. Lint,
 stylelint, the token lint, typecheck and the Storybook test-runner check what
 tools can check. The reviewer covers what neither can: whether the code's
-reasoning holds, whether it follows the ownership rules no tool enforces, and
-whether its stories and tests would notice a regression. Its findings are
-input to the lead session and then to the human review, not approval.
+reasoning holds, whether it follows ownership rules no tool enforces (styles
+first, wrappers that add no visual semantics, semantic tokens, deterministic
+stories), and whether its stories and tests would notice a regression. Its
+findings are input to the lead and then to the human review, not approval.
 
-A separate scope review, run by the plugin's `role-scope-reviewer` skill with
-this repository's addendum
-[`.agents/roles/scope-reviewer.md`](../../.agents/roles/scope-reviewer.md),
-checks that the diff delivers the accepted scope of the delivery issue, no more
-and no less. The code reviewer does not judge scope except as `contract-drift`.
+A separate scope review checks that the diff delivers the accepted scope, no
+more and no less, with the plugin's `role-scope-reviewer` skill and
+[its addendum](../../.agents/roles/scope-reviewer.md). The code reviewer judges
+scope only as `contract-drift`.
 
-## When a reviewer runs
+## Why it works this way
 
-The reviewer runs in every review round of every High, Standard and Light
-delivery issue, as [risk tiers](git-workflow.md#risk-tiers) defines
-them, on the committed local `HEAD`. Nothing has been pushed.
+- **It runs on every tier, on local commits.** Nothing has been pushed, so a
+  finding costs a local fix rather than a visible pull request round.
+- **It is independent of Copilot.** It does not read Copilot's comments or
+  answer them, and Copilot does not read its findings.
+- **It starts clean.** It reads the request, the diff, the delivery issue and
+  the owning documents the routing table names, never the lead's transcript or
+  uncommitted work. A clean context removes anchoring on the implementer's
+  reasoning.
+- **It leaves tool findings alone.** Lint, token lint, typecheck and test
+  runs belong to the checks, and claims belong to the verifier. Duplicating
+  them wastes the reviewer's ten findings.
+- **It ignores code the slice did not change**, unless the slice makes an
+  existing defect reachable. A pre-existing defect it comes across is filed as a
+  bug under
+  [Defects found along the way](orchestration.md#defects-found-along-the-way),
+  not reported as a finding.
+- **Test quality has a clear grading.** A tautological test, whose expected
+  value comes from the same computation as the code, is blocking because it
+  cannot fail. A test coupled to implementation, or tests written in bulk ahead
+  of the implementation, are advisory because they cost maintenance but still
+  catch regressions. The shared `review-evidence` skill holds the questions.
+- **Findings are verified, capped and kept stable.** Every candidate is
+  confirmed before it is reported, a review reports at most ten, and a finding
+  keeps its ID until a later review closes it, so the lead can track it.
+- **Repeat rounds review only what changed**, and fall back to a full review
+  when the earlier one may have dropped candidates the incremental search would
+  not revisit (a rewritten history, a changed base or a review that hit the
+  cap). The branch may merge its base in, so the search uses a range that does
+  not sweep the base branch's changes into the review.
 
-The reviewer works independently of Copilot's pull request review. It does not
-read Copilot's comments as input or answer them, and Copilot does not read its
-findings.
+## Findings, replies and escalation
 
-## Inputs
+The reviewer replies to the lead and nothing else: it posts nothing on GitHub
+and records nothing. Findings carry the plugin's fields plus a failure scenario
+and a confidence, and the reviewer drops anything less than medium. A finding
+is blocking when it would let the slice merge with a defect, an ownership or
+accessibility violation, a story or test that cannot fail, unapproved contract
+drift, or a test change or new package a person has not accepted. The
+plugin's `role-common` skill states the finding fields and the closure states
+(`fixed`, `justified`, `withdrawn`), its `role-code-reviewer` skill states the
+categories, and this repository's
+[addendum](../../.agents/roles/code-reviewer.md) adds its own fields and
+categories.
 
-The reviewer starts with a clean context. It reads only:
+The lead answers every finding, advisory ones included, and does not push while
+a blocking finding is open. A blocking finding closed as justified goes in the
+pull request's **Decisions for the reviewer**. There is no machine gate: the
+review is clean when no blocking finding or escalation is open, and the lead
+applies that before it pushes. A finding that belongs to the accepted delivery
+issue (see the [corrections table](git-workflow.md#corrections)), a
+disagreement in which the lead rejects a finding and the reviewer rejects the
+lead's justification, and a blocking finding still open in round three go to a
+person through the lead.
 
-- the request: `base` and `head` (40-character SHAs of local commits), `round`,
-  `previous` (its own earlier findings with the lead session's answer to each,
-  or `none`) and `since` (the 40-character SHA it reviewed last round, or
-  `none`)
-- the diff from `base` to `head`, and the files it touches at `head`; on a
-  repeat round, the commits since `since` instead (see the [range](#reply))
-- the delivery issue, when the commits name one
-- [AGENTS.md](../../AGENTS.md) and the owning
-  documents for the code the diff changes, as the routing table names them:
-  for example [`packages/styles/AGENTS.md`](../../packages/styles/AGENTS.md)
-  and [`BRAND_RULES.md`](../../packages/styles/BRAND_RULES.md) for styles,
-  and [Component testing](../testing/README.md) for tests
+## Boundaries and model
 
-It never reads the lead session's transcript, worktree or uncommitted work. It
-reviews the committed local commits only, from its own detached worktree of the
-lead's clone or with `git show` and `git diff` on the SHAs.
-
-## Scope
-
-The reviewer owns what tools cannot check. The design-system lenses come from
-the current owning documents routed by `AGENTS.md`.
-
-It reviews the plugin's core categories (`correctness`, `duplication`,
-`readability`, `complexity`, `test-meaningfulness`, `test-integrity`,
-`hidden-failure`, `placeholder`, `dependency` and `contract-drift`) and this
-repository's own: `source-first`, `wrapper-styling`, `naming-parity`,
-`token-usage`, `story-contract`, `accessibility`, `guidance-drift` and
-`ownership`. The addendum says what each styles category looks for and how
-the reviewer searches for it. The styles categories exist because the
-design system's ownership rules (styles first, wrappers that add no visual
-semantics, semantic tokens, deterministic stories) are what no tool here
-checks.
-
-### Test quality
-
-The shared `review-evidence` skill (from the `pathable-engineering` plugin)
-holds the questions for judging a test. The addendum sets how its findings
-are graded here: a tautological test, whose expected value comes from the same
-computation as the code under test, is `blocking`, because it cannot fail; a
-test coupled to implementation, or tests written in bulk ahead of the
-implementation, are `advisory`, because they cost maintenance but still catch
-regressions.
-
-It does not repeat lint, stylelint, token-lint, typecheck or test-runner
-findings, and does not re-verify claims; those belong to the checks and the
-verifier. It does not review pre-existing code the slice did not change,
-unless the slice makes an existing defect reachable. A pre-existing defect it
-comes across anyway is filed as a bug issue under
-[Defects found along the way](orchestration.md#defects-found-along-the-way),
-not reported as a finding.
-
-## Findings
-
-Each finding has the plugin's fields (`id`, `severity`, `category`,
-`location`, `finding` and `evidence`) plus two this repository adds:
-
-- `failure scenario`: concrete inputs or state and the wrong outcome they
-  produce
-- `confidence`: `high` or `medium`; the reviewer drops anything less
-
-IDs are `R-<n>`. `severity` is `blocking` when the finding would let the slice
-merge with a defect, an ownership or accessibility violation, a story or test
-that cannot fail, unapproved contract drift, or a test change or new package a
-person has not accepted; otherwise `advisory`.
-
-The reviewer verifies every candidate finding before reporting it, by reading
-the code it depends on, tracing the path, or running a focused command, and
-drops what it cannot confirm. A review reports at most ten findings. A finding
-keeps its ID across rounds until a review closes it as `fixed`, `justified` or
-`withdrawn`.
-
-## The review loop
-
-### Request
-
-The lead session sends the reviewer a request in every review round, on the
-local head, with the fields under [Inputs](#inputs). A repeat request after a
-fix names the new `head`, the reviewer's own previous findings with, for each,
-the fixing commit or a written justification, and `since`.
-
-### Reply
-
-The reviewer replies to the lead session with its findings, the closures of its
-previous findings and any escalation, and nothing else. It posts nothing on
-GitHub and records nothing: the reply is the only output. The lead answers
-every finding.
-
-On a repeat round the reviewer closes a finding as `fixed` when the new code
-removes the failure scenario, `justified` when it accepts the written
-justification, and `withdrawn` when it finds its own finding was wrong. It
-carries forward, with the same ID, any finding it still holds.
-
-It runs the candidate search only on the commits since `since`:
-`git log -p --no-merges <since>..<head> ^<base>`, plus the conflict resolution
-of each merge commit in that range, `git show --remerge-diff <merge>`. The
-branch may merge `<base>` in to stay current, and a plain two-dot diff would
-sweep the base branch's changes into the review. It reads the surrounding code
-at `head` as needed to trace each changed path, including the callers and
-dependents of changed code. It does not re-sweep the parts of `<base>...<head>`
-that are unchanged since `since`, because the previous round already reviewed
-them.
-
-It does a full review of `<base>...<head>` instead, and says why in the reply,
-when the previous round's base differs from the request's base in a way that
-changes the diff (a head that only merged the base branch in does not count),
-when `since` is `none` or is not an ancestor of `head`, for example because
-history was rewritten, or when the previous review reported ten findings (the
-cap), because it may have dropped candidates in code the incremental search
-would not revisit.
-
-### Responses
-
-The lead session answers every finding, advisory ones included, with a fix or
-a written justification. It does not push while the latest review has an open
-blocking finding. A blocking finding closed as `justified` goes in the pull
-request's **Decisions for the reviewer** for the human reviewer.
-
-### Escalation
-
-There is no machine gate. The review is clean when it has no open blocking
-finding and no unresolved escalation, and the lead pushes only then.
-
-Escalate to a person, through the lead session, instead of continuing the loop
-when:
-
-- a finding belongs to the accepted delivery issue under the
-  [corrections table](git-workflow.md#corrections)
-- the reviewer does not accept a justification, and the lead session does not
-  accept the finding
-- a blocking finding is still open in round three
-
-## Boundaries
-
-The reviewer is read-only. It edits no branch, pull request or issue, and does
-not fix the code or write patches. It names the defect, where it is and how it
-fails. Its only GitHub write is a bug issue for an
-[unrelated defect](orchestration.md#defects-found-along-the-way).
-
-## Model choice
-
-The reviewer runs on `opus` at `high` effort, a fixed setting that does not
-step up. A clean context removes anchoring on the implementer's reasoning.
-[Models and effort](../../.agents/orchestration.md#models-and-effort) sets the actual models.
+The reviewer is read-only. It edits no branch, pull request or issue and does
+not write patches; it names the defect, where it is and how it fails. Its only
+GitHub write is a bug issue for an unrelated defect. It runs on a strong model
+at a fixed setting that does not step up
+([Models and effort](orchestration.md#models-and-effort)).
