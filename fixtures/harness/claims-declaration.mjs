@@ -627,15 +627,47 @@ function frontMatter(markdown) {
 
 const NOT_PAGES = new Set(['README.md', 'index.md', 'entry-point.md'])
 
-/** The pages of a components directory as `{ file, slug, data }`. */
+/** Why a page's front matter cannot be read, or undefined when it can. */
+function frontMatterProblem(markdown) {
+  const match = markdown
+    .replace(/\r\n?/gu, '\n')
+    .match(/^---\n([\s\S]*?)\n---\n/u)
+  if (!match) return 'front matter is missing or not closed by a "---" line'
+  let data
+  try {
+    data = parse(match[1])
+  } catch (error) {
+    return `front matter is not valid YAML: ${error.message}`
+  }
+  return isMapping(data) ? undefined : 'front matter is not a YAML mapping'
+}
+
+/**
+ * The pages of a components directory as `{ file, slug, data }`. Throws one
+ * error naming every page whose front matter cannot be read.
+ */
 export function readPages(componentsDir) {
-  return readdirSync(componentsDir)
-    .filter((file) => file.endsWith('.md') && !NOT_PAGES.has(file))
-    .sort()
-    .flatMap((file) => {
-      const data = frontMatter(readFileSync(join(componentsDir, file), 'utf8'))
-      return data ? [{ file, slug: basename(file, '.md'), data }] : []
-    })
+  const problems = []
+  const pages = []
+  for (const file of readdirSync(componentsDir).sort()) {
+    if (!file.endsWith('.md') || NOT_PAGES.has(file)) continue
+    const markdown = readFileSync(join(componentsDir, file), 'utf8')
+    const problem = frontMatterProblem(markdown)
+    if (problem) problems.push(`${file}: ${problem}`)
+    else {
+      pages.push({
+        file,
+        slug: basename(file, '.md'),
+        data: frontMatter(markdown),
+      })
+    }
+  }
+  if (problems.length > 0) {
+    throw new Error(
+      `Cannot read the front matter of ${problems.length} component page${problems.length === 1 ? '' : 's'}:\n${problems.map((line) => `  ${line}`).join('\n')}`,
+    )
+  }
+  return pages
 }
 
 /** The pages as `ref` has them (git ls-tree and git show), like readPages. */
