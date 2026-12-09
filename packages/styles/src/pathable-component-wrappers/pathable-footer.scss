@@ -163,6 +163,13 @@
   padding-block: units(0.5);
 }
 
+// Lets a long nav word wrap inside its column instead of pushing the page
+// sideways at 200% text.
+// USWDS deviation DEV-117
+.pathable-footer__primary-link {
+  overflow-wrap: anywhere;
+}
+
 // Contact links that wrap onto separate rows are far enough apart (the gap
 // less 8 px of negative margin leaves 8 px) that neither covers the other's
 // focus ring. The gap applies only between wrapped rows. The slim footer

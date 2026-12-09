@@ -1286,3 +1286,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The card keeps its own white surface on a dark background, where white text falls to 1:1, far under 4.5:1 (<https://github.com/PathableAI-org/styles/issues/1234>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-117: Footer primary link wrapping
+
+- **Component:** footer
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Leaves a primary nav link to break only at spaces.
+- **PathAble changes:** A primary nav link takes `overflow-wrap: anywhere`, so a word longer than its column breaks inside the column.
+- **Reason:** From mobile-lg the nav items are a third of the row wide, and at 200% text a long word such as "Accessibility" did not fit and pushed the page sideways (<https://github.com/PathableAI-org/styles/issues/1278>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
