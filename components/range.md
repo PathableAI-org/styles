@@ -185,10 +185,10 @@ assume a 16 px root font size.
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
   itself: arrow keys, Home and End, dragging, and the submitted value.
-- The disabled and `aria-disabled` state is shown by colour alone, a grey
-  track and thumb, and in forced colours only by the system grey text colour,
-  so the application says in nearby visible text why the slider is
-  unavailable.
+- The disabled and `aria-disabled` state is shown by colour alone in normal
+  colours: a grey track and thumb. In forced colours the track has a 2 px
+  border in the system grey text colour. The application says in nearby
+  visible text why the slider is unavailable.
 - The surface: the accessibility claims hold on a white page background. On
   another background the application checks the contrast of the track, the
   thumb, the focus ring and the label text.
