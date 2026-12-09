@@ -77,8 +77,9 @@ pull request's **Decisions for the reviewer**. There is no machine gate: the
 review is clean when no blocking finding or escalation is open, and the lead
 applies that before it pushes. A finding that belongs to the accepted delivery
 issue (see the [corrections table](git-workflow.md#corrections)), a
-justification the reviewer does not accept, and a blocking finding still open in
-round three go to a person through the lead.
+disagreement in which the lead rejects a finding and the reviewer rejects the
+lead's justification, and a blocking finding still open in round three go to a
+person through the lead.
 
 ## Boundaries and model
 

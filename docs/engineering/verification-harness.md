@@ -55,8 +55,9 @@ the review and are not committed.
   are not passing. Manual assistive-technology work stays unestablished until a
   person records the observation.
 - **Replies only.** A retry is a new run that supersedes the earlier reply.
-- **Screenshots for visual claims.** It may publish one private page and name
-  its URL in its reply. Screenshots never decide a result on their own.
+- **Screenshots for visual claims.** For a visual claim it publishes one
+  private page and names it in that claim's evidence. Screenshots never decide
+  a result on their own.
 
 ## When High work counts as verified
 
