@@ -37,8 +37,8 @@ Start every session this command needs with `create_session`, and pass:
   - A spec session: `model: sonnet`, `effort: medium`. It only coordinates;
     `orchestrate-spec` starts the lead sessions for the spec's children.
   - A standalone issue session leads its issue, so it takes the Lead row of
-    [Models and effort](../../.agents/orchestration.md#models-and-effort):
-    `model: opus`, `effort: medium`.
+    the shared `pathable-engineering:orchestrate` skill's models and effort
+    table: `model: opus`, `effort: medium`.
   - The milestone review: `model: opus`, `effort: high`.
 - `source_url`: the repository URL, `https://github.com/<owner>/<repo>`. A
   session started without it has no checkout and blocks.

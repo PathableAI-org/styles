@@ -15,10 +15,11 @@ requests, the visual capture, and release and wrap-up.
 Read the lead's rules in [`.agents/orchestration.md`](../../orchestration.md)
 and the tier and merge rules in [`.agents/git-workflow.md`](../../git-workflow.md)
 first. The delivery issue owns the accepted outcome, scope, contract impact,
-claims and implementation approach. `.agents/orchestration.md` owns delegation,
-the stop points, filing defects and each role's model and effort. The shared
-skill owns the round's steps, the common request fields, the findings format,
-the Evidence section and when to resume an implementer.
+claims and implementation approach. The shared skill owns the loop: the
+round's steps, delegation, the stop points, the common request fields, the
+findings format, the Evidence section, when to resume an implementer and each
+role's model and effort. `.agents/orchestration.md` holds only the styles
+additions to those, and how to file defects.
 
 ## Start
 
@@ -87,8 +88,7 @@ The shared skill's common fields, plus:
 
 - **Visual reviewer**: `task`, `capture: <manifest path>` and, from round 2,
   `previous capture: <path to the previous round's manifest, or none>`.
-- **Verifier**: `claims` and `run instructions changed`, as the shared skill
-  sets, taken from the accepted issue.
+- **Verifier**: take its `claims` from the accepted issue.
 
 ## Visual capture
 
@@ -147,11 +147,6 @@ For `acceptance:`, name the rules that bear on the change from
 [Delegating implementation](../../orchestration.md#delegating-implementation).
 `quick checks` never name a full Storybook suite or a full fixture or
 component-page run: those stay with the checker.
-
-## Resume or start fresh
-
-As the shared skill's build step sets. The `checker` runs only after the
-implementer has replied, and a new checker starts for every pass.
 
 ## Check request
 

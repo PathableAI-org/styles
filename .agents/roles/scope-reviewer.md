@@ -19,7 +19,6 @@ rule wins.
 ## Findings
 
 - Use IDs `S-<n>`.
-- A scope finding never counts toward the round-three stop.
 
 ## The one write you may make
 
