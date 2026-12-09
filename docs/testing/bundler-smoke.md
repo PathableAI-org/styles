@@ -93,5 +93,6 @@ The `Bundler smoke builds` job in `.github/workflows/ci-full.yml` builds styles
 and React, then runs the check and the tests. It runs when the change filter
 `bundler_smoke` matches: the React and styles packages, `apps/bundler-smoke/`,
 `scripts/packed-packages.mjs`, the root `package.json`, `pnpm-lock.yaml`,
-`pnpm-workspace.yaml`, the setup action and the workflow itself. The
+`pnpm-workspace.yaml`, the setup action, the Node version file
+(`.node-version`) and the workflow itself. The
 `ci-result` job gates on it, so a failure blocks the merge.

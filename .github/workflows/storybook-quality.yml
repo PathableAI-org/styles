@@ -45,6 +45,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - '.npmrc'
               - '.github/actions/setup/**'
+              - '.node-version'
               - '.github/workflows/storybook-quality.yml'
               - '**/*.mdx'
             # Everything the HTML Storybook consumes from packages/styles:
