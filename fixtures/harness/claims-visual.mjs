@@ -621,19 +621,23 @@ export function collectText(selector) {
     const rects = read()
     // A `display: contents` owner has no box to test, and Chromium still
     // reports client rectangles for its text where the browser does not paint
-    // it: inside a box with `content-visibility: hidden` (which
-    // `hidden="until-found"` sets; the property does nothing on an element
-    // without a box) or the closed body of a `details`. Text with no layout at
-    // all, such as `canvas` fallback content, has no rectangle.
+    // it: inside the nearest box when that box has `content-visibility:
+    // hidden` (which `hidden="until-found"` sets), or the closed body of a
+    // `details`. The property does nothing on an element without a box or on
+    // an inline box, and a hidden box further out already fails
+    // `claims.textShown`. Text with no layout at all, such as `canvas`
+    // fallback content, has no rectangle.
     if (getComputedStyle(owner).display === 'contents') {
       let unpainted = rects.length === 0
-      for (let el = owner; el; el = el.parentElement) {
-        const style = getComputedStyle(el)
-        if (
-          style.display !== 'contents' &&
-          style.contentVisibility === 'hidden'
-        )
+      let box = owner
+      while (box && getComputedStyle(box).display === 'contents')
+        box = box.parentElement
+      if (box) {
+        const style = getComputedStyle(box)
+        if (style.display !== 'inline' && style.contentVisibility === 'hidden')
           unpainted = true
+      }
+      for (let el = owner; el; el = el.parentElement) {
         if (
           el.localName === 'details' &&
           !el.open &&
