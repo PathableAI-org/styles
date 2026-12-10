@@ -258,7 +258,7 @@ unbounded result set differ in which items the markup holds, not in classes.
 
 <!-- /package -->
 
-Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
+Inside `pathable-dark-background`, a pagination is a light surface, so its text and links keep the colours they have outside the container, while text and links directly on the dark surface are white and pale.
 
 ## Guarantees
 

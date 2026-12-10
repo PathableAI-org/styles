@@ -170,7 +170,7 @@ around it.
 
 <!-- /package -->
 
-Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
+Inside `pathable-dark-background`, a tag keeps its own white text on its grey background, and the text and links around it are white and pale on the dark surface.
 
 ## Guarantees
 

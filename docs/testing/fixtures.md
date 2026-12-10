@@ -113,7 +113,7 @@ pull request changes `packages/react/**` or any file under `components/`.
 | `fixtures-static` (Fixture lint, html-validate and CSS module tests) | markdownlint and Prettier on `fixtures/`, because CI Full's Prettier job does not cover HTML; the CSS module build tests (`test:css-modules` in `@pathableai/styles`); html-validate on every folder. No build. |
 | `fixtures-harness` (Fixture harness tests and contract check)        | After building both packages, the harness tests (`test`, without the claims tests), including the integration tests that feed known-bad markup through each check, and the contract check on every folder.      |
 | `fixtures-axe` (Fixture axe)                                         | After building styles, axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which currently lists no folder; uploads the axe report as the `fixtures-axe-report` artifact.                               |
-| `fixtures-axe` (Fixture axe), second step                            | After building styles, `check:dark-background` on every folder.                                                                                                                                                 |
+| `fixtures-axe` (Fixture axe), after the axe step                     | After building styles and after axe, even when axe failed, `check:dark-background` on every folder; uploads its report as the `fixtures-dark-background-report` artifact.                                       |
 | `fixtures-modules` (Fixture modules)                                 | After building styles, the modules check (`check:modules`) on every folder.                                                                                                                                     |
 
 The dark background check wraps every fixture in `pathable-dark-background`
@@ -123,7 +123,7 @@ fails on any finding not listed in `RECORDED_FINDINGS` in
 entry naming DEV-120, which records the known limit, and on a recorded entry
 that no longer matches. A finding that the base CSS did not have is fixed in
 the CSS, never recorded. It writes `fixtures/.cache/dark-background-report.json`,
-or the path in `FIXTURES_DARK_REPORT`.
+or the path in `FIXTURES_DARK_REPORT`, which CI sets so it can upload the report.
 
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
 a tracking issue.

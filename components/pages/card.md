@@ -489,7 +489,7 @@ The pixel figures on this page assume a 16 px root font size.
 
 <!-- /package -->
 
-Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
+Inside `pathable-dark-background`, a card is a light surface, so its text and links keep the colours they have outside the container, while text and links directly on the dark surface are white and pale.
 
 ## Guarantees
 

@@ -6,13 +6,21 @@
 // _uswds-utility-classes.scss. This partial adds no utility class of its own:
 // it gives the background classes of the PathAble roles the focus-ring colour
 // of the controls on them, and the text colour classes the text-colour hook of
-// the paragraphs in them. It emits no custom property declaration other than
-// --pathable-surface-focus-ring and --pathable-surface-text.
+// the paragraphs in them. It also defines the light surfaces for
+// pathable-dark-background: the --pathable-on-dark-* resets and the text colour
+// of the light background utilities. Apart from those it emits no custom
+// property declaration other than --pathable-surface-focus-ring and
+// --pathable-surface-text.
 //
 // ==========================================
 
 @use 'sass:list';
 @use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'uswds-core' as uswds;
+@use 'semantic' as *;
+@use 'uswds-utilities/src/styles/rules/background-color' as uswds-bg;
 @use 'uswds-utilities/src/styles/rules/color' as uswds-color;
 
 @layer pathable.utilities {
@@ -120,45 +128,28 @@
 
   // Every light background utility is a light surface inside
   // pathable-dark-background: the ones whose background gives PathAble Blue
-  // text, the brand text colour, at least 4.5:1. Inside the container it
-  // resets the dark-surface link and text properties and takes the brand text
-  // colour, so the nearest container decides (DEV-120). The hover variant does
-  // the same only while hovered. A new light surface needs the same
-  // resets. The text colour is at no specificity, so a text colour utility on
-  // the element still wins. Keep the list in step with the utilities that meet
-  // the contrast above.
-  $-light-backgrounds: (
-    'white',
-    'gold',
-    'yellow',
-    'mint',
-    'gray-5',
-    'gray-10',
-    'gray-30',
-    'base-lightest',
-    'base-lighter',
-    'base-light',
-    'base',
-    'primary-lighter',
-    'primary-light',
-    'secondary-lighter',
-    'secondary-light',
-    'accent-warm',
-    'accent-warm-light',
-    'accent-warm-lighter',
-    'accent-cool-light',
-    'accent-cool-lighter',
-    'error-lighter',
-    'error-light',
-    'warning-lighter',
-    'warning-light',
-    'warning',
-    'success-lighter',
-    'success-light',
-    'info-lighter',
-    'info-light',
-    'disabled-lighter'
-  );
+  // text, the brand text colour, at least 4.5:1 (WCAG AA). The list is derived
+  // from the background colour utilities of the USWDS theme, so a theme change
+  // cannot leave it stale. Inside the container it resets the dark-surface link
+  // and text properties and takes the brand text colour, so the nearest
+  // container decides (DEV-120). The hover variant does the same only while
+  // hovered. The text colour is at no specificity, so a text colour utility on
+  // the element still wins.
+  $-brand-text-luminance: uswds.luminance($pathable-color-text);
+  $-light-backgrounds: ();
+  @each $-name,
+    $-value
+      in map.get(uswds-bg.$u-background-color, 'background-color', 'values')
+  {
+    // Tokens that are not a colour (transparent, inherit) have no contrast.
+    @if meta.type-of($-value) == color {
+      $-bg-luminance: uswds.luminance($-value);
+      @if math.div($-bg-luminance + 0.05, $-brand-text-luminance + 0.05) >= 4.5
+      {
+        $-light-backgrounds: list.append($-light-backgrounds, $-name, comma);
+      }
+    }
+  }
 
   $-light-surfaces: ();
   $-light-surfaces-hover: ();

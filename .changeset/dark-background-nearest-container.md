@@ -17,5 +17,6 @@ This fixes the "Next" link in the pagination, which was 1.1:1 on white.
 Text that sets its own dark colour and has no surface, such as a checkbox
 label, an outline button, side navigation or `text-ink`, stays dark if placed
 straight on the dark surface: put it on a light surface. The package's
-dark background guidance in `components/SKILL.md` and each component page link
-to the full rule.
+dark background guidance in `components/SKILL.md` states the full rule, and
+each component page states in one sentence how that component behaves inside
+the container.
