@@ -559,15 +559,21 @@ function installHelpers(interactiveSelector) {
   claims.sequence = []
   claims.visible = []
   claims.rendered = (el) => el.checkVisibility({ visibilityProperty: true })
+  // The nearest element from `el` up that has a box: `el` itself unless it is
+  // `display: contents`; null when none is left.
+  claims.boxOf = (el) => {
+    let box = el
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    return box
+  }
   // Whether the text directly inside `el` is painted. A `display: contents`
   // element has no box of its own (it reports 0 × 0 and is not rendered), so
   // it never hides its text: decide from the nearest ancestor that has a box.
   // Visibility is inherited and a child can set it back to visible, so it is
   // read on `el` itself, never on that box.
   claims.textShown = (el) => {
-    let box = el
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
+    const box = claims.boxOf(el)
     return (
       Boolean(box) &&
       box.checkVisibility() &&
@@ -581,9 +587,7 @@ function installHelpers(interactiveSelector) {
   // has a box. Chromium still reports client rectangles for such text.
   claims.textPainted = (el) => {
     if (!claims.textShown(el)) return false
-    let box = el
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
+    const box = claims.boxOf(el)
     if (getComputedStyle(box).contentVisibility === 'hidden') return false
     for (let node = el; node; node = node.parentElement) {
       if (

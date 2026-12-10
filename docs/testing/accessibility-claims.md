@@ -274,7 +274,7 @@ from the Chrome DevTools Protocol, large text decided from its own size and
 weight; a pseudo-element whose box cannot be read is indeterminate, and one
 whose own box is 1 by 1 px or smaller or off the page (such as a visually
 hidden screen-reader label at `left: -999em`) is skipped, since it is not
-shown. Generated text on a `display: contents` host is shown when the
+shown. Generated text on a host that is itself `content-visibility: hidden` is skipped, as it is not painted. Generated text on a `display: contents` host is shown when the
 nearest element around the host that has a box is rendered and the host has
 `visibility: visible`; it is skipped inside `canvas` fallback content, in the
 closed body of a `details` or in a `content-visibility: hidden` box, and its own box still decides the size and

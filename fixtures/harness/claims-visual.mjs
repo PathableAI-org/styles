@@ -521,9 +521,7 @@ export function collectText(selector) {
   // those of the nearest ancestor that has a box.
   const textSkipped = (owner) => {
     if (!claims.textPainted(owner)) return true
-    let box = owner
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
+    const box = claims.boxOf(owner)
     if (!box || claims.offPage(box) || claims.tiny(box)) return true
     return clippedAbove(owner)
   }
@@ -663,7 +661,9 @@ export function collectText(selector) {
       if (
         getComputedStyle(el).display === 'contents'
           ? contentsHostSkipped(el)
-          : skipped(el)
+          : skipped(el) ||
+            // Laid out but not painted: the host's own box skips its contents.
+            getComputedStyle(el).contentVisibility === 'hidden'
       )
         continue
       visual.hosts.push(el)
