@@ -174,10 +174,11 @@ const reachable = (start) => {
  */
 const pageExports = async (root) => {
   const exportsBySlug = new Map()
-  // This repository's pages are read through the reader's own location; only
-  // a scratch copy of a repository root (the tests') is read from its folder.
+  // This repository's pages are read through the reader, with no path into
+  // the workspace; a root other than this repository (the tests' scratch
+  // copies) is read from its own components/pages folder.
   let pages
-  if (root === repoRoot) pages = readPages()
+  if (resolve(root) === repoRoot) pages = readPages()
   else {
     const dir = join(root, 'components', 'pages')
     if (!existsSync(dir)) return exportsBySlug

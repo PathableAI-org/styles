@@ -74,7 +74,20 @@ export function cssFilesFor(fixtures, manifest) {
     .map((module) => module.file)
 }
 
-const readReactSource = (file) => readReactSources()[file]
+/**
+ * The text of a React guidance source, react/<file>. Throws, naming the file,
+ * when it is missing, so a renderer never silently drops its section.
+ */
+export function readReactSource(file) {
+  const text = readReactSources()[file]
+  if (text === undefined) {
+    throw new Error(`components/react/${file}: React guidance source not found`)
+  }
+  return text
+}
+
+/** How a problem with the entry point source is named in an error. */
+const ENTRY_POINT_PROBLEM = (problem) => `components/entry-point.md: ${problem}`
 
 /**
  * The sources one page renders from, for every target. `getManifest` returns
@@ -176,11 +189,7 @@ export async function renderTarget(
       )
     } catch (error) {
       if (!(error instanceof ComponentDocsError)) throw error
-      problems.push(
-        ...error.problems.map(
-          (problem) => `components/entry-point.md: ${problem}`,
-        ),
-      )
+      problems.push(...error.problems.map(ENTRY_POINT_PROBLEM))
     }
   }
 
@@ -220,9 +229,7 @@ export function renderReactEntryPoint({
     })
   } catch (error) {
     if (!(error instanceof ComponentDocsError)) throw error
-    throw new ComponentDocsError(
-      error.problems.map((problem) => `components/entry-point.md: ${problem}`),
-    )
+    throw new ComponentDocsError(error.problems.map(ENTRY_POINT_PROBLEM))
   }
 }
 
