@@ -272,7 +272,10 @@ from the Chrome DevTools Protocol, large text decided from its own size and
 weight; a pseudo-element whose box cannot be read is indeterminate, and one
 whose own box is 1 by 1 px or smaller or off the page (such as a visually
 hidden screen-reader label at `left: -999em`) is skipped, since it is not
-shown. A
+shown. Generated text on a `display: contents` host is shown as text directly
+in that host is: from the nearest element around it that has a box, and not
+inside `canvas` fallback content or the closed body of a `details`; its own
+box still decides the size and off-page tests. A
 `::placeholder` with an `opacity` below 1 is indeterminate. Text inside a disabled control, a
 `[aria-disabled="true"]` element or a disabled fieldset, and the label of a
 disabled control, is exempt (WCAG exempts inactive components) and counted in

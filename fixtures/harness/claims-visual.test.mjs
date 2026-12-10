@@ -72,6 +72,17 @@ const PROBES = {
     hidden:
       '<div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span style="display: contents; color: #eee">Visually hidden text</span></div>',
   }),
+  'text-generated-contents': probe('text-contrast', {
+    contents:
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><span class="g" style="display: contents"></span></div>',
+    box: '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><span class="g"></span></div>',
+    hidden:
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span class="g" style="display: contents"></span></div>',
+    details:
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><details><summary>Open me</summary><span class="g" style="display: contents"></span></details></div>',
+    canvas:
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><canvas width="200" height="40"><span class="g" style="display: contents"></span></canvas></div>',
+  }),
   'text-hover': probe('text-contrast', {
     link: '<style>.x { color: #1b1b1b } .x:hover { color: #bbbbbb }</style><a class="x" href="#target">Hover me</a>',
   }),
@@ -944,6 +955,45 @@ test('text-contrast: text in a display: contents element inside visually hidden 
       'pass',
       /0 checked/u,
     )
+  }
+})
+
+test('text-contrast: generated text on a display: contents host is measured, with or without a box', () => {
+  for (const condition of both) {
+    for (const fixture of ['contents', 'box']) {
+      expectRow(
+        {
+          component: 'text-generated-contents',
+          fixture,
+          condition,
+          checker: 'text-contrast/text',
+        },
+        'violation',
+        /1\.16:1, needs 4\.5:1/u,
+      )
+    }
+  }
+})
+
+test('text-contrast: generated text on a display: contents host that is not painted is not measured', () => {
+  const fixtures = {
+    hidden: /^0 checked/u,
+    details: /^3 checked/u, // the summary: rest, hovered, focused
+    canvas: /^0 checked/u,
+  }
+  for (const condition of both) {
+    for (const [fixture, count] of Object.entries(fixtures)) {
+      expectRow(
+        {
+          component: 'text-generated-contents',
+          fixture,
+          condition,
+          checker: 'text-contrast/text',
+        },
+        'pass',
+        count,
+      )
+    }
   }
 })
 
