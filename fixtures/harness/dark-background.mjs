@@ -8,7 +8,7 @@
  * and the page links the CSS modules the wrapped markup needs, so the dark
  * module is loaded. Text on a light surface nested in the container, such as
  * a card, a table or a bg-white block, must keep the colour it has outside
- * it (components/dark-background.md). A color-contrast violation fails the
+ * it (components/entry-point.md, "The dark background"). A color-contrast violation fails the
  * run unless RECORDED_FINDINGS lists it with the deviation that records it;
  * a recorded finding that no longer occurs fails too, so the list cannot go
  * stale. A color-contrast result axe cannot decide is listed, and fails the
@@ -35,22 +35,26 @@ import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
 import { readManifest } from './modules.mjs'
 
 /**
- * Findings the sweep may report because DEV-120 records them. Each is a
- * failure that the base CSS (before DEV-120) already had on the same element:
- * a component or utility that sets its own dark text colour and has no surface
- * of its own, placed directly on the dark container, is dark on dark. Such
- * content belongs on a light surface (components/dark-background.md). Each
- * entry is `{ folder, html, deviation }`: the fixture folder, the opening tag
- * of the failing node (whitespace collapsed, at most 100 characters), and the
- * DEV id in packages/styles/DEVIATIONS.md. An entry that matches no finding
- * fails the run, so the list cannot go stale. A finding that the base CSS did
- * not have is fixed in the CSS, never recorded here.
+ * The findings the sweep may report, each recorded by DEV-120 as its known
+ * limit (packages/styles/DEVIATIONS.md). They are text that sets its own dark
+ * colour, or no colour a light surface would reset, directly on the dark
+ * container, and two cases where axe cannot decide the background:
  *
- * Two kinds of entry are new elements, not new causes: a `span` inside a
- * paragraph that a colour utility makes dark (utilities-text-styles), which
- * the base CSS drew white only through USWDS's span rule, and the `a` outline
- * button in button-group, whose dark text the base CSS drew pale through
- * USWDS's `a` rule; the documented on-dark variant is `pathable-button--inverse`.
+ * - checkbox and radio labels, outline and unstyled buttons, side navigation,
+ *   table captions and the cells of a stacked table, the footer's return-to-top
+ *   link, and the colour utilities (`text-primary`, `text-ink`, `text-base-dark`
+ *   and the others) with the `code`, `span` and bare `p` they colour;
+ * - a fixed-height or line-height demonstration box (utilities-height-and-width,
+ *   tokens-typesetting-line-height), whose background axe cannot determine.
+ *
+ * Each entry is `{ folder, html, deviation }`: the fixture folder, the opening
+ * tag of the failing node (whitespace collapsed, at most 100 characters) and
+ * the DEV id. An entry that matches no finding fails the run, so the list
+ * cannot go stale. A finding that the base CSS did not have is fixed in the
+ * CSS, never recorded here: every finding below also fails on the base CSS,
+ * except for the `a` outline button and the `span` of a colour-utility
+ * paragraph, which are new elements with the same cause (the base CSS drew
+ * their text pale or white only through USWDS's `a` and `span` rules).
  */
 const DEV = 'DEV-120'
 const record = (folder, ...fragments) =>
@@ -144,10 +148,6 @@ export const RECORDED_FINDINGS = [
     '<h2 class="font-family-heading text-normal text-ink">',
     '<h3 class="font-family-heading text-normal text-ink">',
   ),
-  ...record(
-    'tokens-color',
-    '<a class="underline-accent-cool" href="/support-plans/review">',
-  ),
   ...record('tokens-opacity', '<code>', '<span class="text-ink">'),
   ...record(
     'tokens-typesetting-line-height',
@@ -173,8 +173,6 @@ export const RECORDED_FINDINGS = [
   ),
   ...record(
     'utilities-color',
-    '<a class="pathable-link" href="#surface-focus-ring-intake">',
-    '<p class="margin-0 margin-bottom-2">',
     '<p class="text-base-dark margin-0 padding-1">',
     '<p class="text-primary margin-0 padding-1">',
     '<p class="text-primary-vivid margin-0 padding-1">',
@@ -201,7 +199,6 @@ export const RECORDED_FINDINGS = [
     '<p class="font-ui-2xs text-base-dark margin-0">',
   ),
   ...record('utilities-height-and-width', '<p>'),
-  ...record('utilities-margin-and-padding', '<p class="margin-0">'),
   ...record(
     'utilities-outline',
     '<p class="outline-05 outline-primary text-primary margin-1 padding-2">',

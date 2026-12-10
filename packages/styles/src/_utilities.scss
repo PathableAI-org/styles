@@ -64,7 +64,9 @@
   // containers nested in the teal one, where it is 1.0:1, so the white bg-white
   // utility and every light component container reset
   // --pathable-surface-focus-ring themselves (a new light container needs the
-  // same reset, and an entry in pathable-link.scss's list of light surfaces). The Jade, Silver and error utilities, every alert and the
+  // same reset, and the dark-surface properties reset too, as the card does:
+  // the link and text overrides listed with pathable-dark-background.scss, and
+  // a text colour inside it when it sets none). The Jade, Silver and error utilities, every alert and the
   // summary box set a ring of their own, so they hold inside the teal container too. The hover
   // variants of the utilities set the ring the same way, for a container that
   // changes under the pointer while a control in it has focus. The shared
@@ -116,20 +118,70 @@
     --pathable-surface-focus-ring: var(--pathable-color-surface);
   }
 
-  // The white background is a light surface inside pathable-dark-background:
-  // it takes the brand text colour and the link colours it has outside the
-  // container, so the nearest container decides (DEV-120). The text colour is
-  // at no specificity, so a text colour utility on the element still wins.
-  :where(.pathable-dark-background .bg-white) {
+  // Every light background utility is a light surface inside
+  // pathable-dark-background: the ones whose background gives PathAble Blue
+  // text, the brand text colour, at least 4.5:1. Inside the container it
+  // resets the dark-surface link and text properties and takes the brand text
+  // colour, so the nearest container decides (DEV-120). The hover variant does
+  // the same only while hovered. A new light surface needs the same
+  // resets. The text colour is at no specificity, so a text colour utility on
+  // the element still wins. Keep the list in step with the utilities that meet
+  // the contrast above.
+  $-light-backgrounds: (
+    'white',
+    'gold',
+    'yellow',
+    'mint',
+    'gray-5',
+    'gray-10',
+    'gray-30',
+    'base-lightest',
+    'base-lighter',
+    'base-light',
+    'base',
+    'primary-lighter',
+    'primary-light',
+    'secondary-lighter',
+    'secondary-light',
+    'accent-warm',
+    'accent-warm-light',
+    'accent-warm-lighter',
+    'accent-cool-light',
+    'accent-cool-lighter',
+    'error-lighter',
+    'error-light',
+    'warning-lighter',
+    'warning-light',
+    'warning',
+    'success-lighter',
+    'success-light',
+    'info-lighter',
+    'info-light',
+    'disabled-lighter'
+  );
+
+  $-light-surfaces: ();
+  $-light-surfaces-hover: ();
+  @each $-name in $-light-backgrounds {
+    $-light-surfaces: list.append($-light-surfaces, '.bg-#{$-name}', comma);
+    $-light-surfaces-hover: list.append(
+      $-light-surfaces-hover,
+      '.hover\\:bg-#{$-name}:hover',
+      comma
+    );
+  }
+
+  :where(.pathable-dark-background :is(#{$-light-surfaces})),
+  :where(.pathable-dark-background :is(#{$-light-surfaces-hover})) {
     color: var(--pathable-color-text);
   }
 
-  .bg-white,
-  .hover\:bg-white:hover {
-    --pathable-link-color: initial;
-    --pathable-link-visited-color: initial;
-    --pathable-link-hover-color: initial;
-    --pathable-link-active-color: initial;
-    --pathable-dark-text: initial;
+  #{$-light-surfaces},
+  #{$-light-surfaces-hover} {
+    --pathable-on-dark-link: initial;
+    --pathable-on-dark-link-visited: initial;
+    --pathable-on-dark-link-hover: initial;
+    --pathable-on-dark-link-active: initial;
+    --pathable-on-dark-text: initial;
   }
 }

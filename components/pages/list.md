@@ -152,11 +152,7 @@ spacing scales with the text it inherits.
 - The list can sit anywhere text does, including inside `pathable-prose` and
   `pathable-card`.
 
-<!-- package: styles -->
-
-Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
-
-<!-- /package -->
+Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
 
 ## Guarantees
 

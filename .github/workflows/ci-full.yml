@@ -779,6 +779,9 @@ jobs:
           install_playwright: 'true'
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
+      # Every fixture inside pathable-dark-background, colour contrast only.
+      - name: Dark background
+        run: pnpm --filter @pathableai/fixtures check:dark-background
       # Every component folder, as allFolders() in harness/folders.mjs lists
       # them, except those in AXE_DEFERRED_FOLDERS.
       - name: axe

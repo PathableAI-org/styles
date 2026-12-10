@@ -279,11 +279,7 @@ SVG with `aria-labelledby`.
   lowercase text. To centre it on a line, place it in a flex row with
   `flex-align-center`.
 
-<!-- package: styles -->
-
-Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
-
-<!-- /package -->
+Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
 
 ## Guarantees
 

@@ -70,22 +70,25 @@
 // elsewhere as the fallbacks. The rules are as specific as USWDS's and come
 // after it. USWDS deviation DEV-120.
 .pathable-form a:where(:not(.pathable-button)) {
-  color: var(--pathable-link-color, #{color($theme-link-color)});
+  color: var(--pathable-on-dark-link, #{color($theme-link-color)});
 
   &:visited {
     color: var(
-      --pathable-link-visited-color,
+      --pathable-on-dark-link-visited,
       #{color($theme-link-visited-color)}
     );
   }
 
   &:hover {
-    color: var(--pathable-link-hover-color, #{color($theme-link-hover-color)});
+    color: var(
+      --pathable-on-dark-link-hover,
+      #{color($theme-link-hover-color)}
+    );
   }
 
   &:active {
     color: var(
-      --pathable-link-active-color,
+      --pathable-on-dark-link-active,
       #{color($theme-link-active-color)}
     );
   }

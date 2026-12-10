@@ -22,17 +22,18 @@ Where a fixture and today's markup differ, the markup moves to the fixture.
 
 Each check takes a list of component folders and defaults to every folder.
 
-| Check         | Command                                             | Runs on                                               |
-| ------------- | --------------------------------------------------- | ----------------------------------------------------- |
-| html-validate | `pnpm --filter @pathableai/fixtures check:html`     | Every fixture                                         |
-| Contract      | `pnpm --filter @pathableai/fixtures check:contract` | Every folder                                          |
-| axe           | `pnpm --filter @pathableai/fixtures check:axe`      | Every folder                                          |
-| Modules       | `pnpm --filter @pathableai/fixtures check:modules`  | Every folder                                          |
-| Harness tests | `pnpm --filter @pathableai/fixtures test`           | The harness's own unit tests, except the claims tests |
-| All four      | `pnpm --filter @pathableai/fixtures check`          | Every folder                                          |
+| Check           | Command                                                    | Runs on                                               |
+| --------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
+| html-validate   | `pnpm --filter @pathableai/fixtures check:html`            | Every fixture                                         |
+| Contract        | `pnpm --filter @pathableai/fixtures check:contract`        | Every folder                                          |
+| axe             | `pnpm --filter @pathableai/fixtures check:axe`             | Every folder                                          |
+| Modules         | `pnpm --filter @pathableai/fixtures check:modules`         | Every folder                                          |
+| Dark background | `pnpm --filter @pathableai/fixtures check:dark-background` | Every folder                                          |
+| Harness tests   | `pnpm --filter @pathableai/fixtures test`                  | The harness's own unit tests, except the claims tests |
+| All five        | `pnpm --filter @pathableai/fixtures check`                 | Every folder                                          |
 
 The accessibility claims check (`check:claims`) and its tests (`test:claims`)
-are separate from these four; see [Accessibility claims](accessibility-claims.md).
+are separate from these five; see [Accessibility claims](accessibility-claims.md).
 `test` runs every `harness/*.test.mjs` file except the `claims*` ones, which
 only `test:claims` runs.
 
@@ -112,7 +113,17 @@ pull request changes `packages/react/**` or any file under `components/`.
 | `fixtures-static` (Fixture lint, html-validate and CSS module tests) | markdownlint and Prettier on `fixtures/`, because CI Full's Prettier job does not cover HTML; the CSS module build tests (`test:css-modules` in `@pathableai/styles`); html-validate on every folder. No build. |
 | `fixtures-harness` (Fixture harness tests and contract check)        | After building both packages, the harness tests (`test`, without the claims tests), including the integration tests that feed known-bad markup through each check, and the contract check on every folder.      |
 | `fixtures-axe` (Fixture axe)                                         | After building styles, axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which currently lists no folder; uploads the axe report as the `fixtures-axe-report` artifact.                               |
+| `fixtures-axe` (Fixture axe), second step                            | After building styles, `check:dark-background` on every folder.                                                                                                                                                 |
 | `fixtures-modules` (Fixture modules)                                 | After building styles, the modules check (`check:modules`) on every folder.                                                                                                                                     |
+
+The dark background check wraps every fixture in `pathable-dark-background`
+and runs only axe's `color-contrast` rule at a desktop and a phone viewport. It
+fails on any finding not listed in `RECORDED_FINDINGS` in
+[`harness/dark-background.mjs`](../../fixtures/harness/dark-background.mjs), each
+entry naming DEV-120, which records the known limit, and on a recorded entry
+that no longer matches. A finding that the base CSS did not have is fixed in
+the CSS, never recorded. It writes `fixtures/.cache/dark-background-report.json`,
+or the path in `FIXTURES_DARK_REPORT`.
 
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
 a tracking issue.

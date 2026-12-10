@@ -5,14 +5,17 @@
 Text and links on a light surface inside `pathable-dark-background` now keep
 the colours they have outside it, whatever the component. The dark container
 no longer applies USWDS's rules that coloured every paragraph, span and link in
-it white or pale. It sets white text on itself, and a `pathable-link` takes its
-pale colours at rest, visited, hovered and pressed. The `bg-white` utility, the
-card, summary box, table, breadcrumb, pagination, alert and footer sections
-reset them, so the nearest container decides. This fixes the "Next" link in
-the pagination, which was 1.1:1 on white.
+it white or pale. It sets white text on itself, and plain text inherits white.
+A `pathable-link` or a bare `<a>` on it is pale at rest, visited, hovered and
+pressed, and a hint, error message, checkbox or radio description, calendar
+day, process list heading or form link is white or pale there. Every light
+surface resets these, so the nearest container decides: the `bg-white`,
+`bg-base-lightest`, `bg-base-lighter` and other light `bg-*` utilities, the
+card, summary box, table, breadcrumb, pagination, alert and footer sections.
+This fixes the "Next" link in the pagination, which was 1.1:1 on white.
 
-A bare `<a>` without `pathable-link` directly on the dark surface is no longer
-recoloured pale, and a component or utility with its own dark text colour and
-no surface, such as a hint or `text-ink`, stays dark on it: put them on a light
-surface. The package's dark background guidance in `components/SKILL.md` and
-each component page link to the full rule.
+Text that sets its own dark colour and has no surface, such as a checkbox
+label, an outline button, side navigation or `text-ink`, stays dark if placed
+straight on the dark surface: put it on a light surface. The package's
+dark background guidance in `components/SKILL.md` and each component page link
+to the full rule.

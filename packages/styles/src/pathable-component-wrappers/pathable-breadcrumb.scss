@@ -26,11 +26,11 @@ $pathable-breadcrumb-separator-gap: 0.2578125em;
 
   // Light surface: the dark container's link colours do not reach into it, so
   // a link takes the colours it has outside the dark container (DEV-120).
-  --pathable-link-color: initial;
-  --pathable-link-visited-color: initial;
-  --pathable-link-hover-color: initial;
-  --pathable-link-active-color: initial;
-  --pathable-dark-text: initial;
+  --pathable-on-dark-link: initial;
+  --pathable-on-dark-link-visited: initial;
+  --pathable-on-dark-link-hover: initial;
+  --pathable-on-dark-link-active: initial;
+  --pathable-on-dark-text: initial;
 }
 
 // USWDS's truncate modifier keeps the trail on one line and cuts off what does

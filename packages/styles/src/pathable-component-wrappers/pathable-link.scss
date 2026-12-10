@@ -24,19 +24,22 @@
 // The visited rule (0,3,0) is not applied while hovered or pressed, so the
 // hover and active rules, which follow it at (0,2,0), still apply.
 .pathable-link {
-  color: var(--pathable-link-color, var(--pathable-color-link));
+  color: var(--pathable-on-dark-link, var(--pathable-color-link));
 
   &:visited:not(:hover, :active) {
-    color: var(--pathable-link-visited-color, var(--pathable-color-link));
+    color: var(--pathable-on-dark-link-visited, var(--pathable-color-link));
   }
 
   &:hover {
-    color: var(--pathable-link-hover-color, #{color($theme-link-hover-color)});
+    color: var(
+      --pathable-on-dark-link-hover,
+      #{color($theme-link-hover-color)}
+    );
   }
 
   &:active {
     color: var(
-      --pathable-link-active-color,
+      --pathable-on-dark-link-active,
       #{color($theme-link-active-color)}
     );
   }

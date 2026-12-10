@@ -253,11 +253,7 @@ There is one modifier, which is on the input and not on the wrapper: `pathable-r
   the group arrow-key navigation.
 - Put help text in a `pathable-hint` before the first choice.
 
-<!-- package: styles -->
-
-Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
-
-<!-- /package -->
+Inside `pathable-dark-background`, a radio label keeps its own dark colour, so put it on a light surface (a `bg-white` block or a card) inside the dark container; there it keeps the colours it has outside the container, and the rest of the component's text and links are white and pale on the dark surface.
 
 ## Guarantees
 

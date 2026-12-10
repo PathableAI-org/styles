@@ -217,24 +217,27 @@ You own:
 
 ## The dark background
 
-Put content on a dark surface inside an element with `pathable-dark-background`.
-It sets the dark blue background and white text, and plain text inside it
-inherits white. This is stated here once; each component page links to it.
+Put content on the dark blue surface inside an element with
+`pathable-dark-background`. It sets white text, and plain text inside it
+inherits white. Each component page states in one sentence how it behaves here; this section is the full reference.
 
-- A `pathable-link` directly on the dark surface is #eef0f4 at rest and
-  visited, and #f6f8f9 hovered and pressed. All four are at least 4.5:1 on the
-  background.
+- A `pathable-link`, and a bare `<a>`, directly on the dark surface is #eef0f4
+  at rest and visited, and #f6f8f9 hovered and pressed. All four are at least
+  4.5:1 on the background.
 - A light surface nested in it keeps the text and link colours it has outside
-  the container: the `bg-white` utility, the card container, the summary box,
-  the table, the breadcrumb, the pagination, the alert and the footer
-  sections. Text there is the brand text colour, and a `pathable-link` is Tech
-  Teal, #015a76, visited or not. The nearest container decides, so a
-  `pathable-dark-background` nested in a light surface nested in a
-  `pathable-dark-background` shows white text again.
-- Hints, error messages, checkbox and radio descriptions, calendar days, process
-  list headings and links in a form are white or pale on the dark surface, and
-  take their own colours on a light surface nested in it. A bare `<a>` without
-  `pathable-link` takes the same link colours as a `pathable-link`.
+  the container. The light surfaces are every background utility that gives the
+  brand text colour at least 4.5:1 (`bg-white`, `bg-base-lightest`,
+  `bg-base-lighter` and the other light `bg-*` utilities, and their `hover:`
+  variants while hovered), the card container, the summary box, the table, the
+  breadcrumb, the pagination, the alert and the footer sections. Text there is
+  the brand text colour, and a `pathable-link` is Tech Teal, #015a76, visited
+  or not.
+- The nearest container decides, so a `pathable-dark-background` nested in a
+  light surface nested in a `pathable-dark-background` shows white text and
+  pale links again.
+- Hints, error messages, checkbox and radio descriptions, calendar days,
+  process list headings and links in a form are white or pale on the dark
+  surface, and take their own colours on a light surface nested in it.
 - Components and utilities with their own dark text colour and no surface of
   their own keep it, so they are dark on dark if you put them straight on the
   dark surface: checkbox and radio labels, outline and unstyled buttons (use
@@ -242,8 +245,6 @@ inherits white. This is stated here once; each component page links to it.
   captions and the cells of a stacked table on a narrow screen, the footer's
   return-to-top link and colour utilities such as `text-ink`. Put these on a
   light surface, such as a `bg-white` block or a card.
-- A page's claims about contrast on the dark background hold for the examples
-  on that page only.
 
 <!-- /package -->
 

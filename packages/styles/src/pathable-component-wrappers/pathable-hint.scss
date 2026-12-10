@@ -11,11 +11,11 @@
 
 .pathable-hint {
   @extend .usa-hint;
-  color: var(--pathable-dark-text, var(--pathable-color-text-muted));
+  color: var(--pathable-on-dark-text, var(--pathable-color-text-muted));
 }
 
 // Follows .pathable-hint so the error colour wins over the muted hint colour.
 .pathable-hint--required {
   @extend .usa-hint--required;
-  color: var(--pathable-dark-text, #{color('error-dark')});
+  color: var(--pathable-on-dark-text, #{color('error-dark')});
 }

@@ -17,7 +17,7 @@
 // reverse colours USWDS computes for the background (the preferred link
 // colour, its hover colour, and the theme visited colour when that is
 // accessible on it, as `set-link-from-bg` picks them). Every light surface
-// (see components/dark-background.md) resets the text colour and these
+// (see components/entry-point.md, "The dark background") resets the text colour and these
 // properties, so the nearest container decides.
 $-dark-bg: 'base-darker';
 $-link-tokens: get-link-tokens-from-bg(
@@ -44,12 +44,12 @@ $-link-visited-token: if(
 
   // The text colour of the components that colour their own text, such as a
   // hint, which a light surface resets to its own.
-  --pathable-dark-text: #{color('white')};
+  --pathable-on-dark-text: #{color('white')};
 
-  --pathable-link-color: #{color($-link-token)};
-  --pathable-link-visited-color: #{color($-link-visited-token)};
-  --pathable-link-hover-color: #{color($-link-hover-token)};
-  --pathable-link-active-color: #{color($-link-hover-token)};
+  --pathable-on-dark-link: #{color($-link-token)};
+  --pathable-on-dark-link-visited: #{color($-link-visited-token)};
+  --pathable-on-dark-link-hover: #{color($-link-hover-token)};
+  --pathable-on-dark-link-active: #{color($-link-hover-token)};
 
   // A dark container resets the surface focus ring, so controls in it fall
   // back to --pathable-color-focus-ring even inside a light background that
@@ -67,20 +67,23 @@ $-link-visited-token: if(
 // so a bare link on it takes the link colours it has outside the container.
 // USWDS deviation DEV-120.
 :where(.pathable-dark-background a) {
-  color: var(--pathable-link-color, #{color($theme-link-color)});
+  color: var(--pathable-on-dark-link, #{color($theme-link-color)});
 }
 
 :where(.pathable-dark-background a:visited) {
   color: var(
-    --pathable-link-visited-color,
+    --pathable-on-dark-link-visited,
     #{color($theme-link-visited-color)}
   );
 }
 
 :where(.pathable-dark-background a:hover) {
-  color: var(--pathable-link-hover-color, #{color($theme-link-hover-color)});
+  color: var(--pathable-on-dark-link-hover, #{color($theme-link-hover-color)});
 }
 
 :where(.pathable-dark-background a:active) {
-  color: var(--pathable-link-active-color, #{color($theme-link-active-color)});
+  color: var(
+    --pathable-on-dark-link-active,
+    #{color($theme-link-active-color)}
+  );
 }

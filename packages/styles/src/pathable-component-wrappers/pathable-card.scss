@@ -122,11 +122,11 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 
   // Light surface: the dark container's link colours do not reach into it, so
   // a link takes the colours it has outside the dark container (DEV-120).
-  --pathable-link-color: initial;
-  --pathable-link-visited-color: initial;
-  --pathable-link-hover-color: initial;
-  --pathable-link-active-color: initial;
-  --pathable-dark-text: initial;
+  --pathable-on-dark-link: initial;
+  --pathable-on-dark-link-visited: initial;
+  --pathable-on-dark-link-hover: initial;
+  --pathable-on-dark-link-active: initial;
+  --pathable-on-dark-text: initial;
 }
 
 // USWDS's card parts are not covered by its border-box mixins, so the card's
