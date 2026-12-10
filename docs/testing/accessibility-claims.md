@@ -260,10 +260,12 @@ around it that has a box is rendered and the element that holds the text has
 `visibility: visible` (as [Text resize](#text-resize) sets for
 `display: contents`), and its size and position are those of that nearest
 element with a box. It is skipped when it has no client rectangle (as fallback
-content inside a `canvas` or `object`) or lies in the closed body of a
-`details`, since it is not painted. When that nearest element with a box is
-itself `content-visibility: hidden` (as `hidden="until-found"` makes), the
-text is still measured, as text placed directly in such a box is (#1318). A rendered `::before`
+content inside a `canvas` or `object`), and when it is laid out but not
+painted: in the closed body of a `details` (outside its first `summary`), or
+when the nearest element around it that has a box is `content-visibility:
+hidden` (as `hidden="until-found"` makes). The overlap checks of
+[Text resize](#text-resize) and [Text spacing](#text-spacing) skip such text
+by the same rule. A rendered `::before`
 or `::after` in scope whose `content` shows text (a string with non-whitespace
 characters, a counter or `attr()`; not `none`, `normal`, a blank string or only
 an image) is measured too: its computed colour over the background found from
@@ -274,8 +276,8 @@ whose own box is 1 by 1 px or smaller or off the page (such as a visually
 hidden screen-reader label at `left: -999em`) is skipped, since it is not
 shown. Generated text on a `display: contents` host is shown when the
 nearest element around the host that has a box is rendered and the host has
-`visibility: visible`; it is skipped inside `canvas` fallback content or the
-closed body of a `details`, and its own box still decides the size and
+`visibility: visible`; it is skipped inside `canvas` fallback content, in the
+closed body of a `details` or in a `content-visibility: hidden` box, and its own box still decides the size and
 off-page tests. Elsewhere, such as fallback content inside a loaded `object`,
 its box cannot be read and it is indeterminate. A
 `::placeholder` with an `opacity` below 1 is indeterminate. Text inside a disabled control, a

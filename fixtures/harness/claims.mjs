@@ -574,6 +574,27 @@ function installHelpers(interactiveSelector) {
       getComputedStyle(el).visibility === 'visible'
     )
   }
+  // Whether the text directly inside `el` is painted, not only laid out:
+  // shown as `claims.textShown` decides, not in the closed body of a `details`
+  // (outside its first `summary`), and not in a `content-visibility: hidden`
+  // box (as `hidden="until-found"` sets), found from the nearest ancestor that
+  // has a box. Chromium still reports client rectangles for such text.
+  claims.textPainted = (el) => {
+    if (!claims.textShown(el)) return false
+    let box = el
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    if (getComputedStyle(box).contentVisibility === 'hidden') return false
+    for (let node = el; node; node = node.parentElement) {
+      if (
+        node.localName === 'details' &&
+        !node.open &&
+        !node.querySelector(':scope > summary')?.contains(el)
+      )
+        return false
+    }
+    return true
+  }
   claims.path = (el) => {
     const parts = []
     for (
@@ -775,7 +796,7 @@ function overlapCheck(selector) {
   const runs = []
   for (const node of claims.textNodes(claims.scope(selector))) {
     const owner = node.parentElement
-    if (!claims.textShown(owner)) continue
+    if (!claims.textPainted(owner)) continue
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
       if (getComputedStyle(el).display === 'contents') continue
