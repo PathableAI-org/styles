@@ -140,7 +140,9 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 // token or USWDS theme setting its own rule uses. Text with no colour of its
 // own (and pagination link text, inside a link) takes its parent's. The guard
 // leaves text inside a pathable-dark-background nested in the card white, as
-// USWDS colours it there. A new p or span component with text on the card's
+// USWDS colours it there; it also leaves white the text of a card nested in
+// that inner dark background (dark, card, dark, card), a limit DEV-116
+// records. A new p or span component with text on the card's
 // surface belongs here too. USWDS deviation DEV-116.
 $-card-dark-guard: ':not(:where(.pathable-card__container .pathable-dark-background *))';
 
