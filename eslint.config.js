@@ -147,7 +147,10 @@ export default defineConfig([
         {
           zones: [
             {
-              target: './!(components)/**/*',
+              target: [
+                './!(components)/**/*',
+                './*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}',
+              ],
               from: './components/**/*',
               message:
                 'Read the component pages through @pathableai/component-pages, not by a path into components/.',

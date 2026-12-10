@@ -32,6 +32,24 @@ test('Component pages as their own workspace (removed when the milestone closes)
   assert.match(result.stdout, /import-x\/no-restricted-paths/u)
 })
 
+test('Component pages as their own workspace (removed when the milestone closes): a relative import into components/ from a root-level file fails ESLint naming the rule', () => {
+  const file = join(repoRoot, `import-rule-root-${process.pid}.mjs`)
+  writeFileSync(
+    file,
+    "import { readPages } from './components/index.mjs'\nexport default readPages\n",
+  )
+  try {
+    const result = spawnSync('pnpm', ['exec', 'eslint', '--no-ignore', file], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    })
+    assert.notEqual(result.status, 0)
+    assert.match(result.stdout, /import-x\/no-restricted-paths/u)
+  } finally {
+    rmSync(file, { force: true })
+  }
+})
+
 test('Component pages as their own workspace (removed when the milestone closes): an import by package name passes ESLint', () => {
   const result = lint(
     'by-name.mjs',

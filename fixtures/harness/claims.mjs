@@ -244,9 +244,6 @@ export const INTERACTIVE_SELECTOR = [
   ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
 ].join(', ')
 
-/** The folder the component pages are read from: components/pages/. */
-export const pagesFolder = join(packageRoot, '..', 'components', 'pages')
-
 /**
  * Parses `[--base <ref>] [--shard <id> | --declarations-only]
  * [--affected <file> | target …]`; throws on a flag it does not know.
@@ -1455,15 +1452,19 @@ async function main(argv) {
       ? []
       : CONDITIONS
   // The only place CLAIMS_COMPONENTS_ROOT is read: it names the pages folder.
-  const dir = resolve(process.env.CLAIMS_COMPONENTS_ROOT ?? pagesFolder)
-  const pages = readPages(dir)
+  const override = process.env.CLAIMS_COMPONENTS_ROOT
+  const dir = override === undefined ? undefined : resolve(override)
+  const pages = dir === undefined ? readPages() : readPages(dir)
   const selection = selectTargets(pages, targets)
   const errors = [
     ...missingDeclarations(pages),
     ...pages.flatMap((page) => declarationErrors(page)),
   ]
   const removed = base
-    ? removedDeclarations(readPagesAt(base, repoRootOf(dir)), pages)
+    ? removedDeclarations(
+        readPagesAt(base, repoRootOf(dir ?? packageRoot)),
+        pages,
+      )
     : []
   const report = {
     scope: REPORT_SCOPE,

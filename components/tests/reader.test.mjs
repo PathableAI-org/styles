@@ -139,9 +139,10 @@ test('Component pages as their own workspace (removed when the milestone closes)
 test('Component pages as their own workspace (removed when the milestone closes): the real pages, entry point and React sources read', () => {
   assert.ok(readPages().length > 0)
   assert.match(readEntryPoint(), /\S/u)
-  assert.ok(
-    Object.keys(readReactSources()).every((file) => file.endsWith('.md')),
-  )
+  const sources = Object.keys(readReactSources())
+  assert.ok(sources.length > 0)
+  assert.ok(sources.includes('class-name.md'))
+  assert.ok(sources.every((file) => file.endsWith('.md')))
 })
 
 test('Component pages as their own workspace (removed when the milestone closes): the exports map offers only the package root', () => {
