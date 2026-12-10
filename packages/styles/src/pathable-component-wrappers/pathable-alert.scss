@@ -161,9 +161,13 @@ $-status-fills: (
 // Inside pathable-dark-background, usa-dark-background sets white text on
 // every p and span and pale link colours on every a, at (0,1,1) and (0,2,1).
 // These rules, at (0,2,0) and above, win over them so the alert keeps its own
-// colours: text takes the alert body's colour for every status.
+// colours: text takes the alert body's colour for every status. The text rule,
+// at (0,3,0), skips pathable-tag, which keeps the white text it has outside
+// an alert on a dark background, on its own fill.
 // USWDS deviation DEV-039.
-.pathable-dark-background .pathable-alert__body :where(p, span) {
+.pathable-dark-background
+  .pathable-alert__body
+  :where(p, span):not(.pathable-tag) {
   color: inherit;
 }
 

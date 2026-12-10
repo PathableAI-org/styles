@@ -435,7 +435,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-alert.scss
 - **USWDS does:** Inside `usa-dark-background`, sets every `p` and `span` white and every `a` in the pale dark-background link colours, which out-rank the alert's own colours.
-- **PathAble changes:** Inside `pathable-dark-background`, the alert's paragraphs and spans take the alert body's text colour, and its links take the link, hover and active colours they have outside it.
+- **PathAble changes:** Inside `pathable-dark-background`, the alert's paragraphs and spans take the alert body's text colour, and its links take the link, hover and active colours they have outside it. A `pathable-tag` is left out, so it keeps its white text on its fill (<https://github.com/PathableAI-org/styles/issues/1295>).
 - **Reason:** The alert keeps its own light surface on a dark background, where white text and pale links fall far under 4.5:1.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
