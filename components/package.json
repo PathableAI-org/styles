@@ -1,0 +1,7 @@
+{
+  "name": "@pathableai/component-pages",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The PathAble component pages: the shared product specifications."
+}

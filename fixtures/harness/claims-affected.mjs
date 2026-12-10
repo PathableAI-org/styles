@@ -25,7 +25,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
-import { componentsRoot } from './claims.mjs'
+import { pagesFolder } from './claims.mjs'
 import { enrolled, readPages } from './claims-declaration.mjs'
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { modulesFor } from './modules.mjs'
@@ -203,7 +203,7 @@ export function affectedComponents({
         )
       }
     }
-    if (changedPaths.includes(`components/${page.slug}.md`))
+    if (changedPaths.includes(`components/pages/${page.slug}.md`))
       reasons.push('component page changed')
     if (changedPaths.some((path) => path.startsWith(`fixtures/${page.slug}/`)))
       reasons.push('fixture folder changed')
@@ -296,7 +296,7 @@ function main(argv) {
       result = decided ? allResult(reason) : null
     } else {
       result = affectedComponents({
-        pages: readPages(componentsRoot()),
+        pages: readPages(pagesFolder),
         changedPaths,
         baseStyles: resolve(options.baseStyles),
         headStyles: resolve(

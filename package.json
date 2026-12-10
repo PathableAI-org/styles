@@ -22,6 +22,7 @@
     "test:contracts:styles": "pnpm test:storybook-styles",
     "check:agent-guidance": "node scripts/check-agent-guidance.mjs && node --test scripts/check-agent-guidance.test.mjs",
     "inventory:react": "node scripts/react-inventory.mjs",
+    "check:same-text": "node scripts/check-same-text.mjs",
     "check:react-inventory": "node scripts/react-inventory.mjs --check",
     "test:tooling": "node --test scripts/claude/no-suppressions-hook.test.mjs \"scripts/tests/*.test.mjs\"",
     "changeset": "changeset",

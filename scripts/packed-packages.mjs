@@ -14,13 +14,13 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
  * Runs `pnpm pack` for a workspace package and returns the path of its one
- * tarball in the destination folder.
+ * tarball in the destination folder. `cwd` is the checkout to pack from.
  */
-export async function packPackage(packageName, destination) {
+export async function packPackage(packageName, destination, cwd = repoRoot) {
   execFileSync(
     'pnpm',
     ['--filter', packageName, 'pack', '--pack-destination', destination],
-    { cwd: repoRoot, encoding: 'utf8', stdio: 'pipe' },
+    { cwd, encoding: 'utf8', stdio: 'pipe' },
   )
   const slug = packageName.replace('@', '').replace('/', '-')
   const matches = (await readdir(destination)).filter(

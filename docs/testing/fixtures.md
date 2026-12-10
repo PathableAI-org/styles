@@ -96,7 +96,7 @@ Every fixture check runs in exactly one job of
 [`.github/workflows/ci-full.yml`](../../.github/workflows/ci-full.yml), in
 parallel, each on every fixture folder. `CI result` requires them and treats a
 skip as passing. The jobs run on a pull request that changes `fixtures/**`,
-`components/*.md`,
+`components/*.md`, `components/pages/*.md`,
 `packages/styles/scripts/check-component-pages.mjs`, `component-pages.mjs`,
 `build-css-modules.mjs`, `build-css-modules.test.mjs`,
 `strip-usa-selectors.mjs`, `strip-usa-selectors.test.mjs` or
@@ -119,7 +119,8 @@ a tracking issue.
 
 The claims jobs of `ci-full.yml`, which `CI result` requires, run
 `test:claims` and `check:claims` on a pull request that changes
-`components/*.md`, `fixtures/**` or the styles source or build, on every
+`components/*.md`, `components/pages/*.md`, `fixtures/**` or the styles
+source or build, on every
 manual run and merge-queue merge group, and on every push to `main`.
 `accessibility-claims-affected` chooses the enrolled components to check: on
 a pull request only those the change affects, on a push, manual run or merge

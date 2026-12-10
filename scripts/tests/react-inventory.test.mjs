@@ -54,7 +54,7 @@ const makeRoot = () => {
     `${src}/internal/form-field/helper.ts`,
     'export const helper = 1\n',
   )
-  write(root, 'components/text-input.md', page('text-input', 'TextInput'))
+  write(root, 'components/pages/text-input.md', page('text-input', 'TextInput'))
   write(
     root,
     'packages/react/README.md',
@@ -76,7 +76,7 @@ describe('react inventory', () => {
         name: 'TextInput',
         visibility: 'public',
         realises:
-          'page `components/text-input.md`, fixtures `fixtures/text-input/`',
+          'page `components/pages/text-input.md`, fixtures `fixtures/text-input/`',
         css: ['css/input.css'],
       },
       {
@@ -144,7 +144,7 @@ describe('react inventory', () => {
       'packages/react/src/components/Select/index.ts',
       'export const Select = 1\n',
     )
-    write(root, 'components/select.md', page('select', 'Select'))
+    write(root, 'components/pages/select.md', page('select', 'Select'))
     const result = await run(root, { check: true })
     assert.equal(result.ok, false)
     assert.match(result.messages[0], /stale/)
@@ -178,14 +178,14 @@ describe('react inventory', () => {
 
   it('errors on a public component with no page', async () => {
     const root = makeRoot()
-    rmSync(join(root, 'components/text-input.md'))
+    rmSync(join(root, 'components/pages/text-input.md'))
     const { errors } = await collectInventory(root)
     assert.match(errors[0], /TextInput has no component page/)
   })
 
   it('does not error on a page export that is not public', async () => {
     const root = makeRoot()
-    write(root, 'components/ghost.md', page('ghost', 'Ghost'))
+    write(root, 'components/pages/ghost.md', page('ghost', 'Ghost'))
     assert.deepEqual((await collectInventory(root)).errors, [])
   })
 
@@ -208,7 +208,7 @@ describe('react inventory', () => {
     )
     write(
       root,
-      'components/text-input.md',
+      'components/pages/text-input.md',
       '---\nname: text-input\nslug: text-input\nreact:\n  export: TextInput\n  additional-exports:\n    - export: TextInputGroup\n      props: []\n---\n\nBody\n',
     )
     const { rows, errors } = await collectInventory(root)
@@ -219,7 +219,7 @@ describe('react inventory', () => {
         name: 'TextInputGroup',
         visibility: 'public',
         realises:
-          'page `components/text-input.md`, fixtures `fixtures/text-input/`',
+          'page `components/pages/text-input.md`, fixtures `fixtures/text-input/`',
         css: ['css/input-group.css'],
       },
     )
@@ -227,12 +227,12 @@ describe('react inventory', () => {
 
   it('lists every page that declares an export, slugs sorted', async () => {
     const root = makeRoot()
-    write(root, 'components/affix.md', page('affix', 'TextInput'))
+    write(root, 'components/pages/affix.md', page('affix', 'TextInput'))
     const { rows, errors } = await collectInventory(root)
     assert.deepEqual(errors, [])
     assert.equal(
       rows.find((row) => row.name === 'TextInput').realises,
-      'page `components/affix.md`, fixtures `fixtures/affix/`; page `components/text-input.md`, fixtures `fixtures/text-input/`',
+      'page `components/pages/affix.md`, fixtures `fixtures/affix/`; page `components/pages/text-input.md`, fixtures `fixtures/text-input/`',
     )
   })
 

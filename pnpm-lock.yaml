@@ -319,6 +319,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
 
+  components: {}
+
   fixtures:
     dependencies:
       '@pathableai/react':

@@ -27,7 +27,7 @@ export const RELEASE_REPORT_PATH = join(
   'fixtures/.cache/release',
   REPORT_ASSET_NAME,
 )
-export const COMPONENTS_DIR = join(root, 'components')
+export const COMPONENTS_DIR = join(root, 'components', 'pages')
 
 const PASSING = new Set(['pass', 'not-applicable'])
 

@@ -20,16 +20,19 @@ import { pathToFileURL } from 'node:url'
 
 import { parse, parseDocument } from 'yaml'
 
+/** The components workspace: the guide, the entry point source and the React sources. */
+export const componentsRoot = resolve(
+  import.meta.dirname,
+  '../../../components',
+)
 /** Where the source pages live, shared by every package's documentation. */
-export const pagesDir = resolve(import.meta.dirname, '../../../components')
+export const pagesDir = join(componentsRoot, 'pages')
 /** Where the styles build writes the pages and index it ships. */
 export const outputDir = resolve(import.meta.dirname, '../components')
 export const indexFile = 'index.md'
 /** The consumer entry point's source in the source directory, and its built name. */
 export const entryPointSource = 'entry-point.md'
 export const entryPointOutput = 'SKILL.md'
-/** Markdown in the source directory that is not a component page. */
-export const NOT_PAGES = new Set([indexFile, 'README.md', entryPointSource])
 
 /** Finds the front matter block of a page: the match, and the text between the fences. */
 function frontMatterMatch(markdown) {
@@ -55,10 +58,10 @@ export function parsePage(markdown) {
   return { data, body: normalized.slice(match[0].length) }
 }
 
-/** Reads every component page (every Markdown file but the index, README and entry point). */
+/** Reads every component page (every Markdown file directly in the pages folder). */
 export async function readPages(dir = pagesDir) {
   const files = (await readdir(dir))
-    .filter((file) => file.endsWith('.md') && !NOT_PAGES.has(file))
+    .filter((file) => file.endsWith('.md'))
     .sort()
 
   return Promise.all(

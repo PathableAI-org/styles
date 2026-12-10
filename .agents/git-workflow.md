@@ -357,7 +357,9 @@ No agent merges or enqueues past any of these, whatever approval it holds:
 
 Changing any of these makes work High ([Triggers](#triggers)), so the pull
 request needs a person. The list in code is `guardrailPaths` in
-`scripts/guardrail-paths.mjs`, which `.github/CODEOWNERS` mirrors:
+`scripts/guardrail-paths.mjs`, which `.github/CODEOWNERS` mirrors. A change
+to the list changes `.github/CODEOWNERS` in the same pull request, so that
+code owners cover every guardrail path:
 
 - `.claude/`, `scripts/claude/` and `.agents/`
 - the ESLint, stylelint, markdownlint, Prettier, lint-staged, Husky and

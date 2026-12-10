@@ -2,6 +2,7 @@ packages:
   - 'packages/*'
   - 'apps/*'
   - 'fixtures'
+  - 'components'
   - 'scripts/component-docs'
 allowBuilds:
   '@parcel/watcher': true

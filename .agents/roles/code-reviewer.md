@@ -29,7 +29,7 @@ Review these as well as the core categories.
 - `accessibility`: keyboard, focus placement and restoration, accessible names, ARIA state, or a narrow-exception rule that hides a real violation.
   How to look: follow each changed interactive path; check any new entry in `scripts/accessibility-exceptions.mjs` is narrow and justified.
 - `guidance-drift`: a public API change the consumer agent guidance should describe but does not, or guidance that now contradicts the code.
-  How to look: read `components/react/`, `components/entry-point.md`, the covered pages in `components/` and the React examples in `fixtures/`, or what `pnpm --filter @pathableai/react build` writes to `packages/react/agent-guidance/pathable-react/`.
+  How to look: read `components/react/`, `components/entry-point.md`, the covered pages in `components/pages/` and the React examples in `fixtures/`, or what `pnpm --filter @pathableai/react build` writes to `packages/react/agent-guidance/pathable-react/`.
 - `ownership`: code in the wrong package or layer: framework code in `@pathableai/styles`, a styles concern defined in React, or a consumer asked to import `@pathableai/styles` itself.
   How to look: check which package each new piece of code lands in.
 

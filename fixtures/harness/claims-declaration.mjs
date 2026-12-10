@@ -677,8 +677,6 @@ function readFrontMatter(markdown) {
     : { problem: 'front matter is not a YAML mapping' }
 }
 
-const NOT_PAGES = new Set(['README.md', 'index.md', 'entry-point.md'])
-
 /** The front matter as `{ data }` or `{ problem }`, never throwing. */
 function frontMatterOrProblem(markdown) {
   try {
@@ -696,7 +694,7 @@ export function readPages(componentsDir) {
   const problems = []
   const pages = []
   for (const file of readdirSync(componentsDir).sort()) {
-    if (!file.endsWith('.md') || NOT_PAGES.has(file)) continue
+    if (!file.endsWith('.md')) continue
     const markdown = readFileSync(join(componentsDir, file), 'utf8')
     const { data, problem } = frontMatterOrProblem(markdown)
     if (problem) problems.push(`${file}: ${problem}`)
@@ -722,9 +720,22 @@ export function pagesAtRef(ref, repoRoot) {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     })
-  return git('ls-tree', '--name-only', ref, 'components/')
+  const pagesTree = git('ls-tree', '--name-only', ref, 'components/pages/')
     .split('\n')
-    .filter((path) => path.endsWith('.md') && !NOT_PAGES.has(basename(path)))
+    .filter(Boolean)
+  // Temporary, until the old layout is out of every base: a ref without
+  // components/pages/ keeps its pages directly in components/, beside files
+  // that are not pages. Removed with the legacy rule by the milestone
+  // "Component pages as their own workspace" (issue #1120).
+  const legacyNotPages = new Set(['README.md', 'index.md', 'entry-point.md'])
+  const paths =
+    pagesTree.length > 0
+      ? pagesTree
+      : git('ls-tree', '--name-only', ref, 'components/')
+          .split('\n')
+          .filter((path) => !legacyNotPages.has(basename(path)))
+  return paths
+    .filter((path) => path.endsWith('.md'))
     .sort()
     .flatMap((path) => {
       const { data } = readFrontMatter(git('show', `${ref}:${path}`))

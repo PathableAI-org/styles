@@ -4,13 +4,17 @@ on:
   pull_request:
     branches:
       - main
+    # milestoned: the same-text job runs only on pull requests in its
+    # milestone, and a pull request is usually added to one after it opens.
+    types: [opened, synchronize, reopened, milestoned]
   # Every push to main runs only the claims matrix, as a backstop that blocks
   # nothing.
   push:
     branches:
       - main
   # main requires a merge queue, whose merge groups need the "CI result"
-  # check. A merge group runs every job, as workflow_dispatch does.
+  # check. A merge group runs every job, as workflow_dispatch does, except
+  # same-text, which runs only on pull requests in its milestone.
   merge_group:
   workflow_dispatch:
 
@@ -47,6 +51,7 @@ jobs:
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
+      same_text: ${{ github.event_name == 'pull_request' && github.event.pull_request.milestone.title == 'Component pages as their own workspace' && steps.filter.outputs.same_text == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -201,10 +206,29 @@ jobs:
               - '.github/actions/setup/**'
               - '.node-version'
               - '.github/workflows/ci-full.yml'
+            # Everything that can change the text of the packed packages or
+            # the generated Storybook docs, and the same-text check itself.
+            same_text:
+              - 'components/**'
+              - 'fixtures/**'
+              - 'packages/styles/**'
+              - 'packages/react/**'
+              - 'apps/storybook/**'
+              - 'scripts/component-docs/**'
+              - 'scripts/check-same-text.mjs'
+              - 'scripts/packed-packages.mjs'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'patches/**'
+              - '.github/actions/setup/**'
+              - '.node-version'
+              - '.github/workflows/ci-full.yml'
             # The component pages that declare claims, the fixtures and the
             # claims runner, and the styles source and build they run against.
             claims:
               - 'components/*.md'
+              - 'components/pages/*.md'
               - 'fixtures/**'
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
@@ -220,6 +244,7 @@ jobs:
             fixtures: &fixtures
               - 'fixtures/**'
               - 'components/*.md'
+              - 'components/pages/*.md'
               - 'packages/styles/scripts/check-component-pages.mjs'
               - 'packages/styles/scripts/component-pages.mjs'
               - 'packages/styles/scripts/build-css-modules.mjs'
@@ -439,6 +464,28 @@ jobs:
         run: pnpm --filter @pathableai/react build
       - name: Packed guidance check
         run: pnpm check:agent-guidance
+
+  # Temporary, for the milestone "Component pages as their own workspace":
+  # builds and packs both packages and generates the Storybook docs on the
+  # base and on this head, and fails on any change to their text (whitespace
+  # outside fenced code aside). It runs only on pull requests in that
+  # milestone, so other pull requests may change shipped text; merge groups
+  # skip it, and CI result counts a skip as a pass. Removed when that
+  # milestone closes.
+  same-text:
+    needs: changes
+    if: needs.changes.outputs.same_text == 'true'
+    name: Same text as base
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Compare packed text and Storybook docs with the base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm check:same-text --base "origin/$BASE_REF"
 
   # Packs both packages, installs them in framework-free Vite and webpack
   # applications and checks the emitted CSS: an application using only
@@ -787,6 +834,7 @@ jobs:
       - format
       - react-parity
       - agent-guidance
+      - same-text
       - bundler-smoke
       - react-inventory
       - react-unit

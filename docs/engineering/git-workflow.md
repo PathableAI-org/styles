@@ -184,8 +184,9 @@ explains the queue.
 
 `ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
 (and on demand), and `docs-deploy.yml` on pushes to `main` only. `ci-full.yml`
-also runs for each merge-queue merge group, where every job runs, because the
-queue needs `CI result` on the merge group itself.
+also runs for each merge-queue merge group, where every job runs (except the
+temporary same-text job, which runs only on pull requests in its milestone),
+because the queue needs `CI result` on the merge group itself.
 
 - `ci-full.yml`: ESLint and the repository tooling tests, Markdownlint,
   stylelint with the token lint, and Prettier, each (except Markdownlint) only

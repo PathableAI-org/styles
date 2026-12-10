@@ -172,7 +172,7 @@ const reachable = (start) => {
  */
 const pageExports = async (root) => {
   const exportsBySlug = new Map()
-  const dir = join(root, 'components')
+  const dir = join(root, 'components', 'pages')
   if (!existsSync(dir)) return exportsBySlug
   for (const { slug, data } of await readPages(dir)) {
     const additional = Array.isArray(data.react?.['additional-exports'])
@@ -220,7 +220,7 @@ export const collectInventory = async (root) => {
         realises: slugs
           .map(
             (slug) =>
-              `page \`components/${slug}.md\`, fixtures \`fixtures/${slug}/\``,
+              `page \`components/pages/${slug}.md\`, fixtures \`fixtures/${slug}/\``,
           )
           .join('; '),
         css: cssImports(file),

@@ -11,6 +11,9 @@ This file is a routing table. Read the owning document for the task in front of
 you, and only when it is relevant; do not load every document up front. When an
 owning document and this file disagree, the owning document wins for its topic.
 
+Every nested `AGENTS.md` has a `CLAUDE.md` beside it that only imports it
+(`@AGENTS.md`), so Claude Code loads the same guidance. Add both together.
+
 ## Current refactor: three `@pathableai/styles` deliverables
 
 The active refactor produces three things:
@@ -28,8 +31,8 @@ documentation, skills and role instructions used to change this repository.
 **Consumer agent guidance** is auditable Markdown for agents using the
 installed package.
 
-The component pages in `components/` are the shared product specifications and
-the HTML in `fixtures/` is the canonical example markup. The fixtures feed the
+The component pages in `components/pages/` are the shared product
+specifications and the HTML in `fixtures/` is the canonical example markup. The fixtures feed the
 human documentation, the installed component pages and the accessibility and
 CSS-contract checks. A difference between those sources and an in-scope static
 component's CSS is a defect in the CSS; never change the page or fixture back
@@ -70,6 +73,7 @@ make React behavior part of the change.
 | Declaring or checking a component's accessibility claims                                                                         | [`docs/testing/accessibility-claims.md`](docs/testing/accessibility-claims.md)                                                                                                                          |
 | Writing or changing HTML fixtures in `fixtures/`                                                                                 | [`fixtures/README.md`](fixtures/README.md)                                                                                                                                                              |
 | Writing or changing component pages in `components/`, or the docs built from them                                                | [`components/README.md`](components/README.md)                                                                                                                                                          |
+| Changing the component pages workspace or code that reads its pages                                                              | [`components/AGENTS.md`](components/AGENTS.md)                                                                                                                                                          |
 | Changing `@pathableai/react` components or their public API                                                                      | [`packages/react/README.md`](packages/react/README.md)                                                                                                                                                  |
 | Using `@pathableai/react` as a consumer, or checking what its consumer guidance says                                             | [`components/README.md`](components/README.md): the guidance is generated at build time from `components/` and `fixtures/` into `packages/react/agent-guidance/`, not committed                         |
 | Adding or changing component tests, behavior contracts or parity checks                                                          | [`docs/testing/README.md`](docs/testing/README.md)                                                                                                                                                      |
@@ -149,8 +153,8 @@ Run the checks that cover what you changed, from the repository root:
 | `pnpm check:agent-guidance`                   | Changes to `packages/react`, `packages/styles`, `components/`, `fixtures/`, `scripts/component-docs/` or `scripts/check-agent-guidance*`. It checks the guidance in the packed `@pathableai/react` and `@pathableai/styles`, after both builds.                                                                                                                                           |
 | `pnpm check:react-inventory`                  | Changes to `packages/react/src/`, `packages/react/README.md`, `components/` or `scripts/react-inventory.mjs`. It fails when the generated React component inventory in the React README is stale; `pnpm inventory:react` regenerates it.                                                                                                                                                  |
 | `pnpm test:tooling`                           | Changes to `scripts/claude/`, `scripts/tests/` or the scripts they test, including `packages/styles/scripts/lint-tokens.mjs`.                                                                                                                                                                                                                                                             |
-| The `fixtures/` checks                        | Changes to `fixtures/`, `packages/styles/src/**/*.scss`, `components/*.md` or `pnpm-lock.yaml`: `pnpm --filter @pathableai/fixtures check` and `test` (which leaves the claims tests to `test:claims`), after the styles and React builds ([Fixture checks](docs/testing/fixtures.md)).                                                                                                   |
-| Accessibility claims check                    | Changes to `components/*.md`, `fixtures/`, `packages/styles/src/**` or `fixtures/harness/claims*`: `pnpm --filter @pathableai/fixtures check:claims --base origin/main` and `test:claims`, after the styles build ([claims](docs/testing/accessibility-claims.md)).                                                                                                                       |
+| The `fixtures/` checks                        | Changes to `fixtures/`, `packages/styles/src/**/*.scss`, `components/*.md`, `components/pages/*.md` or `pnpm-lock.yaml`: `pnpm --filter @pathableai/fixtures check` and `test` (which leaves the claims tests to `test:claims`), after the styles and React builds ([Fixture checks](docs/testing/fixtures.md)).                                                                          |
+| Accessibility claims check                    | Changes to `components/*.md`, `components/pages/*.md`, `fixtures/`, `packages/styles/src/**` or `fixtures/harness/claims*`: `pnpm --filter @pathableai/fixtures check:claims --base origin/main` and `test:claims`, after the styles build ([claims](docs/testing/accessibility-claims.md)).                                                                                              |
 | Component page checks                         | Changes to `components/`, `fixtures/` or `scripts/component-docs/`: `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`, after `pnpm --filter @pathableai/styles build`.                                                                                                                                                                                  |
 | `pnpm changeset`                              | Changes to anything a published package ships: code, consumer agent guidance or documentation ([`changeset` skill](.agents/skills/changeset/)).                                                                                                                                                                                                                                           |
 

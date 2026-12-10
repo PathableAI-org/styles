@@ -40,7 +40,7 @@ export function pageMarkdown(slug, declaration) {
 }
 
 /**
- * A scratch repository folder with `components/` and `fx/` (the fixtures).
+ * A scratch repository folder with `components/pages/` and `fx/` (the fixtures).
  * `probes` maps a slug to `{ fixtures, claims, states, regions }`; `claims`
  * maps a family to its entry. Reflow, which cannot be not applicable,
  * defaults to every fixture.
@@ -53,7 +53,7 @@ export function scratchOf(probes) {
       mkdirSync(join(scratch, 'fx', slug), { recursive: true })
       writeFileSync(join(scratch, 'fx', slug, `${name}.html`), `${html}\n`)
     }
-    mkdirSync(join(scratch, 'components'), { recursive: true })
+    mkdirSync(join(scratch, 'components', 'pages'), { recursive: true })
     const declaration = probe.claims
       ? {
           ...(probe.states ? { states: probe.states } : {}),
@@ -68,7 +68,7 @@ export function scratchOf(probes) {
         }
       : null
     writeFileSync(
-      join(scratch, 'components', `${slug}.md`),
+      join(scratch, 'components', 'pages', `${slug}.md`),
       pageMarkdown(slug, declaration),
     )
   }
@@ -93,7 +93,7 @@ export function runClaims(scratch, args = [], env = {}) {
       ...process.env,
       GITHUB_STEP_SUMMARY: '',
       FIXTURES_ROOT: join(scratch, 'fx'),
-      CLAIMS_COMPONENTS_ROOT: join(scratch, 'components'),
+      CLAIMS_COMPONENTS_ROOT: join(scratch, 'components', 'pages'),
       FIXTURES_CLAIMS_REPORT: report,
       ...env,
     },

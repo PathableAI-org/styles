@@ -128,7 +128,7 @@ test('a changed base module selects every enrolled component, not the unenrolled
 })
 
 test('a component page change selects only that component', () => {
-  const result = run(['components/button.md'], build(), build())
+  const result = run(['components/pages/button.md'], build(), build())
   assert.deepEqual(result, {
     mode: 'some',
     reason: null,
@@ -145,7 +145,7 @@ test('a fixture folder change selects only that component', () => {
 
 test('a component carries every reason that applied', () => {
   const result = run(
-    ['components/card.md', 'fixtures/card/default.html'],
+    ['components/pages/card.md', 'fixtures/card/default.html'],
     build(),
     build(MODULES, { card: '.c{}' }),
   )
@@ -158,7 +158,7 @@ test('a component carries every reason that applied', () => {
 
 test('a change to the unenrolled component selects nothing', () => {
   const result = run(
-    ['components/plain.md', 'fixtures/plain/default.html'],
+    ['components/pages/plain.md', 'fixtures/plain/default.html'],
     build(),
     build(),
   )
@@ -268,7 +268,7 @@ for (const [label, head, path] of [
 test('only static enrolled pages are candidates', () => {
   const result = affectedComponents({
     pages: [page('alert', true, 'interactive')],
-    changedPaths: ['components/alert.md'],
+    changedPaths: ['components/pages/alert.md'],
     baseStyles: build(),
     headStyles: build(),
     root: ROOT,

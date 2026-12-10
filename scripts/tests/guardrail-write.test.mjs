@@ -47,6 +47,21 @@ void describe('guardrail paths', () => {
   })
 })
 
+// Temporary: the milestone "Component pages as their own workspace" adds
+// components/AGENTS.md and components/CLAUDE.md. This block is removed when
+// that milestone closes; the cases above and in the guardrail paths keep the
+// general rule.
+void describe('guardrail paths in the component pages workspace (milestone: Component pages as their own workspace)', () => {
+  void it('matches a nested AGENTS.md and CLAUDE.md, and the root CLAUDE.md', () => {
+    for (const path of [
+      'components/AGENTS.md',
+      'components/CLAUDE.md',
+      'CLAUDE.md',
+    ])
+      assert.equal(isGuardrailPath(path), true, path)
+  })
+})
+
 void describe('reading shell commands', () => {
   void it('splits simple commands and takes redirections out of their words', () => {
     assert.deepEqual(
