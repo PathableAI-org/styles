@@ -559,20 +559,45 @@ function installHelpers(interactiveSelector) {
   claims.sequence = []
   claims.visible = []
   claims.rendered = (el) => el.checkVisibility({ visibilityProperty: true })
+  // The nearest element from `el` up that has a box: `el` itself unless it is
+  // `display: contents`; null when none is left.
+  claims.boxOf = (el) => {
+    let box = el
+    while (box && getComputedStyle(box).display === 'contents')
+      box = box.parentElement
+    return box
+  }
   // Whether the text directly inside `el` is painted. A `display: contents`
   // element has no box of its own (it reports 0 × 0 and is not rendered), so
   // it never hides its text: decide from the nearest ancestor that has a box.
   // Visibility is inherited and a child can set it back to visible, so it is
   // read on `el` itself, never on that box.
   claims.textShown = (el) => {
-    let box = el
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
+    const box = claims.boxOf(el)
     return (
       Boolean(box) &&
       box.checkVisibility() &&
       getComputedStyle(el).visibility === 'visible'
     )
+  }
+  // Whether the text directly inside `el` is painted, not only laid out:
+  // shown as `claims.textShown` decides, not in the closed body of a `details`
+  // (outside its first `summary`), and not in a `content-visibility: hidden`
+  // box (as `hidden="until-found"` sets), found from the nearest ancestor that
+  // has a box. Chromium still reports client rectangles for such text.
+  claims.textPainted = (el) => {
+    if (!claims.textShown(el)) return false
+    const box = claims.boxOf(el)
+    if (getComputedStyle(box).contentVisibility === 'hidden') return false
+    for (let node = el; node; node = node.parentElement) {
+      if (
+        node.localName === 'details' &&
+        !node.open &&
+        !node.querySelector(':scope > summary')?.contains(el)
+      )
+        return false
+    }
+    return true
   }
   claims.path = (el) => {
     const parts = []
@@ -775,7 +800,7 @@ function overlapCheck(selector) {
   const runs = []
   for (const node of claims.textNodes(claims.scope(selector))) {
     const owner = node.parentElement
-    if (!claims.textShown(owner)) continue
+    if (!claims.textPainted(owner)) continue
     let hidden = false
     for (let el = owner; el && el.id !== 'fixture'; el = el.parentElement) {
       if (getComputedStyle(el).display === 'contents') continue

@@ -271,6 +271,40 @@ const PROBES = {
       'text-spacing': cases('default'),
     },
   },
+  unpainted: {
+    fixtures: {
+      details:
+        '<div><details><summary>Open me now please</summary>Hidden body text here</details><p style="margin: 0">Visible paragraph text</p></div>',
+      'details-contents':
+        '<div><details><summary>Open me now please</summary><span style="display: contents">Hidden body text here</span></details><p style="margin: 0">Visible paragraph text</p></div>',
+      until:
+        '<div><div hidden="until-found">Hidden text here and more</div><p style="margin: 0">Visible paragraph text</p></div>',
+      'until-contents':
+        '<div><div hidden="until-found"><span style="display: contents">Hidden text here and more</span></div><p style="margin: 0">Visible paragraph text</p></div>',
+      plain:
+        '<div><div style="height: 0">Hidden text here and more</div><p style="margin: 0">Visible paragraph text</p></div>',
+      'plain-contents':
+        '<div><div style="height: 0"><span style="display: contents">Hidden text here and more</span></div><p style="margin: 0">Visible paragraph text</p></div>',
+    },
+    claims: {
+      'text-resize': cases(
+        'details',
+        'details-contents',
+        'until',
+        'until-contents',
+        'plain',
+        'plain-contents',
+      ),
+      'text-spacing': cases(
+        'details',
+        'details-contents',
+        'until',
+        'until-contents',
+        'plain',
+        'plain-contents',
+      ),
+    },
+  },
   'paragraph-spacing': {
     fixtures: {
       default: '<p style="margin-bottom: 0 !important">First</p><p>Second</p>',
@@ -594,6 +628,30 @@ test('overlapping text fails the overlap checks of text resize and text spacing'
     'violation',
     /overlaps text of/u,
   )
+})
+
+test('text laid out but not painted is not counted by the overlap checks', () => {
+  const checks = [
+    ['text-200-width-1280', 'text-resize/overlap'],
+    ['text-spacing-width-1280', 'text-spacing/overlap'],
+  ]
+  for (const [condition, checker] of checks) {
+    for (const fixture of [
+      'details',
+      'details-contents',
+      'until',
+      'until-contents',
+    ]) {
+      expectRow({ component: 'unpainted', fixture, condition, checker }, 'pass')
+    }
+    for (const fixture of ['plain', 'plain-contents']) {
+      expectRow(
+        { component: 'unpainted', fixture, condition, checker },
+        'violation',
+        /overlaps text of/u,
+      )
+    }
+  }
 })
 
 test('a condition that did not take effect is indeterminate, never a pass', () => {

@@ -72,6 +72,31 @@ const PROBES = {
     hidden:
       '<div style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); background: #fff; color: #000"><span style="display: contents; color: #eee">Visually hidden text</span></div>',
   }),
+  'text-unpainted': probe('text-contrast', {
+    details:
+      '<div style="background: #fff; color: #000"><details><summary style="color: #000">Open me</summary>Pale hidden body</details></div>',
+    'details-contents':
+      '<div style="background: #fff; color: #000"><details><summary style="color: #000">Open me</summary><span style="display: contents; color: #eee">Pale hidden body</span></details></div>',
+    until:
+      '<div style="background: #fff; color: #000"><div hidden="until-found" style="color: #eee">Pale hidden</div></div>',
+    'until-contents':
+      '<div style="background: #fff; color: #000"><div hidden="until-found"><span style="display: contents; color: #eee">Pale hidden</span></div></div>',
+    cv: '<div style="background: #fff; color: #000"><div style="content-visibility: hidden; height: 40px; color: #eee">Pale hidden</div></div>',
+    'cv-contents':
+      '<div style="background: #fff; color: #000"><div style="content-visibility: hidden; height: 40px"><span style="display: contents; color: #eee">Pale hidden</span></div></div>',
+    'details-open':
+      '<div style="background: #fff; color: #000"><details open style="color: #eee"><summary style="color: #000">Open me</summary>Pale body</details></div>',
+    plain:
+      '<div style="background: #fff; color: #000"><div style="color: #eee">Pale text</div></div>',
+    'gen-cv':
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><div class="g" style="content-visibility: hidden; height: 40px"></div></div>',
+    'gen-until':
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><div class="g" hidden="until-found"></div></div>',
+    'gen-plain':
+      '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><div class="g"></div></div>',
+    summary:
+      '<div style="background: #fff; color: #000"><details><summary style="color: #eee">Pale summary</summary></details></div>',
+  }),
   'text-generated-contents': probe('text-contrast', {
     contents:
       '<style>.g::before { content: "Generated text"; color: #eee }</style><div style="background: #fff; color: #000"><span class="g" style="display: contents"></span></div>',
@@ -923,6 +948,41 @@ test('text-contrast: display: contents text that is not painted is skipped', () 
         },
         'pass',
         count,
+      )
+    }
+  }
+})
+
+test('text-contrast: text laid out but not painted is skipped, controls are measured', () => {
+  for (const condition of both) {
+    for (const fixture of [
+      'details',
+      'details-contents',
+      'until',
+      'until-contents',
+      'cv',
+      'cv-contents',
+      'gen-cv',
+      'gen-until',
+    ]) {
+      const row = {
+        component: 'text-unpainted',
+        fixture,
+        condition,
+        checker: 'text-contrast/text',
+      }
+      expectRow(row, 'pass', /^3 checked|^0 checked/u)
+    }
+    for (const fixture of ['details-open', 'plain', 'summary', 'gen-plain']) {
+      expectRow(
+        {
+          component: 'text-unpainted',
+          fixture,
+          condition,
+          checker: 'text-contrast/text',
+        },
+        'violation',
+        /1\.16:1/u,
       )
     }
   }

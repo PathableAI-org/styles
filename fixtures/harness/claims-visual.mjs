@@ -517,36 +517,20 @@ export function collectText(selector) {
     return clippedAbove(owner)
   }
   // Text directly in a `display: contents` element has no box of its own: it
-  // is shown as `claims.textShown` decides, and its size and position are
+  // is painted as `claims.textPainted` decides, and its size and position are
   // those of the nearest ancestor that has a box.
   const textSkipped = (owner) => {
-    if (!claims.textShown(owner)) return true
-    let box = owner
-    while (box && getComputedStyle(box).display === 'contents')
-      box = box.parentElement
+    if (!claims.textPainted(owner)) return true
+    const box = claims.boxOf(owner)
     if (!box || claims.offPage(box) || claims.tiny(box)) return true
     return clippedAbove(owner)
   }
-  // Whether `node` lies in the closed body of a `details`, outside its
-  // summary, where the browser does not paint it.
-  const inClosedDetails = (node) => {
-    for (let el = node; el; el = el.parentElement) {
-      if (
-        el.localName === 'details' &&
-        !el.open &&
-        !el.querySelector(':scope > summary')?.contains(node)
-      )
-        return true
-    }
-    return false
-  }
-  // Generated text of a `display: contents` host: shown as its text would be,
-  // from the nearest ancestor with a box, and not painted in the closed body
-  // of a `details` or in `canvas` fallback content. The pseudo-element's own
+  // Generated text of a `display: contents` host: painted as its text would
+  // be, and not in `canvas` fallback content. The pseudo-element's own
   // box decides the tiny and off-page tests later, in textMeasure.
   const contentsHostSkipped = (host) => {
-    if (!claims.textShown(host)) return true
-    if (host.closest('canvas') || inClosedDetails(host)) return true
+    if (!claims.textPainted(host)) return true
+    if (host.closest('canvas')) return true
     return clippedAbove(host)
   }
   const entryOf = (
@@ -641,16 +625,9 @@ export function collectText(selector) {
         .filter((rect) => rect.width > 0 && rect.height > 0)
         .map((rect) => visual.box(rect))
     const rects = read()
-    // A `display: contents` owner has no box to test, and Chromium still
-    // reports client rectangles for its text in the closed body of a
-    // `details`, where the browser does not paint it. Text with no layout at
-    // all, such as `canvas` fallback content, has no rectangle. Text whose
-    // nearest box is itself `content-visibility: hidden` is still measured,
-    // as text placed directly in such a box is (#1318).
-    if (
-      getComputedStyle(owner).display === 'contents' &&
-      (rects.length === 0 || inClosedDetails(owner))
-    )
+    // Text with no layout at all, such as `canvas` fallback content of a
+    // `display: contents` owner, has no rectangle.
+    if (getComputedStyle(owner).display === 'contents' && rects.length === 0)
       continue
     if (exempt(owner)) {
       exemptCount += 1
@@ -684,7 +661,9 @@ export function collectText(selector) {
       if (
         getComputedStyle(el).display === 'contents'
           ? contentsHostSkipped(el)
-          : skipped(el)
+          : skipped(el) ||
+            // Laid out but not painted: the host's own box skips its contents.
+            getComputedStyle(el).contentVisibility === 'hidden'
       )
         continue
       visual.hosts.push(el)
