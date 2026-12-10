@@ -12,7 +12,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { readPages } from '../fixtures/harness/claims-declaration.mjs'
+import { readPages } from '@pathableai/component-pages'
 
 import {
   REPORT_ASSET_NAME,
@@ -27,7 +27,6 @@ export const RELEASE_REPORT_PATH = join(
   'fixtures/.cache/release',
   REPORT_ASSET_NAME,
 )
-export const COMPONENTS_DIR = join(root, 'components', 'pages')
 
 const PASSING = new Set(['pass', 'not-applicable'])
 
@@ -43,8 +42,11 @@ export function runCommand(command, args, { env } = {}) {
   return { status: result.status ?? 1, stdout: result.stdout ?? '' }
 }
 
-/** The slugs of the static component pages in `componentsDir`. */
-export function staticSlugs(componentsDir = COMPONENTS_DIR) {
+/**
+ * The slugs of the static component pages, read from `componentsDir` (a scratch
+ * copy in tests) or, when none is given, from the component pages workspace.
+ */
+export function staticSlugs(componentsDir) {
   return readPages(componentsDir)
     .filter((page) => page.data.kind === 'static')
     .map((page) => page.slug)
@@ -126,7 +128,7 @@ function gateProblems({ run, reportPath, componentsDir, env }) {
 export function publish({
   run = runCommand,
   reportPath = RELEASE_REPORT_PATH,
-  componentsDir = COMPONENTS_DIR,
+  componentsDir,
   env = process.env,
   stderr = (text) => process.stderr.write(text),
 } = {}) {
@@ -252,7 +254,7 @@ const SEMVER = /^\d+\.\d+\.\d+$/u
 export function reattach({
   run = runCommand,
   reportPath = RELEASE_REPORT_PATH,
-  componentsDir = COMPONENTS_DIR,
+  componentsDir,
   env = process.env,
   stdout = (text) => process.stdout.write(text),
   stderr = (text) => process.stderr.write(text),

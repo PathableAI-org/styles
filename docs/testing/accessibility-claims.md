@@ -704,7 +704,10 @@ targets before or after `--base`:
 
 Without a target it covers every static page; a static page that declares
 nothing is a declaration error. Without `--base`, no declaration is compared and
-the output says so; a full history (not a shallow clone) is needed for it. An
+the output says so; a full history (not a shallow clone) is needed for it. The base
+pages are read with `readPagesAt` of `@pathableai/component-pages` (the same error
+policy as the head read); a malformed base page, or a base ref with no
+`components/pages/` folder, is an error and the check exits non-zero. An
 unknown component or fixture is an error.
 
 ### Sharded run

@@ -525,3 +525,42 @@ by one story per fixture under `Component examples/<slug>`, hidden from the
 sidebar, so the sidebar has no section for fixtures; the fixture checks ([HTML fixtures](../docs/testing/fixtures.md))
 run axe on the same HTML. The pages
 publish to GitHub Pages with the rest of the Storybook.
+
+## Reading pages from code
+
+Code outside this folder reads the pages, the entry point source and the React
+sources only through the `@pathableai/component-pages` package. Its exports map
+offers only the package root, so a deep import such as
+`@pathableai/component-pages/pages/button.md` does not resolve. Declare the
+workspace in the consumer's `package.json` as `"workspace:*"`. The package is
+synchronous, reads no environment variable and exports:
+
+- `readPages(dir?)`: every Markdown file directly in the pages folder (`dir`,
+  by default this workspace's `pages/`), sorted by file name.
+- `readPagesAt(ref, repoRoot)`: the same pages as git `ref` has them in
+  `repoRoot`'s `components/pages/` folder.
+- `parseFrontMatter(markdown)`: `{ data, body }`; throws when the front matter
+  is missing, not valid YAML or not a mapping.
+- `parseFrontMatterDocument(markdown)`: the front matter as a `yaml` document,
+  which keeps comments.
+- `readEntryPoint()`: the text of `entry-point.md`.
+- `readReactSources()`: the `react/*.md` sources as `{ file name: text }`.
+
+Each page record from `readPages` and `readPagesAt` has the same shape:
+`{ file, slug, markdown, data, body }`. `markdown` has its line endings
+normalised to `\n`, `data` is the front matter as a plain mapping and `body` is
+the Markdown after it.
+
+Error policy, the same for a directory and a ref: the reader reads every page
+and, when any has unreadable front matter (missing or not closed, not valid
+YAML, or not a mapping), throws one error, `Cannot read the front matter of N
+component page(s):`, followed by one indented `<file>: <problem>` line per
+page.
+`readPagesAt` throws an error naming the ref when the ref has no
+`components/pages/` folder; it never returns an empty set for that.
+
+Never reach into this folder by path from outside it, with a relative import,
+a file URL or a path built from the repository root. ESLint rejects an import
+of a path inside `components/` from outside it
+(`import-x/no-restricted-paths`); an import by package name passes. The
+workspace's tests run with `pnpm --filter @pathableai/component-pages test`.

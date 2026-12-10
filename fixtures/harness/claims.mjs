@@ -42,10 +42,10 @@ import {
   enrolled,
   missingDeclarations,
   FAMILIES,
-  pagesAtRef,
-  readPages,
   removedDeclarations,
 } from './claims-declaration.mjs'
+import { readPages, readPagesAt } from '@pathableai/component-pages'
+
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { readManifest } from './modules.mjs'
 import {
@@ -243,9 +243,6 @@ export const INTERACTIVE_SELECTOR = [
   '[contenteditable=true]',
   ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
 ].join(', ')
-
-/** The folder the component pages are read from: components/pages/. */
-export const pagesFolder = join(packageRoot, '..', 'components', 'pages')
 
 /**
  * Parses `[--base <ref>] [--shard <id> | --declarations-only]
@@ -1455,7 +1452,8 @@ async function main(argv) {
       ? []
       : CONDITIONS
   // The only place CLAIMS_COMPONENTS_ROOT is read: it names the pages folder.
-  const dir = resolve(process.env.CLAIMS_COMPONENTS_ROOT ?? pagesFolder)
+  const override = process.env.CLAIMS_COMPONENTS_ROOT
+  const dir = override === undefined ? undefined : resolve(override)
   const pages = readPages(dir)
   const selection = selectTargets(pages, targets)
   const errors = [
@@ -1463,7 +1461,10 @@ async function main(argv) {
     ...pages.flatMap((page) => declarationErrors(page)),
   ]
   const removed = base
-    ? removedDeclarations(pagesAtRef(base, repoRootOf(dir)), pages)
+    ? removedDeclarations(
+        readPagesAt(base, repoRootOf(dir ?? packageRoot)),
+        pages,
+      )
     : []
   const report = {
     scope: REPORT_SCOPE,

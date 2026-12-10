@@ -17,11 +17,11 @@ import {
   RUNS,
   selectTargets,
 } from './claims.mjs'
+import { readPages } from '@pathableai/component-pages'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
 import {
   enrolled,
   missingDeclarations,
-  readPages,
   REGION_WIDTHS,
 } from './claims-declaration.mjs'
 import {

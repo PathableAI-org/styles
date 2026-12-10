@@ -6,12 +6,10 @@
  * page check and the claims runner read one source.
  */
 
-import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
 import { JSDOM } from 'jsdom'
-import { parse } from 'yaml'
 
 import { fixturesRoot as defaultFixturesRoot } from './folders.mjs'
 import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
@@ -657,91 +655,6 @@ export function declarationErrors(
     )
   }
   return errors
-}
-
-/**
- * Reads the front matter of a page's Markdown as `{ data }` when it is a YAML
- * mapping, or `{ problem }` saying why it is missing or not a mapping. Throws
- * the YAML parser's error when the front matter is not valid YAML.
- */
-function readFrontMatter(markdown) {
-  const match = markdown
-    .replace(/\r\n?/gu, '\n')
-    .match(/^---\n([\s\S]*?)\n---\n/u)
-  if (!match) {
-    return { problem: 'front matter is missing or not closed by a "---" line' }
-  }
-  const data = parse(match[1])
-  return isMapping(data)
-    ? { data }
-    : { problem: 'front matter is not a YAML mapping' }
-}
-
-/** The front matter as `{ data }` or `{ problem }`, never throwing. */
-function frontMatterOrProblem(markdown) {
-  try {
-    return readFrontMatter(markdown)
-  } catch (error) {
-    return { problem: `front matter is not valid YAML: ${error.message}` }
-  }
-}
-
-/**
- * The pages of a components directory as `{ file, slug, data }`. Throws one
- * error naming every page whose front matter cannot be read.
- */
-export function readPages(componentsDir) {
-  const problems = []
-  const pages = []
-  for (const file of readdirSync(componentsDir).sort()) {
-    if (!file.endsWith('.md')) continue
-    const markdown = readFileSync(join(componentsDir, file), 'utf8')
-    const { data, problem } = frontMatterOrProblem(markdown)
-    if (problem) problems.push(`${file}: ${problem}`)
-    else pages.push({ file, slug: basename(file, '.md'), data })
-  }
-  if (problems.length > 0) {
-    throw new Error(
-      `Cannot read the front matter of ${problems.length} component page${problems.length === 1 ? '' : 's'}:\n${problems.map((line) => `  ${line}`).join('\n')}`,
-    )
-  }
-  return pages
-}
-
-/**
- * The pages as `ref` has them (git ls-tree and git show), like readPages, but
- * a base page whose front matter is missing or not a mapping is skipped, not
- * an error; front matter that is not valid YAML still throws.
- */
-export function pagesAtRef(ref, repoRoot) {
-  const git = (...args) =>
-    execFileSync('git', args, {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    })
-  const pagesTree = git('ls-tree', '--name-only', ref, 'components/pages/')
-    .split('\n')
-    .filter(Boolean)
-  // Temporary, until the old layout is out of every base: a ref without
-  // components/pages/ keeps its pages directly in components/, beside files
-  // that are not pages. Removed with the legacy rule by the milestone
-  // "Component pages as their own workspace" (issue #1120).
-  const legacyNotPages = new Set(['README.md', 'index.md', 'entry-point.md'])
-  const paths =
-    pagesTree.length > 0
-      ? pagesTree
-      : git('ls-tree', '--name-only', ref, 'components/')
-          .split('\n')
-          .filter((path) => !legacyNotPages.has(basename(path)))
-  return paths
-    .filter((path) => path.endsWith('.md'))
-    .sort()
-    .flatMap((path) => {
-      const { data } = readFrontMatter(git('show', `${ref}:${path}`))
-      const file = basename(path)
-      return data ? [{ file, slug: basename(file, '.md'), data }] : []
-    })
 }
 
 /** The ids of the families a page claims (those with `cases`). */

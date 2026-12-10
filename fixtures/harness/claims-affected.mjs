@@ -25,8 +25,9 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
-import { pagesFolder } from './claims.mjs'
-import { enrolled, readPages } from './claims-declaration.mjs'
+import { readPages } from '@pathableai/component-pages'
+
+import { enrolled } from './claims-declaration.mjs'
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { modulesFor } from './modules.mjs'
 
@@ -296,7 +297,7 @@ function main(argv) {
       result = decided ? allResult(reason) : null
     } else {
       result = affectedComponents({
-        pages: readPages(pagesFolder),
+        pages: readPages(),
         changedPaths,
         baseStyles: resolve(options.baseStyles),
         headStyles: resolve(
