@@ -223,7 +223,7 @@ importers:
         version: 9.1.7
       lint-staged:
         specifier: ^17.6.1
-        version: 17.6.3
+        version: 17.7.0
       markdownlint-cli:
         specifier: ^0.50.0
         version: 0.50.1(supports-color@8.1.1)
@@ -335,8 +335,8 @@ importers:
         specifier: ^0.21.0
         version: 0.21.0(supports-color@8.1.1)
       html-validate:
-        specifier: 11.26.0
-        version: 11.26.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(vitest@5.1.2)
+        specifier: 11.27.0
+        version: 11.27.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(vitest@5.1.2)
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -425,16 +425,16 @@ importers:
     devDependencies:
       '@fontsource/fredoka':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@fontsource/montserrat':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@fontsource/nunito':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@fontsource/poppins':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@pathable/storybook-contracts':
         specifier: workspace:*
         version: link:../storybook-contracts
@@ -1094,17 +1094,17 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource/fredoka@5.3.0':
-    resolution: {integrity: sha512-s2IhjQ50wDnKkkaKmjhtL0rxQg6ITsVusiipM3m7zUwVZZbbCKsscNDkngwp28xVzfIt7neWrkgU1qKqyTycQg==}
+  '@fontsource/fredoka@5.3.1':
+    resolution: {integrity: sha512-SlxQ/5ycMIup/ydXYrXJylo2b1Mw9h4efFKtbJQc2HsKtJDz0229qr5wY7McOiwIxpY5xJKBk6y+sLyOAf1E+g==}
 
-  '@fontsource/montserrat@5.3.0':
-    resolution: {integrity: sha512-iQPDtZOnmM5ih4JBGaMSXisRap0ixb9bAUw2hDtY7EjVfaqiiNlKtVuJl9XclxUwtwMMHNcWXfQR6zI9x05+Tg==}
+  '@fontsource/montserrat@5.3.1':
+    resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
 
-  '@fontsource/nunito@5.3.0':
-    resolution: {integrity: sha512-vw9TaTQJ/zpEpKrsODuPmOvaVjXgdda6B+xXA4YqjrdeJ62MLgVoDerdRXFQHyBnSCt2yQ2nHKCHPP/Pv7Xq4Q==}
+  '@fontsource/nunito@5.3.1':
+    resolution: {integrity: sha512-3/rJbalkzyF1Hj6lXnS15AJc+B8fLWLmSGtseDLYFKaNyamJXz6fMNUMbvpnkAQShRaLiS+su5t7oap4UpvlIA==}
 
-  '@fontsource/poppins@5.3.0':
-    resolution: {integrity: sha512-cms1nM7U6SN8epIV1WMVOV8VsA645aSm3wHfzIQnkk188U341ThbJGSl2Sv54V29gnDbT2arMPfLzvVIIVCceQ==}
+  '@fontsource/poppins@5.3.1':
+    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
 
   '@hapi/bourne@3.0.0':
     resolution: {integrity: sha512-Waj1cwPXJDucOib4a3bAISsKJVb15MKi9IvmTI/7ssVEm6sywXGjVJDhl6/umt1pK1ZS7PacXU3A1PmFKHEZ2w==}
@@ -3674,8 +3674,8 @@ packages:
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
 
-  html-validate@11.26.0:
-    resolution: {integrity: sha512-v/EG5xoO7IVrUoEnbZlvlgqjZkyJQSS3cqBZhONy4MLfqi17ZokUdTrK7ypcM2J4RnWMHSUd8QbZM4BvQ8sKdg==}
+  html-validate@11.27.0:
+    resolution: {integrity: sha512-8kFz2rH71q58mnoRgcTq8cKYniGX0q14JuZMJunUMiTSmkWL7zMmTFBK7DRBIZgGGNF1h6bJzlumRyCjinnHEw==}
     engines: {node: ^22.22.0 || >= 24.8.0}
     hasBin: true
     peerDependencies:
@@ -4376,8 +4376,8 @@ packages:
   linkify-it@6.1.0:
     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
 
-  lint-staged@17.6.3:
-    resolution: {integrity: sha512-MuBskhLFmGK37UlEVMRS5GrMEE3lDZsnCuI9jF0zlxJ+sTSeNiTKaPcx3ewVmAHYXQmrQZapeVuC1RMpDARWsQ==}
+  lint-staged@17.7.0:
+    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -6719,13 +6719,13 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource/fredoka@5.3.0': {}
+  '@fontsource/fredoka@5.3.1': {}
 
-  '@fontsource/montserrat@5.3.0': {}
+  '@fontsource/montserrat@5.3.1': {}
 
-  '@fontsource/nunito@5.3.0': {}
+  '@fontsource/nunito@5.3.1': {}
 
-  '@fontsource/poppins@5.3.0': {}
+  '@fontsource/poppins@5.3.1': {}
 
   '@hapi/bourne@3.0.0': {}
 
@@ -9405,7 +9405,7 @@ snapshots:
 
   html-escaper@2.0.2: {}
 
-  html-validate@11.26.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(vitest@5.1.2):
+  html-validate@11.27.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.11)(supports-color@8.1.1))(vitest@5.1.2):
     dependencies:
       '@html-validate/stylish': 6.1.0
       '@sidvind/better-ajv-errors': 7.0.0(ajv@8.20.0)
@@ -10329,7 +10329,7 @@ snapshots:
     dependencies:
       uc.micro: 3.0.0
 
-  lint-staged@17.6.3:
+  lint-staged@17.7.0:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
