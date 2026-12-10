@@ -12,7 +12,7 @@ import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { readPages } from '@pathableai/component-pages'
 import { main as runCli } from '../component-docs/cli.mjs'
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {

@@ -12,17 +12,14 @@
  * expected inputs in, a list of problem strings out.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import {
-  componentsRoot,
-  entryPointSource,
-  readPages,
-} from '../packages/styles/scripts/component-pages.mjs'
+import { readEntryPoint, readPages } from '@pathableai/component-pages'
+
 import {
   CLASS_NAME_PAGE,
   buildClassNamePage,
@@ -318,7 +315,7 @@ export async function checkPackedGuidance({
  * written to disk.
  */
 export async function expectedReactGuidance() {
-  const pages = await readPages()
+  const pages = readPages()
   const coverage = await readCoverage()
   const reactRoot = resolve(repoRoot, 'packages/react')
   const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
@@ -337,7 +334,7 @@ export async function expectedReactGuidance() {
     renderReactEntryPoint({
       pages,
       coverage,
-      entryPoint: readFileSync(join(componentsRoot, entryPointSource), 'utf8'),
+      entryPoint: readEntryPoint(),
     }),
   )
   return { coverage: [...coverage.keys()], generated }

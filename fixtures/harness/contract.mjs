@@ -46,7 +46,7 @@ import {
   undeclaredUtilityMessage,
   utilityPatterns,
 } from '../../packages/styles/scripts/check-component-pages.mjs'
-import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { readPages } from '@pathableai/component-pages'
 
 import { utilitiesCssPath } from './css.mjs'
 import {
@@ -157,7 +157,7 @@ export async function checkFolders(
   root = fixturesRoot,
   { publicExports } = {},
 ) {
-  const allPages = await readPages()
+  const allPages = readPages()
   const pages = new Map(allPages.map((page) => [page.slug, page]))
   const utility = {
     classes: readUtilityClasses(readFileSync(utilitiesCssPath(), 'utf8')),

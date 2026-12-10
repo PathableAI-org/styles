@@ -1,81 +1,25 @@
 /**
- * Component pages: one hand-written Markdown page per component, under the
- * repository's top-level components/ directory, is the product specification
- * for that component. The styles `build` turns each source page into
- * packages/styles/components/<slug>.md (scripts/component-docs/), which ships
- * as agent documentation in @pathableai/styles; how to write a source page is
- * in components/README.md.
+ * The catalog index: the styles build writes it beside the built component
+ * pages, and it ships in @pathableai/styles. Everything in
+ * packages/styles/components/ is build output: it is not committed, and it
+ * ships through `files` like `dist/`. The pages are read through the
+ * @pathableai/component-pages reader; how to write a source page is in
+ * components/README.md.
  *
- * This module reads the source pages and writes the catalog index beside the
- * built pages. Everything in packages/styles/components/ is build output: it
- * is not committed, and it ships through `files` like `dist/`. The checks
- * that tie a page to the code are in check-component-pages.mjs.
- *
- *   node scripts/component-pages.mjs index   write packages/styles/components/index.md
+ *   node scripts/component-index.mjs index   write packages/styles/components/index.md
  */
 
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { parse, parseDocument } from 'yaml'
+import { readPages } from '@pathableai/component-pages'
 
-/** The components workspace: the guide, the entry point source and the React sources. */
-export const componentsRoot = resolve(
-  import.meta.dirname,
-  '../../../components',
-)
-/** Where the source pages live, shared by every package's documentation. */
-export const pagesDir = join(componentsRoot, 'pages')
 /** Where the styles build writes the pages and index it ships. */
 export const outputDir = resolve(import.meta.dirname, '../components')
 export const indexFile = 'index.md'
-/** The consumer entry point's source in the source directory, and its built name. */
-export const entryPointSource = 'entry-point.md'
+/** The consumer entry point's built name. */
 export const entryPointOutput = 'SKILL.md'
-
-/** Finds the front matter block of a page: the match, and the text between the fences. */
-function frontMatterMatch(markdown) {
-  const normalized = markdown.replace(/\r\n?/gu, '\n')
-  const match = normalized.match(/^---\n([\s\S]*?)\n---\n/u)
-  if (!match) throw new Error('A component page must start with front matter')
-  return { normalized, match }
-}
-
-/** The front matter of a page as a YAML document, which keeps comments. */
-export function parseFrontMatterDocument(markdown) {
-  return parseDocument(frontMatterMatch(markdown).match[1])
-}
-
-/** Splits a page into its front matter (parsed as YAML) and its Markdown body. */
-export function parsePage(markdown) {
-  const { normalized, match } = frontMatterMatch(markdown)
-
-  const data = parse(match[1])
-  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-    throw new Error('The front matter must be a YAML mapping')
-  }
-  return { data, body: normalized.slice(match[0].length) }
-}
-
-/** Reads every component page (every Markdown file directly in the pages folder). */
-export async function readPages(dir = pagesDir) {
-  const files = (await readdir(dir))
-    .filter((file) => file.endsWith('.md'))
-    .sort()
-
-  return Promise.all(
-    files.map(async (file) => {
-      const markdown = await readFile(join(dir, file), 'utf8')
-      return {
-        file,
-        slug: basename(file, '.md'),
-        markdown,
-        ...parsePage(markdown),
-      }
-    }),
-  )
-}
 
 /**
  * The index sections, in order: the page kinds each lists and its heading. A
@@ -139,10 +83,10 @@ export function renderIndex(pages) {
 }
 
 async function writeIndex() {
-  const pages = await readPages()
+  const pages = readPages()
   await mkdir(outputDir, { recursive: true })
   await writeFile(join(outputDir, indexFile), renderIndex(pages))
-  console.log(`[component-pages] Wrote ${indexFile} with ${pages.length} pages`)
+  console.log(`[component-index] Wrote ${indexFile} with ${pages.length} pages`)
 }
 
 if (
@@ -150,11 +94,11 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   if (process.argv[2] !== 'index') {
-    console.error('Usage: component-pages.mjs index')
+    console.error('Usage: component-index.mjs index')
     process.exitCode = 1
   } else {
     writeIndex().catch((error) => {
-      console.error(`[component-pages] ${error.message}`)
+      console.error(`[component-index] ${error.message}`)
       process.exitCode = 1
     })
   }

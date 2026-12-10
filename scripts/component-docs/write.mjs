@@ -15,12 +15,15 @@ import {
 import { join } from 'node:path'
 
 import {
-  entryPointOutput,
-  entryPointSource,
-  outputDir as stylesOutputDir,
-  componentsRoot,
+  readEntryPoint,
   readPages,
-} from '../../packages/styles/scripts/component-pages.mjs'
+  readReactSources,
+} from '@pathableai/component-pages'
+
+import {
+  entryPointOutput,
+  outputDir as stylesOutputDir,
+} from '../../packages/styles/scripts/component-index.mjs'
 
 import { checkOfficialFolder } from '../../fixtures/harness/react-examples.mjs'
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
@@ -50,9 +53,6 @@ const stylesVersion = () =>
 export const reactManifest = join(repoRoot, 'packages/react/package.json')
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
 
-/** The shared, React-only sources, beside the component pages. */
-export const reactSourcesDir = join(componentsRoot, 'react')
-
 /**
  * Whether a page is for the Storybook only. A settings page documents how the
  * build configures USWDS, which is not consumer API, so the styles package and
@@ -74,8 +74,7 @@ export function cssFilesFor(fixtures, manifest) {
     .map((module) => module.file)
 }
 
-const readReactSource = (file) =>
-  readFileSync(join(reactSourcesDir, file), 'utf8')
+const readReactSource = (file) => readReactSources()[file]
 
 /**
  * The sources one page renders from, for every target. `getManifest` returns
@@ -110,10 +109,8 @@ export async function renderTarget(
   // The entry point source is read from the source pages directory with the
   // pages; a caller that passes its own pages passes `entryPoint` too, or has
   // none.
-  entryPoint ??= pages
-    ? undefined
-    : readFileSync(join(componentsRoot, entryPointSource), 'utf8')
-  pages ??= await readPages()
+  entryPoint ??= pages ? undefined : readEntryPoint()
+  pages ??= readPages()
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.
   coverage ??= target === 'styles' ? new Map() : await readCoverage()
@@ -181,7 +178,7 @@ export async function renderTarget(
       if (!(error instanceof ComponentDocsError)) throw error
       problems.push(
         ...error.problems.map(
-          (problem) => `components/${entryPointSource}: ${problem}`,
+          (problem) => `components/entry-point.md: ${problem}`,
         ),
       )
     }
@@ -224,9 +221,7 @@ export function renderReactEntryPoint({
   } catch (error) {
     if (!(error instanceof ComponentDocsError)) throw error
     throw new ComponentDocsError(
-      error.problems.map(
-        (problem) => `components/${entryPointSource}: ${problem}`,
-      ),
+      error.problems.map((problem) => `components/entry-point.md: ${problem}`),
     )
   }
 }

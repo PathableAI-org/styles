@@ -7,7 +7,9 @@
 
 import { join } from 'node:path'
 
-import { entryPointOutput } from '../../packages/styles/scripts/component-pages.mjs'
+import { readReactSources } from '@pathableai/component-pages'
+
+import { entryPointOutput } from '../../packages/styles/scripts/component-index.mjs'
 import { ComponentDocsError } from './segments.mjs'
 import { fixturesDir } from './sources.mjs'
 import { readFileSync } from 'node:fs'
@@ -229,7 +231,7 @@ export async function buildClassNamePage({ pages, coverage }) {
   // the pure page builder and its tests do not.
   const { renderReactExamples } =
     await import('../../fixtures/harness/react-parity.mjs')
-  const { reactSourcesDir, renderTarget } = await import('./write.mjs')
+  const { renderTarget } = await import('./write.mjs')
   const styles = await renderTarget('styles', { pages })
   styles.delete(entryPointOutput)
   const folders = [...coverage.keys()].sort(byText)
@@ -248,7 +250,7 @@ export async function buildClassNamePage({ pages, coverage }) {
     }
   }
   return renderClassNamePage({
-    prose: readFileSync(join(reactSourcesDir, CLASS_NAME_PAGE), 'utf8'),
+    prose: readReactSources()[CLASS_NAME_PAGE],
     stylesPages: styles,
     pages,
     rendered,

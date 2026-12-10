@@ -14,14 +14,11 @@
  */
 
 import { pathToFileURL } from 'node:url'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-import {
-  componentsRoot,
-  entryPointSource,
-  readPages,
-} from '../../packages/styles/scripts/component-pages.mjs'
+import { readEntryPoint, readPages } from '@pathableai/component-pages'
+
 import { CLASS_NAME_PAGE, buildClassNamePage } from './class-index.mjs'
 import { checkReactProps } from './react-props.mjs'
 import { readCoverage, repoRoot } from './sources.mjs'
@@ -43,7 +40,7 @@ export async function main(argv) {
     )
   }
   const { dir, pattern } = OUTPUTS[target]
-  const pages = target === 'react' ? await readPages() : undefined
+  const pages = target === 'react' ? readPages() : undefined
   const coverage = target === 'react' ? await readCoverage() : undefined
   const files = await renderTarget(target, { pages, coverage })
   const where = relative(repoRoot, dir)
@@ -57,10 +54,7 @@ export async function main(argv) {
       ? renderReactEntryPoint({
           pages,
           coverage,
-          entryPoint: readFileSync(
-            join(componentsRoot, entryPointSource),
-            'utf8',
-          ),
+          entryPoint: readEntryPoint(),
         })
       : undefined
   writeFiles(dir, files, pattern)
