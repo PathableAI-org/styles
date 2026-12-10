@@ -126,18 +126,19 @@
 // background, so its borders, including the DEV-082 right border, paint over
 // it and stay visible. The ring's colour, width and offset stay as they are.
 // The rule does not apply in forced colours. USWDS deviation DEV-118.
-$pathable-search-ring-offset: 0.25rem;
-$pathable-search-ring-width: 2px;
+// The offset is units(0.5), as in USWDS's .usa-button:not([disabled]):focus.
+// The width is 2px, the ring width the shared state-focus mixin in
+// _pathable-interaction-state-mixins.scss sets; the mixin exposes no variable
+// to read it from.
+$-ring-offset: units(0.5);
+$-ring-width: 2px;
 
 @media not (forced-colors: active) {
   .pathable-search:has([type='submit']:focus)
     [type='search']:is(:disabled, [aria-disabled='true']) {
     background-image: linear-gradient(
       to left,
-      color('white')
-        calc(
-          #{$pathable-search-ring-offset} + 2 * #{$pathable-search-ring-width}
-        ),
+      color('white') calc(#{$-ring-offset} + 2 * #{$-ring-width}),
       transparent 0
     );
     background-origin: border-box;

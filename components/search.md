@@ -159,8 +159,9 @@ your own `<section aria-label>`, as the examples do.
 
 ## States
 
-Each state is complete markup for one size of the search, and one with a
-longer, translated submit label. Copy the one closest to what you need.
+Each state is complete markup for one size of the search, one with a longer,
+translated submit label, and one with a disabled field. Copy the one closest
+to what you need.
 
 <!-- examples -->
 
@@ -249,11 +250,14 @@ viewport.
   page surface the examples use; the contrast of the field's border, the
   button and the focus ring against any other surface around the search is the
   application's to check.
-- Any disabled state. Search has none of its own; the `disabled` example shows
-  a disabled field with an enabled button. `disabled` on the button stops both
-  a click on it and Enter in the field from submitting the form. Disabling only
-  the field does not stop the button submitting the form without the query, so
-  disable the button too, or stop the submission in the application.
+- Any disabled state. For a disabled field, search adds only the 2 px border
+  on all sides in forced colours, and a white strip along the field's right
+  edge that keeps the focused button's ring at 3:1. The `disabled` example
+  shows a disabled field with an enabled button. `disabled` on the button
+  stops both a click on it and Enter in the field from submitting the form.
+  Disabling only the field does not stop the button submitting the form
+  without the query, so disable the button too, or stop the submission in the
+  application.
   `aria-disabled="true"` only changes how the field or button looks and is
   announced, so the application must stop the search being submitted itself
   and, on the field, stop typing and pasting, as the text-input page describes.
@@ -275,5 +279,7 @@ viewport.
 - The form's `action` and `method`, and what the server does with the query.
 - Not using `Search` for filters or for a form with other fields.
 - Search results, suggestions and the empty-results message.
+- Any disabled state. React `Search` has no way to disable its button, so when
+  the field is disabled the application stops the submission itself.
 
 <!-- /package -->
