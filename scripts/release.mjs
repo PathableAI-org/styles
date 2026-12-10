@@ -47,9 +47,7 @@ export function runCommand(command, args, { env } = {}) {
  * copy in tests) or, when none is given, from the component pages workspace.
  */
 export function staticSlugs(componentsDir) {
-  const pages =
-    componentsDir === undefined ? readPages() : readPages(componentsDir)
-  return pages
+  return readPages(componentsDir)
     .filter((page) => page.data.kind === 'static')
     .map((page) => page.slug)
 }

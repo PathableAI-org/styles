@@ -1454,7 +1454,7 @@ async function main(argv) {
   // The only place CLAIMS_COMPONENTS_ROOT is read: it names the pages folder.
   const override = process.env.CLAIMS_COMPONENTS_ROOT
   const dir = override === undefined ? undefined : resolve(override)
-  const pages = dir === undefined ? readPages() : readPages(dir)
+  const pages = readPages(dir)
   const selection = selectTargets(pages, targets)
   const errors = [
     ...missingDeclarations(pages),
