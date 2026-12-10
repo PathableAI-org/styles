@@ -23,6 +23,7 @@
     "test": "node --test \"harness/!(claims)*.test.mjs\""
   },
   "dependencies": {
+    "@pathableai/component-pages": "workspace:*",
     "@pathableai/react": "workspace:*",
     "@pathableai/styles": "workspace:*"
   },

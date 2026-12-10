@@ -18,4 +18,7 @@ React consumer guidance and the Storybook docs are built from.
   root [`AGENTS.md`](../AGENTS.md) routes the checks a change needs, and the
   [`changeset` skill](../.agents/skills/changeset/) decides whether it needs
   a changeset.
+- Code outside this folder reads the pages only through the package's reader
+  (`readPages`, `readPagesAt` and the rest of its exports), as
+  [`README.md`](README.md#reading-pages-from-code) says, never by a path.
 - The workspace depends on no other workspace in this repository.

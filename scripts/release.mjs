@@ -12,7 +12,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { readPages } from '../fixtures/harness/claims-declaration.mjs'
+import { readPages } from '@pathableai/component-pages'
 
 import {
   REPORT_ASSET_NAME,

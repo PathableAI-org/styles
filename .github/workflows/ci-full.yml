@@ -48,6 +48,7 @@ jobs:
       bundler_smoke: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.bundler_smoke == 'true' }}
       react_inventory: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_inventory == 'true' }}
       react_unit: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_unit == 'true' }}
+      component_pages: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.component_pages == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
@@ -221,6 +222,18 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'patches/**'
+              - '.github/actions/setup/**'
+              - '.node-version'
+              - '.github/workflows/ci-full.yml'
+            # The component pages workspace: its reader, tests and manifest, and
+            # the ESLint rule that guards its folder.
+            component_pages:
+              - 'components/**'
+              - 'eslint.config.js'
+              - 'scripts/tests/component-pages-import-rule.test.mjs'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               - '.github/actions/setup/**'
               - '.node-version'
               - '.github/workflows/ci-full.yml'
@@ -522,6 +535,21 @@ jobs:
       - uses: ./.github/actions/setup
       - name: React component inventory check
         run: pnpm check:react-inventory
+
+  # Runs the component pages workspace's tests: the page reader's error policy
+  # and its manifest, and the ESLint rule against reaching into components/.
+  component-pages:
+    needs: changes
+    if: needs.changes.outputs.component_pages == 'true'
+    name: Component pages workspace tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Component pages workspace tests
+        run: pnpm --filter @pathableai/component-pages test
+      - name: Import rule test
+        run: node --test scripts/tests/component-pages-import-rule.test.mjs
 
   # Runs the @pathableai/react unit tests, including the supported React
   # versions tests. The React source imports the built styles CSS, so it builds
@@ -838,6 +866,7 @@ jobs:
       - bundler-smoke
       - react-inventory
       - react-unit
+      - component-pages
       - accessibility-claims-affected
       - accessibility-claims-declarations
       - accessibility-claims

@@ -42,10 +42,10 @@ import {
   enrolled,
   missingDeclarations,
   FAMILIES,
-  pagesAtRef,
-  readPages,
   removedDeclarations,
 } from './claims-declaration.mjs'
+import { readPages, readPagesAt } from '@pathableai/component-pages'
+
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { readManifest } from './modules.mjs'
 import {
@@ -1463,7 +1463,7 @@ async function main(argv) {
     ...pages.flatMap((page) => declarationErrors(page)),
   ]
   const removed = base
-    ? removedDeclarations(pagesAtRef(base, repoRootOf(dir)), pages)
+    ? removedDeclarations(readPagesAt(base, repoRootOf(dir)), pages)
     : []
   const report = {
     scope: REPORT_SCOPE,

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,8 +9,6 @@ import {
   declarationErrors,
   enrolled,
   missingDeclarations,
-  pagesAtRef,
-  readPages,
   REGION_WIDTHS,
   removedDeclarations,
 } from './claims-declaration.mjs'
@@ -728,74 +725,4 @@ test('a kept, added or never-declared claim is no error', () => {
   )
   assert.deepEqual(removedDeclarations([bare], [claim('reflow')]), [])
   assert.deepEqual(removedDeclarations([bare], []), [])
-})
-
-// --- Reading pages ----------------------------------------------------------
-
-test('reads the pages of a directory and of a git ref', () => {
-  const repo = join(scratch, 'repo')
-  mkdirSync(join(repo, 'components', 'pages'), { recursive: true })
-  const write = (name, text) =>
-    writeFileSync(join(repo, 'components', name), text)
-  write('pages/widget.md', '---\nname: Widget\nkind: static\n---\n\n# Widget\n')
-  write('README.md', '# Not a page\n')
-  const git = (...args) =>
-    execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
-  git('init', '-q')
-  git('add', '.')
-  git(
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@example.com',
-    '-c',
-    'commit.gpgsign=false',
-    'commit',
-    '-q',
-    '-m',
-    'x',
-  )
-  const expected = [
-    {
-      file: 'widget.md',
-      slug: 'widget',
-      data: { name: 'Widget', kind: 'static' },
-    },
-  ]
-  assert.deepEqual(readPages(join(repo, 'components', 'pages')), expected)
-  assert.deepEqual(pagesAtRef('HEAD', repo), expected)
-})
-
-test('readPages throws one error naming every page with unreadable front matter', () => {
-  const root = join(scratch, 'unreadable')
-  const dir = join(root, 'pages')
-  mkdirSync(dir, { recursive: true })
-  const write = (name, text) => writeFileSync(join(dir, name), text)
-  // Nothing outside the pages subfolder is read.
-  writeFileSync(join(root, 'README.md'), '# Not a page\n')
-  write('good.md', '---\nkind: static\n---\n')
-  write('missing.md', '# No front matter\n')
-  write('unclosed.md', '---\nkind: static\n\n# Never closed\n')
-  write('badyaml.md', '---\nkind: [static\n---\n')
-  write('list.md', '---\n- a\n- b\n---\n')
-  assert.throws(
-    () => readPages(dir),
-    (error) => {
-      assert.match(error.message, /^Cannot read the front matter of 4 /u)
-      for (const file of [
-        'missing.md',
-        'unclosed.md',
-        'badyaml.md',
-        'list.md',
-      ]) {
-        assert.match(error.message, new RegExp(`^  ${file}: `, 'mu'))
-      }
-      assert.doesNotMatch(error.message, /good\.md/u)
-      assert.match(
-        error.message,
-        /badyaml\.md: front matter is not valid YAML: /u,
-      )
-      return true
-    },
-  )
 })

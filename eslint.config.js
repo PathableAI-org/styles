@@ -3,6 +3,7 @@ import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
+import { importX } from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import globals from 'globals'
 
@@ -130,6 +131,30 @@ export default defineConfig([
     },
     rules: {
       'no-console': 'off',
+    },
+  },
+
+  // The component pages are read through the @pathableai/component-pages
+  // package, never by a path into components/ (components/README.md, "Reading
+  // pages from code"). An import by package name passes; this zone rejects an
+  // import of a path inside components/ from any file outside it.
+  {
+    files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}'],
+    plugins: { 'import-x': importX },
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          zones: [
+            {
+              target: './!(components)/**/*',
+              from: './components/**/*',
+              message:
+                'Read the component pages through @pathableai/component-pages, not by a path into components/.',
+            },
+          ],
+        },
+      ],
     },
   },
 

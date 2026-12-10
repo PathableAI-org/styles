@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer'
 import test from 'node:test'
 
 import { CONDITIONS, planRuns, runWork, selectTargets } from './claims.mjs'
-import { readPages } from './claims-declaration.mjs'
+import { readPages } from '@pathableai/component-pages'
 import { cases, rowsOf, runClaims, scratchOf } from './claims-probes.mjs'
 import { contrast, decodePng, luminance } from './claims-visual.mjs'
 import { deflateSync } from 'node:zlib'
