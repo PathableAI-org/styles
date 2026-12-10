@@ -12,8 +12,10 @@ React consumer guidance and the Storybook docs are built from.
   [`react/`](react/) stay at the workspace root. They are not pages.
 - How to write a page, its front matter and its placeholders is in
   [`README.md`](README.md). Read it before changing a page.
-- A page's text is shipped to consumers through the built guidance. A change
-  to a page is a change to `@pathableai/styles` consumer agent guidance: see
-  the root [`AGENTS.md`](../AGENTS.md) for the checks it needs and the
-  [`changeset` skill](../.agents/skills/changeset/).
+- Most pages ship to consumers through the built guidance, so changing one
+  changes `@pathableai/styles` consumer agent guidance. A settings page
+  (`kind: settings`) is for the Storybook only and ships in no package. The
+  root [`AGENTS.md`](../AGENTS.md) routes the checks a change needs, and the
+  [`changeset` skill](../.agents/skills/changeset/) decides whether it needs
+  a changeset.
 - The workspace depends on no other workspace in this repository.

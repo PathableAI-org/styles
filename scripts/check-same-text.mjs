@@ -12,6 +12,7 @@
  *   node scripts/check-same-text.mjs --base <ref>
  */
 import { execFileSync } from 'node:child_process'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
@@ -142,6 +143,8 @@ async function main(argv) {
   if (!base) throw new Error('usage: check-same-text.mjs --base <ref>')
   const work = await mkdtemp(join(tmpdir(), 'same-text-'))
   const tree = join(work, 'base-tree')
+  // git lists the worktree by its real path (a temp folder can be a symlink).
+  const realTree = () => (existsSync(tree) ? realpathSync(tree) : tree)
   try {
     execFileSync('git', ['worktree', 'add', '--detach', tree, base], {
       cwd: repoRoot,
@@ -164,13 +167,21 @@ async function main(argv) {
       console.log(`Same text as ${base}: ${headFiles.size} files compared.`)
     }
   } finally {
-    try {
+    const registered = execFileSync(
+      'git',
+      ['worktree', 'list', '--porcelain'],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+      },
+    )
+      .split('\n')
+      .some((line) => line === `worktree ${realTree()}`)
+    if (registered) {
       execFileSync('git', ['worktree', 'remove', '--force', tree], {
         cwd: repoRoot,
         stdio: 'pipe',
       })
-    } catch {
-      // The worktree was never added.
     }
     await rm(work, { recursive: true, force: true })
   }

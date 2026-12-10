@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+    # milestoned: the same-text job runs only on pull requests in its
+    # milestone, and a pull request is usually added to one after it opens.
+    types: [opened, synchronize, reopened, milestoned]
   # Every push to main runs only the claims matrix, as a backstop that blocks
   # nothing.
   push:
@@ -47,7 +50,7 @@ jobs:
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
-      same_text: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.same_text == 'true' }}
+      same_text: ${{ github.event_name == 'pull_request' && github.event.pull_request.milestone.title == 'Component pages as their own workspace' && steps.filter.outputs.same_text == 'true' }}
     steps:
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         if: github.event_name == 'pull_request'
@@ -464,7 +467,10 @@ jobs:
   # Temporary, for the milestone "Component pages as their own workspace":
   # builds and packs both packages and generates the Storybook docs on the
   # base and on this head, and fails on any change to their text (whitespace
-  # outside fenced code aside). Removed when that milestone closes.
+  # outside fenced code aside). It runs only on pull requests in that
+  # milestone, so other pull requests may change shipped text; merge groups
+  # skip it, and CI result counts a skip as a pass. Removed when that
+  # milestone closes.
   same-text:
     needs: changes
     if: needs.changes.outputs.same_text == 'true'
@@ -477,18 +483,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Compare packed text and Storybook docs with the base
         env:
-          EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            base="origin/$BASE_REF"
-          elif [ "$EVENT_NAME" = "merge_group" ]; then
-            base="$MERGE_GROUP_BASE"
-          else
-            base="origin/main"
-          fi
-          pnpm check:same-text --base "$base"
+        run: pnpm check:same-text --base "origin/$BASE_REF"
 
   # Packs both packages, installs them in framework-free Vite and webpack
   # applications and checks the emitted CSS: an application using only
