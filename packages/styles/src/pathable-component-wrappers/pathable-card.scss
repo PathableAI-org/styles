@@ -134,6 +134,37 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
   color: inherit;
 }
 
+// The same white rule out-ranks the (0,1,0) colour of a component's own p or
+// span text, so these rules, at (0,3,0), give the text components a card body
+// can hold the colours they have outside a dark background. Those with no
+// colour of their own take the container's; the hint and the error message
+// take their own, from the same tokens as pathable-hint.scss and USWDS's
+// usa-error-message. The list is closed: a new p or span component with text
+// on the card's surface belongs here too. USWDS deviation DEV-116.
+$-card-text-inherits: (
+  '.pathable-collection__description',
+  '.pathable-collection__calendar-date-day',
+  '.pathable-checkbox__label-description',
+  '.pathable-radio__label-description',
+  '.pathable-process-list__heading'
+);
+
+.pathable-dark-background .pathable-card__container {
+  :is(#{$-card-text-inherits}) {
+    color: inherit;
+  }
+
+  .pathable-hint {
+    color: var(--pathable-color-text-muted);
+  }
+
+  // Follows .pathable-hint so the required hint keeps the error colour.
+  .pathable-hint--required,
+  .pathable-error-message {
+    color: color('error-dark');
+  }
+}
+
 // USWDS's card parts are not covered by its border-box mixins, so the card's
 // own parts get border-box here: the flag media column's 15rem includes its
 // inset padding, for one. Only the parts, not a rule for every
