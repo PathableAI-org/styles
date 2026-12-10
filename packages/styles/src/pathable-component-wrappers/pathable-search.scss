@@ -88,6 +88,16 @@
   border-right: 1px solid color('base-dark');
 }
 
+// The rule above has the same specificity as, and comes after, the forced
+// colours rule that gives a disabled or aria-disabled input a 2px GrayText
+// border, so it would shrink the right edge to 1px. Keep the 2px GrayText
+// border on all four sides there. USWDS deviation DEV-082.
+@media (forced-colors: active) {
+  .pathable-search [type='search']:is(:disabled, [aria-disabled='true']) {
+    border-right: 2px solid GrayText;
+  }
+}
+
 // The field and the button sit edge to edge, so the later sibling's box covers
 // the neighbour's focus outline. Raise whichever has focus, so its ring paints
 // over the other and shows on every side. Only the focused one is positioned,
@@ -104,5 +114,32 @@
   // 0.25rem offset. USWDS deviation DEV-084.
   .pathable-search [type='submit']:focus {
     outline-offset: 0.25rem;
+  }
+}
+
+// A disabled field's grey fill sits beside the left side of the focused submit
+// button's ring (2px wide, offset 0.25rem from USWDS's
+// .usa-button:not([disabled]):focus rule, which pathable-button keeps), which
+// leaves the ring under 3:1 there. While the button has focus, paint a white
+// strip along the field's right edge, as wide as the ring's offset plus twice
+// its width, so the ring has white on both sides. The strip is the field's own
+// background, so its borders, including the DEV-082 right border, paint over
+// it and stay visible. The ring's colour, width and offset stay as they are.
+// The rule does not apply in forced colours. USWDS deviation DEV-118.
+$pathable-search-ring-offset: 0.25rem;
+$pathable-search-ring-width: 2px;
+
+@media not (forced-colors: active) {
+  .pathable-search:has([type='submit']:focus)
+    [type='search']:is(:disabled, [aria-disabled='true']) {
+    background-image: linear-gradient(
+      to left,
+      color('white')
+        calc(
+          #{$pathable-search-ring-offset} + 2 * #{$pathable-search-ring-width}
+        ),
+      transparent 0
+    );
+    background-origin: border-box;
   }
 }

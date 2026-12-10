@@ -1,0 +1,26 @@
+<!-- description: A disabled search field beside an enabled button, for a search that cannot take a query. -->
+<section aria-label="Participant search">
+  <form class="pathable-search" role="search">
+    <label class="pathable-sr-only" for="search-disabled-query"
+      >Search participants</label
+    >
+    <input
+      class="pathable-input"
+      id="search-disabled-query"
+      type="search"
+      name="search"
+      disabled
+    />
+    <button class="pathable-button" type="submit">
+      <span class="pathable-search__submit-text">Search</span>
+      <svg
+        class="pathable-icon pathable-search__submit-icon"
+        aria-hidden="true"
+        focusable="false"
+        role="img"
+      >
+        <use href="/assets/img/sprite.svg#search"></use>
+      </svg>
+    </button>
+  </form>
+</section>

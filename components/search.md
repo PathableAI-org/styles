@@ -26,31 +26,31 @@ accessibility:
       widths: [375]
   families:
     text-contrast:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     non-text-contrast:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
       regions: [small-icon, default-icon]
     colour-alone:
       not-applicable: The search shows no state of its own. Its sizes change only dimensions, and the field and button states are those of the input and button pages.
     focus-visible:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     keyboard:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     name-role-state:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     target-size:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     reflow:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     text-resize:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     text-spacing:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
     forced-colours:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
       regions: [small-forced-icon, default-forced-icon]
     reduced-motion:
-      cases: [big, default, long-label, small]
+      cases: [big, default, disabled, long-label, small]
 react:
   export: Search
   props:
@@ -249,17 +249,17 @@ viewport.
   page surface the examples use; the contrast of the field's border, the
   button and the focus ring against any other surface around the search is the
   application's to check.
-- Any disabled state. Search has none of its own and its fixtures show no
-  disabled field or button. `disabled` on the button stops both a click on it
-  and Enter in the field from submitting the form. Disabling only the field does
-  not stop the button submitting the form without the query, so disable the
-  button too, or stop the submission in the application. `aria-disabled="true"`
-  only changes how the field or button looks and is announced, so the
-  application must stop the search being submitted itself and, on the field,
-  stop typing and pasting, as the text-input page describes. A disabled or
-  `aria-disabled` field or button is shown by colour alone, as the text-input
-  and button pages describe, so the application says in nearby visible text why
-  the search is unavailable.
+- Any disabled state. Search has none of its own; the `disabled` example shows
+  a disabled field with an enabled button. `disabled` on the button stops both
+  a click on it and Enter in the field from submitting the form. Disabling only
+  the field does not stop the button submitting the form without the query, so
+  disable the button too, or stop the submission in the application.
+  `aria-disabled="true"` only changes how the field or button looks and is
+  announced, so the application must stop the search being submitted itself
+  and, on the field, stop typing and pasting, as the text-input page describes.
+  A disabled or `aria-disabled` field or button is shown by colour alone, as
+  the text-input and button pages describe, so the application says in nearby
+  visible text why the search is unavailable.
 - What the claims do not check: that the landmark name, the label and the
   button text are in the page's language and say what is searched.
 

@@ -908,7 +908,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** non-text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-search.scss
 - **USWDS does:** Sets `border-right: none` on the search field, so the field has no boundary on its right.
-- **PathAble changes:** The field keeps a 1px right border in the pathable-input border colour (`base-dark`). Its right corners stay square.
+- **PathAble changes:** The field keeps a 1px right border in the pathable-input border colour (`base-dark`). Its right corners stay square. In forced colours a disabled or `aria-disabled` field keeps the 2 px `GrayText` border on its right, like the other three sides.
 - **Reason:** A field boundary needs 3:1 against the page on every side that identifies it, and the field is visible on all four sides at rest, hovered and focused.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -1297,3 +1297,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** From mobile-lg the nav items are a third of the row wide, and at 200% text a long word such as "Accessibility" did not fit and pushed the page sideways (<https://github.com/PathableAI-org/styles/issues/1278>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-118: Search submit button ring beside a disabled field
+
+- **Component:** search
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-search.scss
+- **USWDS does:** Leaves the focused submit button's ring (2px, offset 0.25rem) to draw over whatever lies behind it, which on its left side is the disabled field's grey fill.
+- **PathAble changes:** While the submit button is focused and the search field is disabled or `aria-disabled`, the field gets a white background strip along its right edge, as wide as the ring's offset plus twice its width (0.25rem + 4px, 8px), so the ring has white on both sides and the grey fill does not touch its outer edge. The ring's left side sits on white, and the field's own borders, including the 1px right border (DEV-082), are drawn over the strip. The ring's colour, width and offset are unchanged. The rule does not apply in forced colours, where the ring is drawn against system colours.
+- **Reason:** The ring over the disabled fill measured about 1.8:1 and needs 3:1 on every side; over white it is 3.0:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
