@@ -489,6 +489,12 @@ The pixel figures on this page assume a 16 px root font size.
 
 <!-- /package -->
 
+<!-- package: styles -->
+
+Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -519,7 +525,8 @@ is the contract of the component.
 - The content of each image, including the contrast of anything it shows.
 - The surface around the card. The claims hold on the white page surface the
   examples use and inside `pathable-dark-background`, as the on-dark-background
-  example shows; any other surface is the application's to check.
+  example shows, where the card's text and links keep the colours they have
+  outside it; any other surface is the application's to check.
 
 <!-- /package -->
 

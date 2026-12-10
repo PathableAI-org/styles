@@ -37,6 +37,7 @@
 
 .pathable-checkbox__label-description {
   @extend .usa-checkbox__label-description;
+  color: var(--pathable-dark-text, inherit);
 }
 
 // The tile modifier sits on the input. Its rules are compound selectors

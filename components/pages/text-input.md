@@ -437,6 +437,12 @@ page assume a 16 px root font size.
   capped at 480 px.
 - The input has no element classes.
 
+<!-- package: styles -->
+
+Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each

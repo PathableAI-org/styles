@@ -198,6 +198,12 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 - Mark the question with the error with the error modifiers and a
   `pathable-error-message` that says how to fix it.
 
+<!-- package: styles -->
+
+Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.

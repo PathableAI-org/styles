@@ -154,17 +154,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-prose/src/styles/_usa-prose.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-014: Prose paragraph in a dark background
-
-- **Component:** prose
-- **Claim family:** text-contrast
-- **Override:** packages/styles/src/pathable-component-wrappers/pathable-prose.scss
-- **USWDS does:** `.usa-dark-background p` colours paragraphs white, so a prose paragraph in a light container inside a dark background is white on white.
-- **PathAble changes:** A direct-child prose paragraph inherits the prose colour.
-- **Reason:** A demonstrated text-contrast defect: white text on a white surface.
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
 ## DEV-015: Prose heading weight
 
 - **Component:** prose
@@ -429,17 +418,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/alert-status-styles.scss` (`add-alert-icon`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-039: Alert keeps its colours inside a dark background
-
-- **Component:** alert
-- **Claim family:** text-contrast
-- **Override:** packages/styles/src/pathable-component-wrappers/pathable-alert.scss
-- **USWDS does:** Inside `usa-dark-background`, sets every `p` and `span` white and every `a` in the pale dark-background link colours, which out-rank the alert's own colours.
-- **PathAble changes:** Inside `pathable-dark-background`, the alert's paragraphs and spans take the alert body's text colour, and its links take the link, hover and active colours they have outside it. A `pathable-tag` is left out, so it keeps its white text on its fill (<https://github.com/PathableAI-org/styles/issues/1295>).
-- **Reason:** The alert keeps its own light surface on a dark background, where white text and pale links fall far under 4.5:1.
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
 ## DEV-040: Alert status icon in forced colours
 
 - **Component:** alert
@@ -467,8 +445,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Component:** link
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
-- **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4, including a link on a light surface inside it (see DEV-110).
-- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the dark container's visited rule, except anywhere inside `pathable-dark-background` outside an alert body, a light surface nested in it excepted, where the USWDS reverse colour applies as it does to an unvisited link; a link on a nested light surface takes the colours of DEV-110. Hover and active colours stay as USWDS sets them.
+- **USWDS does:** Draws a visited link in the theme visited colour, Tech Teal, except inside a dark container, where `usa-dark-background` draws every link, visited or not, in the reverse colour #eef0f4 (see DEV-120).
+- **PathAble changes:** A visited link that is not hovered or pressed takes the link colour, Tech Teal, at a specificity that beats the USWDS visited rule. The rest, visited, hover and active colours each read a custom property (`--pathable-link-color`, `--pathable-link-visited-color`, `--pathable-link-hover-color`, `--pathable-link-active-color`) whose fallback is the colour the link has outside a dark container; the dark container and the light surfaces set those properties (DEV-120).
 - **Reason:** USWDS compiles the visited colour from the theme settings, so a theme override of `--pathable-color-link` would not reach a visited link and it would no longer match an unvisited one. A visited link in an alert body inside `pathable-dark-background` would otherwise be #eef0f4 on the alert's light background, far under the 4.5:1 text needs. Tech Teal is 7.0:1 on the info alert's tint, #edf5fd.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/helpers/set-link-from-bg.scss` and `packages/uswds-core/src/styles/mixins/typography/typeset.scss` (`typeset-link`) in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -1210,17 +1188,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-sidenav/src/styles/_usa-sidenav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-110: Link colours on a light surface inside a dark background
-
-- **Component:** link
-- **Claim family:** text-contrast
-- **Override:** packages/styles/src/pathable-component-wrappers/pathable-link.scss
-- **USWDS does:** Inside `usa-dark-background`, sets every `a` to #eef0f4 and its visited, hovered and pressed states to pale colours, including a link on a light surface nested in it, where #eef0f4 on white is 1.14:1.
-- **PathAble changes:** Inside `pathable-dark-background`, a `.pathable-link` on a light surface nested in it (the `bg-white` utility, `.pathable-card__container`, `.pathable-summary-box`, the cells of `.pathable-table`, `.pathable-breadcrumb`, `.pathable-pagination`) takes the link colour at rest and visited, and the theme hover and active colours when hovered and pressed. A link in a dark background nested in such a light surface keeps the reverse colour. The rule checks every ancestor rather than the nearest surface, so a light surface nested in a dark background that is itself nested in a light surface inside a dark background keeps the reverse colour, 1.14:1 on white.
-- **Reason:** A link on a light surface needs the colours it has outside the dark container to reach 4.5:1.
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
 ## DEV-111: Text input focus ring
 
 - **Component:** text-input
@@ -1276,17 +1243,6 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-breadcrumb/src/styles/_usa-breadcrumb.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-116: Card keeps its text colour inside a dark background
-
-- **Component:** card
-- **Claim family:** text-contrast
-- **Override:** packages/styles/src/pathable-component-wrappers/pathable-card.scss
-- **USWDS does:** Inside `usa-dark-background`, sets every `p` and `span` white, which out-ranks the card's own text colour and puts white text on the card's white container.
-- **PathAble changes:** Inside `pathable-dark-background`, the paragraphs and spans in the card's container that have no `pathable-` class take the container's text colour (`#00365c` on white). A paragraph or span with a `pathable-` class is left as USWDS colours it, so a `pathable-tag` keeps its white text on its fill, except the catalog's `p` and `span` components, which take the colour they have outside a dark background: `pathable-hint` its muted colour, `pathable-hint--required` and `pathable-error-message` the error colour, the collection calendar day, the process list heading, the step indicator's total and pending step labels their own colours, and the collection description, the checkbox and radio label descriptions, the step indicator heading text and the pagination link text their parent's (<https://github.com/PathableAI-org/styles/issues/1296>). Text inside a `pathable-dark-background` nested in the card keeps USWDS's white; so, as a known limit, does the text of a further card nested in that inner dark background. Pagination link text follows its link, whose colour inside a dark background is <https://github.com/PathableAI-org/styles/issues/1341>. A new `p` or `span` component with text on the card's surface needs adding to that list.
-- **Reason:** The card keeps its own white surface on a dark background, where white text falls to 1:1, far under 4.5:1 (<https://github.com/PathableAI-org/styles/issues/1234>).
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
 ## DEV-117: Footer primary link wrapping
 
 - **Component:** footer
@@ -1319,3 +1275,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** From desktop the big footer's link groups are a quarter of an eight-column nav wide, and at 200% text words such as "assessment", "preparation" and "Accessibility" did not fit, so they ran across the gutter and were drawn over the next column's links at 1024 to 1100 px (<https://github.com/PathableAI-org/styles/issues/1303>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-120: Dark background keeps text and links to its own surface
+
+- **Component:** dark-background
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-dark-background.scss
+- **USWDS does:** `usa-dark-background` colours every descendant `p` and `span` white and every descendant `a` in the pale reverse link colours (rest, visited, hover and active), at (0,1,1) and (0,2,1). These out-rank the colour of any component, so text and links on a light surface nested in the container, such as a card, a summary box or a `bg-white` block, are white or pale on white, about 1:1.
+- **PathAble changes:** `pathable-dark-background` does not extend `usa-dark-background`, so none of those descendant rules apply. It sets USWDS's dark background colour and `color: white` on itself, and plain text inherits white. It sets `--pathable-link-color`, `--pathable-link-visited-color`, `--pathable-link-hover-color` and `--pathable-link-active-color` to the reverse link colours USWDS computes for that background, which `.pathable-link` reads. Every light surface (`bg-white`, the card container, the summary box, the table, the breadcrumb, the pagination, the alert and the footer sections) resets the link properties to `initial`, so a link takes the colours it has outside the container, and the ones that set no text colour of their own (`bg-white`, the summary box, the breadcrumb, the pagination, the default alert, the footer's primary section) take the brand text colour inside the container, at no specificity so a status colour or a text utility wins; the card container, the table and the status alerts set their own. The nearest container decides, so a dark container nested in a light surface nested in a dark container shows white text again. Components that colour their own text read `--pathable-dark-text`, which the container sets to white and every light surface resets, so a hint, an error message, a checkbox or radio description, a calendar day and a process list heading are white on the dark surface and keep their own colour on a light one; a link in a form and a bare `<a>` read the link properties too, with the colours they have outside the container as fallbacks. Known limit, recorded in the sweep list `RECORDED_FINDINGS` in `fixtures/harness/dark-background.mjs`, where each record is a failure the base CSS had on the same element: a component or utility that sets its own dark text colour and has no surface of its own (checkbox and radio labels, outline and unstyled buttons, side navigation, table captions and the cells of a stacked table below the tablet breakpoint, the footer's return-to-top link, a colour utility such as `text-ink`), placed directly on the dark container instead of on a light surface, keeps that colour and is dark on dark. The behaviour is stated once in `components/dark-background.md`. This replaces the patches DEV-014 (prose paragraph), DEV-039 (alert), DEV-110 (link on a light surface) and DEV-116 (card), and the link visited exclusion of DEV-042.
+- **Reason:** A demonstrated text-contrast defect: text and links on a light surface inside the dark container were white or pale on white, and every component needed its own patch (<https://github.com/PathableAI-org/styles/issues/1344>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

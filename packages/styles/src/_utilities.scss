@@ -115,4 +115,21 @@
   .hover\:bg-primary-vivid:hover:not(:where(#{$-surface-focus-ring-controls})) {
     --pathable-surface-focus-ring: var(--pathable-color-surface);
   }
+
+  // The white background is a light surface inside pathable-dark-background:
+  // it takes the brand text colour and the link colours it has outside the
+  // container, so the nearest container decides (DEV-120). The text colour is
+  // at no specificity, so a text colour utility on the element still wins.
+  :where(.pathable-dark-background .bg-white) {
+    color: var(--pathable-color-text);
+  }
+
+  .bg-white,
+  .hover\:bg-white:hover {
+    --pathable-link-color: initial;
+    --pathable-link-visited-color: initial;
+    --pathable-link-hover-color: initial;
+    --pathable-link-active-color: initial;
+    --pathable-dark-text: initial;
+  }
 }

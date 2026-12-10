@@ -24,12 +24,28 @@
   // Light container: reset the surface focus ring (see bg-primary-vivid in
   // _utilities.scss).
   --pathable-surface-focus-ring: initial;
+
+  // Light surface: the dark container's link colours do not reach into it, so
+  // a link takes the colours it has outside the dark container (DEV-120).
+  --pathable-link-color: initial;
+  --pathable-link-visited-color: initial;
+  --pathable-link-hover-color: initial;
+  --pathable-link-active-color: initial;
+  --pathable-dark-text: initial;
 }
 
 .pathable-table--borderless {
   @extend .usa-table--borderless;
 
   --pathable-surface-focus-ring: initial;
+
+  // Light surface: the dark container's link colours do not reach into it, so
+  // a link takes the colours it has outside the dark container (DEV-120).
+  --pathable-link-color: initial;
+  --pathable-link-visited-color: initial;
+  --pathable-link-hover-color: initial;
+  --pathable-link-active-color: initial;
+  --pathable-dark-text: initial;
 }
 
 .pathable-table--compact {

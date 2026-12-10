@@ -140,6 +140,14 @@
   // Paragraphs in it take the section's text colour.
   --pathable-surface-text: currentColor;
 
+  // Light surface: the dark container's link colours do not reach into it, so
+  // a link takes the colours it has outside the dark container (DEV-120).
+  --pathable-link-color: initial;
+  --pathable-link-visited-color: initial;
+  --pathable-link-hover-color: initial;
+  --pathable-link-active-color: initial;
+  --pathable-dark-text: initial;
+
   a:focus {
     @include focus-outline;
 
@@ -148,6 +156,14 @@
       var(--pathable-color-focus-ring)
     );
   }
+}
+
+// Inside pathable-dark-background the primary section, a light surface that
+// sets no text colour of its own, takes the brand text colour, not the
+// container's white. At no specificity, so a text colour utility still wins.
+// USWDS deviation DEV-120.
+:where(.pathable-dark-background .pathable-footer__primary-section) {
+  color: var(--pathable-color-text);
 }
 
 // Lets the address wrap instead of pushing the page sideways at 200% text.

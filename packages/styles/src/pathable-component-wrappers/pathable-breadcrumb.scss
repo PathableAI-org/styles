@@ -23,6 +23,14 @@ $pathable-breadcrumb-separator-gap: 0.2578125em;
   // as every light container does (see _utilities.scss).
   // USWDS deviation DEV-027.
   --pathable-surface-focus-ring: initial;
+
+  // Light surface: the dark container's link colours do not reach into it, so
+  // a link takes the colours it has outside the dark container (DEV-120).
+  --pathable-link-color: initial;
+  --pathable-link-visited-color: initial;
+  --pathable-link-hover-color: initial;
+  --pathable-link-active-color: initial;
+  --pathable-dark-text: initial;
 }
 
 // USWDS's truncate modifier keeps the trail on one line and cuts off what does
@@ -149,4 +157,11 @@ $pathable-breadcrumb-separator-gap: 0.2578125em;
     .pathable-breadcrumb__link::before {
     @include forced.graphic-fill(LinkText);
   }
+}
+
+// Inside pathable-dark-background the breadcrumb takes the brand text colour, not the
+// container's white. At no specificity, so a text colour utility or a rule of
+// the component still wins. USWDS deviation DEV-120.
+:where(.pathable-dark-background .pathable-breadcrumb) {
+  color: var(--pathable-color-text);
 }

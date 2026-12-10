@@ -39,6 +39,7 @@
 
 .pathable-radio__label-description {
   @extend .usa-radio__label-description;
+  color: var(--pathable-dark-text, inherit);
 }
 
 // The tile modifier sits on the input. Its rules are compound selectors

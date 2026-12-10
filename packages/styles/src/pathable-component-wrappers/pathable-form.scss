@@ -63,3 +63,30 @@
 .pathable-form .pathable-button-group__item > .pathable-button {
   margin-top: 0;
 }
+
+// USWDS colours the links in a form at (0,1,1), which would keep the dark blue
+// links on a dark background that the dark container's link colours replace. A
+// link in a form reads the container's link colours, with the colours it has
+// elsewhere as the fallbacks. The rules are as specific as USWDS's and come
+// after it. USWDS deviation DEV-120.
+.pathable-form a:where(:not(.pathable-button)) {
+  color: var(--pathable-link-color, #{color($theme-link-color)});
+
+  &:visited {
+    color: var(
+      --pathable-link-visited-color,
+      #{color($theme-link-visited-color)}
+    );
+  }
+
+  &:hover {
+    color: var(--pathable-link-hover-color, #{color($theme-link-hover-color)});
+  }
+
+  &:active {
+    color: var(
+      --pathable-link-active-color,
+      #{color($theme-link-active-color)}
+    );
+  }
+}

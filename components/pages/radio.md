@@ -253,6 +253,12 @@ There is one modifier, which is on the input and not on the wrapper: `pathable-r
   the group arrow-key navigation.
 - Put help text in a `pathable-hint` before the first choice.
 
+<!-- package: styles -->
+
+Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
+
+<!-- /package -->
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each

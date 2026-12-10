@@ -54,4 +54,5 @@
   // USWDS deviation DEV-026: the brand heading typeface at normal weight.
   font-family: var(--pathable-font-heading);
   font-weight: var(--pathable-font-weight-normal);
+  color: var(--pathable-dark-text, #{color($theme-process-list-heading-color)});
 }

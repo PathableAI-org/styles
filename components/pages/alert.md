@@ -486,7 +486,7 @@ soon". Colour and the icon are never the only cue.
   icon element. The `no-icon` alert has none.
 - Alerts that follow each other in one parent are 16 px apart.
 - An alert can sit inside `pathable-dark-background`. It keeps its own
-  surface, text and link colours there.
+  surface, text and link colours there, because the nearest container decides.
 
 <!-- /package -->
 
@@ -505,7 +505,13 @@ soon". Colour and the icon are never the only cue.
   icon element. The `no-icon` alert has none.
 - Alerts that follow each other in one parent are 16 px apart.
 - An alert can sit inside the `pathable-dark-background` container. It keeps its own
-  surface, text and link colours there.
+  surface, text and link colours there, because the nearest container decides.
+
+<!-- /package -->
+
+<!-- package: styles -->
+
+Inside `pathable-dark-background`, [the dark background](SKILL.md#the-dark-background) says how text, links and light surfaces behave.
 
 <!-- /package -->
 
