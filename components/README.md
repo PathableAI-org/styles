@@ -1,6 +1,8 @@
 # Component pages
 
-One Markdown page per component, named after its slug (`button.md`). A page is
+This folder is the private workspace `@pathableai/component-pages`. Its pages
+are in [`pages/`](pages/): one Markdown page per component, named after its
+slug (`pages/button.md`). A page is
 the product specification of the component: what it is for, an example, its
 variants, how to compose it, what it guarantees and what the
 consumer owns. Together with the exact HTML in `fixtures/`, these pages are the

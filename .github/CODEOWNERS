@@ -31,5 +31,5 @@
 /scripts/guardrail-paths.mjs @j-shilling
 /package.json @j-shilling
 **/AGENTS.md @j-shilling
-/CLAUDE.md @j-shilling
+**/CLAUDE.md @j-shilling
 /docs/engineering/ @j-shilling

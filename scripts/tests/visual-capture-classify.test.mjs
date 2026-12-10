@@ -60,7 +60,7 @@ describe('classifyPath', () => {
 
   it('leaves everything else out of the capture', () => {
     for (const path of [
-      'components/button.md',
+      'components/pages/button.md',
       'scripts/component-docs/render.mjs',
       'apps/storybook/.storybook/preview.js',
       'packages/react/src/components/Button/Button.tsx',
@@ -76,7 +76,7 @@ describe('classifyPath', () => {
       assert.equal(classifyPath(path).kind, 'none', path)
     }
     assert.equal(
-      classifyPath('components/button.md').reason,
+      classifyPath('components/pages/button.md').reason,
       'A component page; it never triggers a capture.',
     )
     assert.equal(
@@ -300,7 +300,7 @@ describe('classifyChanges', () => {
     const result = classifyChanges({
       changes: [
         { status: 'M', path: 'packages/styles/src/index.scss' },
-        { status: 'M', path: 'components/button.md' },
+        { status: 'M', path: 'components/pages/button.md' },
       ],
       readFile: read({}),
     })
@@ -309,7 +309,7 @@ describe('classifyChanges', () => {
       result.paths.map(({ path, render }) => [path, render]),
       [
         ['packages/styles/src/index.scss', true],
-        ['components/button.md', false],
+        ['components/pages/button.md', false],
       ],
     )
     assert.equal(result.paths[0].workspaces, undefined)

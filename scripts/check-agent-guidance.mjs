@@ -19,8 +19,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import {
+  componentsRoot,
   entryPointSource,
-  pagesDir,
   readPages,
 } from '../packages/styles/scripts/component-pages.mjs'
 import {
@@ -337,7 +337,7 @@ export async function expectedReactGuidance() {
     renderReactEntryPoint({
       pages,
       coverage,
-      entryPoint: readFileSync(join(pagesDir, entryPointSource), 'utf8'),
+      entryPoint: readFileSync(join(componentsRoot, entryPointSource), 'utf8'),
     }),
   )
   return { coverage: [...coverage.keys()], generated }

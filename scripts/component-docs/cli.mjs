@@ -18,8 +18,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 import {
+  componentsRoot,
   entryPointSource,
-  pagesDir,
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 import { CLASS_NAME_PAGE, buildClassNamePage } from './class-index.mjs'
@@ -57,7 +57,10 @@ export async function main(argv) {
       ? renderReactEntryPoint({
           pages,
           coverage,
-          entryPoint: readFileSync(join(pagesDir, entryPointSource), 'utf8'),
+          entryPoint: readFileSync(
+            join(componentsRoot, entryPointSource),
+            'utf8',
+          ),
         })
       : undefined
   writeFiles(dir, files, pattern)

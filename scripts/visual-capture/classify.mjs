@@ -25,7 +25,7 @@ const OUTSIDE = 'Cannot change compiled styles or fixture markup.'
 export const EXCLUSIONS = [
   {
     reason: 'A component page; it never triggers a capture.',
-    match: /^components\/[^/]+\.md$/,
+    match: /^components\/(?:pages\/)?[^/]+\.md$/,
   },
   { reason: 'Prose, not part of the build.', match: /\.md$/ },
   {

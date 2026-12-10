@@ -883,7 +883,7 @@ test('a static page without a declaration fails the run with a declaration error
 test('the plan still gives a page without a declaration a not-enrolled row', () => {
   const scratch = scratchOf({ plain: { fixtures: { default: '<p>Text</p>' } } })
   const root = join(scratch, 'fx')
-  const pages = readPages(join(scratch, 'components'))
+  const pages = readPages(join(scratch, 'components', 'pages'))
   const { rows, work } = planRuns(selectTargets(pages, [], root), root)
   assert.equal(work.length, 0)
   assert.equal(rows.length, 1)
@@ -956,7 +956,7 @@ test('a declaration error fails the run before anything is checked', () => {
     alpha: { fixtures: { one: '<p>One</p>' }, claims: {} },
   })
   writeFileSync(
-    join(scratch, 'components', 'alpha.md'),
+    join(scratch, 'components', 'pages', 'alpha.md'),
     pageMarkdown('alpha', { families: {} }),
   )
   const run = runClaims(scratch)
@@ -997,7 +997,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
   assert.equal(kept.report.base, 'HEAD')
 
   writeFileSync(
-    join(scratch, 'components', 'alpha.md'),
+    join(scratch, 'components', 'pages', 'alpha.md'),
     pageMarkdown('alpha', null),
   )
   const removed = runClaims(scratch, ['--base', 'HEAD'])
@@ -1021,7 +1021,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 // starts no browser.
 test('every static page in the real repository declares its claims', () => {
   const repoFixtures = join(import.meta.dirname, '..')
-  const pages = readPages(join(repoFixtures, '..', 'components'))
+  const pages = readPages(join(repoFixtures, '..', 'components', 'pages'))
   const statics = pages.filter((page) => page.data.kind === 'static')
   assert.ok(statics.length > 0)
   for (const page of statics) {

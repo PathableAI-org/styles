@@ -18,7 +18,7 @@ import {
   entryPointOutput,
   entryPointSource,
   outputDir as stylesOutputDir,
-  pagesDir,
+  componentsRoot,
   readPages,
 } from '../../packages/styles/scripts/component-pages.mjs'
 
@@ -51,7 +51,7 @@ export const reactManifest = join(repoRoot, 'packages/react/package.json')
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
 
 /** The shared, React-only sources, beside the component pages. */
-export const reactSourcesDir = join(pagesDir, 'react')
+export const reactSourcesDir = join(componentsRoot, 'react')
 
 /**
  * Whether a page is for the Storybook only. A settings page documents how the
@@ -112,7 +112,7 @@ export async function renderTarget(
   // none.
   entryPoint ??= pages
     ? undefined
-    : readFileSync(join(pagesDir, entryPointSource), 'utf8')
+    : readFileSync(join(componentsRoot, entryPointSource), 'utf8')
   pages ??= await readPages()
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.

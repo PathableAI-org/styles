@@ -1863,7 +1863,7 @@ test('a forced-colours or reduced-motion condition that did not take effect is i
     motion: PROBES.motion,
   })
   const root = join(scratch, 'fx')
-  const pages = readPages(join(scratch, 'components'))
+  const pages = readPages(join(scratch, 'components', 'pages'))
   const { work } = planRuns(selectTargets(pages, [], root), root)
   const unapplied = CONDITIONS.map((condition) =>
     condition.palette || condition.motion

@@ -98,7 +98,7 @@ export function checkFolderEntries(folder, entries) {
 export function checkFolder(folder, fixtures, page, owners, utility) {
   if (!page) {
     return [
-      `${folder}/: no component page components/${folder}.md; a fixture folder must be named after a page slug`,
+      `${folder}/: no component page components/pages/${folder}.md; a fixture folder must be named after a page slug`,
     ]
   }
   const errors = []

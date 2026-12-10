@@ -34,7 +34,7 @@ export const guardrailPaths = [
   'scripts/guardrail-paths.mjs',
   'package.json',
   '**/AGENTS.md',
-  'CLAUDE.md',
+  '**/CLAUDE.md',
   'docs/engineering/',
 ]
 
