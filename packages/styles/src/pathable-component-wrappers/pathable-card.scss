@@ -135,33 +135,42 @@ $-card-parts: '.pathable-card__header, .pathable-card__body, .pathable-card__foo
 }
 
 // The same white rule out-ranks the (0,1,0) colour of a component's own p or
-// span text, so these rules, at (0,3,0), give the text components a card body
-// can hold the colours they have outside a dark background. Those with no
-// colour of their own take the container's; the hint and the error message
-// take their own, from the same tokens as pathable-hint.scss and USWDS's
-// usa-error-message. The list is closed: a new p or span component with text
-// on the card's surface belongs here too. USWDS deviation DEV-116.
-$-card-text-inherits: (
-  '.pathable-collection__description',
-  '.pathable-collection__calendar-date-day',
-  '.pathable-checkbox__label-description',
-  '.pathable-radio__label-description',
-  '.pathable-process-list__heading'
+// span text. These rules, at (0,3,0) and above, give each p or span component
+// in the catalog the colour it has outside a dark background, from the same
+// token or USWDS theme setting its own rule uses. Text with no colour of its
+// own (and pagination link text, inside a link) takes its parent's. The guard
+// leaves text inside a pathable-dark-background nested in the card white, as
+// USWDS colours it there. A new p or span component with text on the card's
+// surface belongs here too. USWDS deviation DEV-116.
+$-card-dark-guard: ':not(:where(.pathable-card__container .pathable-dark-background *))';
+
+$-card-text-colours: (
+  '.pathable-collection__description': inherit,
+  '.pathable-checkbox__label-description': inherit,
+  '.pathable-radio__label-description': inherit,
+  '.pathable-step-indicator__heading-counter': inherit,
+  '.pathable-step-indicator__heading-text': inherit,
+  '.pathable-pagination__link-text': inherit,
+  '.pathable-collection__calendar-date-day': color('primary'),
+  '.pathable-process-list__heading': color($theme-process-list-heading-color),
+  '.pathable-step-indicator__total-steps': color(
+      $theme-step-indicator-segment-color-current
+    ),
+  // A pending step's label; the complete and current labels' own (0,2,0)
+  // rules already beat USWDS's white.
+  '.pathable-step-indicator__segment:not(.pathable-step-indicator__segment--complete, .pathable-step-indicator__segment--current) .pathable-step-indicator__segment-label':
+    color($theme-step-indicator-text-pending-color),
+  '.pathable-hint': var(--pathable-color-text-muted),
+  // Follows .pathable-hint so the required hint keeps the error colour.
+  '.pathable-hint--required': color('error-dark'),
+  '.pathable-error-message': color('error-dark'),
 );
 
-.pathable-dark-background .pathable-card__container {
-  :is(#{$-card-text-inherits}) {
-    color: inherit;
-  }
-
-  .pathable-hint {
-    color: var(--pathable-color-text-muted);
-  }
-
-  // Follows .pathable-hint so the required hint keeps the error colour.
-  .pathable-hint--required,
-  .pathable-error-message {
-    color: color('error-dark');
+@each $selector, $colour in $-card-text-colours {
+  .pathable-dark-background
+    .pathable-card__container
+    #{$selector}#{$-card-dark-guard} {
+    color: $colour;
   }
 }
 
