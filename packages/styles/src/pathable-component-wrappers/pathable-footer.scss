@@ -191,6 +191,11 @@ a.pathable-footer__primary-link {
 // USWDS deviation DEV-007
 .pathable-footer__secondary-link a {
   display: inline-block;
+
+  // Lets a big footer group link word wrap inside its column instead of
+  // running across the gutter over the next column's links at 200% text.
+  // USWDS deviation DEV-119
+  overflow-wrap: anywhere;
 }
 
 // Below mobile-lg the nav has no container padding, so the grid row's negative

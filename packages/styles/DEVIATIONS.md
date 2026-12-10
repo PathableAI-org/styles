@@ -1308,3 +1308,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** The ring over the disabled fill measured about 1.8:1 and needs 3:1 on every side; over white it is 3.0:1.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-search/src/styles/_usa-search.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-119: Footer secondary link wrapping
+
+- **Component:** footer
+- **Claim family:** text-resize
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** Leaves a big footer group link (`.usa-footer__secondary-link a`) to break only at spaces.
+- **PathAble changes:** A big footer group link (`.pathable-footer__secondary-link a`) takes `overflow-wrap: anywhere`, so at any text size a word longer than its column breaks inside the column.
+- **Reason:** From desktop the big footer's link groups are a quarter of an eight-column nav wide, and at 200% text words such as "assessment", "preparation" and "Accessibility" did not fit, so they ran across the gutter and were drawn over the next column's links at 1024 to 1100 px (<https://github.com/PathableAI-org/styles/issues/1303>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
