@@ -527,6 +527,28 @@ export function collectText(selector) {
     if (!box || claims.offPage(box) || claims.tiny(box)) return true
     return clippedAbove(owner)
   }
+  // Whether `node` lies in the closed body of a `details`, outside its
+  // summary, where the browser does not paint it.
+  const inClosedDetails = (node) => {
+    for (let el = node; el; el = el.parentElement) {
+      if (
+        el.localName === 'details' &&
+        !el.open &&
+        !el.querySelector(':scope > summary')?.contains(node)
+      )
+        return true
+    }
+    return false
+  }
+  // Generated text of a `display: contents` host: shown as its text would be,
+  // from the nearest ancestor with a box, and not painted in the closed body
+  // of a `details` or in `canvas` fallback content. The pseudo-element's own
+  // box decides the tiny and off-page tests later, in textMeasure.
+  const contentsHostSkipped = (host) => {
+    if (!claims.textShown(host)) return true
+    if (host.closest('canvas') || inClosedDetails(host)) return true
+    return clippedAbove(host)
+  }
   const entryOf = (
     owner,
     textStyle,
@@ -625,18 +647,11 @@ export function collectText(selector) {
     // all, such as `canvas` fallback content, has no rectangle. Text whose
     // nearest box is itself `content-visibility: hidden` is still measured,
     // as text placed directly in such a box is (#1318).
-    if (getComputedStyle(owner).display === 'contents') {
-      let unpainted = rects.length === 0
-      for (let el = owner; el; el = el.parentElement) {
-        if (
-          el.localName === 'details' &&
-          !el.open &&
-          !el.querySelector(':scope > summary')?.contains(owner)
-        )
-          unpainted = true
-      }
-      if (unpainted) continue
-    }
+    if (
+      getComputedStyle(owner).display === 'contents' &&
+      (rects.length === 0 || inClosedDetails(owner))
+    )
+      continue
     if (exempt(owner)) {
       exemptCount += 1
       continue
@@ -666,7 +681,12 @@ export function collectText(selector) {
       const sample = generated(style.content)
       if (!sample || style.display === 'none' || style.visibility !== 'visible')
         continue
-      if (skipped(el)) continue
+      if (
+        getComputedStyle(el).display === 'contents'
+          ? contentsHostSkipped(el)
+          : skipped(el)
+      )
+        continue
       visual.hosts.push(el)
       if (exempt(el)) {
         // Counted by textMeasure once its own box shows it is not hidden.
