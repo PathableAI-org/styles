@@ -17,7 +17,6 @@ import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
 
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
@@ -29,7 +28,7 @@ const PACKAGES = ['@pathableai/styles', '@pathableai/react']
  * trailing whitespace removed, runs of whitespace collapsed to one space and
  * blank lines dropped. Fenced code is kept as it is.
  */
-export function normaliseText(text) {
+function normaliseText(text) {
   const out = []
   let fence = null
   for (const line of text.replace(/\r\n?/gu, '\n').split('\n')) {
@@ -65,7 +64,7 @@ const isProse = (path) => /\.(?:md|mdx)$/u.test(path)
  * `{ path, problem }` per difference: a file on one side only, or content that
  * differs after normalising prose.
  */
-export function compareFiles(base, head) {
+function compareFiles(base, head) {
   const differences = []
   for (const path of [...new Set([...base.keys(), ...head.keys()])].sort()) {
     if (!base.has(path)) {
@@ -187,9 +186,7 @@ async function main(argv) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  main(process.argv.slice(2)).catch((error) => {
-    console.error(error.message)
-    process.exitCode = 1
-  })
-}
+main(process.argv.slice(2)).catch((error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})

@@ -13,7 +13,8 @@ on:
     branches:
       - main
   # main requires a merge queue, whose merge groups need the "CI result"
-  # check. A merge group runs every job, as workflow_dispatch does.
+  # check. A merge group runs every job, as workflow_dispatch does, except
+  # same-text, which runs only on pull requests in its milestone.
   merge_group:
   workflow_dispatch:
 
