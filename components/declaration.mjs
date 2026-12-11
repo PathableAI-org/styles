@@ -100,9 +100,10 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 export const areaId = z.string().regex(KEBAB)
 
 const text = z.string().regex(/\S/u)
+const textList = z.array(text).min(1)
 
 /** A family's `regions`: a non-empty list of region ids. */
-export const regionList = z.array(text).min(1)
+export const regionList = textList
 
 /** A `distinct` group: at least two different region ids. */
 export const distinctGroup = z
@@ -111,7 +112,6 @@ export const distinctGroup = z
   .refine((group) => new Set(group).size === group.length)
 
 const mapping = z.looseObject({})
-const textList = regionList
 const finiteNumber = z.number().finite()
 const anyNumber = z.union([
   z.number(),
@@ -920,7 +920,7 @@ function familyItem(id, slug) {
       ),
     )
     .refine(
-      (entry) => entry.regions === undefined || is(textList, entry.regions),
+      (entry) => entry.regions === undefined || is(regionList, entry.regions),
       {
         error: m('"regions" must be a non-empty list of region ids'),
         ...when(sound),
@@ -935,7 +935,7 @@ function familyItem(id, slug) {
             seen.add(region)
           }
         },
-        when(sound, (entry) => is(textList, entry.regions)),
+        when(sound, (entry) => is(regionList, entry.regions)),
       ),
     )
     .refine(
@@ -1041,7 +1041,7 @@ function declarationSchema(slug, isSelector) {
         for (const id of FAMILY_IDS) {
           const entry = declaration.families?.[id]
           if (!isSound(entry)) continue
-          const names = is(textList, entry.regions) ? entry.regions : []
+          const names = is(regionList, entry.regions) ? entry.regions : []
           const groups =
             Array.isArray(entry.distinct) && entry.distinct.length > 0
               ? entry.distinct.filter((group) => is(distinctGroup, group))
