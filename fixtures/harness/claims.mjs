@@ -40,10 +40,14 @@ import {
 import {
   declarationErrors,
   enrolled,
-  missingDeclarations,
   removedDeclarations,
 } from './claims-declaration.mjs'
-import { FAMILIES, readPages, readPagesAt } from '@pathableai/component-pages'
+import {
+  FAMILIES,
+  accessibilityProblems,
+  readPages,
+  readPagesAt,
+} from '@pathableai/component-pages'
 
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { readManifest } from './modules.mjs'
@@ -1456,7 +1460,11 @@ async function main(argv) {
   const pages = readPages(dir)
   const selection = selectTargets(pages, targets)
   const errors = [
-    ...missingDeclarations(pages),
+    ...pages.flatMap((page) =>
+      accessibilityProblems(page, { depth: 'presence' }).map(
+        (problem) => `${problem.file}: ${problem.message}`,
+      ),
+    ),
     ...pages.flatMap((page) => declarationErrors(page)),
   ]
   const removed = base

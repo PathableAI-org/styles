@@ -227,6 +227,10 @@ const USWDS_KINDS = {
     slug: 'tokens-',
   },
 }
+
+/** Whether `kind` is a utility or token page: one that documents unprefixed USWDS names. */
+export const isUswdsKind = (kind) => kind in USWDS_KINDS
+
 const SETTINGS_URL = 'https://designsystem.digital.gov/documentation/settings/'
 
 const missing = (field) => `missing front matter field "${field}"`
@@ -434,6 +438,13 @@ const isElementModifier = (styles, cls, value) => {
   return is(areaId, styles.slice(prefix.length, styles.length - suffix.length))
 }
 
+/**
+ * Whether `styles` is a non-default value's binding: its own modifier class
+ * `<cls>--<value>`, or an element modifier `<cls>__<element>--<value>`.
+ */
+export const isStylesBinding = (styles, cls, value) =>
+  styles === `${cls}--${value}` || isElementModifier(styles, cls, value)
+
 const variantItem = only(
   variantShape,
   'each variant needs "axis", "default" and a "values" list',
@@ -492,8 +503,7 @@ const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
           isValue(entry) &&
           isText(entry.styles) &&
           entry.value !== variant.default &&
-          entry.styles !== `${cls}--${entry.value}` &&
-          !isElementModifier(entry.styles, cls, entry.value)
+          !isStylesBinding(entry.styles, cls, entry.value)
         ) {
           add(
             `${labelOf(variant, entry)}: the styles binding "${entry.styles}" must be the value's own modifier class ${cls}--${entry.value}, or an element modifier ${cls}__<element>--${entry.value}`,
@@ -503,6 +513,47 @@ const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
     }
   }, onMapping()),
 )
+
+/**
+ * The render depth of the variants: only the shape of each value that the
+ * component docs render reads. The axis with no "values" list has its own
+ * wording here.
+ */
+const renderValue = (axis) => {
+  const isObject = (entry) => entry !== null && typeof entry === 'object'
+  const onObject = { when: (payload) => isObject(payload.value) }
+  const problem = (message) => ({
+    error: ({ input }) => `${labelOf(axis, input)}: ${message}`,
+    ...onObject,
+  })
+  return z
+    .unknown()
+    .refine(isObject, {
+      error: ({ input }) =>
+        `${labelOf(axis, input)}: each value must be an object with "value", "description" and "styles"`,
+    })
+    .refine((entry) => isText(entry.description), problem('no description'))
+    .refine((entry) => isText(entry.styles), problem('no styles binding'))
+}
+
+const renderAxis = z
+  .unknown()
+  .refine((axis) => Array.isArray(axis?.values), {
+    error: ({ input }) => `variant axis "${input?.axis}" has no "values" list`,
+  })
+  .check(
+    eachProblem(
+      (axis, add) => {
+        for (const entry of axis.values) {
+          const result = renderValue(axis).safeParse(entry)
+          for (const issue of result.error?.issues ?? []) add(issue.message)
+        }
+      },
+      { when: (payload) => Array.isArray(payload.value?.values) },
+    ),
+  )
+
+const renderVariantsSchema = z.looseObject({ variants: listOf(renderAxis) })
 
 // ---------------------------------------------------------------------------
 // The React declaration
@@ -1075,10 +1126,20 @@ function declarationSchema(slug, isSelector) {
   })
 }
 
-/** The full rules: a static page only, then the declaration. */
+/** A static page must declare its accessibility claims. */
+const presenceRule = z.refine(
+  (data) => data.kind !== 'static' || data.accessibility !== undefined,
+  {
+    error:
+      'a static page must declare its accessibility claims in an "accessibility" field; a new static page enrolls when it is added',
+  },
+)
+
+/** The full rules: presence, a static page only, then the declaration. */
 const fullAccessibility = (slug, isSelector) =>
   z
     .looseObject({})
+    .check(presenceRule)
     .refine(
       (data) => data.accessibility === undefined || data.kind === 'static',
       {
@@ -1169,10 +1230,27 @@ const renderAccessibility = (slug) =>
 
 /**
  * The problems of the variants part: the shape of each axis and value and the
- * form of the styles bindings.
+ * form of the styles bindings. `depth: 'render'` reports only the shape of
+ * each value that the component docs render reads; the default reports every
+ * rule.
  */
-export const variantProblems = (page) =>
-  problemsOf(variantsSchema, page.data, fileOf(page))
+export const variantProblems = (page, { depth = 'full' } = {}) =>
+  problemsOf(
+    depth === 'render' ? renderVariantsSchema : variantsSchema,
+    page.data,
+    fileOf(page),
+  )
+
+/**
+ * The problems of the fields part: the field set of the page's kind, the
+ * kind, the slug and the USWDS fields.
+ */
+export const fieldsProblems = (page) =>
+  problemsOf(fieldsSchema(page.data?.kind, page.slug), page.data, fileOf(page))
+
+/** The problems of the guarantees part: their shape, ids and at least one. */
+export const guaranteesProblems = (page) =>
+  problemsOf(guaranteesSchema, page.data, fileOf(page))
 
 /**
  * The problems of the React declaration, and of the React binding of each
@@ -1187,7 +1265,8 @@ export const reactProblems = (page, { required = false } = {}) =>
  * crashing; the default reports every rule. `isSelector(selector)`, when the
  * caller has a DOM to decide it, makes the `field-boundary` selector's validity
  * a rule. Rules that read the fixtures or the page's history belong to the
- * claims check.
+ * claims check. `depth: 'presence'` reports only that a static page must
+ * declare its claims; the default includes that rule.
  */
 export const accessibilityProblems = (
   page,
@@ -1196,19 +1275,20 @@ export const accessibilityProblems = (
   problemsOf(
     depth === 'render'
       ? renderAccessibility(page.slug)
-      : fullAccessibility(page.slug, isSelector),
+      : depth === 'presence'
+        ? z.looseObject({}).check(presenceRule)
+        : fullAccessibility(page.slug, isSelector),
     page.data,
     fileOf(page),
   )
 
 /** Every problem of a page's declaration: its fields, then each part. */
 export function declarationProblems(page) {
-  const file = fileOf(page)
   return [
-    ...problemsOf(fieldsSchema(page.data?.kind, page.slug), page.data, file),
+    ...fieldsProblems(page),
     ...(page.data?.kind === 'static' ? reactProblems(page) : []),
     ...accessibilityProblems(page),
-    ...problemsOf(guaranteesSchema, page.data, file),
+    ...guaranteesProblems(page),
     ...variantProblems(page),
   ]
 }

@@ -21,4 +21,7 @@ React consumer guidance and the Storybook docs are built from.
 - Code outside this folder reads the pages only through the package's reader
   (`readPages`, `readPagesAt` and the rest of its exports), as
   [`README.md`](README.md#reading-pages-from-code) says, never by a path.
+- The rules a page's front matter must meet are the Zod schema in
+  [`declaration.mjs`](declaration.mjs); validate from code with its exports, as
+  [`README.md`](README.md#validating-pages-from-code) says, and keep no copy of a rule.
 - The workspace depends on no other workspace in this repository.

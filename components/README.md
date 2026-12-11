@@ -564,3 +564,47 @@ a file URL or a path built from the repository root. ESLint rejects an import
 of a path inside `components/` from outside it
 (`import-x/no-restricted-paths`); an import by package name passes. The
 workspace's tests run with `pnpm --filter @pathableai/component-pages test`.
+
+## Validating pages from code
+
+The rules that decide a page's front matter from the page record alone are one
+Zod 4 schema in this workspace, `declaration.mjs`, exported from the package
+root. Code outside the folder calls these checks and keeps no copy of a rule.
+A page is `{ file?, slug, data }`; `file` defaults to `<slug>.md`. Every check
+is synchronous, never throws and returns problems shaped `{ file, message }`.
+A message starts with the field path and says what is wrong; the caller adds
+the prefix its own output carries.
+
+- `declarationProblems(page)`: every problem of a page, the parts below
+  together.
+- `fieldsProblems(page)`: the field set of the page's kind, the kind, the slug
+  and the `uswds` fields.
+- `guaranteesProblems(page)`: the shape, ids and number of guarantees.
+- `variantProblems(page, { depth })`: the shape of each variant axis and value
+  and the form of the styles bindings. `depth: 'render'` reports only the shape
+  of each value that the component docs render reads.
+- `reactProblems(page, { required })`: the `react` declaration and the React
+  binding of each variant value. `required: true` is for a page the React
+  package covers, which must declare `react` and bind every value; that
+  coverage rule belongs to the caller.
+- `accessibilityProblems(page, { depth, isSelector })`: the accessibility
+  declaration. `depth: 'render'` reports only what keeps the docs render from
+  crashing; `depth: 'presence'` reports only that a static page must declare its
+  claims. `isSelector(selector)` makes the validity of the `field-boundary`
+  selector a rule when the caller has a DOM. Rules that read fixtures or the
+  page's history are not in the schema.
+- `isStylesBinding(styles, cls, value)` and `isUswdsKind(kind)`: the predicates
+  the schema's rules use, for a caller that needs the same decision.
+- `FAMILIES`, `FAMILY_IDS` and `REGION_WIDTHS`: the closed list of
+  accessibility families (id, name and criteria), their ids and the region
+  widths. `areaId`, `regionList`, `regionWidths` and `distinctGroup` are the
+  schemas of an id and of the lists a family declares.
+
+Each caller runs the parts it needs. The component page check
+(`check-component-pages.mjs`) runs `fieldsProblems`, `reactProblems`,
+`guaranteesProblems` and the accessibility rules, `variantProblems` with the
+CSS checks of the variants, and the `presence` depth for every page. The docs
+renderer runs `variantProblems` and `accessibilityProblems` at the `render`
+depth and `reactProblems`, with `required` for a covered page. The claims check
+runs `accessibilityProblems` with `isSelector` and at the `presence` depth, then
+its own rules on the fixtures.
