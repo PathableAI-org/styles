@@ -225,14 +225,15 @@ inherits white. Each component page states in one sentence how it behaves here; 
   at rest and visited, and #f6f8f9 hovered and pressed. All four are at least
   4.5:1 on the background.
 - A light surface nested in it keeps the text and link colours it has outside
-  the container. The light surfaces are every background utility that gives the
-  brand text colour at least 4.5:1 (`bg-white`, `bg-base-lightest`,
+  the container. The light surfaces are every background utility that gives
+  the brand text colour at least 4.5:1 (`bg-white`, `bg-base-lightest`,
   `bg-base-lighter` and the other light `bg-*` utilities, and their `hover:`
-  variants while hovered), the card container, the summary box, the label of a white checkbox or radio
-  tile (unchecked, disabled or `aria-disabled`), the table, the breadcrumb, the
-  pagination, the alert and the footer sections. Text there is
-  the brand text colour, and a `pathable-link` is Tech Teal, #015a76, visited
-  or not.
+  variants while hovered), the card container, the summary box, the label of a
+  white checkbox or radio tile (neither checked nor indeterminate, or disabled
+  or `aria-disabled`; a checked or indeterminate tile is tinted), the table,
+  the breadcrumb, the pagination, the alert and the footer sections. Text
+  there is the brand text colour, and a `pathable-link` is Tech Teal, #015a76,
+  visited or not.
 - The nearest container decides, so a `pathable-dark-background` nested in a
   light surface nested in a `pathable-dark-background` shows white text and
   pale links again.
