@@ -29,7 +29,9 @@ import {
   utilityPatterns,
   wrapperComponents,
 } from './check-component-pages.mjs'
-import { parsePage, renderIndex } from './component-pages.mjs'
+import { parseFrontMatter as parsePage } from '@pathableai/component-pages'
+
+import { renderIndex } from './component-index.mjs'
 
 const STORY = 'widgets-widget--all-variants'
 

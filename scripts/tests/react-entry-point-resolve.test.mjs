@@ -13,10 +13,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 
+import { readEntryPoint } from '@pathableai/component-pages'
+
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 
 const root = join(import.meta.dirname, '../..')
-const source = readFileSync(join(root, 'components/entry-point.md'), 'utf8')
+const source = readEntryPoint()
 const peerDependencies = JSON.parse(
   readFileSync(join(root, 'packages/react/package.json'), 'utf8'),
 ).peerDependencies

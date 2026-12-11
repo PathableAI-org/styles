@@ -33,7 +33,9 @@ import { fileURLToPath } from 'node:url'
 import prettier from 'prettier'
 import ts from 'typescript'
 
-import { readPages } from '../packages/styles/scripts/component-pages.mjs'
+import { readPages } from '@pathableai/component-pages'
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 export const START_MARKER = '<!-- react-inventory:start -->'
 export const END_MARKER = '<!-- react-inventory:end -->'
@@ -172,9 +174,17 @@ const reachable = (start) => {
  */
 const pageExports = async (root) => {
   const exportsBySlug = new Map()
-  const dir = join(root, 'components', 'pages')
-  if (!existsSync(dir)) return exportsBySlug
-  for (const { slug, data } of await readPages(dir)) {
+  // This repository's pages are read through the reader, with no path into
+  // the workspace; a root other than this repository (the tests' scratch
+  // copies) is read from its own components/pages folder.
+  let pages
+  if (resolve(root) === repoRoot) pages = readPages()
+  else {
+    const dir = join(root, 'components', 'pages')
+    if (!existsSync(dir)) return exportsBySlug
+    pages = readPages(dir)
+  }
+  for (const { slug, data } of pages) {
     const additional = Array.isArray(data.react?.['additional-exports'])
       ? data.react['additional-exports'].map((entry) => entry?.export)
       : []
@@ -374,7 +384,7 @@ export const run = async (root, { check = false } = {}) => {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const root = repoRoot
   const { ok, messages } = await run(root, {
     check: process.argv.includes('--check'),
   })

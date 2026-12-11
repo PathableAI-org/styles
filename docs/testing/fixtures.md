@@ -97,7 +97,7 @@ Every fixture check runs in exactly one job of
 parallel, each on every fixture folder. `CI result` requires them and treats a
 skip as passing. The jobs run on a pull request that changes `fixtures/**`,
 `components/*.md`, `components/pages/*.md`,
-`packages/styles/scripts/check-component-pages.mjs`, `component-pages.mjs`,
+`packages/styles/scripts/check-component-pages.mjs`, `component-index.mjs`,
 `build-css-modules.mjs`, `build-css-modules.test.mjs`,
 `strip-usa-selectors.mjs`, `strip-usa-selectors.test.mjs` or
 `check-packed-css.mjs`,

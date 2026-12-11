@@ -259,7 +259,7 @@ jobs:
               - 'components/*.md'
               - 'components/pages/*.md'
               - 'packages/styles/scripts/check-component-pages.mjs'
-              - 'packages/styles/scripts/component-pages.mjs'
+              - 'packages/styles/scripts/component-index.mjs'
               - 'packages/styles/scripts/build-css-modules.mjs'
               - 'packages/styles/scripts/build-css-modules.test.mjs'
               - 'packages/styles/scripts/strip-usa-selectors.mjs'

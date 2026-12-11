@@ -12,7 +12,7 @@ import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { readPages } from '../../packages/styles/scripts/component-pages.mjs'
+import { readEntryPoint, readPages } from '@pathableai/component-pages'
 import { main as runCli } from '../component-docs/cli.mjs'
 import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
@@ -1623,10 +1623,7 @@ describe('component docs: consumer entry point', () => {
   })
 
   describe('the real source', () => {
-    const real = readFileSync(
-      join(import.meta.dirname, '../../components/entry-point.md'),
-      'utf8',
-    )
+    const real = readEntryPoint()
     const peerDependencies = JSON.parse(
       readFileSync(
         join(import.meta.dirname, '../../packages/react/package.json'),

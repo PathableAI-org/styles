@@ -142,11 +142,12 @@ import {
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
 import {
-  entryPointOutput,
+  parseFrontMatter,
   parseFrontMatterDocument,
-  parsePage,
   readPages,
-} from './component-pages.mjs'
+} from '@pathableai/component-pages'
+
+import { entryPointOutput } from './component-index.mjs'
 
 const packageRoot = resolve(import.meta.dirname, '..')
 const repoRoot = resolve(packageRoot, '../..')
@@ -699,7 +700,7 @@ function checkNames(page, css, errors) {
   const source = page.source ?? page.markdown
   const examples =
     fencedBlocks(
-      visibleMarkdown(segment(parsePage(source).body), 'styles'),
+      visibleMarkdown(segment(parseFrontMatter(source).body), 'styles'),
       'html',
     ).length + examplePlaceholders(source)
   if (examples !== 1)
@@ -837,7 +838,7 @@ export function renderForCheck(page, sources) {
   return {
     page: {
       ...page,
-      ...parsePage(markdown),
+      ...parseFrontMatter(markdown),
       data: page.data,
       markdown,
       source: page.markdown,
@@ -1215,7 +1216,7 @@ async function main() {
     .slice(2)
     .find((flag) => flag.startsWith('--page='))
     ?.slice('--page='.length)
-  const allPages = await readPages()
+  const allPages = readPages()
   const pages = only ? allPages.filter((page) => page.slug === only) : allPages
   if (only && pages.length === 0) {
     throw new Error(`no component page "${only}.md"`)

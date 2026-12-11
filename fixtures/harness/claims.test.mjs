@@ -1021,7 +1021,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 // starts no browser.
 test('every static page in the real repository declares its claims', () => {
   const repoFixtures = join(import.meta.dirname, '..')
-  const pages = readPages(join(repoFixtures, '..', 'components', 'pages'))
+  const pages = readPages()
   const statics = pages.filter((page) => page.data.kind === 'static')
   assert.ok(statics.length > 0)
   for (const page of statics) {
