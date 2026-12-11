@@ -18,6 +18,16 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { parse, parseDocument } from 'yaml'
 
+export {
+  FAMILIES,
+  FAMILY_IDS,
+  REGION_WIDTHS,
+  accessibilityProblems,
+  declarationProblems,
+  reactProblems,
+  variantProblems,
+} from './declaration.mjs'
+
 const componentsRoot = import.meta.dirname
 const pagesDir = join(componentsRoot, 'pages')
 const reactDir = join(componentsRoot, 'react')

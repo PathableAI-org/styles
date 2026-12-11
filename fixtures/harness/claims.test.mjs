@@ -17,13 +17,9 @@ import {
   RUNS,
   selectTargets,
 } from './claims.mjs'
-import { readPages } from '@pathableai/component-pages'
+import { readPages, REGION_WIDTHS } from '@pathableai/component-pages'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
-import {
-  enrolled,
-  missingDeclarations,
-  REGION_WIDTHS,
-} from './claims-declaration.mjs'
+import { enrolled, missingDeclarations } from './claims-declaration.mjs'
 import {
   cases,
   pageMarkdown,

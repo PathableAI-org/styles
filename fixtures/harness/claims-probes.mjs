@@ -19,7 +19,7 @@ import { after } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { FAMILIES } from './claims-declaration.mjs'
+import { FAMILIES } from '@pathableai/component-pages'
 
 const SCRIPT = join(import.meta.dirname, 'claims.mjs')
 

@@ -41,10 +41,9 @@ import {
   declarationErrors,
   enrolled,
   missingDeclarations,
-  FAMILIES,
   removedDeclarations,
 } from './claims-declaration.mjs'
-import { readPages, readPagesAt } from '@pathableai/component-pages'
+import { FAMILIES, readPages, readPagesAt } from '@pathableai/component-pages'
 
 import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
 import { readManifest } from './modules.mjs'

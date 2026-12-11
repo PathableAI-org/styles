@@ -5,13 +5,12 @@ import { join } from 'node:path'
 import test, { after } from 'node:test'
 
 import {
-  FAMILIES,
   declarationErrors,
   enrolled,
   missingDeclarations,
-  REGION_WIDTHS,
   removedDeclarations,
 } from './claims-declaration.mjs'
+import { FAMILIES, REGION_WIDTHS } from '@pathableai/component-pages'
 
 const scratch = mkdtempSync(join(tmpdir(), 'claims-declaration-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
