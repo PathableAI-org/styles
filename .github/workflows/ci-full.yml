@@ -778,6 +778,7 @@ jobs:
         with:
           install_playwright: 'true'
       - name: Build styles
+        id: build-styles
         run: pnpm --filter @pathableai/styles build
       # Every component folder, as allFolders() in harness/folders.mjs lists
       # them, except those in AXE_DEFERRED_FOLDERS.
@@ -805,9 +806,9 @@ jobs:
           if-no-files-found: ignore
       # Every fixture inside pathable-dark-background, colour contrast only.
       # It runs after axe, and even when axe failed, so one failure does not
-      # hide the other.
+      # hide the other, but only when the styles build succeeded.
       - name: Dark background
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build-styles.outcome == 'success' }}
         env:
           FIXTURES_DARK_REPORT: ${{ runner.temp }}/fixtures-dark-background-report.json
         run: pnpm --filter @pathableai/fixtures check:dark-background
