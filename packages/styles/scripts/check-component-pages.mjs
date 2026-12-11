@@ -119,11 +119,7 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import {
-  reactDeclarationProblems,
-  render,
-  shownStates,
-} from '../../../scripts/component-docs/render.mjs'
+import { render, shownStates } from '../../../scripts/component-docs/render.mjs'
 import {
   codeBlocks,
   ComponentDocsError,
@@ -137,14 +133,23 @@ import { pageSources } from '../../../scripts/component-docs/write.mjs'
 import {
   declarationErrors,
   enrolled,
-  missingDeclarations,
 } from '../../../fixtures/harness/claims-declaration.mjs'
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
 import {
+  accessibilityProblems,
+  fieldsProblems,
+  guaranteesProblems,
+  isStylesBinding,
+  isText,
+  isUswdsKind,
+  isValue,
+  isVariant,
   parseFrontMatter,
   parseFrontMatterDocument,
   readPages,
+  reactProblems,
+  variantProblems,
 } from '@pathableai/component-pages'
 
 import { entryPointOutput } from './component-index.mjs'
@@ -162,16 +167,6 @@ const storybookIndex = join(
   'apps/storybook/storybook-static/index.json',
 )
 
-export const REQUIRED_FIELDS = [
-  'name',
-  'slug',
-  'kind',
-  'summary',
-  'styles-class',
-  'variants',
-  'guarantees',
-]
-
 export const REQUIRED_SECTIONS = [
   'When to use',
   'Example',
@@ -179,26 +174,6 @@ export const REQUIRED_SECTIONS = [
   'Composition',
   'Guarantees',
   'The consumer owns',
-]
-
-/** The fields of a utility page; it has no `styles-class` and no `variants`. */
-export const UTILITY_FIELDS = [
-  'name',
-  'slug',
-  'kind',
-  'summary',
-  'uswds',
-  'classes',
-  'guarantees',
-]
-/** The fields of a token page. */
-export const TOKEN_FIELDS = [
-  'name',
-  'slug',
-  'kind',
-  'summary',
-  'uswds',
-  'guarantees',
 ]
 
 /** The sections of a utility page, in the order the body must have them. */
@@ -222,55 +197,15 @@ export const TOKEN_SECTIONS = [
   'The consumer owns',
 ]
 
-/** The fields of a settings page; `uswds` is optional. */
-export const SETTINGS_FIELDS = ['name', 'slug', 'kind', 'summary']
-export const SETTINGS_OPTIONAL_FIELDS = ['uswds']
 /** The sections of every settings page; the first must come first on the page. */
 export const SETTINGS_SECTIONS = ['Not public API']
 /** The extra section of a `settings-<name>` page, which lists the values. */
 export const SETTINGS_VALUES_SECTION = 'Values'
-const SETTINGS_URL = 'https://designsystem.digital.gov/documentation/settings/'
-
-const KINDS = ['static', 'utility', 'token', 'settings']
-/** Where the page's `uswds` link must point, and how its slug starts. */
-const USWDS_KINDS = {
-  utility: {
-    prefix: 'https://designsystem.digital.gov/utilities/',
-    slug: 'utilities-',
-  },
-  token: {
-    prefix: 'https://designsystem.digital.gov/design-tokens/',
-    slug: 'tokens-',
-  },
-}
-
 /** Whether the page documents unprefixed USWDS names rather than one component. */
-const isUswdsPage = (page) => page.data.kind in USWDS_KINDS
+const isUswdsPage = (page) => isUswdsKind(page.data.kind)
 
 /** Whether the page documents the USWDS build settings (information only). */
 const isSettingsPage = (page) => page.data.kind === 'settings'
-
-/** The front matter fields a page of this kind has (static when unknown). */
-const fieldsOf = (kind) =>
-  ({
-    utility: UTILITY_FIELDS,
-    token: TOKEN_FIELDS,
-    settings: SETTINGS_FIELDS,
-  })[kind] ?? REQUIRED_FIELDS
-
-/**
- * The optional fields of a static page: its React export, props and bindings,
- * and its accessibility claim declaration.
- */
-export const STATIC_OPTIONAL_FIELDS = ['react', 'accessibility']
-
-/** The fields a page of this kind may have without requiring them. */
-const optionalFieldsOf = (kind) =>
-  kind === 'settings'
-    ? SETTINGS_OPTIONAL_FIELDS
-    : kind === 'static' || kind === undefined
-      ? STATIC_OPTIONAL_FIELDS
-      : []
 
 /**
  * The sections a page has (static when the kind is unknown). Only the
@@ -399,100 +334,15 @@ const section = (body, heading) =>
     new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'mu'),
   )?.[1] ?? ''
 
-/** The `uswds` link, the slug prefix and, for a utility page, `classes`. */
-function checkUswdsFields(page, errors) {
-  const { data, slug } = page
-  const { prefix, slug: slugPrefix } = USWDS_KINDS[data.kind]
-  if (!slug.startsWith(slugPrefix)) {
-    errors.push(`a ${data.kind} page's slug must start with "${slugPrefix}"`)
-  }
-  if (data.uswds !== undefined) {
-    if (typeof data.uswds !== 'string' || !data.uswds.startsWith(prefix)) {
-      errors.push(
-        `"uswds" must be a ${prefix}… URL for a ${data.kind} page; received "${data.uswds}"`,
-      )
-    } else if (!data.uswds.endsWith('/') || data.uswds === prefix) {
-      errors.push(
-        `"uswds" must name one page under ${prefix} and end with "/"; received "${data.uswds}"`,
-      )
-    }
-  }
-  if (data.kind === 'utility' && Array.isArray(data.classes)) {
-    if (data.classes.length === 0) {
-      errors.push('"classes" must list at least one class pattern')
-    }
-    for (const pattern of data.classes) {
-      if (typeof pattern !== 'string' || pattern.trim() === '') {
-        errors.push('each entry of "classes" must be a non-empty string')
-      }
-    }
-  }
-}
-
-/** The slug and the `uswds` link of a settings page. */
-function checkSettingsFields(page, errors) {
-  const { data, slug } = page
-  if (slug !== 'settings' && !slug.startsWith('settings-')) {
-    errors.push(
-      'a settings page\'s slug must be "settings" or start with "settings-"',
-    )
-  }
-  if (data.uswds !== undefined) {
-    if (
-      typeof data.uswds !== 'string' ||
-      !data.uswds.startsWith(SETTINGS_URL)
-    ) {
-      errors.push(
-        `"uswds" must be a ${SETTINGS_URL}… URL for a settings page; received "${data.uswds}"`,
-      )
-    }
-  }
-}
-
 function checkFrontMatter(page, errors, facts) {
-  const { data, slug } = page
-  const fields = fieldsOf(data.kind)
-  const optional = optionalFieldsOf(data.kind)
-  for (const field of fields) {
-    if (data[field] === undefined)
-      errors.push(`missing front matter field "${field}"`)
-  }
-  for (const field of Object.keys(data)) {
-    // A declaration on another kind is reported by declarationErrors.
-    if (field === 'accessibility') continue
-    if (fields.includes(field) || optional.includes(field)) continue
-    errors.push(
-      isUswdsPage(page) && ['styles-class', 'variants'].includes(field)
-        ? `a ${data.kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
-        : isSettingsPage(page) &&
-            ['styles-class', 'variants', 'classes', 'guarantees'].includes(
-              field,
-            )
-          ? `a settings page has no "${field}": it is information only and states no consumer contract`
-          : `unknown front matter field "${field}"`,
-    )
-  }
-  if (data.slug !== undefined && data.slug !== slug) {
-    errors.push(`slug "${data.slug}" does not match the file name "${slug}.md"`)
-  }
-  if (data.kind !== undefined && !KINDS.includes(data.kind)) {
-    errors.push(
-      `kind must be one of ${KINDS.join(', ')}; received "${data.kind}"`,
-    )
-  }
-  for (const field of ['variants', 'classes', 'guarantees']) {
-    if (
-      fields.includes(field) &&
-      data[field] !== undefined &&
-      !Array.isArray(data[field])
-    ) {
-      errors.push(`"${field}" must be a list`)
-    }
-  }
-  if (isUswdsPage(page)) checkUswdsFields(page, errors)
-  if (isSettingsPage(page)) checkSettingsFields(page, errors)
-  if (data.kind === 'static')
-    errors.push(...reactDeclarationProblems(page, false))
+  const { slug } = page
+  errors.push(
+    ...fieldsProblems(page).map((problem) => problem.message),
+    ...(page.data.kind === 'static' ? reactProblems(page) : []).map(
+      (problem) => `${slug}: ${problem.message}`,
+    ),
+    ...guaranteesProblems(page).map((problem) => problem.message),
+  )
   // The messages name the page file; the caller adds it, so drop it here.
   errors.push(
     ...declarationErrors(
@@ -500,25 +350,6 @@ function checkFrontMatter(page, errors, facts) {
       facts.fixturesRoot ? { fixturesRoot: facts.fixturesRoot } : undefined,
     ).map((error) => error.replace(`${slug}.md: `, '')),
   )
-
-  const ids = new Set()
-  for (const guarantee of list(data.guarantees)) {
-    const { id, claim, ...rest } = guarantee ?? {}
-    if (!id || !claim) {
-      errors.push('each guarantee needs "id" and "claim"')
-      continue
-    }
-    if (Object.keys(rest).length > 0) {
-      errors.push(
-        `guarantee "${id}": only "id" and "claim" belong on the page; tests cite the guarantee, not the other way round (found "${Object.keys(rest).join('", "')}")`,
-      )
-    }
-    if (ids.has(id)) errors.push(`duplicate guarantee id "${id}"`)
-    ids.add(id)
-  }
-  if (Array.isArray(data.guarantees) && ids.size === 0) {
-    errors.push('a page must state at least one guarantee')
-  }
   checkClaimComments(page, errors)
 }
 
@@ -589,61 +420,21 @@ function checkBody(page, errors) {
   }
 }
 
-/**
- * Whether `styles` is an element modifier named for the value:
- * `<styles-class>__<element>--<value>`, the element a BEM element name.
- */
-const isElementModifier = (styles, cls, value) => {
-  const prefix = `${cls}__`
-  const suffix = `--${value}`
-  if (!styles.startsWith(prefix) || !styles.endsWith(suffix)) return false
-  const element = styles.slice(prefix.length, styles.length - suffix.length)
-  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(element)
-}
-
 function checkVariants(page, css, errors) {
   const { data } = page
   const cls = data['styles-class']
   const bound = new Set()
 
-  for (const variant of list(data.variants)) {
-    const { axis, values } = variant ?? {}
-    if (!axis || !Array.isArray(values) || variant.default === undefined) {
-      errors.push('each variant needs "axis", "default" and a "values" list')
-      continue
-    }
+  errors.push(...variantProblems(page).map((problem) => problem.message))
+  for (const variant of list(data.variants).filter(isVariant)) {
+    const { axis } = variant
     const hasModifier = variant['default-modifier']
-    if (hasModifier !== undefined && typeof hasModifier !== 'boolean') {
-      errors.push(`variant "${axis}": default-modifier must be true or false`)
-    }
-    const names = values.map((entry) => entry?.value)
-    if (!names.includes(variant.default)) {
-      errors.push(
-        `variant "${axis}": default "${variant.default}" is not one of its values`,
-      )
-    }
-    for (const entry of values) {
-      const label = `variant "${axis}=${entry?.value ?? entry}"`
-      if (entry === null || typeof entry !== 'object' || !entry.value) {
-        errors.push(
-          `${label}: each value must be an object with "value", "description" and "styles"`,
-        )
-        continue
-      }
-      const { description, styles } = entry
-      const isDefault = entry.value === variant.default
+    for (const entry of variant.values.filter(isValue)) {
+      const label = `variant "${axis}=${entry.value}"`
+      const { styles } = entry
+      if (!isText(styles)) continue
       const modifier = `${cls}--${entry.value}`
-      if (typeof description !== 'string' || description.trim() === '') {
-        errors.push(`${label}: no description`)
-      }
-      if (typeof styles !== 'string' || styles.trim() === '') {
-        errors.push(`${label}: no styles binding`)
-        continue
-      }
-      if (isDefault) {
-        if (styles !== 'none') {
-          errors.push(`${label}: the default's styles binding must be none`)
-        }
+      if (entry.value === variant.default) {
         if (hasModifier === true && !css.classes.has(modifier)) {
           errors.push(
             `${label}: default-modifier is set but there is no .${modifier} rule`,
@@ -656,11 +447,10 @@ function checkVariants(page, css, errors) {
         }
         continue
       }
-      if (styles !== modifier && !isElementModifier(styles, cls, entry.value)) {
-        errors.push(
-          `${label}: the styles binding "${styles}" must be the value's own modifier class ${modifier}, or an element modifier ${cls}__<element>--${entry.value}`,
-        )
-      } else if (!css.classes.has(styles)) {
+      if (
+        isStylesBinding(styles, cls, entry.value) &&
+        !css.classes.has(styles)
+      ) {
         errors.push(`${label}: no .${styles} rule in the compiled CSS`)
       }
       bound.add(styles)
@@ -1234,7 +1024,13 @@ async function main() {
     const css = await readCompiledCss()
     const utilities = await readUtilityCss()
     const patterns = utilityPatterns(allPages)
-    errors.push(...missingDeclarations(pages))
+    errors.push(
+      ...pages.flatMap((page) =>
+        accessibilityProblems(page, { depth: 'presence' }).map(
+          (problem) => `${problem.file}: ${problem.message}`,
+        ),
+      ),
+    )
     const coverage = await readCoverage()
     const manifest = readManifest()
     for (const page of pages) {

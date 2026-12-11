@@ -17,9 +17,13 @@ import {
   RUNS,
   selectTargets,
 } from './claims.mjs'
-import { readPages, REGION_WIDTHS } from '@pathableai/component-pages'
+import {
+  accessibilityProblems,
+  readPages,
+  REGION_WIDTHS,
+} from '@pathableai/component-pages'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
-import { enrolled, missingDeclarations } from './claims-declaration.mjs'
+import { enrolled } from './claims-declaration.mjs'
 import {
   cases,
   pageMarkdown,
@@ -1023,7 +1027,10 @@ test('every static page in the real repository declares its claims', () => {
   for (const page of statics) {
     assert.equal(enrolled(page), true, page.slug)
   }
-  assert.deepEqual(missingDeclarations(pages), [])
+  assert.deepEqual(
+    pages.flatMap((page) => accessibilityProblems(page, { depth: 'presence' })),
+    [],
+  )
   const { rows } = planRuns(
     selectTargets(pages, [], repoFixtures),
     repoFixtures,

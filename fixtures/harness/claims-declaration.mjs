@@ -270,23 +270,6 @@ function checkFamily(where, id, entry, context, errors) {
 }
 
 /**
- * One error per static page with no `accessibility` field, naming the page
- * file. The claims runner and the component page check (`main()`) both call
- * this, over source pages.
- */
-export function missingDeclarations(pages) {
-  return pages
-    .filter(
-      (page) =>
-        page.data?.kind === 'static' && page.data.accessibility === undefined,
-    )
-    .map(
-      (page) =>
-        `${page.file ?? `${page.slug}.md`}: a static page must declare its accessibility claims in an "accessibility" field; a new static page enrolls when it is added`,
-    )
-}
-
-/**
  * Every rule a page's accessibility declaration breaks, as messages that name
  * the page file and the family or state: the schema's shape rules first, then
  * the rules that read the fixtures. `page` is `{ slug, data }`; fixtures are

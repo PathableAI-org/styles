@@ -59,8 +59,8 @@
  * matter (`export`, and `props`: a list of { name, description }), and every
  * variant value binds a React prop and value. The React target throws
  * ComponentDocsError for a missing or malformed declaration (see
- * reactDeclarationProblems; check-component-pages applies the shape rules to
- * an uncovered page that declares `react`), and inserts a generated `## Props`
+ * reactDeclarationProblems; check-component-pages applies the page declaration
+ * schema's shape rules to an uncovered page that declares `react`), and inserts a generated `## Props`
  * section (the export, the declared props and one row per bound variant axis)
  * immediately before the page's `## Variants` heading. The props check
  * (react-props.mjs) compares the declarations with the built types.
@@ -89,6 +89,8 @@ import { parse } from 'yaml'
 import {
   FAMILIES,
   accessibilityProblems as schemaAccessibilityProblems,
+  reactProblems,
+  variantProblems,
 } from '@pathableai/component-pages'
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
@@ -266,8 +268,6 @@ function cssFilesProblems(page, segments, sources) {
 const variantAxes = (page) =>
   Array.isArray(page.data?.variants) ? page.data.variants : []
 
-const hasText = (value) => typeof value === 'string' && value.trim() !== ''
-
 /** The lines of `<!-- variants -->` placeholders not under `## Variants`. */
 function placeholdersOutsideVariants(markdown) {
   const lines = []
@@ -308,28 +308,8 @@ function variantsProblems(page, segments) {
     )
   }
   if (isStatic || found.length > 0) {
-    for (const axis of axes) {
-      if (!Array.isArray(axis?.values)) {
-        problems.push(
-          `${page.slug}: variant axis "${axis?.axis}" has no "values" list`,
-        )
-        continue
-      }
-      for (const entry of axis.values) {
-        const where = `${page.slug}: variant "${axis.axis}=${entry?.value ?? entry}"`
-        if (entry === null || typeof entry !== 'object') {
-          problems.push(
-            `${where} must be an object with "value", "description" and "styles"`,
-          )
-          continue
-        }
-        if (!hasText(entry.description)) {
-          problems.push(`${where} has no description`)
-        }
-        if (!hasText(entry.styles)) {
-          problems.push(`${where} has no styles binding`)
-        }
-      }
+    for (const problem of variantProblems(page, { depth: 'render' })) {
+      problems.push(`${page.slug}: ${problem.message}`)
     }
   }
   return problems
@@ -463,131 +443,9 @@ const plain = (text) => text.replace(/\s+/gu, ' ').trim()
  * page declares is checked.
  */
 export function reactDeclarationProblems(page, required) {
-  const { slug, data } = page
-  const problems = []
-  const declared = data?.react
-  const props = []
-  /** Checks one export's `export` and `props`; `label` names the field in messages. */
-  const checkExport = (entry, label, names, classes = false) => {
-    if (!hasText(entry.export) || !IDENTIFIER.test(entry.export.trim())) {
-      problems.push(
-        `${slug}: ${label}.export must be the name of the export, an identifier`,
-      )
-    } else if (exportNames.has(entry.export.trim())) {
-      problems.push(
-        `${slug}: the export "${entry.export.trim()}" is declared twice on the page`,
-      )
-    } else {
-      exportNames.add(entry.export.trim())
-    }
-    if (
-      classes &&
-      (!Array.isArray(entry.classes) ||
-        entry.classes.length === 0 ||
-        !entry.classes.every(
-          (name) =>
-            typeof name === 'string' && /^pathable-[a-z0-9_-]+$/u.test(name),
-        ))
-    ) {
-      problems.push(
-        `${slug}: ${label}.classes must be a non-empty list of the pathable-* classes the export renders`,
-      )
-    }
-    if (!Array.isArray(entry.props)) {
-      problems.push(`${slug}: ${label}.props must be a list (it may be empty)`)
-      return
-    }
-    const seen = new Set()
-    for (const prop of entry.props) {
-      const name = prop?.name
-      if (!hasText(name)) {
-        problems.push(`${slug}: every ${label} prop needs a non-empty "name"`)
-        continue
-      }
-      if (!hasText(prop.description)) {
-        problems.push(`${slug}: ${label} prop "${name}" has no description`)
-      }
-      if (seen.has(name)) {
-        problems.push(`${slug}: ${label} prop "${name}" is declared twice`)
-      }
-      seen.add(name)
-      names.push(name)
-    }
-  }
-  const exportNames = new Set()
-  if (declared === undefined) {
-    if (required) {
-      problems.push(
-        `${slug}: the React package covers this page, so it needs a "react" front matter field with "export" and "props"`,
-      )
-    }
-  } else if (
-    declared === null ||
-    typeof declared !== 'object' ||
-    Array.isArray(declared)
-  ) {
-    problems.push(
-      `${slug}: "react" must be an object with "export" and "props"`,
-    )
-  } else {
-    checkExport(declared, 'react', props)
-    const additional = declared['additional-exports']
-    if (additional !== undefined) {
-      if (!Array.isArray(additional)) {
-        problems.push(
-          `${slug}: react.additional-exports must be a list of exports, each with "export", "classes" and "props"`,
-        )
-      } else {
-        additional.forEach((entry, index) => {
-          if (
-            entry === null ||
-            typeof entry !== 'object' ||
-            Array.isArray(entry)
-          ) {
-            problems.push(
-              `${slug}: react.additional-exports[${index}] must be an object with "export", "classes" and "props"`,
-            )
-            return
-          }
-          checkExport(entry, `react.additional-exports[${index}]`, [], true)
-        })
-      }
-    }
-  }
-  for (const axis of variantAxes(page)) {
-    const byValue = new Map()
-    let boundProp
-    for (const entry of Array.isArray(axis?.values) ? axis.values : []) {
-      if (entry === null || typeof entry !== 'object') continue
-      const where = `${slug}: variant "${axis.axis}=${entry.value}"`
-      if (entry.react === undefined && !required) continue
-      const { prop, value } = entry.react ?? {}
-      if (!hasText(prop) || !hasText(value)) {
-        problems.push(
-          `${where} needs a react binding with a string "prop" and "value"`,
-        )
-        continue
-      }
-      if (boundProp !== undefined && boundProp !== prop) {
-        problems.push(
-          `${where} binds the React prop "${prop}", but the axis's other values bind "${boundProp}"`,
-        )
-      }
-      boundProp ??= prop
-      if (byValue.has(value)) {
-        problems.push(
-          `${where} binds the React value "${value}", which "${axis.axis}=${byValue.get(value)}" binds too`,
-        )
-      }
-      byValue.set(value, entry.value)
-      if (props.includes(prop)) {
-        problems.push(
-          `${where} binds the React prop "${prop}", which react.props also declares`,
-        )
-      }
-    }
-  }
-  return problems
+  return reactProblems(page, { required }).map(
+    (problem) => `${page.slug}: ${problem.message}`,
+  )
 }
 
 /** One export's props table; `variantRows` adds a row per bound variant axis. */

@@ -738,7 +738,7 @@ describe('component docs: variants placeholder', () => {
             cssFiles: ['base.css'],
           }),
         ).join('\n'),
-        /widget: variant "tone=plain" has no description/u,
+        /widget: variant "tone=plain": no description/u,
       )
     }
   })
@@ -752,7 +752,7 @@ describe('component docs: variants placeholder', () => {
           cssFiles: ['base.css'],
         }),
       ).join('\n'),
-      /variant "tone=loud" has no styles binding/u,
+      /variant "tone=loud": no styles binding/u,
     )
   })
 
@@ -765,7 +765,7 @@ describe('component docs: variants placeholder', () => {
           stylesOnly,
         ),
       ).join('\n'),
-      /variant "tone=plain" must be an object/u,
+      /variant "tone=plain": each value must be an object with "value", "description" and "styles"/u,
     )
   })
 
