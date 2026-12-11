@@ -733,11 +733,17 @@ jobs:
         with:
           pattern: accessibility-claims-shard-*
           path: ${{ runner.temp }}/shards
+      # download-artifact unpacks a lone matching artifact straight into
+      # $SHARDS rather than into a folder named after it, and only the
+      # declarations report exists when no component is affected, so the
+      # reports are found at any depth rather than by a */ glob.
       - name: Merge claims reports
         env:
           FIXTURES_CLAIMS_REPORT: ${{ runner.temp }}/claims-report.json
           SHARDS: ${{ runner.temp }}/shards
-        run: pnpm --filter @pathableai/fixtures merge:claims "$SHARDS"/*/claims-report.json
+        run: |
+          mapfile -t reports < <(find "$SHARDS" -type f -name claims-report.json | sort)
+          pnpm --filter @pathableai/fixtures merge:claims "${reports[@]}"
       - name: Upload claims report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
