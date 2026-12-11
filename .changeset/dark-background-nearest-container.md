@@ -11,7 +11,8 @@ pressed, and a hint, error message, checkbox or radio description, calendar
 day, process list heading or form link is white or pale there. Every light
 surface resets these, so the nearest container decides: the `bg-white`,
 `bg-base-lightest`, `bg-base-lighter` and other light `bg-*` utilities, the
-card, summary box, table, breadcrumb, pagination, alert and footer sections.
+card, summary box, white checkbox and radio tile labels, table, breadcrumb,
+pagination, alert and footer sections.
 This fixes the "Next" link in the pagination, which was 1.1:1 on white.
 
 Text that sets its own dark colour and has no surface, such as a checkbox

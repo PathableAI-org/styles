@@ -52,7 +52,8 @@
 // `pathable-dark-background` a white tile label is a light surface: it resets
 // the on-dark properties, as the summary box does, so the description keeps its
 // own colour instead of white on white (DEV-120). A tinted tile shows the dark
-// container through it, so it keeps them and its text stays light on dark.
+// container through it, so it keeps them: its description stays light, but
+// its label stays dark on a dark surface, a known limit DEV-120 records.
 .pathable-checkbox__input--tile:not(
     :is(:checked, :indeterminate, [data-indeterminate]):not(
       :disabled,

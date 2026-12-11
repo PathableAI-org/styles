@@ -228,8 +228,9 @@ inherits white. Each component page states in one sentence how it behaves here; 
   the container. The light surfaces are every background utility that gives the
   brand text colour at least 4.5:1 (`bg-white`, `bg-base-lightest`,
   `bg-base-lighter` and the other light `bg-*` utilities, and their `hover:`
-  variants while hovered), the card container, the summary box, the table, the
-  breadcrumb, the pagination, the alert and the footer sections. Text there is
+  variants while hovered), the card container, the summary box, the label of a white checkbox or radio
+  tile (unchecked, disabled or `aria-disabled`), the table, the breadcrumb, the
+  pagination, the alert and the footer sections. Text there is
   the brand text colour, and a `pathable-link` is Tech Teal, #015a76, visited
   or not.
 - The nearest container decides, so a `pathable-dark-background` nested in a
