@@ -125,7 +125,7 @@ const pathableClasses = z
   .min(1)
 
 const is = (schema, value) => schema.safeParse(value).success
-const isText = (value) => is(text, value)
+export const isText = (value) => is(text, value)
 const list = (value) => (Array.isArray(value) ? value : [])
 
 /**
@@ -414,13 +414,50 @@ const variantShape = z.looseObject({
   default: z.custom((value) => value !== undefined),
   values: z.array(z.unknown()),
 })
-const isVariant = (value) => is(variantShape, value)
+export const isVariant = (value) => is(variantShape, value)
 const onVariant = { when: (payload) => isVariant(payload.value) }
 
 /** The label of a value in a message: `variant "<axis>=<value>"`. */
 const labelOf = (variant, entry) =>
   `variant "${variant.axis}=${entry?.value ?? entry}"`
-const isValue = (entry) => is(mapping, entry) && Boolean(entry.value)
+export const isValue = (entry) => is(mapping, entry) && Boolean(entry.value)
+const isObject = (entry) => entry !== null && typeof entry === 'object'
+
+const hasValuesList = (axis) => Array.isArray(axis?.values)
+
+/** The rule that an axis has a `values` list; one problem for that axis. */
+const valuesListRule = z.refine(hasValuesList, {
+  error: ({ input }) => `variant axis "${input?.axis}" has no "values" list`,
+})
+
+/**
+ * The rules of one value of `axis`, defined once for both depths: it is an
+ * object (`isEntry` decides what counts), with a description and a styles
+ * binding.
+ */
+const valueSchema = (axis, isEntry) => {
+  const problem = (message) => ({
+    error: ({ input }) => `${labelOf(axis, input)}: ${message}`,
+    when: (payload) => isEntry(payload.value),
+  })
+  return z
+    .unknown()
+    .refine(isEntry, {
+      error: ({ input }) =>
+        `${labelOf(axis, input)}: each value must be an object with "value", "description" and "styles"`,
+    })
+    .refine((entry) => isText(entry.description), problem('no description'))
+    .refine((entry) => isText(entry.styles), problem('no styles binding'))
+}
+
+/** Runs the value rules over each value of an axis, reporting every problem. */
+const valueRules = (isEntry, when) =>
+  eachProblem((axis, add) => {
+    for (const entry of axis.values) {
+      const result = valueSchema(axis, isEntry).safeParse(entry)
+      for (const issue of result.error?.issues ?? []) add(issue.message)
+    }
+  }, when)
 
 /** Reports `message` for each value of a variant that `broken` selects. */
 const eachValue = (broken, message) =>
@@ -445,10 +482,13 @@ const isElementModifier = (styles, cls, value) => {
 export const isStylesBinding = (styles, cls, value) =>
   styles === `${cls}--${value}` || isElementModifier(styles, cls, value)
 
-const variantItem = only(
-  variantShape,
-  'each variant needs "axis", "default" and a "values" list',
-)
+const variantItem = z
+  .unknown()
+  .check(valuesListRule)
+  .refine(isVariant, {
+    error: 'each variant needs "axis", "default" and a "values" list',
+    when: (payload) => hasValuesList(payload.value),
+  })
   .refine(
     (variant) =>
       variant['default-modifier'] === undefined ||
@@ -469,19 +509,7 @@ const variantItem = only(
     },
   )
   .check(
-    eachValue(
-      (entry) => !isValue(entry),
-      (variant, entry) =>
-        `${labelOf(variant, entry)}: each value must be an object with "value", "description" and "styles"`,
-    ),
-    eachValue(
-      (entry) => isValue(entry) && !isText(entry.description),
-      (variant, entry) => `${labelOf(variant, entry)}: no description`,
-    ),
-    eachValue(
-      (entry) => isValue(entry) && !isText(entry.styles),
-      (variant, entry) => `${labelOf(variant, entry)}: no styles binding`,
-    ),
+    valueRules(isValue, onVariant),
     eachValue(
       (entry, variant) =>
         isValue(entry) &&
@@ -515,42 +543,15 @@ const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
 )
 
 /**
- * The render depth of the variants: only the shape of each value that the
- * component docs render reads. The axis with no "values" list has its own
- * wording here.
+ * The render depth of the variants: only the rules the component docs render
+ * reads, the values list and the shape of each value, shared with the full
+ * depth.
  */
-const renderValue = (axis) => {
-  const isObject = (entry) => entry !== null && typeof entry === 'object'
-  const onObject = { when: (payload) => isObject(payload.value) }
-  const problem = (message) => ({
-    error: ({ input }) => `${labelOf(axis, input)}: ${message}`,
-    ...onObject,
-  })
-  return z
-    .unknown()
-    .refine(isObject, {
-      error: ({ input }) =>
-        `${labelOf(axis, input)}: each value must be an object with "value", "description" and "styles"`,
-    })
-    .refine((entry) => isText(entry.description), problem('no description'))
-    .refine((entry) => isText(entry.styles), problem('no styles binding'))
-}
-
 const renderAxis = z
   .unknown()
-  .refine((axis) => Array.isArray(axis?.values), {
-    error: ({ input }) => `variant axis "${input?.axis}" has no "values" list`,
-  })
+  .check(valuesListRule)
   .check(
-    eachProblem(
-      (axis, add) => {
-        for (const entry of axis.values) {
-          const result = renderValue(axis).safeParse(entry)
-          for (const issue of result.error?.issues ?? []) add(issue.message)
-        }
-      },
-      { when: (payload) => Array.isArray(payload.value?.values) },
-    ),
+    valueRules(isObject, { when: (payload) => hasValuesList(payload.value) }),
   )
 
 const renderVariantsSchema = z.looseObject({ variants: listOf(renderAxis) })

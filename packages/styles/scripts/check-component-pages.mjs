@@ -141,7 +141,10 @@ import {
   fieldsProblems,
   guaranteesProblems,
   isStylesBinding,
+  isText,
   isUswdsKind,
+  isValue,
+  isVariant,
   parseFrontMatter,
   parseFrontMatterDocument,
   readPages,
@@ -421,18 +424,13 @@ function checkVariants(page, css, errors) {
   const { data } = page
   const cls = data['styles-class']
   const bound = new Set()
-  const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
   errors.push(...variantProblems(page).map((problem) => problem.message))
-  for (const variant of list(data.variants)) {
-    const { axis, values } = variant ?? {}
-    if (!axis || !Array.isArray(values) || variant.default === undefined) {
-      continue
-    }
+  for (const variant of list(data.variants).filter(isVariant)) {
+    const { axis } = variant
     const hasModifier = variant['default-modifier']
-    for (const entry of values) {
-      const label = `variant "${axis}=${entry?.value ?? entry}"`
-      if (entry === null || typeof entry !== 'object' || !entry.value) continue
+    for (const entry of variant.values.filter(isValue)) {
+      const label = `variant "${axis}=${entry.value}"`
       const { styles } = entry
       if (!isText(styles)) continue
       const modifier = `${cls}--${entry.value}`

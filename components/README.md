@@ -593,8 +593,9 @@ the prefix its own output carries.
   claims. `isSelector(selector)` makes the validity of the `field-boundary`
   selector a rule when the caller has a DOM. Rules that read fixtures or the
   page's history are not in the schema.
-- `isStylesBinding(styles, cls, value)` and `isUswdsKind(kind)`: the predicates
-  the schema's rules use, for a caller that needs the same decision.
+- `isStylesBinding(styles, cls, value)`, `isUswdsKind(kind)`,
+  `isVariant(axis)`, `isValue(entry)` and `isText(value)`: the predicates the
+  schema's rules use, for a caller that needs the same decision.
 - `FAMILIES`, `FAMILY_IDS` and `REGION_WIDTHS`: the closed list of
   accessibility families (id, name and criteria), their ids and the region
   widths. `areaId`, `regionList`, `regionWidths` and `distinctGroup` are the
