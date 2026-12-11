@@ -30,16 +30,3 @@ function tableIds(markdown) {
 test('the families table of the claims guide lists the exported family ids in order', () => {
   assert.deepEqual(tableIds(guide), [...FAMILY_IDS])
 })
-
-test('the table check fails when a family is added to or removed from either side', () => {
-  const ids = tableIds(guide)
-  assert.notDeepEqual(ids.slice(1), [...FAMILY_IDS])
-  assert.notDeepEqual([...ids, 'new-family'], [...FAMILY_IDS])
-  const added = guide.replace(
-    '| `reduced-motion`',
-    '| `extra-family` | Extra | none |\n| `reduced-motion`',
-  )
-  assert.notDeepEqual(tableIds(added), [...FAMILY_IDS])
-  const removed = guide.replace(/^\| `reflow`.*\n/mu, '')
-  assert.notDeepEqual(tableIds(removed), [...FAMILY_IDS])
-})

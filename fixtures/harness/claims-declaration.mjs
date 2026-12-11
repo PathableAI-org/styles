@@ -14,24 +14,28 @@ import {
   FAMILY_IDS,
   REGION_WIDTHS,
   accessibilityProblems,
+  areaId,
+  distinctGroup,
+  regionWidths,
 } from '@pathableai/component-pages'
 import { JSDOM } from 'jsdom'
 
 import { fixturesRoot as defaultFixturesRoot } from './folders.mjs'
 import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
 
-const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-
 const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
-/** Whether `widths` is a list the schema accepts: no problem to report. */
-const validWidths = (widths) =>
-  Array.isArray(widths) &&
-  widths.length > 0 &&
-  new Set(widths).size === widths.length &&
-  widths.every((width) => REGION_WIDTHS.includes(width))
+/** Whether a JSDOM document decides `selector` is a valid selector. */
+const isSelector = (selector) => {
+  try {
+    new JSDOM('').window.document.querySelector(selector)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** Whether the page declares accessibility claims, which enrolls it. */
 export const enrolled = (page) => page.data?.accessibility !== undefined
@@ -65,7 +69,7 @@ function checkAreas(where, declaration, context, errors) {
       const label = `${key === 'states' ? 'state' : 'region'} "${id}"`
       if (key === 'states' && typeof id === 'string') stateIds.add(id)
       // An id that is not kebab-case is the schema's problem alone.
-      if (typeof id !== 'string' || !KEBAB.test(id)) continue
+      if (!areaId.safeParse(id).success) continue
       if (names.includes(id)) {
         errors.push(
           `${where}: ${label}: the id equals the fixture name "${id}"`,
@@ -99,7 +103,9 @@ function checkAreas(where, declaration, context, errors) {
       ;(key === 'states' ? states : regions).set(id, {
         fixture,
         element: found[0],
-        ...(key === 'regions' && validWidths(widths) ? { widths } : {}),
+        ...(key === 'regions' && regionWidths.safeParse(widths).success
+          ? { widths }
+          : {}),
       })
     }
   }
@@ -124,10 +130,7 @@ function measures(name, region, context) {
 function checkRegionList(where, entry, cases, context, errors) {
   const list = entry.regions
   if (!Array.isArray(list)) return
-  const seen = new Set()
   for (const id of list) {
-    if (seen.has(id)) continue
-    seen.add(id)
     const region = context.regions.get(id)
     // Not declared or invalid: the schema or the area check says why.
     if (region && !cases.some((name) => measures(name, region, context))) {
@@ -154,9 +157,7 @@ function checkDistinct(where, entry, context, errors) {
   const valid = []
   for (const group of groups) {
     if (
-      !Array.isArray(group) ||
-      group.length < 2 ||
-      new Set(group).size !== group.length ||
+      !distinctGroup.safeParse(group).success ||
       !group.every((id) => context.regions.has(id))
     ) {
       continue
@@ -229,12 +230,8 @@ function checkFieldBoundary(where, declaration, context, errors) {
   if (!isText(selector)) return
   const label = `${where}: "field-boundary"`
   const { slug, names, document } = context
-  try {
-    new JSDOM('').window.document.querySelector(selector)
-  } catch {
-    errors.push(`${label}: "${selector}" is not a valid selector`)
-    return
-  }
+  // A selector the schema found invalid is its problem alone.
+  if (!isSelector(selector)) return
   // As the runner: the nearest match counts, and only inside the fixture's
   // own markup (the runner's fixture root holds the body's content).
   const inside = (el) => el && !['HTML', 'BODY'].includes(el.tagName)
@@ -301,7 +298,7 @@ export function declarationErrors(
   if (declaration === undefined) return []
   const file = page.file ?? `${page.slug}.md`
   const where = `${file}: accessibility`
-  const errors = accessibilityProblems(page).map(
+  const errors = accessibilityProblems(page, { isSelector }).map(
     (problem) => `${problem.file}: ${problem.message}`,
   )
   if (page.data.kind !== 'static' || !isMapping(declaration)) return errors

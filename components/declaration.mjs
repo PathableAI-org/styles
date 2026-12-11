@@ -9,8 +9,10 @@
  * wrong; the caller adds whatever prefix its own output carries. A page is
  * `{ file?, slug, data }`: `file` defaults to `<slug>.md`.
  *
- * Every part is one schema over the whole front matter whose refinements all
- * run: Zod never skips a rule because an earlier field failed, so one page
+ * Every part is one Zod schema over the whole front matter. Shapes are
+ * objects, arrays, enums and literals with their own messages; a rule that
+ * reads more than one field is a refinement on the schema that owns those
+ * fields, set to run even when an earlier field failed (`when`), so one page
  * reports every problem it has.
  */
 
@@ -90,36 +92,90 @@ export const FAMILY_IDS = Object.freeze(FAMILIES.map((family) => family.id))
 export const REGION_WIDTHS = Object.freeze([1280, 375])
 
 // ---------------------------------------------------------------------------
-// Leaf schemas and helpers
+// Leaf schemas and the rule helpers
 
-const text = z.string().refine((value) => value.trim() !== '')
-const kebab = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u)
-const pathableClass = z.string().regex(/^pathable-[a-z0-9_-]+$/u)
-const identifier = z.string().regex(/^[A-Za-z_$][\w$]*$/u)
+const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
+
+/** An id in kebab-case: the id of a state or a region. */
+export const areaId = z.string().regex(KEBAB)
+
+/** The `widths` of a region: unrepeated run widths, at least one. */
+export const regionWidths = z
+  .array(z.literal(REGION_WIDTHS))
+  .min(1)
+  .refine((widths) => new Set(widths).size === widths.length)
+
+const text = z.string().regex(/\S/u)
+
+/** A `distinct` group: at least two different region ids. */
+export const distinctGroup = z
+  .array(text)
+  .min(2)
+  .refine((group) => new Set(group).size === group.length)
+
+const mapping = z.looseObject({})
+const textList = z.array(text).min(1)
 const finiteNumber = z.number().finite()
-const mapping = z.custom(
-  (value) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value),
-)
+const anyNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal([Infinity, -Infinity]),
+])
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
+const identifier = z.string().regex(IDENTIFIER)
+const pathableClasses = z
+  .array(z.string().regex(/^pathable-[a-z0-9_-]+$/u))
+  .min(1)
 
 const is = (schema, value) => schema.safeParse(value).success
-const isMapping = (value) => is(mapping, value)
 const isText = (value) => is(text, value)
 const list = (value) => (Array.isArray(value) ? value : [])
 
 /**
- * A schema over a whole front matter whose refinement `check(data, add)`
- * reports problems with `add(message)`. The base type accepts anything, so the
- * refinement always runs.
+ * One message for a value that does not match `schema`, however it fails.
+ * `z.custom` aborts by default, which would stop the refinements of the
+ * objects around it; these keep them running.
  */
-const part = (check) =>
-  z.unknown().superRefine((data, ctx) => {
-    check(data ?? {}, (message) => ctx.addIssue({ code: 'custom', message }))
-  })
+const only = (schema, error) =>
+  z.custom((value) => is(schema, value), { error, abort: false })
 
-/** The problems of `schema` over `data`, as `{ file, message }`. */
+/**
+ * The items of a list, or nothing when the value is not a list: a value that
+ * is not a list is the fields part's problem to report.
+ */
+const listOf = (item, ...checks) =>
+  z
+    .preprocess(
+      (value) => (Array.isArray(value) ? value : undefined),
+      z
+        .array(item)
+        .check(...checks)
+        .optional(),
+    )
+    .optional()
+
+/** Run a refinement even when an earlier field failed, on a mapping only. */
+const onMapping = (extra = () => true) => ({
+  when: (payload) => is(mapping, payload.value) && extra(payload),
+})
+
+/** A refinement that adds one problem per call to `add(value)`. */
+const eachProblem = (report, when) =>
+  z.superRefine((value, ctx) => {
+    report(value, (message) => ctx.addIssue({ code: 'custom', message }))
+  }, when)
+
+/** The rule that a mapping holds no key outside `allowed`: one problem per key. */
+const closed = (allowed, message, extra) =>
+  eachProblem((value, add) => {
+    for (const key of Object.keys(value)) {
+      if (!allowed.includes(key)) add(message(key, value))
+    }
+  }, onMapping(extra))
+
+/** Problems of `schema` over `data`, as `{ file, message }`. */
 function problemsOf(schema, data, file) {
-  const result = schema.safeParse(data)
+  const result = schema.safeParse(data ?? {})
   if (result.success) return []
   return result.error.issues.map((issue) => ({ file, message: issue.message }))
 }
@@ -129,30 +185,7 @@ const fileOf = (page) => page.file ?? `${page.slug}.md`
 // ---------------------------------------------------------------------------
 // Fields by kind, USWDS fields and guarantees
 
-const REQUIRED_FIELDS = [
-  'name',
-  'slug',
-  'kind',
-  'summary',
-  'styles-class',
-  'variants',
-  'guarantees',
-]
-const FIELDS = {
-  utility: [
-    'name',
-    'slug',
-    'kind',
-    'summary',
-    'uswds',
-    'classes',
-    'guarantees',
-  ],
-  token: ['name', 'slug', 'kind', 'summary', 'uswds', 'guarantees'],
-  settings: ['name', 'slug', 'kind', 'summary'],
-}
 const KINDS = ['static', 'utility', 'token', 'settings']
-const kindSchema = z.enum(KINDS)
 const USWDS_KINDS = {
   utility: {
     prefix: 'https://designsystem.digital.gov/utilities/',
@@ -165,188 +198,444 @@ const USWDS_KINDS = {
 }
 const SETTINGS_URL = 'https://designsystem.digital.gov/documentation/settings/'
 
-const fieldsOf = (kind) => FIELDS[kind] ?? REQUIRED_FIELDS
-const optionalFieldsOf = (kind) =>
-  kind === 'settings'
-    ? ['uswds']
-    : kind === 'static' || kind === undefined
-      ? ['react', 'accessibility']
-      : []
-
-function uswdsProblems(data, slug, add) {
-  const { prefix, slug: slugPrefix } = USWDS_KINDS[data.kind]
-  if (!slug.startsWith(slugPrefix)) {
-    add(`a ${data.kind} page's slug must start with "${slugPrefix}"`)
-  }
-  if (data.uswds !== undefined) {
-    if (typeof data.uswds !== 'string' || !data.uswds.startsWith(prefix)) {
-      add(
-        `"uswds" must be a ${prefix}… URL for a ${data.kind} page; received "${data.uswds}"`,
-      )
-    } else if (!data.uswds.endsWith('/') || data.uswds === prefix) {
-      add(
-        `"uswds" must name one page under ${prefix} and end with "/"; received "${data.uswds}"`,
-      )
-    }
-  }
-  if (data.kind === 'utility' && Array.isArray(data.classes)) {
-    if (data.classes.length === 0) {
-      add('"classes" must list at least one class pattern')
-    }
-    for (const pattern of data.classes) {
-      if (!isText(pattern))
-        add('each entry of "classes" must be a non-empty string')
-    }
-  }
-}
-
-function settingsProblems(data, slug, add) {
-  if (slug !== 'settings' && !slug.startsWith('settings-')) {
-    add('a settings page\'s slug must be "settings" or start with "settings-"')
-  }
-  if (
-    data.uswds !== undefined &&
-    (typeof data.uswds !== 'string' || !data.uswds.startsWith(SETTINGS_URL))
-  ) {
-    add(
-      `"uswds" must be a ${SETTINGS_URL}… URL for a settings page; received "${data.uswds}"`,
-    )
-  }
-}
-
-function guaranteeProblems(data, add) {
-  const ids = new Set()
-  for (const guarantee of list(data.guarantees)) {
-    const { id, claim, ...rest } = guarantee ?? {}
-    if (!id || !claim) {
-      add('each guarantee needs "id" and "claim"')
-      continue
-    }
-    if (Object.keys(rest).length > 0) {
-      add(
-        `guarantee "${id}": only "id" and "claim" belong on the page; tests cite the guarantee, not the other way round (found "${Object.keys(rest).join('", "')}")`,
-      )
-    }
-    if (ids.has(id)) add(`duplicate guarantee id "${id}"`)
-    ids.add(id)
-  }
-  if (Array.isArray(data.guarantees) && ids.size === 0) {
-    add('a page must state at least one guarantee')
-  }
-}
-
-/** The fields, USWDS fields and guarantees of a page (not a part of its own). */
-const fieldsSchema = (slug) =>
-  part((data, add) => {
-    const fields = fieldsOf(data.kind)
-    const optional = optionalFieldsOf(data.kind)
-    const uswdsKind = data.kind in USWDS_KINDS
-    for (const field of fields) {
-      if (data[field] === undefined)
-        add(`missing front matter field "${field}"`)
-    }
-    for (const field of Object.keys(data)) {
-      // A declaration on another kind is reported by the accessibility part.
-      if (field === 'accessibility') continue
-      if (fields.includes(field) || optional.includes(field)) continue
-      add(
-        uswdsKind && ['styles-class', 'variants'].includes(field)
-          ? `a ${data.kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
-          : data.kind === 'settings' &&
-              ['styles-class', 'variants', 'classes', 'guarantees'].includes(
-                field,
-              )
-            ? `a settings page has no "${field}": it is information only and states no consumer contract`
-            : `unknown front matter field "${field}"`,
-      )
-    }
-    if (data.slug !== undefined && data.slug !== slug) {
-      add(`slug "${data.slug}" does not match the file name "${slug}.md"`)
-    }
-    if (data.kind !== undefined && !is(kindSchema, data.kind)) {
-      add(`kind must be one of ${KINDS.join(', ')}; received "${data.kind}"`)
-    }
-    for (const field of ['variants', 'classes', 'guarantees']) {
-      if (
-        fields.includes(field) &&
-        data[field] !== undefined &&
-        !Array.isArray(data[field])
-      ) {
-        add(`"${field}" must be a list`)
-      }
-    }
-    if (uswdsKind) uswdsProblems(data, slug, add)
-    if (data.kind === 'settings') settingsProblems(data, slug, add)
+const missing = (field) => `missing front matter field "${field}"`
+const defined = (field) =>
+  z.custom((value) => value !== undefined, {
+    error: missing(field),
+    abort: false,
+  })
+const listField = (field) =>
+  z.array(z.unknown(), {
+    error: (issue) =>
+      issue.input === undefined ? missing(field) : `"${field}" must be a list`,
   })
 
-const guaranteesSchema = part((data, add) => guaranteeProblems(data, add))
+/** The `uswds` field of a utility or token page: one page under its prefix. */
+function uswdsField(kind) {
+  const { prefix } = USWDS_KINDS[kind]
+  const wrong = (issue) =>
+    issue.input === undefined
+      ? missing('uswds')
+      : `"uswds" must be a ${prefix}… URL for a ${kind} page; received "${issue.input}"`
+  return z
+    .string({ error: wrong })
+    .startsWith(prefix, { error: wrong })
+    .refine((value) => value.endsWith('/') && value !== prefix, {
+      error: (issue) =>
+        `"uswds" must name one page under ${prefix} and end with "/"; received "${issue.input}"`,
+      when: (payload) =>
+        typeof payload.value === 'string' && payload.value.startsWith(prefix),
+    })
+}
+
+const classPatterns = z
+  .array(only(text, 'each entry of "classes" must be a non-empty string'), {
+    error: (issue) =>
+      issue.input === undefined
+        ? missing('classes')
+        : '"classes" must be a list',
+  })
+  .min(1, {
+    error: '"classes" must list at least one class pattern',
+    when: (payload) => Array.isArray(payload.value),
+  })
+
+/** The fields every kind but a settings page requires, by kind. */
+const requiredFields = (kind) =>
+  kind === 'utility'
+    ? {
+        uswds: uswdsField('utility'),
+        classes: classPatterns,
+        guarantees: listField('guarantees'),
+      }
+    : kind === 'token'
+      ? { uswds: uswdsField('token'), guarantees: listField('guarantees') }
+      : kind === 'settings'
+        ? {}
+        : {
+            'styles-class': defined('styles-class'),
+            variants: listField('variants'),
+            guarantees: listField('guarantees'),
+          }
+
+/** The optional fields of a kind (`accessibility` is the accessibility part's). */
+const optionalFields = (kind) =>
+  kind === 'settings'
+    ? {
+        uswds: z
+          .string({ error: settingsUswdsMessage })
+          .startsWith(SETTINGS_URL, { error: settingsUswdsMessage })
+          .optional(),
+      }
+    : kind === 'static' || kind === undefined
+      ? { react: z.unknown().optional() }
+      : {}
+
+function settingsUswdsMessage(issue) {
+  return `"uswds" must be a ${SETTINGS_URL}… URL for a settings page; received "${issue.input}"`
+}
+
+const unknownFieldMessage = (kind) => (field) =>
+  kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
+    ? `a ${kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
+    : kind === 'settings' &&
+        ['styles-class', 'variants', 'classes', 'guarantees'].includes(field)
+      ? `a settings page has no "${field}": it is information only and states no consumer contract`
+      : `unknown front matter field "${field}"`
+
+/** The fields, USWDS fields and slug rules of a page of `kind` (not a part of its own). */
+function fieldsSchema(kind, slug) {
+  const shape = {
+    name: defined('name'),
+    slug: z.literal(slug, {
+      error: (issue) =>
+        issue.input === undefined
+          ? missing('slug')
+          : `slug "${issue.input}" does not match the file name "${slug}.md"`,
+    }),
+    kind: z.enum(KINDS, {
+      error: (issue) =>
+        issue.input === undefined
+          ? missing('kind')
+          : `kind must be one of ${KINDS.join(', ')}; received "${issue.input}"`,
+    }),
+    summary: defined('summary'),
+    ...requiredFields(kind),
+    ...optionalFields(kind),
+    accessibility: z.unknown().optional(),
+  }
+  let schema = z
+    .looseObject(shape)
+    .check(closed(Object.keys(shape), unknownFieldMessage(kind)))
+  if (kind in USWDS_KINDS) {
+    const { slug: slugPrefix } = USWDS_KINDS[kind]
+    schema = schema.refine(() => slug.startsWith(slugPrefix), {
+      error: `a ${kind} page's slug must start with "${slugPrefix}"`,
+      ...onMapping(),
+    })
+  }
+  if (kind === 'settings') {
+    schema = schema.refine(
+      () => slug === 'settings' || slug.startsWith('settings-'),
+      {
+        error:
+          'a settings page\'s slug must be "settings" or start with "settings-"',
+        ...onMapping(),
+      },
+    )
+  }
+  return schema
+}
+
+const wellFormedGuarantee = z.looseObject({
+  id: z.custom(Boolean),
+  claim: z.custom(Boolean),
+})
+const isGuarantee = (value) => is(wellFormedGuarantee, value)
+
+const guaranteeItem = z
+  .looseObject({}, { error: 'each guarantee needs "id" and "claim"' })
+  .refine(isGuarantee, { error: 'each guarantee needs "id" and "claim"' })
+  .refine(
+    (guarantee) =>
+      Object.keys(guarantee).every((key) => ['id', 'claim'].includes(key)),
+    {
+      error: ({ input }) =>
+        `guarantee "${input.id}": only "id" and "claim" belong on the page; tests cite the guarantee, not the other way round (found "${Object.keys(
+          input,
+        )
+          .filter((key) => !['id', 'claim'].includes(key))
+          .join('", "')}")`,
+      when: (payload) => isGuarantee(payload.value),
+    },
+  )
+
+const guaranteesSchema = z.looseObject({
+  guarantees: listOf(
+    guaranteeItem,
+    eachProblem(
+      (guarantees, add) => {
+        const ids = new Set()
+        for (const { id } of guarantees.filter(isGuarantee)) {
+          if (ids.has(id)) add(`duplicate guarantee id "${id}"`)
+          ids.add(id)
+        }
+      },
+      { when: (payload) => Array.isArray(payload.value) },
+    ),
+    z.refine((guarantees) => guarantees.some(isGuarantee), {
+      error: 'a page must state at least one guarantee',
+      when: (payload) => Array.isArray(payload.value),
+    }),
+  ),
+})
 
 // ---------------------------------------------------------------------------
 // Variants
 
-const styleClassOf = (data) => data['styles-class']
+/** The axis of a variant, its default and its values. */
+const variantShape = z.looseObject({
+  axis: z.custom(Boolean),
+  default: z.custom((value) => value !== undefined),
+  values: z.array(z.unknown()),
+})
+const isVariant = (value) => is(variantShape, value)
+const onVariant = { when: (payload) => isVariant(payload.value) }
+
+/** The label of a value in a message: `variant "<axis>=<value>"`. */
+const labelOf = (variant, entry) =>
+  `variant "${variant.axis}=${entry?.value ?? entry}"`
+const isValue = (entry) => is(mapping, entry) && Boolean(entry.value)
+
+/** Reports `message` for each value of a variant that `broken` selects. */
+const eachValue = (broken, message) =>
+  eachProblem((variant, add) => {
+    for (const entry of variant.values) {
+      if (broken(entry, variant)) add(message(variant, entry))
+    }
+  }, onVariant)
 
 /** Whether `styles` is `<cls>__<element>--<value>` with a BEM element name. */
 const isElementModifier = (styles, cls, value) => {
   const prefix = `${cls}__`
   const suffix = `--${value}`
   if (!styles.startsWith(prefix) || !styles.endsWith(suffix)) return false
-  return is(kebab, styles.slice(prefix.length, styles.length - suffix.length))
+  return is(areaId, styles.slice(prefix.length, styles.length - suffix.length))
 }
 
-/** The shape of the variants and the form of their styles bindings. */
-const variantsSchema = part((data, add) => {
-  const cls = styleClassOf(data)
-  for (const variant of list(data.variants)) {
-    const { axis, values } = variant ?? {}
-    if (!axis || !Array.isArray(values) || variant.default === undefined) {
-      add('each variant needs "axis", "default" and a "values" list')
-      continue
-    }
-    const hasModifier = variant['default-modifier']
-    if (hasModifier !== undefined && typeof hasModifier !== 'boolean') {
-      add(`variant "${axis}": default-modifier must be true or false`)
-    }
-    const names = values.map((entry) => entry?.value)
-    if (!names.includes(variant.default)) {
-      add(
-        `variant "${axis}": default "${variant.default}" is not one of its values`,
-      )
-    }
-    for (const entry of values) {
-      const label = `variant "${axis}=${entry?.value ?? entry}"`
-      if (!isMapping(entry) || !entry.value) {
-        add(
-          `${label}: each value must be an object with "value", "description" and "styles"`,
-        )
-        continue
-      }
-      const { description, styles } = entry
-      if (!isText(description)) add(`${label}: no description`)
-      if (!isText(styles)) {
-        add(`${label}: no styles binding`)
-        continue
-      }
-      if (entry.value === variant.default) {
-        if (styles !== 'none') {
-          add(`${label}: the default's styles binding must be none`)
+const variantItem = only(
+  variantShape,
+  'each variant needs "axis", "default" and a "values" list',
+)
+  .refine(
+    (variant) =>
+      variant['default-modifier'] === undefined ||
+      typeof variant['default-modifier'] === 'boolean',
+    {
+      error: ({ input }) =>
+        `variant "${input.axis}": default-modifier must be true or false`,
+      ...onVariant,
+    },
+  )
+  .refine(
+    (variant) =>
+      variant.values.map((entry) => entry?.value).includes(variant.default),
+    {
+      error: ({ input }) =>
+        `variant "${input.axis}": default "${input.default}" is not one of its values`,
+      ...onVariant,
+    },
+  )
+  .check(
+    eachValue(
+      (entry) => !isValue(entry),
+      (variant, entry) =>
+        `${labelOf(variant, entry)}: each value must be an object with "value", "description" and "styles"`,
+    ),
+    eachValue(
+      (entry) => isValue(entry) && !isText(entry.description),
+      (variant, entry) => `${labelOf(variant, entry)}: no description`,
+    ),
+    eachValue(
+      (entry) => isValue(entry) && !isText(entry.styles),
+      (variant, entry) => `${labelOf(variant, entry)}: no styles binding`,
+    ),
+    eachValue(
+      (entry, variant) =>
+        isValue(entry) &&
+        isText(entry.styles) &&
+        entry.value === variant.default &&
+        entry.styles !== 'none',
+      (variant, entry) =>
+        `${labelOf(variant, entry)}: the default's styles binding must be none`,
+    ),
+  )
+
+/** The shape of the variants and the form of the styles bindings. */
+const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
+  eachProblem((data, add) => {
+    const cls = data['styles-class']
+    for (const variant of list(data.variants).filter(isVariant)) {
+      for (const entry of variant.values) {
+        if (
+          isValue(entry) &&
+          isText(entry.styles) &&
+          entry.value !== variant.default &&
+          entry.styles !== `${cls}--${entry.value}` &&
+          !isElementModifier(entry.styles, cls, entry.value)
+        ) {
+          add(
+            `${labelOf(variant, entry)}: the styles binding "${entry.styles}" must be the value's own modifier class ${cls}--${entry.value}, or an element modifier ${cls}__<element>--${entry.value}`,
+          )
         }
-        continue
-      }
-      if (
-        styles !== `${cls}--${entry.value}` &&
-        !isElementModifier(styles, cls, entry.value)
-      ) {
-        add(
-          `${label}: the styles binding "${styles}" must be the value's own modifier class ${cls}--${entry.value}, or an element modifier ${cls}__<element>--${entry.value}`,
-        )
       }
     }
-  }
-})
+  }, onMapping()),
+)
 
 // ---------------------------------------------------------------------------
 // The React declaration
+
+/** Names the export a `react` entry belongs to, from the path of a problem. */
+const exportLabel = (path) => {
+  const at = path.indexOf('additional-exports')
+  return at < 0 ? 'react' : `react.additional-exports[${path[at + 1]}]`
+}
+
+const exportMessage = (issue) =>
+  `${exportLabel(issue.path)}.export must be the name of the export, an identifier`
+const needsName = (issue) =>
+  `every ${exportLabel(issue.path)} prop needs a non-empty "name"`
+
+const propItem = z
+  .looseObject({ name: only(text, needsName) }, { error: needsName })
+  .refine((prop) => isText(prop.description), {
+    error: (issue) =>
+      `${exportLabel(issue.path)} prop "${issue.input.name}" has no description`,
+    when: (payload) => is(mapping, payload.value) && isText(payload.value.name),
+  })
+
+/** The `export` and `props` of an export of the React package. */
+const exportField = z
+  .string({ error: exportMessage })
+  .trim()
+  .regex(IDENTIFIER, { error: exportMessage })
+
+const propsField = z
+  .array(propItem, {
+    error: (issue) =>
+      `${exportLabel(issue.path)}.props must be a list (it may be empty)`,
+  })
+  .check(
+    z.superRefine(
+      (props, ctx) => {
+        const seen = new Set()
+        for (const prop of props.filter((item) => isText(item?.name))) {
+          if (seen.has(prop.name)) {
+            ctx.addIssue({ code: 'custom', params: { name: prop.name } })
+          }
+          seen.add(prop.name)
+        }
+      },
+      {
+        error: (issue) =>
+          `${exportLabel(issue.path)} prop "${issue.params.name}" is declared twice`,
+        when: (payload) => Array.isArray(payload.value),
+      },
+    ),
+  )
+
+const additionalExport = z.looseObject(
+  {
+    export: exportField,
+    classes: only(
+      pathableClasses,
+      (issue) =>
+        `${exportLabel(issue.path)}.classes must be a non-empty list of the pathable-* classes the export renders`,
+    ),
+    props: propsField,
+  },
+  {
+    error: (issue) =>
+      `react.additional-exports[${issue.path.at(-1)}] must be an object with "export", "classes" and "props"`,
+  },
+)
+
+const exportName = (entry) =>
+  isText(entry?.export) && is(identifier, entry.export.trim())
+    ? entry.export.trim()
+    : undefined
+
+const reactDeclaration = z
+  .looseObject(
+    {
+      export: exportField,
+      props: propsField,
+      'additional-exports': z
+        .array(additionalExport, {
+          error:
+            'react.additional-exports must be a list of exports, each with "export", "classes" and "props"',
+        })
+        .optional(),
+    },
+    {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'the React package covers this page, so it needs a "react" front matter field with "export" and "props"'
+          : '"react" must be an object with "export" and "props"',
+    },
+  )
+  .check(
+    eachProblem((declared, add) => {
+      const names = new Set()
+      const entries = [declared, ...list(declared['additional-exports'])]
+      for (const entry of entries.filter((item) => is(mapping, item))) {
+        const name = exportName(entry)
+        if (name === undefined) continue
+        if (names.has(name)) {
+          add(`the export "${name}" is declared twice on the page`)
+        }
+        names.add(name)
+      }
+    }, onMapping()),
+  )
+
+/** The react bindings of the values of an axis a rule looks at. */
+const bindingsOf = (axis, required) =>
+  list(axis?.values)
+    .filter((entry) => entry !== null && typeof entry === 'object')
+    .filter((entry) => entry.react !== undefined || required)
+    .map((entry) => {
+      const { prop, value } = entry.react ?? {}
+      return {
+        entry,
+        prop,
+        value,
+        where: `variant "${axis.axis}=${entry.value}"`,
+        complete: isText(prop) && isText(value),
+      }
+    })
+
+const onAxis = { when: (payload) => is(mapping, payload.value) }
+
+/** The react bindings of one variant axis: complete, one prop, distinct values. */
+const axisBindings = (required) =>
+  z.unknown().check(
+    eachProblem((axis, add) => {
+      for (const { where, complete } of bindingsOf(axis, required)) {
+        if (!complete) {
+          add(`${where} needs a react binding with a string "prop" and "value"`)
+        }
+      }
+    }, onAxis),
+    eachProblem((axis, add) => {
+      let bound
+      for (const { where, prop, complete } of bindingsOf(axis, required)) {
+        if (!complete) continue
+        if (bound !== undefined && bound !== prop) {
+          add(
+            `${where} binds the React prop "${prop}", but the axis's other values bind "${bound}"`,
+          )
+        }
+        bound ??= prop
+      }
+    }, onAxis),
+    eachProblem((axis, add) => {
+      const byValue = new Map()
+      for (const { entry, where, value, complete } of bindingsOf(
+        axis,
+        required,
+      )) {
+        if (!complete) continue
+        if (byValue.has(value)) {
+          add(
+            `${where} binds the React value "${value}", which "${axis.axis}=${byValue.get(value)}" binds too`,
+          )
+        }
+        byValue.set(value, entry.value)
+      }
+    }, onAxis),
+  )
 
 /**
  * The React declaration of a static page and the React bindings of its
@@ -354,103 +643,28 @@ const variantsSchema = part((data, add) => {
  * which must declare `react` and bind every variant value.
  */
 const reactSchema = (required) =>
-  part((data, add) => {
-    const declared = data.react
-    const props = []
-    const exportNames = new Set()
-    const checkExport = (entry, label, names, classes = false) => {
-      if (!isText(entry.export) || !is(identifier, entry.export.trim())) {
-        add(`${label}.export must be the name of the export, an identifier`)
-      } else if (exportNames.has(entry.export.trim())) {
-        add(`the export "${entry.export.trim()}" is declared twice on the page`)
-      } else {
-        exportNames.add(entry.export.trim())
-      }
-      if (classes && !is(z.array(pathableClass).min(1), entry.classes)) {
-        add(
-          `${label}.classes must be a non-empty list of the pathable-* classes the export renders`,
-        )
-      }
-      if (!Array.isArray(entry.props)) {
-        add(`${label}.props must be a list (it may be empty)`)
-        return
-      }
-      const seen = new Set()
-      for (const prop of entry.props) {
-        const name = prop?.name
-        if (!isText(name)) {
-          add(`every ${label} prop needs a non-empty "name"`)
-          continue
-        }
-        if (!isText(prop.description)) {
-          add(`${label} prop "${name}" has no description`)
-        }
-        if (seen.has(name)) add(`${label} prop "${name}" is declared twice`)
-        seen.add(name)
-        names.push(name)
-      }
-    }
-    if (declared === undefined) {
-      if (required) {
-        add(
-          'the React package covers this page, so it needs a "react" front matter field with "export" and "props"',
-        )
-      }
-    } else if (!isMapping(declared)) {
-      add('"react" must be an object with "export" and "props"')
-    } else {
-      checkExport(declared, 'react', props)
-      const additional = declared['additional-exports']
-      if (additional !== undefined) {
-        if (!Array.isArray(additional)) {
-          add(
-            'react.additional-exports must be a list of exports, each with "export", "classes" and "props"',
-          )
-        } else {
-          additional.forEach((entry, index) => {
-            if (!isMapping(entry)) {
+  z
+    .looseObject({
+      react: required ? reactDeclaration : reactDeclaration.optional(),
+      variants: listOf(axisBindings(required)),
+    })
+    .check(
+      eachProblem((data, add) => {
+        const props = list(data.react?.props)
+          .map((prop) => prop?.name)
+          .filter(isText)
+        if (!is(mapping, data.react)) return
+        for (const axis of list(data.variants)) {
+          for (const { where, prop, complete } of bindingsOf(axis, required)) {
+            if (complete && props.includes(prop)) {
               add(
-                `react.additional-exports[${index}] must be an object with "export", "classes" and "props"`,
+                `${where} binds the React prop "${prop}", which react.props also declares`,
               )
-              return
             }
-            checkExport(entry, `react.additional-exports[${index}]`, [], true)
-          })
+          }
         }
-      }
-    }
-    for (const axis of list(data.variants)) {
-      const byValue = new Map()
-      let boundProp
-      for (const entry of Array.isArray(axis?.values) ? axis.values : []) {
-        if (entry === null || typeof entry !== 'object') continue
-        const where = `variant "${axis.axis}=${entry.value}"`
-        if (entry.react === undefined && !required) continue
-        const { prop, value } = entry.react ?? {}
-        if (!isText(prop) || !isText(value)) {
-          add(`${where} needs a react binding with a string "prop" and "value"`)
-          continue
-        }
-        if (boundProp !== undefined && boundProp !== prop) {
-          add(
-            `${where} binds the React prop "${prop}", but the axis's other values bind "${boundProp}"`,
-          )
-        }
-        boundProp ??= prop
-        if (byValue.has(value)) {
-          add(
-            `${where} binds the React value "${value}", which "${axis.axis}=${byValue.get(value)}" binds too`,
-          )
-        }
-        byValue.set(value, entry.value)
-        if (props.includes(prop)) {
-          add(
-            `${where} binds the React prop "${prop}", which react.props also declares`,
-          )
-        }
-      }
-    }
-  })
+      }, onMapping()),
+    )
 
 // ---------------------------------------------------------------------------
 // The accessibility declaration
@@ -467,6 +681,7 @@ const DECLARATION_KEYS = ['states', 'regions', 'families', 'field-boundary']
 const REGION_KEYS = ['pseudo', 'inset', 'hide', 'widths']
 const pseudoSchema = z.enum(['before', 'after'])
 const hideSchema = z.enum(['element', 'image', 'outline'])
+const casesList = z.array(z.unknown()).min(1)
 
 const ENTRY_SHAPE = 'must be a mapping with "cases" or "not-applicable"'
 const REFLOW_NOT_APPLICABLE =
@@ -479,316 +694,459 @@ const caseMessage = (slug, name) =>
 const cueMissing = (name) => `"cues" needs a non-empty cue for case "${name}"`
 const cueStray = (name) => `"cues" names "${name}", which is not a case`
 
-/** The shape problem of a declaration, or undefined when it has `families`. */
-function shapeMessage(declaration) {
-  if (!isMapping(declaration)) return 'must be a mapping with "families"'
-  if (declaration.families === undefined) return 'missing "families"'
-  if (!isMapping(declaration.families)) {
-    return '"families" must be a mapping of family ids'
-  }
-  return undefined
-}
-
-/** Checks a region's optional `widths`: a list of unrepeated run widths. */
-function widthsProblems(label, widths, add) {
-  if (widths === undefined) return
-  if (!is(z.array(z.number()).min(1), widths)) {
-    add(`${label}: "widths" must be a non-empty list of viewport widths`)
-    return
-  }
-  const seen = new Set()
-  for (const width of widths) {
-    if (!REGION_WIDTHS.includes(width)) {
-      add(
-        `${label}: "widths" names ${width}, which is not one of ${REGION_WIDTHS.join(' and ')}`,
-      )
-    } else if (seen.has(width)) {
-      add(`${label}: "widths" repeats ${width}`)
-    }
-    seen.add(width)
-  }
-}
-
-/** The shape of `states` and `regions`; returns the ids each list declares. */
-function areaProblems(declaration, add) {
-  const stateIds = new Set()
-  const regionIds = new Set()
-  const seen = new Set()
-  for (const key of ['states', 'regions']) {
-    const entries = declaration[key]
-    if (entries === undefined) continue
-    if (!Array.isArray(entries)) {
-      add(`accessibility: "${key}" must be a list`)
-      continue
-    }
-    for (const entry of entries) {
-      if (!isMapping(entry)) {
-        add(`accessibility: each entry of "${key}" must be a mapping`)
-        continue
-      }
-      const { id } = entry
-      const rest = Object.fromEntries(
-        Object.entries(entry).filter(
-          ([key]) => !['id', 'fixture', 'selector'].includes(key),
+/** A region or state in `states` or `regions`; `key` is the list's name. */
+function areaItem(key) {
+  const noun = key === 'states' ? 'state' : 'region'
+  const label = (area) => `accessibility: ${noun} "${area.id}"`
+  const rule = (valid, field, message) => [
+    (area) => area[field] === undefined || valid(area[field]),
+    {
+      error: ({ input }) => `${label(input)}: ${message}`,
+      ...onMapping(),
+    },
+  ]
+  const item = z
+    .looseObject(
+      {
+        id: only(
+          areaId,
+          (issue) =>
+            `accessibility: ${noun} "${issue.input}": the id must be kebab-case`,
         ),
-      )
-      const label = `accessibility: ${key === 'states' ? 'state' : 'region'} "${id}"`
-      for (const extra of Object.keys(rest)) {
-        if (key === 'regions' && REGION_KEYS.includes(extra)) continue
-        add(`${label}: unknown key "${extra}"`)
-      }
-      if (key === 'regions') {
-        if (rest.pseudo !== undefined && !is(pseudoSchema, rest.pseudo)) {
-          add(`${label}: "pseudo" must be "before" or "after"`)
+      },
+      { error: `accessibility: each entry of "${key}" must be a mapping` },
+    )
+    .check(
+      closed(
+        [
+          'id',
+          'fixture',
+          'selector',
+          ...(key === 'regions' ? REGION_KEYS : []),
+        ],
+        (extra, area) => `${label(area)}: unknown key "${extra}"`,
+      ),
+    )
+  if (key === 'states') return item
+  return item
+    .refine(
+      ...rule(
+        (pseudo) => is(pseudoSchema, pseudo),
+        'pseudo',
+        '"pseudo" must be "before" or "after"',
+      ),
+    )
+    .refine(
+      ...rule(
+        (inset) => is(finiteNumber, inset),
+        'inset',
+        '"inset" must be a finite number of px',
+      ),
+    )
+    .refine(
+      ...rule(
+        (hide) => is(hideSchema, hide),
+        'hide',
+        '"hide" must be "element", "image" or "outline"',
+      ),
+    )
+    .refine(
+      ...rule(
+        (widths) => is(z.array(anyNumber).min(1), widths),
+        'widths',
+        '"widths" must be a non-empty list of viewport widths',
+      ),
+    )
+    .check(
+      eachProblem((area, add) => {
+        if (!is(z.array(anyNumber).min(1), area.widths)) return
+        const seen = new Set()
+        for (const width of area.widths) {
+          if (!REGION_WIDTHS.includes(width)) {
+            add(
+              `${label(area)}: "widths" names ${width}, which is not one of ${REGION_WIDTHS.join(' and ')}`,
+            )
+          } else if (seen.has(width)) {
+            add(`${label(area)}: "widths" repeats ${width}`)
+          }
+          seen.add(width)
         }
-        if (rest.inset !== undefined && !is(finiteNumber, rest.inset)) {
-          add(`${label}: "inset" must be a finite number of px`)
-        }
-        if (rest.hide !== undefined && !is(hideSchema, rest.hide)) {
-          add(`${label}: "hide" must be "element", "image" or "outline"`)
-        }
-        widthsProblems(label, rest.widths, add)
-      }
-      if (typeof id === 'string')
-        (key === 'states' ? stateIds : regionIds).add(id)
-      if (!is(kebab, id)) {
-        add(`${label}: the id must be kebab-case`)
-        continue
-      }
-      if (seen.has(id)) add(`${label}: duplicate id`)
-      seen.add(id)
-    }
-  }
-  return { stateIds, regionIds }
+      }, onMapping()),
+    )
 }
 
-/** The `field-boundary` shape and the rule that a family must measure it. */
-function fieldBoundaryProblems(declaration, add) {
-  const selector = declaration['field-boundary']
-  if (selector === undefined) return
-  const label = 'accessibility: "field-boundary"'
-  if (!isText(selector)) {
-    add(`${label} must be a non-empty selector`)
-    return
-  }
-  const families = declaration.families
-  const claimed = ['non-text-contrast', 'forced-colours'].some(
-    (id) =>
-      isMapping(families?.[id]) && families[id]['not-applicable'] === undefined,
+const regionIdsOf = (declaration) =>
+  new Set(
+    list(declaration.regions)
+      .filter((area) => is(mapping, area) && typeof area.id === 'string')
+      .map((area) => area.id),
   )
-  if (!claimed) {
-    add(`${label} is never measured: claim non-text-contrast or forced-colours`)
-  }
-}
 
-/** Checks a family's `regions` and `distinct` lists against the declared regions. */
-function listProblems(where, entry, regionIds, add) {
-  const regions = entry.regions
-  if (regions !== undefined) {
-    if (!is(z.array(text).min(1), regions)) {
-      add(`${where}: "regions" must be a non-empty list of region ids`)
-    } else {
-      const seen = new Set()
-      for (const id of regions) {
-        if (seen.has(id)) add(`${where}: "regions" repeats "${id}"`)
-        seen.add(id)
-        if (!regionIds.has(id)) {
-          add(
-            `${where}: "regions" names "${id}", which is not a declared region`,
-          )
+/** Whether a family entry is claimed and has the `cases` the other rules read. */
+const isSound = (entry) =>
+  is(mapping, entry) &&
+  entry['not-applicable'] === undefined &&
+  is(casesList, entry.cases)
+const sound = (payload) => isSound(payload.value)
+const claimed = (payload) =>
+  is(mapping, payload.value) && payload.value['not-applicable'] === undefined
+const notApplicable = (payload) =>
+  is(mapping, payload.value) && payload.value['not-applicable'] !== undefined
+
+/** The rules of the `cues` of a claimed colour-alone family; none for the others. */
+function cueRules(id, m, when) {
+  if (id !== 'colour-alone') return []
+  const withCues = (entry) => is(mapping, entry.cues)
+  return [
+    z.refine(withCues, { error: m(CUES_NEEDED), ...when(sound) }),
+    eachProblem(
+      (entry, add) => {
+        for (const name of entry.cases) {
+          if (!isText(entry.cues[name])) add(m(cueMissing(name)))
         }
-      }
-    }
-  }
-  const groups = entry.distinct
-  if (groups === undefined) return
-  if (!Array.isArray(groups) || groups.length === 0) {
-    add(`${where}: "distinct" must be a non-empty list of groups`)
-    return
-  }
-  for (const group of groups) {
-    if (
-      !is(z.array(text).min(2), group) ||
-      new Set(group).size !== group.length
-    ) {
-      add(
-        `${where}: each "distinct" group must list at least two different region ids`,
-      )
-      continue
-    }
-    for (const id of group.filter((name) => !regionIds.has(name))) {
-      add(`${where}: "distinct" names "${id}", which is not a declared region`)
-    }
-  }
-}
-
-/** Checks the keys a family adds to `cases`. */
-function extraProblems(where, id, entry, cases, regionIds, add) {
-  const order = entry['focus-order']
-  if (order !== undefined) {
-    if (!isMapping(order)) {
-      add(`${where}: "focus-order" must map cases to selector lists`)
-    } else {
-      for (const [name, selectors] of Object.entries(order)) {
-        if (!cases.includes(name)) {
-          add(
-            `${where}: "focus-order" names "${name}", which is not in the family's cases`,
-          )
+      },
+      when(sound, withCues),
+    ),
+    eachProblem(
+      (entry, add) => {
+        for (const name of Object.keys(entry.cues)) {
+          if (!entry.cases.includes(name)) add(m(cueStray(name)))
         }
-        if (!is(z.array(text).min(1), selectors)) {
-          add(
-            `${where}: "focus-order" for "${name}" must be a non-empty list of selectors`,
-          )
-        }
-      }
-    }
-  }
-  listProblems(where, entry, regionIds, add)
-  if (id !== 'colour-alone') return
-  const cues = entry.cues
-  if (!isMapping(cues)) {
-    add(`${where}: ${CUES_NEEDED}`)
-    return
-  }
-  for (const name of cases) {
-    if (!isText(cues[name])) add(`${where}: ${cueMissing(name)}`)
-  }
-  for (const name of Object.keys(cues)) {
-    if (!cases.includes(name)) add(`${where}: ${cueStray(name)}`)
-  }
+      },
+      when(sound, withCues),
+    ),
+  ]
 }
 
-/** Checks one family entry. */
-function familyProblems(where, id, entry, slug, regionIds, add) {
-  if (!isMapping(entry)) {
-    add(`${where}: ${ENTRY_SHAPE}`)
-    return
-  }
-  const notApplicable = entry['not-applicable']
-  if (notApplicable !== undefined) {
-    if (entry.cases !== undefined)
-      add(`${where}: has both "cases" and "not-applicable"`)
-    if (id === 'reflow') add(`${where}: ${REFLOW_NOT_APPLICABLE}`)
-    else if (!isText(notApplicable)) add(`${where}: ${REASON_NEEDED}`)
-    for (const key of Object.keys(entry)) {
-      if (key !== 'not-applicable' && key !== 'cases') {
-        add(`${where}: unknown key "${key}"`)
-      }
-    }
-    return
-  }
-  const allowed = ['cases', ...(FAMILY_KEYS[id] ?? [])]
-  for (const key of Object.keys(entry)) {
-    if (!allowed.includes(key)) add(`${where}: unknown key "${key}"`)
-  }
-  const { cases } = entry
-  if (!Array.isArray(cases) || cases.length === 0) {
-    add(`${where}: ${CASES_NEEDED}`)
-    return
-  }
-  // A case that names no fixture or state is the claims check's: it reads the
-  // fixtures. A case that is not text cannot name one.
-  for (const name of cases) {
-    if (typeof name !== 'string') add(`${where}: ${caseMessage(slug, name)}`)
-  }
-  extraProblems(where, id, entry, cases, regionIds, add)
-}
-
-/** The full accessibility rules. */
-function fullProblems(declaration, kind, slug, add) {
-  if (kind !== 'static') {
-    add(
-      `accessibility: only a static page may declare accessibility claims; this page is "${kind}"`,
+/** The rules of one entry of `families`. */
+function familyItem(id, slug) {
+  const where = `accessibility family "${id}"`
+  const m = (message) => `${where}: ${message}`
+  const when = (claim, extra = () => true) => ({
+    when: (payload) => claim(payload) && extra(payload.value),
+  })
+  return z
+    .looseObject(
+      {},
+      {
+        error: (issue) =>
+          issue.input === undefined
+            ? `accessibility: family "${id}" is neither claimed nor marked not applicable`
+            : m(ENTRY_SHAPE),
+      },
     )
-    return
-  }
-  if (!isMapping(declaration)) {
-    add(`accessibility: ${shapeMessage(declaration)}`)
-    return
-  }
-  for (const key of Object.keys(declaration)) {
-    if (!DECLARATION_KEYS.includes(key)) {
-      add(`accessibility: unknown key "${key}"`)
-    }
-  }
-  const { regionIds } = areaProblems(declaration, add)
-  fieldBoundaryProblems(declaration, add)
-  const shape = shapeMessage(declaration)
-  if (shape) {
-    add(`accessibility: ${shape}`)
-    return
-  }
-  const { families } = declaration
-  for (const id of Object.keys(families)) {
-    if (!FAMILY_IDS.includes(id)) {
-      add(
-        `accessibility: unknown family "${id}"; the families are ${FAMILY_IDS.join(', ')}`,
-      )
-    }
-  }
-  for (const id of FAMILY_IDS) {
-    if (families[id] === undefined) {
-      add(
-        `accessibility: family "${id}" is neither claimed nor marked not applicable`,
-      )
-      continue
-    }
-    familyProblems(
-      `accessibility family "${id}"`,
-      id,
-      families[id],
-      slug,
-      regionIds,
-      add,
+    .refine((entry) => entry.cases === undefined, {
+      error: m('has both "cases" and "not-applicable"'),
+      ...when(notApplicable),
+    })
+    .refine(
+      id === 'reflow'
+        ? () => false
+        : (entry) => isText(entry['not-applicable']),
+      {
+        error: m(id === 'reflow' ? REFLOW_NOT_APPLICABLE : REASON_NEEDED),
+        ...when(notApplicable),
+      },
     )
-  }
+    .check(
+      closed(
+        ['not-applicable', 'cases'],
+        (key) => m(`unknown key "${key}"`),
+        (payload) => notApplicable(payload),
+      ),
+      closed(
+        ['cases', ...(FAMILY_KEYS[id] ?? [])],
+        (key) => m(`unknown key "${key}"`),
+        (payload) => claimed(payload),
+      ),
+    )
+    .refine((entry) => is(casesList, entry.cases), {
+      error: m(CASES_NEEDED),
+      ...when(claimed),
+    })
+    .check(
+      eachProblem((entry, add) => {
+        for (const name of entry.cases) {
+          if (typeof name !== 'string') add(m(caseMessage(slug, name)))
+        }
+      }, when(sound)),
+    )
+    .refine(
+      (entry) =>
+        entry['focus-order'] === undefined || is(mapping, entry['focus-order']),
+      {
+        error: m('"focus-order" must map cases to selector lists'),
+        ...when(sound),
+      },
+    )
+    .check(
+      eachProblem(
+        (entry, add) => {
+          for (const [name, selectors] of Object.entries(
+            entry['focus-order'],
+          )) {
+            if (!entry.cases.includes(name)) {
+              add(
+                m(
+                  `"focus-order" names "${name}", which is not in the family's cases`,
+                ),
+              )
+            }
+            if (!is(textList, selectors)) {
+              add(
+                m(
+                  `"focus-order" for "${name}" must be a non-empty list of selectors`,
+                ),
+              )
+            }
+          }
+        },
+        when(sound, (entry) => is(mapping, entry['focus-order'])),
+      ),
+    )
+    .refine(
+      (entry) => entry.regions === undefined || is(textList, entry.regions),
+      {
+        error: m('"regions" must be a non-empty list of region ids'),
+        ...when(sound),
+      },
+    )
+    .check(
+      eachProblem(
+        (entry, add) => {
+          const seen = new Set()
+          for (const region of entry.regions) {
+            if (seen.has(region)) add(m(`"regions" repeats "${region}"`))
+            seen.add(region)
+          }
+        },
+        when(sound, (entry) => is(textList, entry.regions)),
+      ),
+    )
+    .refine(
+      (entry) =>
+        entry.distinct === undefined ||
+        (Array.isArray(entry.distinct) && entry.distinct.length > 0),
+      {
+        error: m('"distinct" must be a non-empty list of groups'),
+        ...when(sound),
+      },
+    )
+    .check(
+      eachProblem(
+        (entry, add) => {
+          for (const group of entry.distinct) {
+            if (!is(distinctGroup, group)) {
+              add(
+                m(
+                  'each "distinct" group must list at least two different region ids',
+                ),
+              )
+            }
+          }
+        },
+        when(
+          sound,
+          (entry) => Array.isArray(entry.distinct) && entry.distinct.length > 0,
+        ),
+      ),
+    )
+    .check(...cueRules(id, m, when))
 }
+
+/** The families of a declaration, one rule set for each id, and no other id. */
+const familiesSchema = (slug) =>
+  z
+    .looseObject(
+      Object.fromEntries(FAMILY_IDS.map((id) => [id, familyItem(id, slug)])),
+      {
+        error: (issue) =>
+          issue.input === undefined
+            ? 'accessibility: missing "families"'
+            : 'accessibility: "families" must be a mapping of family ids',
+      },
+    )
+    .check(
+      closed(
+        FAMILY_IDS,
+        (id) =>
+          `accessibility: unknown family "${id}"; the families are ${FAMILY_IDS.join(', ')}`,
+      ),
+    )
+
+const areaList = (key) =>
+  z
+    .array(areaItem(key), { error: `accessibility: "${key}" must be a list` })
+    .optional()
+
+/** Whether a family of the declaration is claimed and measures `field-boundary`. */
+const measuresBoundary = (declaration) =>
+  ['non-text-contrast', 'forced-colours'].some(
+    (id) =>
+      is(mapping, declaration.families?.[id]) &&
+      declaration.families[id]['not-applicable'] === undefined,
+  )
+
+/** The full rules of a declaration; `isSelector` decides a selector's validity. */
+function declarationSchema(slug, isSelector) {
+  const boundary = (declaration) => declaration['field-boundary']
+  const hasSelector = (payload) =>
+    is(mapping, payload.value) && isText(boundary(payload.value))
+  let schema = z
+    .looseObject(
+      {
+        states: areaList('states'),
+        regions: areaList('regions'),
+        'field-boundary': only(
+          text,
+          'accessibility: "field-boundary" must be a non-empty selector',
+        ).optional(),
+        families: familiesSchema(slug),
+      },
+      { error: 'accessibility: must be a mapping with "families"' },
+    )
+    .check(
+      closed(DECLARATION_KEYS, (key) => `accessibility: unknown key "${key}"`),
+      eachProblem((declaration, add) => {
+        const seen = new Set()
+        for (const key of ['states', 'regions']) {
+          for (const area of list(declaration[key])) {
+            if (!is(mapping, area) || !is(areaId, area.id)) continue
+            if (seen.has(area.id)) {
+              add(
+                `accessibility: ${key === 'states' ? 'state' : 'region'} "${area.id}": duplicate id`,
+              )
+            }
+            seen.add(area.id)
+          }
+        }
+      }, onMapping()),
+      eachProblem((declaration, add) => {
+        const declared = regionIdsOf(declaration)
+        for (const id of FAMILY_IDS) {
+          const entry = declaration.families?.[id]
+          if (!isSound(entry)) continue
+          const names = is(textList, entry.regions) ? entry.regions : []
+          const groups =
+            Array.isArray(entry.distinct) && entry.distinct.length > 0
+              ? entry.distinct.filter((group) => is(distinctGroup, group))
+              : []
+          for (const [listed, noun] of [
+            [names, 'regions'],
+            [groups.flat(), 'distinct'],
+          ]) {
+            for (const name of listed.filter((item) => !declared.has(item))) {
+              add(
+                `accessibility family "${id}": "${noun}" names "${name}", which is not a declared region`,
+              )
+            }
+          }
+        }
+      }, onMapping()),
+    )
+  if (isSelector) {
+    schema = schema.refine((declaration) => isSelector(boundary(declaration)), {
+      error: ({ input }) =>
+        `accessibility: "field-boundary": "${boundary(input)}" is not a valid selector`,
+      when: hasSelector,
+    })
+  }
+  return schema.refine(measuresBoundary, {
+    error:
+      'accessibility: "field-boundary" is never measured: claim non-text-contrast or forced-colours',
+    when: (payload) =>
+      hasSelector(payload) &&
+      (!isSelector || isSelector(boundary(payload.value))),
+  })
+}
+
+/** The full rules: a static page only, then the declaration. */
+const fullAccessibility = (slug, isSelector) =>
+  z
+    .looseObject({})
+    .refine(
+      (data) => data.accessibility === undefined || data.kind === 'static',
+      {
+        error: ({ input }) =>
+          `accessibility: only a static page may declare accessibility claims; this page is "${input.kind}"`,
+      },
+    )
+    .pipe(
+      z.looseObject({
+        accessibility: declarationSchema(slug, isSelector).optional(),
+      }),
+    )
 
 /**
- * The render depth: only what keeps the component docs render from crashing.
- * It reports the shape of `families` and, for each family in order, the first
- * problem of its entry that the render would crash on.
+ * One stage of the render depth: `message` when `ok` is false for a mapping
+ * entry. Stages are piped, so only the first problem of an entry is reported.
  */
-function renderProblems(declaration, slug, add) {
-  const shape = shapeMessage(declaration)
-  if (shape) {
-    add(`accessibility: ${shape}`)
-    return
-  }
-  for (const { id } of FAMILIES) {
-    const entry = declaration.families[id]
-    if (entry === undefined) continue
-    const message = renderEntryMessage(id, entry, slug)
-    if (message) add(`accessibility family "${id}": ${message}`)
-  }
+const renderStage = (ok, error) =>
+  z.unknown().refine((entry) => !is(mapping, entry) || ok(entry), { error })
+
+const notText = (name) => typeof name !== 'string'
+
+/** The render depth of one family: the first problem the render would crash on. */
+function renderEntry(id, slug) {
+  const m = (message) => `accessibility family "${id}": ${message}`
+  return renderStage(
+    (entry) =>
+      entry['not-applicable'] === undefined ||
+      typeof entry['not-applicable'] === 'string',
+    m(id === 'reflow' ? REFLOW_NOT_APPLICABLE : REASON_NEEDED),
+  )
+    .pipe(
+      renderStage(
+        (entry) => !entry.cases || Array.isArray(entry.cases),
+        m(CASES_NEEDED),
+      ),
+    )
+    .pipe(
+      renderStage(
+        (entry) => !entry.cases || entry.cases.find(notText) === undefined,
+        ({ input }) => m(caseMessage(slug, input.cases.find(notText))),
+      ),
+    )
+    .pipe(
+      renderStage(
+        (entry) =>
+          id !== 'colour-alone' ||
+          !entry.cues ||
+          !entry.cases ||
+          Object.values(entry.cues).every((cue) => !notText(cue)),
+        ({ input }) => {
+          const [name] = Object.entries(input.cues).find(([, cue]) =>
+            notText(cue),
+          )
+          return m(
+            input.cases.includes(name) ? cueMissing(name) : cueStray(name),
+          )
+        },
+      ),
+    )
 }
 
-function renderEntryMessage(id, entry, slug) {
-  if (!isMapping(entry)) return undefined
-  const notApplicable = entry['not-applicable']
-  if (notApplicable !== undefined && typeof notApplicable !== 'string') {
-    return id === 'reflow' ? REFLOW_NOT_APPLICABLE : REASON_NEEDED
-  }
-  const { cases } = entry
-  if (!cases) return undefined
-  if (!Array.isArray(cases)) return CASES_NEEDED
-  const bad = cases.find((name) => typeof name !== 'string')
-  if (bad !== undefined) return caseMessage(slug, bad)
-  if (id !== 'colour-alone' || !entry.cues) return undefined
-  for (const [name, cue] of Object.entries(entry.cues)) {
-    if (typeof cue !== 'string') {
-      return cases.includes(name) ? cueMissing(name) : cueStray(name)
-    }
-  }
-  return undefined
-}
-
-const accessibilitySchema = (slug, depth) =>
-  part((data, add) => {
-    const declaration = data.accessibility
-    if (declaration === undefined) return
-    if (depth === 'render') renderProblems(declaration, slug, add)
-    else fullProblems(declaration, data.kind, slug, add)
+/** The render depth: only what keeps the component docs render from crashing. */
+const renderAccessibility = (slug) =>
+  z.looseObject({
+    accessibility: z
+      .looseObject(
+        {
+          families: z.looseObject(
+            Object.fromEntries(
+              FAMILIES.map(({ id }) => [id, renderEntry(id, slug).optional()]),
+            ),
+            {
+              error: (issue) =>
+                issue.input === undefined
+                  ? 'accessibility: missing "families"'
+                  : 'accessibility: "families" must be a mapping of family ids',
+            },
+          ),
+        },
+        { error: 'accessibility: must be a mapping with "families"' },
+      )
+      .optional(),
   })
 
 // ---------------------------------------------------------------------------
@@ -811,20 +1169,29 @@ export const reactProblems = (page, { required = false } = {}) =>
 /**
  * The problems of the accessibility declaration that one page record decides.
  * `depth: 'render'` reports only what keeps the component docs render from
- * crashing; the default reports every rule. Rules that read the fixtures or
- * the page's history belong to the claims check.
+ * crashing; the default reports every rule. `isSelector(selector)`, when the
+ * caller has a DOM to decide it, makes the `field-boundary` selector's validity
+ * a rule. Rules that read the fixtures or the page's history belong to the
+ * claims check.
  */
-export const accessibilityProblems = (page, { depth = 'full' } = {}) =>
-  problemsOf(accessibilitySchema(page.slug, depth), page.data, fileOf(page))
+export const accessibilityProblems = (
+  page,
+  { depth = 'full', isSelector } = {},
+) =>
+  problemsOf(
+    depth === 'render'
+      ? renderAccessibility(page.slug)
+      : fullAccessibility(page.slug, isSelector),
+    page.data,
+    fileOf(page),
+  )
 
 /** Every problem of a page's declaration: its fields, then each part. */
 export function declarationProblems(page) {
   const file = fileOf(page)
   return [
-    ...problemsOf(fieldsSchema(page.slug), page.data, file),
-    ...(page.data?.kind === 'static'
-      ? problemsOf(reactSchema(false), page.data, file)
-      : []),
+    ...problemsOf(fieldsSchema(page.data?.kind, page.slug), page.data, file),
+    ...(page.data?.kind === 'static' ? reactProblems(page) : []),
     ...accessibilityProblems(page),
     ...problemsOf(guaranteesSchema, page.data, file),
     ...variantProblems(page),

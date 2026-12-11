@@ -23,8 +23,11 @@ export {
   FAMILY_IDS,
   REGION_WIDTHS,
   accessibilityProblems,
+  areaId,
   declarationProblems,
+  distinctGroup,
   reactProblems,
+  regionWidths,
   variantProblems,
 } from './declaration.mjs'
 
