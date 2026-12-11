@@ -47,6 +47,26 @@
   @extend .usa-checkbox__input--tile;
 }
 
+// A tile's label has its own background, white or, when the tile is checked and
+// enabled, a translucent tint over whatever is behind it. Inside
+// `pathable-dark-background` a white tile label is a light surface: it resets
+// the on-dark properties, as the summary box does, so the description keeps its
+// own colour instead of white on white (DEV-120). A tinted tile shows the dark
+// container through it, so it keeps them and its text stays light on dark.
+.pathable-checkbox__input--tile:not(
+    :is(:checked, :indeterminate, [data-indeterminate]):not(
+      :disabled,
+      [aria-disabled='true']
+    )
+  )
+  + [class*='__label'] {
+  --pathable-on-dark-text: initial;
+  --pathable-on-dark-link: initial;
+  --pathable-on-dark-link-visited: initial;
+  --pathable-on-dark-link-hover: initial;
+  --pathable-on-dark-link-active: initial;
+}
+
 // A checked or indeterminate tile tints its label with rgba(1, 90, 118, 0.1),
 // about #e6eef1 over white. The focus ring sits on that tint, where Bright
 // Blue Brooks is 2.55:1, under the 3:1 a focus indicator needs. On these tiles

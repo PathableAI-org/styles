@@ -49,6 +49,23 @@
   @extend .usa-radio__input--tile;
 }
 
+// A tile's label has its own background, white or, when the tile is checked and
+// enabled, a translucent tint over whatever is behind it. Inside
+// `pathable-dark-background` a white tile label is a light surface: it resets
+// the on-dark properties, as the summary box does, so the description keeps its
+// own colour instead of white on white (DEV-120). A tinted tile shows the dark
+// container through it, so it keeps them and its text stays light on dark.
+.pathable-radio__input--tile:not(
+    :is(:checked):not(:disabled, [aria-disabled='true'])
+  )
+  + [class*='__label'] {
+  --pathable-on-dark-text: initial;
+  --pathable-on-dark-link: initial;
+  --pathable-on-dark-link-visited: initial;
+  --pathable-on-dark-link-hover: initial;
+  --pathable-on-dark-link-active: initial;
+}
+
 // usa-radio draws the circle as a `position: absolute` `::before` on the
 // label. axe treats an absolutely positioned pseudo-element with an opaque
 // background that covers over 25% of its element as an unknown background, so

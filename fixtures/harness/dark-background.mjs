@@ -40,7 +40,9 @@ import { readManifest } from './modules.mjs'
  * colour, or no colour a light surface would reset, directly on the dark
  * container, and two cases where axe cannot decide the background:
  *
- * - checkbox and radio labels, outline and unstyled buttons, side navigation,
+ * - checkbox and radio labels placed directly on the dark surface, and the
+ *   labels of checked tiles, whose translucent tint shows the dark container
+ *   through it; outline and unstyled buttons, side navigation,
  *   table captions and the cells of a stacked table, the footer's return-to-top
  *   link, and the colour utilities (`text-primary`, `text-ink`, `text-base-dark`
  *   and the others) with the inline elements (`code`, `span`, `s`, `sub`, `sup`) and bare `p` they colour;
