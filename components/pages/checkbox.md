@@ -335,6 +335,8 @@ There is one modifier, which is on the input and not on the wrapper: `pathable-c
 - Put help text in a `pathable-hint` before the first choice or inside a
   description.
 
+Inside `pathable-dark-background`, a checkbox label keeps its own dark colour, so put it on a light surface (a `bg-white` block or a card) inside the dark container; there it keeps the colours it has outside the container, and the rest of the component's text and links are white and pale on the dark surface.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each

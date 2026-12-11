@@ -308,6 +308,8 @@ pixel figures on this page assume a 16 px root font size.
 
 <!-- /package -->
 
+Inside `pathable-dark-background`, an outline or unstyled button (use `pathable-button--inverse` on the dark surface) keeps its own dark colour, so put it on a light surface (a `bg-white` block or a card) inside the dark container; there it keeps the colours it has outside the container, and the rest of the component's text and links are white and pale on the dark surface.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.

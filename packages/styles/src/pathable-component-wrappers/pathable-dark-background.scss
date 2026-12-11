@@ -5,16 +5,51 @@
 // JS-driven: No
 // Requires .usa-* on DOM: No
 
+@use 'sass:list';
 @use 'uswds-core' as *;
 
-@use 'usa-dark-background/src/styles';
+// USWDS deviation DEV-120. USWDS's `.usa-dark-background` colours every
+// descendant `p`, `span` and `a` at (0,1,1) and above, which out-ranks the
+// colour of any component and turns text on a light surface nested in the
+// container white. This container is not an extension of it: it sets the
+// USWDS dark background colour and white text, and plain text inherits white.
+// Links take their colours from custom properties the container sets to the
+// reverse colours USWDS computes for the background (the preferred link
+// colour, its hover colour, and the theme visited colour when that is
+// accessible on it, as `set-link-from-bg` picks them). Every light surface
+// (see components/entry-point.md, "The dark background") resets the text colour and these
+// properties, so the nearest container decides.
+$-dark-bg: 'base-darker';
+$-link-tokens: get-link-tokens-from-bg(
+  $-dark-bg,
+  $theme-link-reverse-color,
+  'default',
+  'AA',
+  'Background'
+);
+$-link-token: list.nth($-link-tokens, 1);
+$-link-hover-token: list.nth($-link-tokens, 2);
+$-link-visited-token: if(
+  sass(is-accessible-magic-number($theme-link-visited-color, $-dark-bg, 'AA')):
+    $theme-link-visited-color;
+    else: $-link-token
+);
 
 .pathable-dark-background {
-  @extend .usa-dark-background;
+  background-color: color($-dark-bg);
 
-  // Content with no colour of its own, such as text in a <div> or <li>, takes
-  // this colour.
+  // Content with no colour of its own, such as text in a <div>, <li> or <p>,
+  // takes this colour.
   color: color('white');
+
+  // The text colour of the components that colour their own text, such as a
+  // hint, which a light surface resets to its own.
+  --pathable-on-dark-text: #{color('white')};
+
+  --pathable-on-dark-link: #{color($-link-token)};
+  --pathable-on-dark-link-visited: #{color($-link-visited-token)};
+  --pathable-on-dark-link-hover: #{color($-link-hover-token)};
+  --pathable-on-dark-link-active: #{color($-link-hover-token)};
 
   // A dark container resets the surface focus ring, so controls in it fall
   // back to --pathable-color-focus-ring even inside a light background that
@@ -23,4 +58,32 @@
 
   // Paragraphs in it take its white text colour.
   --pathable-surface-text: currentColor;
+}
+
+// A bare `<a>`, with no `pathable-link` class, reads the same properties as
+// `.pathable-link`, as USWDS's descendant `a` rules did. The rules have no
+// specificity, so a component's own link colour wins, and they come in the
+// order rest, visited, hover, active. A light surface resets the properties,
+// so a bare link on it takes the link colours it has outside the container.
+// USWDS deviation DEV-120.
+:where(.pathable-dark-background a) {
+  color: var(--pathable-on-dark-link, #{color($theme-link-color)});
+}
+
+:where(.pathable-dark-background a:visited) {
+  color: var(
+    --pathable-on-dark-link-visited,
+    #{color($theme-link-visited-color)}
+  );
+}
+
+:where(.pathable-dark-background a:hover) {
+  color: var(--pathable-on-dark-link-hover, #{color($theme-link-hover-color)});
+}
+
+:where(.pathable-dark-background a:active) {
+  color: var(
+    --pathable-on-dark-link-active,
+    #{color($theme-link-active-color)}
+  );
 }

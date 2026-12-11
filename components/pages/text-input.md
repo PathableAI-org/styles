@@ -437,6 +437,8 @@ page assume a 16 px root font size.
   capped at 480 px.
 - The input has no element classes.
 
+Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each

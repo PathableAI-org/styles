@@ -8,10 +8,11 @@
     "./*.html": "./*.html"
   },
   "scripts": {
-    "check": "pnpm check:html && pnpm check:contract && pnpm check:axe && pnpm check:modules",
+    "check": "pnpm check:html && pnpm check:contract && pnpm check:axe && pnpm check:modules && pnpm check:dark-background",
     "check:html": "node harness/html.mjs",
     "check:contract": "node harness/contract.mjs",
     "check:axe": "node harness/axe.mjs",
+    "check:dark-background": "node harness/dark-background.mjs",
     "check:modules": "node harness/modules-check.mjs",
     "check:claims": "node harness/claims.mjs",
     "affected:claims": "node harness/claims-affected.mjs",

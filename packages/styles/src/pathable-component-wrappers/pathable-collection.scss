@@ -104,4 +104,5 @@
 
 .pathable-collection__calendar-date-day {
   @extend .usa-collection__calendar-date-day;
+  color: var(--pathable-on-dark-text, #{color('primary')});
 }

@@ -334,6 +334,8 @@ the body, as in the list state.
 
 <!-- /package -->
 
+Inside `pathable-dark-background`, a site alert is a light surface (it renders a `pathable-alert`), so its text and links keep the colours they have outside the container, while text and links directly on the dark surface are white and pale.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each

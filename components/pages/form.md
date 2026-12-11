@@ -198,6 +198,8 @@ The form has no variants. It is one width, at most 320 px, from a viewport 480 p
 - Mark the question with the error with the error modifiers and a
   `pathable-error-message` that says how to fix it.
 
+Inside `pathable-dark-background`, a radio label keeps its own dark colour, so put it on a light surface (a `bg-white` block or a card) inside the dark container; there it keeps the colours it has outside the container, and the rest of the component's text and links are white and pale on the dark surface.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.

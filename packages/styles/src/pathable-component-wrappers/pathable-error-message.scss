@@ -12,4 +12,5 @@
 .pathable-error-message {
   font-family: var(--pathable-font-body);
   @extend .usa-error-message;
+  color: var(--pathable-on-dark-text, #{color('error-dark')});
 }

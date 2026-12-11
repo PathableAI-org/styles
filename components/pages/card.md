@@ -489,6 +489,8 @@ The pixel figures on this page assume a 16 px root font size.
 
 <!-- /package -->
 
+Inside `pathable-dark-background`, a card is a light surface, so its text and links keep the colours they have outside the container, while text and links directly on the dark surface are white and pale.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
@@ -519,7 +521,8 @@ is the contract of the component.
 - The content of each image, including the contrast of anything it shows.
 - The surface around the card. The claims hold on the white page surface the
   examples use and inside `pathable-dark-background`, as the on-dark-background
-  example shows; any other surface is the application's to check.
+  example shows, where the card's text and links keep the colours they have
+  outside it; any other surface is the application's to check.
 
 <!-- /package -->
 

@@ -31,7 +31,10 @@
 // legend, so the legend is never harder to read than before it had a default.
 // Each rule is inside :where(), so it has zero specificity: it follows the
 // default above by source order, and a colour utility on the legend itself
-// still wins over both.
+// still wins over both. The dark background is kept in the list on purpose:
+// USWDS's dark-background rules never coloured a legend, and the legend's
+// default brand text colour would be dark blue on the dark blue container, so
+// it must inherit the container's white (components/entry-point.md, "The dark background").
 $-legend-inherits-colour-under: (
   '.pathable-dark-background',
   '.pathable-alert',

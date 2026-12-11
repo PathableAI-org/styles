@@ -201,7 +201,9 @@ Use something else when:
 - the link is a navigation item in a menu or a step list: use the navigation
   component for that menu.
 
-Links on a dark container belong on `pathable-dark-background`.
+Links on a dark container belong on `pathable-dark-background`. A link on a
+light surface nested in it, such as a card, an alert or a `bg-white` block,
+takes the colours it has outside the container: the nearest container decides.
 
 ## Example
 
@@ -294,6 +296,8 @@ colours are fixed when the package is built.
   after the component classes.
 
 <!-- /package -->
+
+Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
 
 ## Guarantees
 

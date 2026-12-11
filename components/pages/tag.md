@@ -170,6 +170,8 @@ around it.
 
 <!-- /package -->
 
+Inside `pathable-dark-background`, a tag keeps its own white text on its grey background, and the text and links around it are white and pale on the dark surface.
+
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
