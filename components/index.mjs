@@ -27,6 +27,7 @@ export {
   declarationProblems,
   distinctGroup,
   reactProblems,
+  regionList,
   regionWidths,
   variantProblems,
 } from './declaration.mjs'

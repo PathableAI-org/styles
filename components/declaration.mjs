@@ -99,13 +99,10 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 /** An id in kebab-case: the id of a state or a region. */
 export const areaId = z.string().regex(KEBAB)
 
-/** The `widths` of a region: unrepeated run widths, at least one. */
-export const regionWidths = z
-  .array(z.literal(REGION_WIDTHS))
-  .min(1)
-  .refine((widths) => new Set(widths).size === widths.length)
-
 const text = z.string().regex(/\S/u)
+
+/** A family's `regions`: a non-empty list of region ids. */
+export const regionList = z.array(text).min(1)
 
 /** A `distinct` group: at least two different region ids. */
 export const distinctGroup = z
@@ -114,7 +111,7 @@ export const distinctGroup = z
   .refine((group) => new Set(group).size === group.length)
 
 const mapping = z.looseObject({})
-const textList = z.array(text).min(1)
+const textList = regionList
 const finiteNumber = z.number().finite()
 const anyNumber = z.union([
   z.number(),
@@ -138,6 +135,40 @@ const list = (value) => (Array.isArray(value) ? value : [])
  */
 const only = (schema, error) =>
   z.custom((value) => is(schema, value), { error, abort: false })
+
+/**
+ * The `widths` of a region, as one rule: a non-empty list of viewport widths,
+ * each one of REGION_WIDTHS, none repeated. `label` starts each message.
+ */
+const regionWidthsAt = (label) =>
+  only(
+    z.array(anyNumber).min(1),
+    `${label}: "widths" must be a non-empty list of viewport widths`,
+  ).check(
+    z.superRefine(
+      (widths, ctx) => {
+        const seen = new Set()
+        for (const width of widths) {
+          if (!REGION_WIDTHS.includes(width)) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${label}: "widths" names ${width}, which is not one of ${REGION_WIDTHS.join(' and ')}`,
+            })
+          } else if (seen.has(width)) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${label}: "widths" repeats ${width}`,
+            })
+          }
+          seen.add(width)
+        }
+      },
+      { when: (payload) => is(z.array(anyNumber).min(1), payload.value) },
+    ),
+  )
+
+/** The `widths` of a region: unrepeated run widths, at least one. */
+export const regionWidths = regionWidthsAt('region')
 
 /**
  * The items of a list, or nothing when the value is not a list: a value that
@@ -750,27 +781,11 @@ function areaItem(key) {
         '"hide" must be "element", "image" or "outline"',
       ),
     )
-    .refine(
-      ...rule(
-        (widths) => is(z.array(anyNumber).min(1), widths),
-        'widths',
-        '"widths" must be a non-empty list of viewport widths',
-      ),
-    )
     .check(
       eachProblem((area, add) => {
-        if (!is(z.array(anyNumber).min(1), area.widths)) return
-        const seen = new Set()
-        for (const width of area.widths) {
-          if (!REGION_WIDTHS.includes(width)) {
-            add(
-              `${label(area)}: "widths" names ${width}, which is not one of ${REGION_WIDTHS.join(' and ')}`,
-            )
-          } else if (seen.has(width)) {
-            add(`${label(area)}: "widths" repeats ${width}`)
-          }
-          seen.add(width)
-        }
+        if (area.widths === undefined) return
+        const result = regionWidthsAt(label(area)).safeParse(area.widths)
+        for (const issue of result.error?.issues ?? []) add(issue.message)
       }, onMapping()),
     )
 }

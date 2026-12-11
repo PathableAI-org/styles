@@ -16,6 +16,7 @@ import {
   accessibilityProblems,
   areaId,
   distinctGroup,
+  regionList,
   regionWidths,
 } from '@pathableai/component-pages'
 import { JSDOM } from 'jsdom'
@@ -129,7 +130,8 @@ function measures(name, region, context) {
 /** Checks a family's `regions`: every declared one is measured by a case. */
 function checkRegionList(where, entry, cases, context, errors) {
   const list = entry.regions
-  if (!Array.isArray(list)) return
+  // A list the schema rejects is its problem alone.
+  if (!regionList.safeParse(list).success) return
   for (const id of list) {
     const region = context.regions.get(id)
     // Not declared or invalid: the schema or the area check says why.
