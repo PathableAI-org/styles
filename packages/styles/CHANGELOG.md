@@ -1,5 +1,355 @@
 # @pathableai/styles
 
+## 0.8.0
+
+### Minor Changes
+
+- [#1213](https://github.com/PathableAI-org/styles/pull/1213) [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351) - **Breaking change**: `pathable-breadcrumb--truncate` no longer keeps the trail
+  on one line. From 480px a trail with it wraps onto further lines like the
+  default trail, instead of cutting its text off with an ellipsis, which lost
+  text at 200% text and under text spacing.
+
+  **Migration**: no markup change is needed; a truncated trail now takes as many
+  lines as its labels need. Where a layout depends on a one-line trail, such as a
+  fixed-height header, give the header room to grow or shorten the labels. The
+  class can be removed from markup.
+
+- [#1080](https://github.com/PathableAI-org/styles/pull/1080) [`7801f77`](https://github.com/PathableAI-org/styles/commit/7801f77d52f45b0fecee03f6ce3570804f792244) - Adds a link from the installed `components/SKILL.md` to the accessibility claims report attached to the version's GitHub release.
+
+### Patch Changes
+
+- [#1220](https://github.com/PathableAI-org/styles/pull/1220) [`feed2ca`](https://github.com/PathableAI-org/styles/commit/feed2ca07c01b7335caa9c89bd2cf7fe5c29739d) - The alert component page now has an Accessibility section listing its claims.
+  Its The consumer owns says what the application checks: anything else put in
+  the body, and the surface around the alert. The claims hold on the white page
+  surface the examples use. The page also says that the message may also carry
+  `pathable-paragraph`, which takes the alert's text colour and limits the line
+  length to the paragraph measure, about 68 characters; the emergency example
+  shows this. The compiled CSS does not change.
+
+- [#1339](https://github.com/PathableAI-org/styles/pull/1339) [`6605e22`](https://github.com/PathableAI-org/styles/commit/6605e22d18a91565b48bd24cfddde564cf2dac79) - A `pathable-tag` in an alert inside `pathable-dark-background` keeps its white
+  text on its grey fill, instead of turning dark blue.
+
+- [#1346](https://github.com/PathableAI-org/styles/pull/1346) [`39c6bfe`](https://github.com/PathableAI-org/styles/commit/39c6bfe68dbcb444ee28345fbabc7a0c82dfc2f5) - Big footer group links (`.pathable-footer__secondary-link a`) now break a word
+  too long for their column inside the column. At 200% text, from the desktop
+  width up, a long word such as "Accessibility" no longer runs across the gutter
+  over the next column's links; at large text sizes it may break mid-word
+  instead.
+
+- [#1213](https://github.com/PathableAI-org/styles/pull/1213) [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351) - The installed breadcrumb page gains its Accessibility section and The consumer
+  owns text on what the claims leave to the application.
+
+- [#1213](https://github.com/PathableAI-org/styles/pull/1213) [`b920ad1`](https://github.com/PathableAI-org/styles/commit/b920ad1538c35595d4731b6d49c9ad0675be0351) - `pathable-breadcrumb` now draws its separators and back arrow in forced
+  colours, instead of leaving them out.
+
+- [#1288](https://github.com/PathableAI-org/styles/pull/1288) [`f7ee7a5`](https://github.com/PathableAI-org/styles/commit/f7ee7a534bbeade2999e05f0f5bbd83e52597544) - `pathable-breadcrumb` now keeps each separator on the line of the link it
+  follows, instead of wrapping it onto a line of its own when the link fills its
+  line. This showed from 480px in trails with long labels, for example at 200%
+  text. The gap before each separator is now drawn by the stylesheet, so markup
+  without a space before `</li>` gets the same gap as markup with one.
+
+- [#1238](https://github.com/PathableAI-org/styles/pull/1238) [`f902c47`](https://github.com/PathableAI-org/styles/commit/f902c47822c332892f4c1870572a3c397012a675) - The installed button page gains its Accessibility section and The consumer owns
+  text on what the claims leave to the application: why a disabled button is
+  unavailable, the surfaces the claims hold on, and room for the focus ring, which
+  is drawn 0.25rem outside the button, so buttons laid out without a
+  `pathable-button-group` need space between them. Its styles and disabled
+  examples now lay the buttons out in a `pathable-button-group`, so stacked
+  buttons and wrapped rows leave room for each focus ring.
+
+- [#1152](https://github.com/PathableAI-org/styles/pull/1152) [`68aa71a`](https://github.com/PathableAI-org/styles/commit/68aa71a6e1c66358fb0f1a25748eec3cde68636e) - The installed button group page gains its Accessibility section and The
+  consumer owns text on what the claims leave to the application. Below a
+  viewport width of 20em (320 px at the default text size: a screen narrower than
+  320 px, or a narrow screen with enlarged text), a segmented
+  group becomes one joined column of full-width buttons instead of pushing the
+  page sideways. In forced colours the current segment of a segmented group is
+  drawn in the system selected-item colours, so it looks different from the
+  others.
+
+- [#1114](https://github.com/PathableAI-org/styles/pull/1114) [`788bb31`](https://github.com/PathableAI-org/styles/commit/788bb3183cbeac663e409cc530bb783709cf258b) - A `pathable-button` no longer has a right margin below a viewport width of 30em,
+  where it fills its row. The margin and the full width together made a bare
+  button wider than its container and the page scrolled sideways at 375 px with
+  200 % text. From 30em the button keeps its 0.5rem right margin.
+
+- [#1239](https://github.com/PathableAI-org/styles/pull/1239) [`e1d445b`](https://github.com/PathableAI-org/styles/commit/e1d445bdaca807de62b07ed6ad012211584a76d5) - The card component page now has an Accessibility section listing its claims.
+  Its The consumer owns says what the application checks: anything else put in a
+  card besides the heading, body text and one `pathable-button` action, the
+  content of each image, and the surface around the card. The claims hold on the
+  white page surface the examples use. The compiled CSS does not change.
+
+- [#1342](https://github.com/PathableAI-org/styles/pull/1342) [`029b4fd`](https://github.com/PathableAI-org/styles/commit/029b4fd7758ede432ccde05846af8cde866faab1) - Text components in a card inside `pathable-dark-background` keep the colours
+  they have outside the dark container, instead of turning white on the card's
+  white container. This covers the hint, error message, collection description
+  and calendar day, checkbox and radio label descriptions, process list heading
+  and step indicator heading and labels.
+
+- [#1297](https://github.com/PathableAI-org/styles/pull/1297) [`81aa08c`](https://github.com/PathableAI-org/styles/commit/81aa08c87e3ad9543476011a79e9a969e26a06be) - Card body text keeps its colour inside `pathable-dark-background`. Paragraphs
+  and spans in the card's container that have no `pathable-` class no longer
+  turn white on the card's white surface. The card page now lists an on-dark-background example in its
+  accessibility claims and says they hold inside `pathable-dark-background`.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - The checkbox component page now has an Accessibility section listing the claims
+  it makes, their WCAG criteria and its non-colour cues, and its The consumer owns
+  says the application states why a choice is unavailable, because disabled is
+  shown by colour alone.
+
+- [#1082](https://github.com/PathableAI-org/styles/pull/1082) [`df7d396`](https://github.com/PathableAI-org/styles/commit/df7d39605b9ececab89aefbdc012cf98da965a33) - `pathable-checkbox` now keeps a visible disabled fill and mark in forced
+  colours: a disabled checked or indeterminate box shows a white mark on a grey
+  fill with at least 4.5:1 contrast, instead of a mark that was 1.28:1 on its
+  fill and made the two states look alike.
+
+- [#1123](https://github.com/PathableAI-org/styles/pull/1123) [`e6de9ff`](https://github.com/PathableAI-org/styles/commit/e6de9ff0bde8749bee32921143ec4f7ce6c1c6dc) - States that the accessibility evidence covers Chromium only and claims nothing about Firefox, Safari or other browser engines, in the installed `components/SKILL.md`, in each component page's Accessibility section and in the release's accessibility report.
+
+- [#1237](https://github.com/PathableAI-org/styles/pull/1237) [`73ec4a6`](https://github.com/PathableAI-org/styles/commit/73ec4a667c0705b16828864ffce044677234f114) - The installed collection page gains its Accessibility section, and its The
+  consumer owns text says what the claims leave to the application, including
+  that they hold on the white page surface the examples use.
+
+- [#1349](https://github.com/PathableAI-org/styles/pull/1349) [`7ac59c7`](https://github.com/PathableAI-org/styles/commit/7ac59c7dc99c5653e04468181cb8a65d2b6d9117) - Text and links on a light surface inside `pathable-dark-background` now keep
+  the colours they have outside it, whatever the component. The dark container
+  no longer applies USWDS's rules that coloured every paragraph, span and link in
+  it white or pale. It sets white text on itself, and plain text inherits white.
+  A `pathable-link` or a bare `<a>` on it is pale at rest, visited, hovered and
+  pressed, and a hint, error message, checkbox or radio description, calendar
+  day, process list heading or form link is white or pale there. Every light
+  surface resets these, so the nearest container decides: the `bg-white`,
+  `bg-base-lightest`, `bg-base-lighter` and other light `bg-*` utilities, the
+  card, summary box, white checkbox and radio tile labels, table, breadcrumb,
+  pagination, alert and footer sections.
+  This fixes the "Next" link in the pagination, which was 1.1:1 on white.
+
+  Text that sets its own dark colour and has no surface, such as a checkbox
+  label, an outline button, side navigation or `text-ink`, stays dark if placed
+  straight on the dark surface: put it on a light surface. The package's
+  dark background guidance in `components/SKILL.md` states the full rule, and
+  each component page states in one sentence how that component behaves inside
+  the container.
+
+- [#1302](https://github.com/PathableAI-org/styles/pull/1302) [`ea8eb35`](https://github.com/PathableAI-org/styles/commit/ea8eb35db1b9a41df6a517c6244f5caf333186af) - Footer nav links (`a.pathable-footer__primary-link`, in the default and slim
+  footers) now break a word too long for their column inside the column. At
+  200% text a long word such as "Accessibility" no longer pushes the page
+  sideways; at large text sizes it may break mid-word instead. The big footer's
+  group headings are unchanged.
+
+- [#1131](https://github.com/PathableAI-org/styles/pull/1131) [`7e8870d`](https://github.com/PathableAI-org/styles/commit/7e8870d75dd4eb6782ef2266f5bb6f14c177bb88) - The footer now stays inside the page at 375 px with 200% text, its contact
+  links are at least 24 px tall and spaced so their focus rings do not overlap,
+  wrapped big footer links draw one focus ring, and a focused social link has a
+  visible ring in forced colours. The footer component page now has an
+  Accessibility section listing its claims, and its The consumer owns says what
+  the application checks.
+
+- [#1241](https://github.com/PathableAI-org/styles/pull/1241) [`82cc00e`](https://github.com/PathableAI-org/styles/commit/82cc00e78dc3bf61186fd137e3651506aab6b039) - The installed form page gains its Accessibility section, and The consumer owns
+  says what the claims leave to the application, including the white page
+  surface they hold on. The error example gains a plain referral date field, and
+  both date fields use the `sm` width.
+
+- [#1242](https://github.com/PathableAI-org/styles/pull/1242) [`e3f2c12`](https://github.com/PathableAI-org/styles/commit/e3f2c12ea469dcc181341d9aab3f0952967c63da) - The icon component page now has an Accessibility section listing its claims.
+  Its The consumer owns says that the claims hold for black text on the white
+  page surface the examples use, that the icon's contrast in any other text
+  colour or on any other surface is the application's to check, and which uses
+  of the icon the claims do not check. The compiled CSS does not change.
+
+- [#1245](https://github.com/PathableAI-org/styles/pull/1245) [`14c9326`](https://github.com/PathableAI-org/styles/commit/14c9326d57c0f86912d939180a9124248207288d) - The installed icon list page gains its Accessibility section and The consumer
+  owns text on what the claims leave to the application: the list's name and
+  role, and the white page surface the claims hold on.
+
+- [#1252](https://github.com/PathableAI-org/styles/pull/1252) [`de558c7`](https://github.com/PathableAI-org/styles/commit/de558c73ed78770152be1ad6429ecf5ac45eb615) - The installed input prefix and suffix page gains its Accessibility section, and
+  The consumer owns says what the claims leave to the application, including the
+  white page surface they hold on. The error example's input has no value and its
+  message reads "Enter an hourly wage, such as 18.50.", and the suffix example
+  shows a value. The compiled CSS is unchanged.
+
+- [#1228](https://github.com/PathableAI-org/styles/pull/1228) [`b904753`](https://github.com/PathableAI-org/styles/commit/b904753d32fd92c160c49c7ffb806551b4525632) - The installed link page gains its Accessibility section. Its The consumer owns
+  says what the claims leave to the application: they hold on the white page
+  surface and on `pathable-dark-background`, the surfaces the examples use, and
+  contrast on any other surface is the application's.
+
+- [#1128](https://github.com/PathableAI-org/styles/pull/1128) [`67ac3b6`](https://github.com/PathableAI-org/styles/commit/67ac3b671ffb7bec3f121282c8f94b8f43122ac9) - An external `pathable-link` now draws its launch icon in forced colours, in the
+  link's text colour, where it was missing before.
+
+- [#1266](https://github.com/PathableAI-org/styles/pull/1266) [`e91c475`](https://github.com/PathableAI-org/styles/commit/e91c4754ada9cead0b517f48548ff1175e0eeda6) - `pathable-link` on a light surface nested in `pathable-dark-background` (the
+  `bg-white` utility, card container, summary box, table cells, breadcrumb and
+  pagination) now takes the link colours it has outside the dark background,
+  at rest, visited, hovered and pressed, instead of the pale reverse colour that
+  was 1.14:1 on white.
+
+- [#1228](https://github.com/PathableAI-org/styles/pull/1228) [`b904753`](https://github.com/PathableAI-org/styles/commit/b904753d32fd92c160c49c7ffb806551b4525632) - A visited `pathable-link` inside `pathable-dark-background` now takes the
+  reverse link colour, #eef0f4, like an unvisited one there, instead of Tech
+  Teal, which was 1.62:1 on the dark background. Links in an alert body keep
+  their colours, and so does a link on a light surface nested in the dark
+  container, such as a white panel.
+
+- [#1247](https://github.com/PathableAI-org/styles/pull/1247) [`e41a414`](https://github.com/PathableAI-org/styles/commit/e41a4147418c19fc3a88cfab4e6a2e60ff596b66) - The list component page now has an Accessibility section listing its claims.
+  Its The consumer owns says that the claims hold for the text colours the list
+  inherits in the examples (the browser's black on its own, PathAble Blue inside
+  `pathable-prose`) on the white page surface they use, and that the contrast of
+  any other text colour or surface is the application's to check. It also says
+  that the claims do not measure the bullets and numbers, which take the list's
+  text colour, and that marker styling the application sets is its to check. The
+  compiled CSS does not change.
+
+- [#1254](https://github.com/PathableAI-org/styles/pull/1254) [`b56ee5e`](https://github.com/PathableAI-org/styles/commit/b56ee5e14752cd41b925b4158060dc54d59c78ae) - The installed memorable date page gains its Accessibility section, a new
+  example of an error where only the month is wrong, and The consumer owns text
+  on what the claims leave to the application: the white page surface the claims
+  hold on, and why a disabled part needs an explanation in text. The compiled CSS
+  does not change.
+
+- [#1250](https://github.com/PathableAI-org/styles/pull/1250) [`3ec1398`](https://github.com/PathableAI-org/styles/commit/3ec13989c279e2a95a632f7cecb5ba3ca0ea9cd3) - The installed pagination page gains its Accessibility section, listing the
+  claims it meets on every example, and its The consumer owns text says that the
+  claims hold on the white page surface the examples use, that the contrast of
+  any other surrounding surface is the application's to check, and what the
+  claims do not check. The compiled CSS does not change.
+
+- [#1202](https://github.com/PathableAI-org/styles/pull/1202) [`4c6a1df`](https://github.com/PathableAI-org/styles/commit/4c6a1df7d5d4e026f717a7653a7c280619319f10) - The installed process list page gains its Accessibility section and The
+  consumer owns text on what the claims leave to the application.
+
+- [#1202](https://github.com/PathableAI-org/styles/pull/1202) [`4c6a1df`](https://github.com/PathableAI-org/styles/commit/4c6a1df7d5d4e026f717a7653a7c280619319f10) - `pathable-process-list`: a word too long for its line in a step's heading or
+  description now breaks onto the next line, where before it ran past the edge
+  and pushed the page sideways, as at 375 px with 200 % text.
+
+- [#1145](https://github.com/PathableAI-org/styles/pull/1145) [`f7e0843`](https://github.com/PathableAI-org/styles/commit/f7e08439b89600770ea5e14ac557916681078526) - The installed prose page gains its Accessibility section and The consumer owns
+  text on what the claims leave to the application. The with-table example is
+  shown in the scrollable container, so it does not push the page sideways at
+  320 px or at 375 px with 200 % text.
+
+- [#1249](https://github.com/PathableAI-org/styles/pull/1249) [`5cb576c`](https://github.com/PathableAI-org/styles/commit/5cb576c28aff78ac1f4c243ec111f6aae79441b1) - The radio component page now has an Accessibility section listing the claims
+  it makes, their WCAG criteria and its non-colour cue, a filled dot inside the
+  circle. Its The consumer owns says the application states why a choice is
+  unavailable, because disabled is shown by colour alone, and that the claims
+  hold on a white page background, so the contrast on any other surface is the
+  application's to check. The compiled CSS does not change.
+
+- [#1253](https://github.com/PathableAI-org/styles/pull/1253) [`2d5e281`](https://github.com/PathableAI-org/styles/commit/2d5e2818eae595eeb01bcc76c7ea4ae3b8af7dc6) - The installed range slider page gains its Accessibility section, listing the
+  claims it meets on every example, and its The consumer owns text says that the
+  disabled state is shown by colour alone, so the application explains it in
+  text, and that the claims hold on the white page surface the examples use. The
+  compiled CSS does not change.
+
+- [#1300](https://github.com/PathableAI-org/styles/pull/1300) [`72a5734`](https://github.com/PathableAI-org/styles/commit/72a57346312015f023686b4fcbd4873316a81b38) - The `pathable-range` component page now says that in forced colours a
+  disabled or `aria-disabled` slider draws its track's 2 px border in the
+  system grey text colour, instead of saying only that it uses the system grey
+  text colour. The state is still shown by colour alone.
+
+- [#1273](https://github.com/PathableAI-org/styles/pull/1273) [`6a14b89`](https://github.com/PathableAI-org/styles/commit/6a14b89a795e62febec3683f8eeabea7f30a5ad8) - The Accessibility evidence section of the installed entry point now says every
+  static component declares claims and is checked, and no longer describes
+  components listed as `not-enrolled` in the release's claims report. A release
+  whose report leaves a component out or lists one as not enrolled is not
+  published.
+
+- [#1129](https://github.com/PathableAI-org/styles/pull/1129) [`b92aaac`](https://github.com/PathableAI-org/styles/commit/b92aaac24991b001c75ca18042294d1e83bb901e) - Removes the explanation of `status: unmet` and `status: unverified` guarantees from `components/SKILL.md` and the introduction of `components/index.md`. No component page marks a guarantee with a status.
+
+- [#1257](https://github.com/PathableAI-org/styles/pull/1257) [`51b3036`](https://github.com/PathableAI-org/styles/commit/51b3036bb98c2e0203524e4660466f182c284bcb) - `pathable-search` now meets its accessibility claims. The field keeps a 1 px
+  right border, so its boundary shows on all four sides, and the focused field or
+  button shows its whole focus ring over its neighbour. In forced colours the
+  focused button keeps a 0.25rem outline offset, so its ring no longer covers the
+  field's border. The installed search page gains its Accessibility section, and
+  The consumer owns says that the claims hold on the white page surface the
+  examples use and that the contrast of any other surrounding surface is the
+  application's to check.
+
+- [#1336](https://github.com/PathableAI-org/styles/pull/1336) [`6538e5c`](https://github.com/PathableAI-org/styles/commit/6538e5c35cdb753eb8e7607bbd9a4b4bfcad7a9c) - A disabled or `aria-disabled` search field in `pathable-search` now draws the
+  same 2 px `GrayText` border on all four sides in forced colours, instead of a
+  1 px right edge. Rendering outside forced colours is unchanged.
+
+  When the search field is disabled or `aria-disabled`, its right edge now has a
+  white strip, as wide as the focused submit button's focus ring offset plus
+  twice its width, while the button has focus. The ring has white on both sides
+  and meets 3:1 instead of lying on the field's grey fill. The field keeps its
+  own borders and the ring itself is unchanged.
+
+- [#1292](https://github.com/PathableAI-org/styles/pull/1292) [`78f7c82`](https://github.com/PathableAI-org/styles/commit/78f7c827ba2f23fb5c92cd14b7e749ebc9baf1ba) - The `pathable-search` component page now says search has no disabled state of
+  its own.
+
+  - `aria-disabled="true"` on the field or the button does not stop the search
+    being submitted, and neither does `disabled` on the field alone, so the
+    application disables the button or stops the submission itself.
+  - On an `aria-disabled` field, the application also stops typing and pasting.
+  - A disabled or `aria-disabled` field or button is shown by colour alone, so
+    the application says in nearby visible text why the search is unavailable.
+
+- [#1260](https://github.com/PathableAI-org/styles/pull/1260) [`c8a3633`](https://github.com/PathableAI-org/styles/commit/c8a3633b97212c57819f2e5c2d275f8dc3c0c3b0) - The installed select page gains its Accessibility section, listing the claims
+  it meets on every example, and a new example of an `aria-disabled` select. Its
+  error example now asks the same question as the default example, and The
+  consumer owns says that `aria-disabled` does not stop the value changing, so
+  the application must, that the disabled state is shown by colour alone, so the
+  application explains in text why the select is unavailable, and that the
+  claims hold on the white page surface the examples use. The compiled CSS does
+  not change.
+
+- [#1285](https://github.com/PathableAI-org/styles/pull/1285) [`3ac91e5`](https://github.com/PathableAI-org/styles/commit/3ac91e5958eac4540422180d8c5c454784e0c103) - The `pathable-select` component page now says a disabled or `aria-disabled`
+  select in forced colours has a 2 px border in the system grey text colour,
+  instead of only grey text.
+
+- [#1265](https://github.com/PathableAI-org/styles/pull/1265) [`0201df7`](https://github.com/PathableAI-org/styles/commit/0201df7dccce4ee49b395021d00a4318c58fd31a) - The `pathable-sidenav` link focus ring is now the PathAble ink colour (still
+  2 px, solid, no offset; a surface's `--pathable-surface-focus-ring` still
+  wins) so it stays visible against the item dividers it crosses. In forced
+  colours the ring is `SelectedItem` instead of `Highlight`, because the item
+  dividers there are `CanvasText` and `Highlight` can be too close to it.
+  `pathable-sidenav` also draws the current-page bar as a border, so forced
+  colours keep it in a system colour and the current page is still marked there.
+  The installed side navigation page gains its Accessibility section, and The
+  consumer owns says that the claims hold on the white page surface the examples
+  use and that the contrast of any other surrounding surface is the
+  application's to check.
+
+- [#1259](https://github.com/PathableAI-org/styles/pull/1259) [`f95280f`](https://github.com/PathableAI-org/styles/commit/f95280f2560daf005af436ccf8c1d44304fd282b) - The site alert component page now has an Accessibility section listing its
+  claims. Its The consumer owns says what the application checks: anything else
+  put in the body, the surface around the banner, and wording that carries the
+  urgency, since colour or the icon alone never does. The claims hold on the
+  white page surface the examples use. The page also says that the message may
+  carry `pathable-paragraph`, which takes the site alert's text colour and limits
+  the line length to the paragraph measure, about 68 characters; the emergency
+  example shows this.
+
+- [#1281](https://github.com/PathableAI-org/styles/pull/1281) [`603fa9d`](https://github.com/PathableAI-org/styles/commit/603fa9d326e84a4a5b7ddd5e017292adca6d6ebd) - `pathable-footer--slim` no longer scrolls the page sideways from 480px to
+  1023px with 200% text, where its contact address row extended past its column.
+  The footer looks the same at 100% text and at every other width.
+
+- [#1264](https://github.com/PathableAI-org/styles/pull/1264) [`418d115`](https://github.com/PathableAI-org/styles/commit/418d11553a74b6fc45e0be1299d40a29e0c9ff2f) - The installed step indicator page gains its Accessibility section, listing the
+  claims it meets on every example, and six new examples that show the second
+  step upcoming, current and complete with each counters modifier. In forced
+  colours the segment bars, the counter circles and the heading number now stay
+  drawn, and an upcoming, a complete and the current step look different: an
+  upcoming bar is dashed and its circle a thin ring, a complete bar is solid and
+  its circle a thicker ring, and the current bar is double and its circle the
+  thickest ring, both in Highlight. The colours, sizes and layout outside forced
+  colours do not change. The page's "The consumer owns" section now says that the
+  claims hold on the white page surface the examples use.
+
+- [#1263](https://github.com/PathableAI-org/styles/pull/1263) [`41c0cb2`](https://github.com/PathableAI-org/styles/commit/41c0cb2a50c92363d81ebd96141747f6e95d5f8e) - The summary box component page now has an Accessibility section listing its
+  claims. Its The consumer owns says what the application checks: anything else
+  put in the box besides the heading, text, list and links in the text, and the
+  surface around the box. The claims hold on the white page surface the examples
+  use. The compiled CSS does not change.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - The installed table page gains its Accessibility section and The consumer owns
+  text on what the claims leave to the application. The default, borderless,
+  compact, striped and sticky-header examples are shown in the scrollable
+  container, so they do not push the page sideways at 320 px or at 375 px with
+  200 % text.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - `pathable-table-container--scrollable`: the cells of a table inside it now wrap,
+  where before each row stayed on one line. The table is at least as wide as its
+  longest word, and the container scrolls sideways only when the wrapped table is
+  still wider than it. To keep a column on one line, add the `text-no-wrap`
+  utility to its cells.
+
+- [#1135](https://github.com/PathableAI-org/styles/pull/1135) [`5e16524`](https://github.com/PathableAI-org/styles/commit/5e165248e31948bb0bbcd71e75c8fdfd3b0bee74) - `pathable-table-container--scrollable` holding a `pathable-table--sticky-header`
+  table is now at most 75vh tall and scrolls vertically, so the header sticks to
+  the top of the container. Before, the container hid vertical overflow and the
+  header could not stick inside it.
+
+- [#1271](https://github.com/PathableAI-org/styles/pull/1271) [`130d741`](https://github.com/PathableAI-org/styles/commit/130d741a9e606467969c5d6e805b189c13d02abf) - The tag component page now has an Accessibility section listing its claims.
+  Its The consumer owns says what the application checks: separating the tag
+  from the text around it in words or spacing, since forced colours replace its
+  grey fill, and the surface around the tag. The claims hold on the white page
+  surface the examples use. The compiled CSS does not change.
+
+- [#1267](https://github.com/PathableAI-org/styles/pull/1267) [`029591c`](https://github.com/PathableAI-org/styles/commit/029591cf7dddf3cb60207ffad285f5004a026c8e) - The installed text input page gains its Accessibility section, listing the
+  claims it meets on every example, and a new example of an `aria-disabled` text
+  input. Its The consumer owns says that `aria-disabled` does not stop the value
+  changing, so the application must, that the disabled state is shown by colour
+  alone, so the application explains in text why the input is unavailable, and
+  that the claims hold on the white page surface the examples use. The compiled
+  CSS does not change.
+
 ## 0.7.0
 
 ### Minor Changes
