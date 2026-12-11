@@ -6,7 +6,7 @@ import test, { after } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { FAMILIES } from '../../../fixtures/harness/claims-declaration.mjs'
+import { FAMILIES } from '@pathableai/component-pages'
 
 import {
   REQUIRED_SECTIONS,

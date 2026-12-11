@@ -595,58 +595,41 @@ accessibility:
 
 ### Validation
 
-The component page check and the runner share one validator
-(`fixtures/harness/claims-declaration.mjs`); the runner fails before running
-anything when it reports an error. A declaration is an error when:
+The shape of a declaration is the page declaration schema's, in
+`@pathableai/component-pages` (`components/declaration.mjs`): its keys, the
+families and their entries, region keys and widths, ids, `cases`, `distinct`,
+`cues` and the `field-boundary` that needs a family measuring it. Read the
+schema for those rules and the exact messages; this guide does not restate
+them.
 
-- the page is not `kind: static`, or `accessibility` is not a mapping;
-- it has a key other than `states`, `regions`, `field-boundary` and `families`,
-  or lacks `families`;
-- `field-boundary` is not non-empty text, is not a valid selector, matches no
-  element inside the fixture's own markup (not `html` or `body`) that is the
-  nearest match around a text-entry field in any fixture of the component, or
-  is declared while neither `non-text-contrast` nor `forced-colours` is claimed
-  (it is never measured);
-- `families` names a family outside the closed list, omits one, or an entry has
-  a key other than `cases`, `not-applicable` and the keys its family accepts
-  (`focus-order`, `cues`, `regions`, `distinct`);
-- an entry has both `cases` and `not-applicable`, or its `not-applicable`
-  reason is empty or only whitespace;
-- `reflow` is marked not applicable at all, for any reason: every fixture
-  renders in a page that must not scroll sideways at 320 px, and
-  two-dimensional content scrolls inside its own container;
-- `cases` is not a non-empty list, or a case names neither a fixture of the
-  component nor a declared state (a region id is not a case);
-- a state or region has an id that is not kebab-case, repeats another id of
-  `states` or `regions`, or equals a fixture name;
-- a state or region has an unknown key (a region may add `pseudo`, `inset`,
-  `hide` and `widths`), a missing fixture, or a selector that is empty, invalid or matches
-  zero or several elements in that fixture;
-- a region's `pseudo` is not `before` or `after`, its `inset` is not a finite
-  number, its `hide` is not `element`, `image` or `outline`, or its `widths` is not a
-  non-empty list, has an entry that is not 1280 or 375, or repeats one;
-- `focus-order` is on a family other than `keyboard`, names a case not in the
-  family's `cases`, or gives an empty list or a selector that is not text;
-- `cues` is on a family other than `colour-alone`, or a claimed `colour-alone`
-  lacks a non-empty cue for every case, or has a cue for a name that is not a
-  case;
-- `regions` is on a family other than `non-text-contrast` and `forced-colours`,
-  is not a non-empty list, repeats an id, names an id that is not a declared
-  region (a state id is not one), or lists a region whose fixture is that of
-  none of the family's cases: a case measures a region when it is the whole
-  fixture of the region, or a state whose element is or contains the region's
-  element ("region <id> is never measured");
-- `distinct` is on a family other than `colour-alone` and `forced-colours`, is
-  not a non-empty list of groups, or has a group of fewer than two region ids,
-  with a repeated id or with an id that is not a declared region, or has
-  regions that share no width in `widths` ("its regions share no width"); a
-  group runs only at the widths all its regions are drawn at;
+The component page check and the runner share one validator
+(`fixtures/harness/claims-declaration.mjs`), which calls the schema and adds
+the rules that read the fixtures and the page's history. The runner fails
+before running anything when it reports an error. The rules that stay in the
+validator are:
+
+- `field-boundary` is not a valid selector, or matches no element inside the
+  fixture's own markup (not `html` or `body`) that is the nearest match around
+  a text-entry field in any fixture of the component;
+- a case names neither a fixture of the component nor a declared state (a
+  region id is not a case);
+- a state or region has an id equal to a fixture name, a missing fixture, or a
+  selector that is empty, invalid or matches zero or several elements in that
+  fixture;
+- a family lists a region that no case measures: a case measures a region when
+  it is the whole fixture of the region, or a state whose element is or
+  contains the region's element ("region <id> is never measured");
+- a `distinct` group has regions that share no width in `widths` ("its regions
+  share no width"); a group runs only at the widths all its regions are drawn
+  at;
 - a claimed `colour-alone` has no `distinct`, or a claimed `forced-colours`
-  whose cases include a declared state has none, or a case they need covered is
-  not, at each width (1280 and 375): a covering group holds a region of the
+  whose cases include a declared state has none, or a case they need covered
+  is not, at each width (1280 and 375): a covering group holds a region of the
   case's fixture, and for a state case a region whose element is the state's
   element or inside it, and counts only at the widths all its regions are drawn
-  at. The error names the missing widths when the case is covered at another.
+  at. The error names the missing widths when the case is covered at another;
+- a declaration or claimed family on the base is removed or turned off on the
+  head (the history check).
 
 ## Results and report
 

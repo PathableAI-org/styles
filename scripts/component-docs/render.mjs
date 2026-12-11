@@ -88,9 +88,8 @@ import { parse } from 'yaml'
 
 import {
   FAMILIES,
-  familiesShapeError,
-  familyRenderError,
-} from '../../fixtures/harness/claims-declaration.mjs'
+  accessibilityProblems as schemaAccessibilityProblems,
+} from '@pathableai/component-pages'
 import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
@@ -387,16 +386,11 @@ function accessibilityProblems(page, segments) {
   const found = segments.filter((item) => item.type === 'accessibility')
   const enrolled = page.data?.accessibility !== undefined
   const problems = []
-  const shape = enrolled && familiesShapeError(page.data.accessibility)
-  if (shape) problems.push(`accessibility: ${shape}`)
-  else if (enrolled) {
-    for (const family of FAMILIES) {
-      const entry = page.data.accessibility.families[family.id]
-      if (entry === undefined) continue
-      const message = familyRenderError(family.id, entry, page.slug)
-      if (message) {
-        problems.push(`accessibility family "${family.id}": ${message}`)
-      }
+  if (enrolled) {
+    for (const problem of schemaAccessibilityProblems(page, {
+      depth: 'render',
+    })) {
+      problems.push(problem.message)
     }
   }
   if (enrolled && found.length !== 1) {
