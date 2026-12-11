@@ -43,7 +43,7 @@ import { readManifest } from './modules.mjs'
  * - checkbox and radio labels, outline and unstyled buttons, side navigation,
  *   table captions and the cells of a stacked table, the footer's return-to-top
  *   link, and the colour utilities (`text-primary`, `text-ink`, `text-base-dark`
- *   and the others) with the `code`, `span` and bare `p` they colour;
+ *   and the others) with the inline elements (`code`, `span`, `s`, `sub`, `sup`) and bare `p` they colour;
  * - a fixed-height or line-height demonstration box (utilities-height-and-width,
  *   tokens-typesetting-line-height), whose background axe cannot determine.
  *
