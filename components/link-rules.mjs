@@ -27,19 +27,28 @@ const processor = () => unified().use(remarkParse).use(remarkFrontmatter)
 
 /** The link and definition nodes of a tree, with their line. */
 function urlNodes(node, found = []) {
-  if (node.type === 'link' || node.type === 'definition') found.push(node)
+  if (
+    node.type === 'link' ||
+    node.type === 'definition' ||
+    node.type === 'image'
+  )
+    found.push(node)
   for (const child of node.children ?? []) urlNodes(child, found)
   return found
 }
 
-/** Whether `url` is a relative or absolute path that points outside the folder. */
-const leavesFolder = (url) =>
-  !url.startsWith('//') && (url.startsWith('/') || /^\.\.(\/|$)/.test(url))
+/** Whether `url`, resolved from `page`, points outside the folder. */
+function leavesFolder(url, page) {
+  if (url.startsWith('//') || url.startsWith('#')) return false
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return false
+  const { pathname } = new URL(url, `file://${virtualDir}/${page.file}`)
+  return !pathname.startsWith(`${virtualDir}/`)
+}
 
 function leavingProblems(page) {
   const tree = processor().parse(page.markdown)
   return urlNodes(tree)
-    .filter((node) => leavesFolder(node.url))
+    .filter((node) => leavesFolder(node.url, page))
     .map((node) => ({
       file: page.file,
       message: `line ${node.position.start.line}: link \`${node.url}\` leaves the pages folder`,
@@ -98,7 +107,8 @@ export async function linkProblems(pages) {
   for (const page of pages) {
     if (!checked.has(page.file)) continue
     const file = context.files.find((candidate) => candidate.path === page.file)
-    for (const message of file?.messages ?? []) {
+    if (!file) throw new Error(`linkProblems: no result for page ${page.file}`)
+    for (const message of file.messages) {
       problems.push({
         file: page.file,
         message: `line ${message.line}: ${message.reason}`,

@@ -56,6 +56,36 @@ test('a link that leaves the pages folder is a problem', async () => {
   }
 })
 
+test('a URL that resolves outside the pages folder is a problem', async () => {
+  for (const text of [
+    '[x](./../x.md)',
+    '[x](sub/../../x.md)',
+    '[x](../x.md)',
+    '[x](/x.md)',
+    '![i](../img.png)',
+  ]) {
+    const found = await messages(make('a', text), b)
+    assert.ok(
+      found.some((line) => line.includes('leaves the pages folder')),
+      text,
+    )
+  }
+})
+
+test('a URL that stays in the folder does not leave it', async () => {
+  for (const text of [
+    '[x](./b.md)',
+    '[x](sub/../b.md)',
+    '[x][r]\n\n[r]: b.md',
+  ]) {
+    const found = await messages(make('a', text), b)
+    assert.ok(
+      !found.some((line) => line.includes('leaves the pages folder')),
+      text,
+    )
+  }
+})
+
 test('external links are ignored', async () => {
   const found = await messages(
     make('a', '[x](https://example.com/nope) [y](mailto:a@b.c)'),

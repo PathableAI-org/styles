@@ -639,8 +639,8 @@ the prefix its own output carries.
   schemas of an id and of the lists a family declares.
 
 Each caller runs the parts it needs. The component page check
-(`check-component-pages.mjs`) runs the page-only rules through `pageProblems`
-and `frontMatterProblems` ([Checking pages](#checking-pages)), the CSS checks
+(`check-component-pages.mjs`) runs the page-only rules through `pageProblems`,
+`frontMatterProblems` and the async `linkProblems` ([Checking pages](#checking-pages)), the CSS checks
 of the variants, and the `presence` depth of `accessibilityProblems` for every
 page. The docs
 renderer runs `variantProblems` and `accessibilityProblems` at the `render`
@@ -671,7 +671,7 @@ The package exports the rules as three checks, each returning problems shaped
   synchronous. Every relative link in a page must resolve to another page and
   every `#anchor` to a heading in its target, which
   `remark-validate-links` decides under `unified-engine` over the pages held in
-  memory; a link that leaves the pages folder (a `../` or an absolute `/` path)
+  memory; a link, image or definition whose target resolves outside the pages folder
   fails; external links are not checked. A page whose front matter has problems
   has no link problems reported, and still counts as a link target.
 
@@ -691,6 +691,6 @@ rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 
 These rules stay with their owners, not here: the CSS and rendered-output
 rules, the utility citations, the entry point check and the executed-records
-stage stay in the styles component page check, which runs `pageProblems` too
-and adds its own prefix; rendering reports unresolved fixtures; the accessibility declaration is checked by
+stage stay in the styles component page check, which runs `pageProblems` and
+`linkProblems` too and adds its own prefix; rendering reports unresolved fixtures; the accessibility declaration is checked by
 `accessibilityProblems` and the claims check.

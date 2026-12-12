@@ -56,8 +56,9 @@
  *
  * The rules that read only the pages (the front matter schema, the title,
  * the sections, the example count, no custom property named, the claim
- * rules) are `pageProblems` in @pathableai/component-pages, which has its
- * own `check` (components/README.md, "Checking pages"). Stage 1 runs them
+ * rules) are `pageProblems` in @pathableai/component-pages, and the link
+ * rule is the separate async `linkProblems`; the package has its own `check`
+ * (components/README.md, "Checking pages"). Stage 1 runs `pageProblems`
  * here too, with the rules below that need the compiled CSS, the rendered
  * page or the claims check.
  *
@@ -285,7 +286,7 @@ const fencedBlocks = (body, language) => codeBlocks(body, language)
 
 /**
  * The rules that read the rendered page and the claims declaration; the
- * page-only rules are pageProblems.
+ * page-only rules are pageProblems and the link rule is linkProblems.
  */
 function checkClaimsDeclaration(page, errors, facts) {
   const { slug } = page
