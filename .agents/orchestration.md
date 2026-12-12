@@ -115,10 +115,9 @@ without further approval. Use only synthetic content.
 The shared skill's rules every loop keeps cover one lead per task, who
 commits and pushes, and no polling. Styles adds:
 
-- Expect merge conflicts in shared hot spots (the `AGENTS.md` routing table,
-  root `package.json` scripts, `packages/styles/src/pathable-components.scss`,
-  `packages/react/src/index.ts`, the Storybook contracts rollout ledger, the
-  consumer agent guidance); resolve them by merging `origin/main`.
+- Expect merge conflicts in the shared hot spots the profile lists under
+  `parallel.hot-spots`; resolve them by merging `origin/main` as
+  [Keeping up to date](git-workflow.md#keeping-up-to-date) sets.
 - Schedule a check-in with `send_later` in cloud sessions. A pull request in
   the merge queue is the one exception to the shared skill's single check-in:
   follow it with one check-in about 30 minutes out at a time until it merges
@@ -129,137 +128,16 @@ commits and pushes, and no polling. Styles adds:
 
 ## Parallel delivery
 
-The [`orchestrate-spec`](../.claude/commands/orchestrate-spec.md) and
-[`orchestrate-milestone`](../.claude/commands/orchestrate-milestone.md)
-commands deliver several issues at once within a session budget,
-`max-sessions=N`. Each command owns its argument, its allocation and the
-prompts it sends; this section owns the rules both follow and the rules a lead
-session follows when one of them coordinates it.
-
-### Session budget
-
-- The budget counts the sessions in the whole orchestration tree that are
-  actively working towards landing a pull request: lead sessions building,
-  reviewing, waiting on CI or a person, or following their pull request in
-  GitHub's merge queue. A lead whose pull request is enqueued keeps counting
-  until it merges or is dropped. Coordinating sessions (a milestone or spec
-  session) do not count.
-- The orchestrator may **park** a lead session so other work can go first,
-  but only before its pull request is enqueued; never park a lead while its
-  pull request is in the merge queue. A parked session stops counting even if
-  its pull request is open: it ends its turn and leaves its branch as it is.
-  Resuming it takes a free slot, like starting a new session.
-- A milestone frees a spec's slots by lowering its budget, never by parking
-  the spec session. A spec session whose budget drops below its working lead
-  sessions parks the not-yet-enqueued ones furthest from merging until it is
-  within the new budget, waits for enqueued ones to merge or be dropped when
-  that is not enough, and reports the freed slots to the milestone.
-- When the top-most orchestrator's budget is `max-sessions=1`, only one lead
-  session works at a time. It gets its approval, enqueues and updates from
-  `main` by the same rules as every other lead.
-
-### When to parallelise
-
-Two issues may run at once only when:
-
-- neither blocks the other, directly or through other issues; and
-- the orchestrator does not expect them to touch the same files or a known
-  hot spot: the hot spots in [Concurrency](#concurrency), a shared component,
-  or the lockfile.
-
-Otherwise they run one after the other. When it announces the order, the
-orchestrator states its grouping and the reason for each. Two independent
-issues are not an ambiguous order to ask the person about; a dependency cycle
-or an open blocker outside the spec or milestone still is.
-
-### Merge queue
-
-- `main` requires GitHub's merge queue, and it is the only merge queue. Each
-  lead enqueues its own pull request as soon as it is ready, with exactly
-  `gh api -X PUT repos/PathableAI-org/styles/pulls/<number>/merge-async -f merge_action=merge_queue`
-  as the whole command, which runs without a permission prompt, as
-  [Merging](git-workflow.md#merging) sets; the pinned merge there is only
-  the fallback for a `main` without a queue. No session keeps a queue of its
-  own, orders merges or tells a lead when to merge.
-- A coordinating session approves its leads' routine pull requests, as
-  [Approval](git-workflow.md#approval) sets: on a lead's approval request it
-  confirms the four items there and replies `approved <head SHA>`, or says
-  which item fails. It approves no pull request that needs a person; it
-  relays those to the person.
-
-### Lead sessions in the merge queue
-
-When an orchestrator started you:
-
-1. Take the pull request to ready: every local review round clean and CI
-   passed on its own head ([Merging](git-workflow.md#merging)).
-2. Ask for its [approval](git-workflow.md#approval), naming the head SHA:
-   for a pull request that needs a person, from the person, routed as your
-   prompt says; otherwise from the coordinating session your prompt names,
-   with the pull request URL, head SHA, tier and that every local review
-   round is clean with no escalation open. Record a routine approval in the
-   pull request body. End your turn while you wait.
-3. Enqueue it and follow it until it merges or is dropped, as
-   [Merging](git-workflow.md#merging) sets. Merge `origin/main` only as
-   [Keeping up to date](git-workflow.md#keeping-up-to-date) sets.
-4. Report "merged", with the pull request URL and each trivial conflict and
-   its resolution, as [Trivial conflicts](#trivial-conflicts) sets, to the
-   session that started you. Report "dropped from the queue and not
-   recoverable", with the reason, to the same session.
-
-### Trivial conflicts
-
-A lead session judges and resolves trivial conflicts as
-[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
-sets. Getting them to the person works the same in every orchestrated run:
-
-- Every "merged" report a lead session sends to an orchestrating session
-  names each trivial conflict it resolved while merging `main` into the pull
-  request, with its resolution, or says there were none. A spec session's
-  report that its work is done carries its children's.
-- The spec or milestone session that receives such a report passes the
-  conflicts and their resolutions on to the person in its next update, each
-  pull request's once, even when a second report repeats them. It does not
-  wait for an answer, and nothing waits on one: the conflict was already
-  resolved under that rule.
-- The spec session lists every trivial conflict its children reported again
-  when it relays the spec audit, and the milestone session lists every one
-  reported in the milestone again when it relays the milestone review. The
-  conflicts are not on the pull requests, so where a report is lost after
-  context compaction, read it again from the reporting session's transcript
-  (`list_events`) before listing them.
-
-### Archiving finished child sessions
-
-A spec or milestone session archives the child sessions it started
-(`archive_session`) once their work is done, so finished sessions stop
-holding containers and cluttering the person's session list. It does so in
-these cases only:
-
-- A spec session archives a lead session once it has confirmed on GitHub that
-  the lead's pull request is merged and its issue is closed, and its audit
-  session once it has relayed the audit to the person.
-- A milestone session archives a standalone issue session once that issue is
-  closed, and a spec session once the person has closed the spec.
-
-It asks for no extra approval: a merged pull request already carries the
-approval [Merge timing](git-workflow.md#merge-timing) requires, and a spec is
-closed only by the person.
-
-It archives only the sessions it started itself, never their children: a
-milestone leaves the spec's lead and audit sessions to the spec session. It
-never archives a parked child, a child waiting on a person, or a failed or
-stalled child; it reports those to the person instead. Before archiving, read
-the child's state with `get_session`: archive it only when its
-`status_bucket` is neither `working`, `blocked` nor `failed`. A child still
-working (finishing its wrap-up) is archived at the next turn or check-in at
-which it has stopped, without polling for it; when it puts an archive off and
-has no check-in scheduled, it schedules one about two hours out for it, as
-[Concurrency](#concurrency) allows. After context compaction, find
-the children with `list_sessions` (`children: true`).
-
-It lists each session it archived, by title and ID, in its next update to the
-person. A person who needs one back can unarchive it.
+The `pathable-engineering:orchestrate-spec` and
+`pathable-engineering:orchestrate-milestone` skills deliver several issues at
+once within a session budget, and the shared skill's `parallel-delivery.md`
+owns the rules both follow: the budget, when to parallelise, approving a
+lead's routine pull request, leading under a coordinating session, trivial
+conflicts, archiving and waiting. Styles adds only what the profile sets:
+`merge-route: queue` (each lead enqueues its own pull request, as
+[Merging](git-workflow.md#merging) sets), the `parallel.hot-spots` two issues
+delivered at once must not both change, and the `parallel.audit-checks` a spec
+audit or milestone review runs.
 
 ## Other agents and Copilot
 

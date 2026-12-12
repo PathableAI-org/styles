@@ -193,21 +193,23 @@ A planned release whose description holds its settled requirements: its goal,
 outcomes, guarantees and boundaries. Agents act on it only when asked.
 
 **Spec**:
-A GitHub issue stating one outcome, its scope, contract impact and risk tier.
-A spec that fits one pull request is itself the delivery issue; a larger one
-is split into child issues.
+A GitHub issue stating one outcome, its scope, contract impact, risk tier and
+how it is verified. An issue is a spec when it has no parent, its title does
+not start with `draft:`, and its body has the `## Outcome` and
+`## Verification` headings. A spec that fits one pull request is itself the
+delivery issue; a larger one is split into child issues.
 _Avoid_: Specification stack, plan
 
 **Draft spec**:
-A spec issue whose title starts with `draft:`. Its body only seeds a grilling
-session, and its sub-issues are earlier thinking, not decisions. Comments on a
+An issue with no parent whose title starts with `draft:`, filed by
+`to-milestone`. Its body only seeds a grilling session, and its sub-issues are earlier thinking, not decisions. Comments on a
 draft outrank its body, and no delivery runs on a draft. It stops being a draft
 when `to-spec` retitles it without the prefix.
 _Avoid_: Stub, placeholder spec
 
 **Child issue**:
 A sub-issue of a spec that delivers exactly one pull request, ordered against
-its siblings by native blocking links.
+its siblings by native blocked-by links.
 _Avoid_: Ticket, slice
 
 **Delivery issue**:

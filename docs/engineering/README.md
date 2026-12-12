@@ -9,7 +9,7 @@ page first; each step below links to the page that gives the reasons.
 
 1. **A consumer need becomes an issue.** A consumer that cannot do something
    with the released packages files an issue here. A maintainer plans it by
-   interview, and `/to-spec` turns it into a delivery issue that states the
+   interview, and `/pathable-engineering:to-spec` turns it into a delivery issue that states the
    outcome and proposes a risk tier. Larger plans are split into draft specs
    first. See [Planning](planning.md) and
    [Git workflow](git-workflow.md#how-a-consumer-need-flows).

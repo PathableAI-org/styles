@@ -15,8 +15,8 @@ organization-level GitHub Project orders them alongside consumer work in other
 PathAble repositories.
 
 1. **File it here.** A consumer that cannot do something with the released
-   packages files an issue. A maintainer runs `/to-spec` on it (the
-   [`to-spec` skill](../../.agents/skills/to-spec/SKILL.md)) to make it a spec
+   packages files an issue. A maintainer runs `/pathable-engineering:to-spec` on it
+   to make it a spec
    that states the outcome, links the consumer's own issue or pull request and
    proposes a [risk tier](#risk-tiers). [Planning](planning.md) explains how
    larger plans become specs. Issues

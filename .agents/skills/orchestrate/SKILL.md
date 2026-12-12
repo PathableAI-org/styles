@@ -71,8 +71,8 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   Then enqueue it yourself straight away with the exact `merge-async`
   request, which runs without a permission prompt, and follow it until it
   merges or is dropped, as [Merging](../../git-workflow.md#merging) sets.
-  Under an orchestrator, also follow
-  [Lead sessions in the merge queue](../../orchestration.md#lead-sessions-in-the-merge-queue).
+  Under a coordinating session, also follow "Leading under a coordinating
+  session" in the shared skill's `parallel-delivery.md`.
   Merge `origin/main` only as
   [Keeping up to date](../../git-workflow.md#keeping-up-to-date) sets; this
   replaces the shared skill's "keep the branch current". Tell the person its
