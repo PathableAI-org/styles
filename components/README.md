@@ -413,9 +413,10 @@ Rules:
   inside a package block, in the `## Variants` section in place of a
   hand-written table. A `kind: static` page with variants has it exactly once;
   a page of any other kind must not have it. It must sit in the `## Variants`
-  section (the nearest `##` heading before it, outside code blocks, is
-  `## Variants`), or the build fails. Write the rest of the section
-  (the notes on how modifiers combine) by hand.
+  section, or the build fails. A section runs from the first `##` heading with
+  exactly that text, outside code blocks, to the next `#` or `##` heading; a
+  second heading with the same text starts no section. Write the rest of the
+  section (the notes on how modifiers combine) by hand.
 - `<!-- accessibility -->` takes no argument and goes at the top level, never
   inside a package block, as the last block of the `## Guarantees` section. A
   `kind: static` page with an `accessibility` declaration has it exactly once;
@@ -473,8 +474,8 @@ The React-only text is shared by every React page and lives in
 `components/react/`, a subfolder, so it is not a component page:
 
 - `guarantees.md`: the **React guarantees** block, inserted once at the end of
-  the page's `## Guarantees` section (before the next level-two heading), on the
-  React page only. A covered page with no `## Guarantees` section fails.
+  the page's `## Guarantees` section (before the next level-one or level-two
+  heading), on the React page only. A covered page with no `## Guarantees` section fails.
 - `styles-page.md`: a final `## Styles page` section, with `{{slug}}`
   replaced, naming the styles page by its path inside the styles package
   (`@pathableai/styles/components/<slug>.md`) and asking the reader to use the
