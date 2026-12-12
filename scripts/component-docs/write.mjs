@@ -19,7 +19,6 @@ import {
 import { join } from 'node:path'
 
 import {
-  ENTRY_POINT_OUTPUT,
   readEntryPoint,
   readPages,
   readReactSources,
@@ -45,12 +44,6 @@ export const stylesOutputDir = join(repoRoot, 'packages/styles/components')
 export const reactOutputDir = join(
   repoRoot,
   'packages/react/agent-guidance/pathable-react/references/components',
-)
-/** The React entry point, beside references/. Generated, not committed. */
-export const reactEntryPointOutput = join(
-  repoRoot,
-  'packages/react/agent-guidance/pathable-react',
-  ENTRY_POINT_OUTPUT,
 )
 const stylesManifest = join(repoRoot, 'packages/styles/package.json')
 export const reactManifest = join(repoRoot, 'packages/react/package.json')
@@ -116,7 +109,6 @@ export async function pageSources(page, coverage, getManifest) {
         ? cssFilesFor(fixtures, getManifest())
         : undefined,
     examples,
-    problems: reactRuleProblems(page, fixtures, examples),
     covered: new Set(coverage.keys()),
     guarantees: covered ? readReactSource('guarantees.md') : undefined,
     stylesPage: covered ? readReactSource('styles-page.md') : undefined,
@@ -124,13 +116,12 @@ export async function pageSources(page, coverage, getManifest) {
 }
 
 /**
- * Gathers the inputs of renderTarget for one target and renders it: the whole
- * file map, relative to the target's output folder. The entry point (and, with
+ * Gathers the inputs of renderTarget for one target, as plain data. The entry point (and, with
  * it, the styles index) is rendered when `entryPoint` is given, or for the
  * styles target when no pages are passed; `classNamePage` adds the React
  * className page.
  */
-export async function renderTarget(
+export async function gatherTarget(
   target,
   {
     pages,
@@ -155,7 +146,13 @@ export async function renderTarget(
   const sources = new Map()
   for (const page of pages) {
     if (target !== 'storybook' && storybookOnly(page)) continue
-    sources.set(page.slug, await pageSources(page, coverage, getManifest))
+    const gathered = await pageSources(page, coverage, getManifest)
+    // The React coverage and official-folder rules run here, where the
+    // sources are gathered; renderTarget only reports their problems.
+    sources.set(page.slug, {
+      ...gathered,
+      problems: reactRuleProblems(page, gathered.fixtures, gathered.examples),
+    })
   }
   const inputs = {
     pages,
@@ -177,7 +174,12 @@ export async function renderTarget(
       inputs.renderedExamples = await buildRenderedExamples(coverage)
     }
   }
-  return renderTargetFiles(target, inputs)
+  return inputs
+}
+
+/** Gathers the inputs of one target and renders it: its whole file map. */
+export async function renderTarget(target, options) {
+  return renderTargetFiles(target, await gatherTarget(target, options))
 }
 
 /** Files in `dir` that `files` does not produce, matching `pattern`. */

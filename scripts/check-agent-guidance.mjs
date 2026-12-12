@@ -18,10 +18,14 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { readEntryPoint, readPages } from '@pathableai/component-pages'
+import {
+  readEntryPoint,
+  readPages,
+  renderTarget,
+} from '@pathableai/component-pages'
 
 import { readCoverage, repoRoot } from './component-docs/sources.mjs'
-import { OUTPUTS, renderTarget } from './component-docs/write.mjs'
+import { OUTPUTS, gatherTarget } from './component-docs/write.mjs'
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
 const guidanceDir = 'agent-guidance'
@@ -312,12 +316,15 @@ export async function expectedReactGuidance() {
   const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
 
   const generated = new Map()
-  const files = await renderTarget('react', {
-    pages,
-    coverage,
-    entryPoint: readEntryPoint(),
-    classNamePage: true,
-  })
+  const files = renderTarget(
+    'react',
+    await gatherTarget('react', {
+      pages,
+      coverage,
+      entryPoint: readEntryPoint(),
+      classNamePage: true,
+    }),
+  )
   for (const [file, contents] of files) {
     generated.set(toPackagePath(join(OUTPUTS.react.dir, file)), contents)
   }

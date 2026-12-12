@@ -128,9 +128,12 @@ function entryPointPages({ pages, covered }) {
 
 /**
  * Renders one target and returns its whole file map: file path relative to
- * the target's output folder to contents. Throws one ComponentDocsError that
- * names every problem, each page's prefixed `components/<file>: ` and the
- * entry point's `components/entry-point.md: `.
+ * the target's output folder to contents. Throws one ComponentDocsError: the
+ * problems of every page (and, for styles, of the entry point) are thrown
+ * together; for the react target the className page's problems, then the entry
+ * point's, are thrown only when the pages had none, as before the move. Each
+ * page's problem is prefixed `components/<file>: `, the entry point's
+ * `components/entry-point.md: `.
  *
  * `inputs` is plain data:
  * - `target`: 'styles', 'react' or 'storybook';

@@ -181,11 +181,17 @@ describe('component docs: placeholders', () => {
 
   it("fails when a covered folder lacks one state's .jsx", () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
+    const source = page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n')
     assert.deepEqual(
-      reactRuleProblems(
-        page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n'),
-        partial.fixtures,
-        partial.examples,
+      problems(() =>
+        render(source, 'react', {
+          ...partial,
+          problems: reactRuleProblems(
+            source,
+            partial.fixtures,
+            partial.examples,
+          ),
+        }),
       ),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
@@ -295,7 +301,16 @@ describe('component docs: Storybook', () => {
   it('fails naming the missing example when a state has no React example', () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     assert.deepEqual(
-      reactRuleProblems(page(body), partial.fixtures, partial.examples),
+      problems(() =>
+        render(page(body), 'storybook', {
+          ...partial,
+          problems: reactRuleProblems(
+            page(body),
+            partial.fixtures,
+            partial.examples,
+          ),
+        }),
+      ),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
       ],

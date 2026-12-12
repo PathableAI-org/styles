@@ -490,7 +490,8 @@ The React-only text is shared by every React page and lives in
   (the `kind: static` page whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
-  (`scripts/component-docs/class-index.mjs`). The one `<!-- utility-index -->`
+  (`components/render/class-name-page.mjs` renders the page and
+  `scripts/component-docs/class-name-page.mjs` gathers the examples). The one `<!-- utility-index -->`
   line, under a `## Utility classes` heading, becomes a second table: one row
   per pattern in each `kind: utility` page's `classes` (as declared, such as
   `bg-<token>`), with that page's path in the styles package, sorted, with no
@@ -592,9 +593,11 @@ generator in `scripts/component-docs/` gathers the inputs, runs the rules that
 need the fixtures (the React coverage and official-folder rules, whose
 problems arrive in `sources.problems`) and writes the files.
 
-`renderTarget` throws one `ComponentDocsError` naming every problem. Each
+`renderTarget` throws one `ComponentDocsError`. The problems of every page, and
+for the styles target of the entry point, are thrown together first. Each
 page's problems start with `components/<file>:` and the entry point's with
-`components/entry-point.md:`.
+`components/entry-point.md:`. For the react target the className page's problems
+and then the entry point's are thrown only when the pages had none.
 
 ## Validating pages from code
 

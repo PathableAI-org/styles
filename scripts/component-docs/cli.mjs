@@ -18,11 +18,16 @@
 import { pathToFileURL } from 'node:url'
 import { relative } from 'node:path'
 
-import { TARGETS, readEntryPoint, readPages } from '@pathableai/component-pages'
+import {
+  TARGETS,
+  readEntryPoint,
+  readPages,
+  renderTarget,
+} from '@pathableai/component-pages'
 
 import { checkReactProps } from './react-props.mjs'
 import { readCoverage, repoRoot } from './sources.mjs'
-import { OUTPUTS, renderTarget, writeFiles } from './write.mjs'
+import { OUTPUTS, gatherTarget, writeFiles } from './write.mjs'
 
 export async function main(argv) {
   const [target, ...rest] = argv
@@ -37,7 +42,7 @@ export async function main(argv) {
   const coverage = target === 'react' ? await readCoverage() : undefined
   // The react target's file map also holds the className page and the entry
   // point, beside references/ (keys that start with "../").
-  const files = await renderTarget(target, {
+  const inputs = await gatherTarget(target, {
     pages,
     coverage,
     ...(target === 'react' && {
@@ -45,6 +50,7 @@ export async function main(argv) {
       classNamePage: true,
     }),
   })
+  const files = renderTarget(target, inputs)
   const where = relative(repoRoot, dir)
   writeFiles(dir, files, pattern)
   console.log(`[component-docs] Wrote ${files.size} file(s) to ${where}`)
