@@ -544,7 +544,9 @@ function withoutAccessibility(data) {
 
 /**
  * The ranges of `text` (the front matter YAML) holding the declarations to
- * drop, as whole lines from the key's line to the end of its value: the
+ * drop, as whole lines from the key's line to the end of its value, plus the
+ * deeper-indented lines after it (comments included) and the blank lines
+ * between them: the
  * top-level `react` and `accessibility` keys and each variant value's `react`
  * key, found by their YAML node ranges. A key whose value is not a block
  * collection (flow style, or a scalar) or that is not first on its line (first
@@ -596,7 +598,10 @@ function declarationRanges(text, { dropReact, dropAccessibility }) {
   return ranges
 }
 
-/** `text` without the ranges; a range at the end takes the line break before it. */
+/**
+ * `text` without the ranges. A range at the end of a `text` that does not end
+ * in a line break also takes the line break before it.
+ */
 function withoutRanges(text, ranges) {
   let result = text
   for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) {
