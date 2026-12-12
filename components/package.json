@@ -17,7 +17,9 @@
     "mdast-util-heading-range": "^4.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-parse": "^11.0.0",
+    "remark-validate-links": "^13.1.0",
     "unified": "^11.0.5",
+    "unified-engine": "^11.3.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   }

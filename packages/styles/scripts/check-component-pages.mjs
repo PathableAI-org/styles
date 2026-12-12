@@ -56,9 +56,10 @@
  *
  * The rules that read only the pages (the front matter schema, the title,
  * the sections, the example count, no custom property named, the claim
- * rules) are `pageProblems` in @pathableai/component-pages, which has its
- * own `check` (components/README.md, "Checking pages"). Stage 1 runs them
- * here too, with the rules below that need the compiled CSS, the rendered
+ * rules) are `pageProblems` in @pathableai/component-pages, and the link
+ * rule is the separate async `linkProblems`; the package has its own `check`
+ * (components/README.md, "Checking pages"). Stage 1 runs `pageProblems`
+ * and `linkProblems` here too, with the rules below that need the compiled CSS, the rendered
  * page or the claims check.
  *
  * Stage 1, `pnpm --filter @pathableai/styles check:component-pages`, needs the
@@ -151,6 +152,7 @@ import {
   isUswdsKind,
   isValue,
   isVariant,
+  linkProblems,
   pageProblems,
   parseFrontMatter,
   readPages,
@@ -284,7 +286,7 @@ const fencedBlocks = (body, language) => codeBlocks(body, language)
 
 /**
  * The rules that read the rendered page and the claims declaration; the
- * page-only rules are pageProblems.
+ * page-only rules are pageProblems and the link rule is linkProblems.
  */
 function checkClaimsDeclaration(page, errors, facts) {
   const { slug } = page
@@ -858,6 +860,12 @@ async function main() {
           (problem) => `${problem.file}: ${problem.message}`,
         ),
       ),
+    )
+    const shown = new Set(pages.map((page) => page.file))
+    errors.push(
+      ...(await linkProblems(allPages))
+        .filter((problem) => shown.has(problem.file))
+        .map((problem) => `${problem.file}: ${problem.message}`),
     )
     const coverage = await readCoverage()
     const manifest = readManifest()

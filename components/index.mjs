@@ -88,6 +88,7 @@ export {
 } from './render/segments.mjs'
 export { renderTarget } from './render/target.mjs'
 export { parseFrontMatter, parseFrontMatterDocument }
+export { linkProblems } from './link-rules.mjs'
 export {
   REQUIRED_SECTIONS,
   SETTINGS_SECTIONS,
