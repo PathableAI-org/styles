@@ -78,9 +78,7 @@ function renderPages(target, inputs, files, problems) {
           stylesPage: isCovered
             ? reactSource(inputs.reactSources, 'styles-page.md')
             : undefined,
-          ...(inputs.storybookBlocks && {
-            storybookBlocks: inputs.storybookBlocks,
-          }),
+          storybookBlocks: inputs.storybookBlocks,
         }
         if (target === 'styles') {
           files.set(page.file, render(page, 'styles', pageSources))
@@ -157,6 +155,11 @@ function entryPointPages({ pages, covered }) {
  *   needs each static page's `cssFiles` then.
  */
 export function renderTarget(target, inputs) {
+  if (target === 'storybook' && typeof inputs.storybookBlocks !== 'string') {
+    throw new Error(
+      'renderTarget("storybook") needs `storybookBlocks`, the module specifier of the Storybook docs blocks',
+    )
+  }
   const files = new Map()
   const problems = []
 

@@ -121,6 +121,7 @@ import selectorParser from 'postcss-selector-parser'
 
 import { readCoverage } from '../../../scripts/component-docs/sources.mjs'
 import {
+  STORYBOOK_BLOCKS,
   pageSources,
   reactRuleProblems,
 } from '../../../scripts/component-docs/write.mjs'
@@ -602,6 +603,7 @@ export function renderForCheck(page, given) {
   const sources = {
     ...given,
     problems: reactRuleProblems(page, given.fixtures, given.examples),
+    storybookBlocks: STORYBOOK_BLOCKS,
   }
   const errors = []
   let markdown

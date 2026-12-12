@@ -337,7 +337,10 @@ describe('component docs: Storybook', () => {
 
   // Expected output captured from the renderer at base commit 0fb5804.
   it('renders a page without React examples byte for byte as the base renderer did', () => {
-    const { mdx, stories } = render(page(body), 'storybook', stylesOnly)
+    const { mdx, stories } = render(page(body), 'storybook', {
+      ...stylesOnly,
+      storybookBlocks: '../.storybook/component-docs-blocks',
+    })
     assert.equal(
       mdx,
       [

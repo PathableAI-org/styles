@@ -103,9 +103,6 @@ export const TARGETS = ['styles', 'react', 'storybook']
  */
 export const storybookOnly = (page) => page.data?.kind === 'settings'
 
-/** The module the Storybook page imports its docs blocks from, unless the caller passes one. */
-const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
-
 /** `no-actions` to `No actions`, for a state's heading. */
 export const stateTitle = (state) =>
   state.charAt(0).toUpperCase() + state.slice(1).replace(/-/gu, ' ')
@@ -940,7 +937,7 @@ function renderMdx(page, name, sources) {
       : "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
     ...(hasStories
       ? [
-          `import { CodeTabs, PackageNote } from '${sources.storybookBlocks ?? STORYBOOK_BLOCKS}'`,
+          `import { CodeTabs, PackageNote } from '${sources.storybookBlocks}'`,
           `import * as Stories from './${page.slug}.stories'`,
         ]
       : []),
