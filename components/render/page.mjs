@@ -577,7 +577,21 @@ function declarationRanges(text, { dropReact, dropAccessibility }) {
     if (text.slice(lineStart, keyStart).trim() !== '') continue
     const valueEnd = Math.max(pair.key.range[1], value?.range?.[1] ?? 0)
     const newline = text.indexOf('\n', valueEnd - 1)
-    ranges.push([lineStart, newline === -1 ? text.length : newline + 1])
+    let end = newline === -1 ? text.length : newline + 1
+    // Also drop the deeper-indented lines after the value (comments included),
+    // and the blank lines between them; trailing blank lines stay.
+    const depth = keyStart - lineStart
+    for (let at = end; at < text.length;) {
+      const stop = text.indexOf('\n', at)
+      const next = stop === -1 ? text.length : stop + 1
+      const line = text.slice(at, next).replace(/\n$/u, '')
+      if (line.trim() !== '') {
+        if (line.length - line.trimStart().length <= depth) break
+        end = next
+      }
+      at = next
+    }
+    ranges.push([lineStart, end])
   }
   return ranges
 }
@@ -586,7 +600,7 @@ function declarationRanges(text, { dropReact, dropAccessibility }) {
 function withoutRanges(text, ranges) {
   let result = text
   for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) {
-    const atEnd = to >= result.length
+    const atEnd = to >= result.length && !text.endsWith('\n')
     result =
       result.slice(0, atEnd && from > 0 ? from - 1 : from) + result.slice(to)
   }
@@ -598,8 +612,9 @@ function withoutRanges(text, ranges) {
  * declarations a target does not show. Every target drops the top-level
  * `accessibility` key (its content is rendered into the Accessibility
  * section); the styles target (`react: true`) also drops the `react` keys. A
- * page that declares none of them is returned as is. Block-form keys are
- * dropped with their deeper-indented lines; the stripped front matter is
+ * page that declares none of them is returned as is. Each key is
+ * found by its YAML node range and dropped as whole lines, from its line
+ * through its value and the deeper-indented lines after it; the stripped front matter is
  * parsed and compared with the data minus those keys, so a form this cannot
  * strip throws ComponentDocsError.
  */
@@ -702,7 +717,7 @@ function renderMarkdown(source, target, sources) {
 
 /**
  * Inserts the shared Guarantees block at the end of the page's `## Guarantees`
- * section, before the next `## ` heading. Throws ComponentDocsError when the
+ * section, before the next heading of depth 2 or less. Throws ComponentDocsError when the
  * page has no such section.
  */
 function insertGuarantees(output, block) {
