@@ -674,7 +674,10 @@ sections and code blocks come from its Markdown parser. They are the title and
 the summary paragraph under it, the sections of the kind and their order, the
 first section of a settings page, the `## States` placeholder of a utility or
 token page, exactly one html example, no custom property named in prose and
-the example, fixture and custom property rules of a settings page. The claim
+the example, fixture and custom property rules of a settings page. A page
+cannot switch them off with a markdownlint comment. When a page's placeholders
+or package blocks are malformed, its body rules read the page as written and
+the malformed block is reported as a problem. The claim
 rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 `UTILITY_SECTIONS`, `TOKEN_SECTIONS`, `SETTINGS_SECTIONS` and
 `SETTINGS_VALUES_SECTION` are the section lists the rules use.
@@ -682,6 +685,5 @@ rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 These rules stay with their owners, not here: the CSS and rendered-output
 rules, the utility citations, the entry point check and the executed-records
 stage stay in the styles component page check, which runs `pageProblems` too
-and adds its own prefix; rendering reports malformed placeholders and
-unresolved fixtures; the accessibility declaration is checked by
+and adds its own prefix; rendering reports unresolved fixtures; the accessibility declaration is checked by
 `accessibilityProblems` and the claims check.
