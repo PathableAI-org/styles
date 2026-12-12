@@ -1,18 +1,19 @@
 # Planning
 
 This is the planning file the `pathable-engineering` planning skills read
-(`grilling`, `grill-me`, `grill-with-docs` and `domain-modeling`). The skills
-hold the method; this file holds what is specific to the PathAble design
-system. Links are relative to `.agents/`.
+(`grilling`, `grill-me`, `grill-with-docs` and `domain-modeling`) and the
+issue skills read (`to-spec`, `to-tickets`, `to-milestone` and
+`spec-milestone`). The skills hold the method; this file holds what is
+specific to the PathAble design system. Links are relative to `.agents/`.
 
 ## Plans
 
 ### Delivery
 
 A delivery is a change to this design system. Seed the design tree from the
-spec sections defined in [the `to-spec` skill](skills/to-spec/SKILL.md), in
-this order. Link the skill; do not restate its rules. The skill and the
-documents it names win on any conflict.
+spec template of the `pathable-engineering:to-spec` skill, with the additions
+in [Issues](#issues), in this order. The skill, this file's
+[Issues](#issues) section and the documents they name win on any conflict.
 
 1. **Outcome** and **Consumer** first. Everything else depends on them.
 2. **In scope**, **Out of scope** and **Contract impact**. Read
@@ -32,9 +33,9 @@ documents it names win on any conflict.
 
 ### Milestone
 
-A milestone is defined in [GLOSSARY.md](../GLOSSARY.md).
-[The `to-milestone` skill](skills/to-milestone/SKILL.md) holds the milestone
-description template; do not restate it.
+A milestone is defined in [GLOSSARY.md](../GLOSSARY.md). The
+`pathable-engineering:to-milestone` skill holds the milestone description
+template, with the additions in [Issues](#issues); do not restate it.
 
 1. **Outcome** and **Consumer** first.
 2. **Scope** and **Contract impact**.
@@ -48,26 +49,15 @@ description template; do not restate it.
 Keep verification method and implementation detail out of a milestone plan:
 they are settled per spec, when each draft is grilled.
 
-## Seeding from an issue
-
-When the issue is a **draft spec** (see [GLOSSARY.md](../GLOSSARY.md)),
-passing its URL is the request to read its milestone. Also read:
-
-- the description of the draft's milestone;
-- the specs in that milestone whose titles no longer start with `draft:`.
-
-Treat the milestone description and the settled specs as fixed. Before
-grilling ends, settle the fate of every existing sub-issue with the person:
-**keep**, **move** to another spec, **close** as not planned, or **split**.
-`/to-tickets` applies these decisions.
-
 ## After grilling
 
-- Delivery: run `/to-spec` to turn the conversation into a spec, and
-  `/to-tickets` afterwards if it needs more than one pull request or has
-  existing sub-issues. For a draft spec, `/to-spec` edits the draft in place.
-- Milestone: run `/to-milestone`, passing the milestone URL to re-plan an
-  existing one.
+- Delivery: run `/pathable-engineering:to-spec` to turn the conversation into
+  a spec, and `/pathable-engineering:to-tickets` afterwards if it needs more
+  than one pull request or has existing sub-issues. For a draft spec,
+  `to-spec` edits the draft in place.
+- Milestone: run `/pathable-engineering:to-milestone`, passing the milestone
+  URL to re-plan an existing one, then
+  `/pathable-engineering:spec-milestone <milestone URL>`.
 
 ## Vocabulary
 
@@ -114,6 +104,73 @@ There is no ADR directory.
 ## Glossary writes
 
 direct
+
+## Issues
+
+What this repository adds to the shared issue rules of the `to-spec`,
+`to-tickets`, `to-milestone` and `spec-milestone` skills.
+
+### Labels
+
+- `to-spec` applies the spec's `risk:*` label and any `package:*` labels.
+  For a bug fix it also applies `bug` and exactly one of `package:styles` or
+  `package:react`; a bug in both packages is two issues.
+- `to-tickets` applies each child issue's `risk:*` label and any `package:*`
+  labels, and no other label.
+- `to-milestone` applies no labels.
+
+### Risk tiers
+
+The risk-tier document is
+[Risk tiers](git-workflow.md#risk-tiers). High work numbers its claims;
+Standard and Light work need only the seams and concise acceptance bullets.
+Name a tier as High, Standard or Light.
+
+### Layers
+
+A child issue's vertical slice cuts through CSS, fixture, component page and
+guidance, and checks.
+
+### Template additions
+
+- **Spec template**, heading `## Contract impact`, after `## Out of scope`,
+  with this comment:
+
+  ```markdown
+  <!-- Which published contracts change, in source-first order:
+  1. @pathableai/styles compiled CSS: tokens, static .pathable-* classes, assets, component-page guarantees, or "none".
+  2. @pathableai/styles consumer agent guidance: installed component pages, package-wide selection or bug-reporting guidance, or "none".
+  3. Retained/deferred surfaces: @pathableai/react API or React consumer guidance, but only when this issue explicitly puts one in scope; otherwise "none".
+  Say whether each change is additive, a visible change, or a removal or rename. Static styles work must not expand into a retained/deferred surface. If an explicitly scoped React change needs a styles contract that does not exist yet, the styles change lands first.
+  Name contracts, never file locations. No file paths or code snippets anywhere in this issue. -->
+  ```
+
+- **Child issue template**, heading `## Contract impact`, after
+  `## What to build`, with this comment:
+
+  ```markdown
+  <!-- The subset of the parent's contract impact that this issue delivers, in the same order and with the same additive, visible change, or removal or rename tags, or "none". -->
+  ```
+
+  `to-tickets` shows it for each issue when it quizzes the person.
+
+- **Milestone description template**, heading `## Accessibility boundary`,
+  after `## Guarantees`, with this comment:
+
+  ```markdown
+  <!-- Only when relevant: which accessibility claims are in and out. Delete the section otherwise. -->
+  ```
+
+### Wording
+
+- Describe behaviour and public contracts (classes, tokens, props, exports,
+  entry points) by name, never by file location.
+- A consumer link is a full URL, such as
+  `https://github.com/PathableAI-org/pre-ets/issues/123`, and names the
+  released package version where the current behaviour was observed.
+- For High new behaviour, a maintainer accepts the spec's implementation
+  approach and claims before work starts
+  ([Process by tier](git-workflow.md#process-by-tier)).
 
 ## Extra rules
 

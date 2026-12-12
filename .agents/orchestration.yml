@@ -64,6 +64,21 @@ models:
 
 merge: routine-self-merge
 merge-rules: .agents/git-workflow.md#merge-timing
+merge-route: queue
+
+# Read by the shared parallel-delivery rules that orchestrate-spec and
+# orchestrate-milestone follow.
+parallel:
+  hot-spots:
+    - AGENTS.md
+    - package.json
+    - pnpm-lock.yaml
+    - packages/styles/src/components.scss
+    - packages/react/src/index.ts
+    - packages/storybook-contracts/src/rollout/rollout.ts
+    - components/entry-point.md
+    - components/react/**
+  audit-checks: [pnpm test:tooling, pnpm lint]
 
 size-limit: one reviewable pull request; propose separately releasable delivery issues above it
 

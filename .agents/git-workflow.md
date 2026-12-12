@@ -23,7 +23,7 @@ a person or a task asks.
 ## How a consumer need becomes a release
 
 1. A consumer files an issue here for something the released packages cannot
-   do. A maintainer runs `/to-spec` on it; the spec states the outcome, links
+   do. A maintainer runs `/pathable-engineering:to-spec` on it; the spec states the outcome, links
    the consumer's issue or pull request and proposes a [risk tier](#risk-tiers).
    Open delivery issues are the backlog; an organization-level GitHub Project
    orders them.
