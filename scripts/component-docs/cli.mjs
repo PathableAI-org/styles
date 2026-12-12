@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Builds component pages from the source pages in components/.
+ * Gathers the sources of the component pages (components/, fixtures/, the
+ * React examples), has @pathableai/component-pages render them and writes the
+ * output. It renders nothing itself.
  *
- *   node scripts/component-docs/cli.mjs styles           packages/styles/components/<slug>.md
+ *   node scripts/component-docs/cli.mjs styles           packages/styles/components/<slug>.md, SKILL.md, index.md
  *   node scripts/component-docs/cli.mjs react            packages/react/agent-guidance/pathable-react/references/components/<slug>.md (build time, not committed)
  *                                                        and, beside references/, the generated entry point SKILL.md
  *   node scripts/component-docs/cli.mjs storybook        apps/storybook/generated/
@@ -14,22 +16,13 @@
  */
 
 import { pathToFileURL } from 'node:url'
-import { writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { relative } from 'node:path'
 
-import { readEntryPoint, readPages } from '@pathableai/component-pages'
+import { TARGETS, readEntryPoint, readPages } from '@pathableai/component-pages'
 
-import { CLASS_NAME_PAGE, buildClassNamePage } from './class-index.mjs'
 import { checkReactProps } from './react-props.mjs'
 import { readCoverage, repoRoot } from './sources.mjs'
-import {
-  OUTPUTS,
-  reactEntryPointOutput,
-  renderReactEntryPoint,
-  renderTarget,
-  writeFiles,
-} from './write.mjs'
-import { TARGETS } from './render.mjs'
+import { OUTPUTS, renderTarget, writeFiles } from './write.mjs'
 
 export async function main(argv) {
   const [target, ...rest] = argv
@@ -42,26 +35,18 @@ export async function main(argv) {
   const { dir, pattern } = OUTPUTS[target]
   const pages = target === 'react' ? readPages() : undefined
   const coverage = target === 'react' ? await readCoverage() : undefined
-  const files = await renderTarget(target, { pages, coverage })
+  // The react target's file map also holds the className page and the entry
+  // point, beside references/ (keys that start with "../").
+  const files = await renderTarget(target, {
+    pages,
+    coverage,
+    ...(target === 'react' && {
+      entryPoint: readEntryPoint(),
+      classNamePage: true,
+    }),
+  })
   const where = relative(repoRoot, dir)
-  // The className page sits beside, not inside, the component pages folder.
-  const classNamePage =
-    target === 'react'
-      ? await buildClassNamePage({ pages, coverage })
-      : undefined
-  const entryPoint =
-    target === 'react'
-      ? renderReactEntryPoint({
-          pages,
-          coverage,
-          entryPoint: readEntryPoint(),
-        })
-      : undefined
   writeFiles(dir, files, pattern)
-  if (entryPoint !== undefined) writeFileSync(reactEntryPointOutput, entryPoint)
-  if (classNamePage !== undefined) {
-    writeFileSync(join(dir, '..', CLASS_NAME_PAGE), classNamePage)
-  }
   console.log(`[component-docs] Wrote ${files.size} file(s) to ${where}`)
   if (target === 'react') checkReactProps({ pages, coverage })
 }

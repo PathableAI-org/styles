@@ -24,4 +24,7 @@ React consumer guidance and the Storybook docs are built from.
 - The rules a page's front matter must meet are the Zod schema in
   [`declaration.mjs`](declaration.mjs); validate from code with its exports, as
   [`README.md`](README.md#validating-pages-from-code) says, and keep no copy of a rule.
+- Rendering the pages for a target is `renderTarget`, from plain data, as
+  [`README.md`](README.md#rendering-from-code) says; the generator only gathers
+  the inputs and writes the files.
 - The workspace depends on no other workspace in this repository.

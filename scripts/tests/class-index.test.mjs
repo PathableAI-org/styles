@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import {
+  ComponentDocsError,
   groupByFolder,
   pathableClasses,
   renderClassNamePage,
   renderedClasses,
-} from '../component-docs/class-index.mjs'
-import { ComponentDocsError } from '../component-docs/segments.mjs'
+} from '@pathableai/component-pages'
 
 const prose =
   'Intro\n\n<!-- class-index -->\n\n## Utility classes\n\n<!-- utility-index -->\n'

@@ -5,12 +5,7 @@
  * contain it and the styles page that documents it.
  */
 
-import { join } from 'node:path'
-
-import { entryPointOutput } from '../../packages/styles/scripts/component-index.mjs'
 import { ComponentDocsError } from './segments.mjs'
-import { fixturesDir } from './sources.mjs'
-import { readFileSync } from 'node:fs'
 
 export const CLASS_NAME_PAGE = 'class-name.md'
 export const CLASS_INDEX_PLACEHOLDER = '<!-- class-index -->'
@@ -217,40 +212,4 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
   return prose
     .replace(CLASS_INDEX_PLACEHOLDER, () => table)
     .replace(UTILITY_INDEX_PLACEHOLDER, () => utilityTable)
-}
-
-/**
- * Builds the page from the repository: the rendered styles pages, the source
- * pages and the built React examples. Throws ComponentDocsError when an
- * example does not compile or render, or the React package is not built.
- */
-export async function buildClassNamePage({ pages, coverage }) {
-  // Loaded here: the harness needs the fixtures package's dependencies, which
-  // the pure page builder and its tests do not.
-  const { renderReactExamples } =
-    await import('../../fixtures/harness/react-parity.mjs')
-  const { readReactSource, renderTarget } = await import('./write.mjs')
-  const styles = await renderTarget('styles', { pages })
-  styles.delete(entryPointOutput)
-  const folders = [...coverage.keys()].sort(byText)
-  const result = await renderReactExamples(folders, { root: fixturesDir })
-  if (result.errors.length > 0) throw new ComponentDocsError(result.errors)
-  const rendered = groupByFolder(result.rendered)
-  const empty = folders.filter((folder) => !rendered.has(folder))
-  if (empty.length > 0) {
-    throw new ComponentDocsError(
-      empty.map((folder) => `${folder}: no React example rendered`),
-    )
-  }
-  for (const examples of rendered.values()) {
-    for (const example of examples) {
-      example.source = readFileSync(join(fixturesDir, example.where), 'utf8')
-    }
-  }
-  return renderClassNamePage({
-    prose: readReactSource(CLASS_NAME_PAGE),
-    stylesPages: styles,
-    pages,
-    rendered,
-  })
 }

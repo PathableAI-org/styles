@@ -12,24 +12,24 @@ import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { readEntryPoint, readPages } from '@pathableai/component-pages'
-import { main as runCli } from '../component-docs/cli.mjs'
-import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
+  ComponentDocsError,
   fence,
+  findPlaceholders,
+  readEntryPoint,
+  readPages,
   render,
+  renderEntryPoint,
   rewritePageLinks,
   rewriteReactLinks,
-  storybookDocsPath,
+  segment,
   stateTitle,
   storyName,
   storyNames,
-} from '../component-docs/render.mjs'
-import {
-  ComponentDocsError,
-  findPlaceholders,
-  segment,
-} from '../component-docs/segments.mjs'
+  storybookDocsPath,
+  storybookOnly,
+} from '@pathableai/component-pages'
+import { main as runCli } from '../component-docs/cli.mjs'
 import {
   parseFixture,
   readCoverage,
@@ -37,8 +37,8 @@ import {
 } from '../component-docs/sources.mjs'
 import {
   cssFilesFor,
+  reactRuleProblems,
   renderTarget,
-  storybookOnly,
   writeFiles,
 } from '../component-docs/write.mjs'
 
@@ -182,12 +182,10 @@ describe('component docs: placeholders', () => {
   it("fails when a covered folder lacks one state's .jsx", () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     assert.deepEqual(
-      problems(() =>
-        render(
-          page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n'),
-          'react',
-          partial,
-        ),
+      reactRuleProblems(
+        page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n'),
+        partial.fixtures,
+        partial.examples,
       ),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
@@ -297,7 +295,7 @@ describe('component docs: Storybook', () => {
   it('fails naming the missing example when a state has no React example', () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     assert.deepEqual(
-      problems(() => render(page(body), 'storybook', partial)),
+      reactRuleProblems(page(body), partial.fixtures, partial.examples),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
       ],

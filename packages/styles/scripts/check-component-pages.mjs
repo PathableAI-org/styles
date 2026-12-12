@@ -119,17 +119,11 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import { render, shownStates } from '../../../scripts/component-docs/render.mjs'
-import {
-  codeBlocks,
-  ComponentDocsError,
-  exampleSegments,
-  findPlaceholders,
-  segment,
-  visibleMarkdown,
-} from '../../../scripts/component-docs/segments.mjs'
 import { readCoverage } from '../../../scripts/component-docs/sources.mjs'
-import { pageSources } from '../../../scripts/component-docs/write.mjs'
+import {
+  pageSources,
+  reactRuleProblems,
+} from '../../../scripts/component-docs/write.mjs'
 import {
   declarationErrors,
   enrolled,
@@ -137,7 +131,16 @@ import {
 import { readManifest } from '../../../fixtures/harness/modules.mjs'
 
 import {
+  ComponentDocsError,
+  ENTRY_POINT_OUTPUT as entryPointOutput,
   accessibilityProblems,
+  codeBlocks,
+  exampleSegments,
+  findPlaceholders,
+  render,
+  segment,
+  shownStates,
+  visibleMarkdown,
   fieldsProblems,
   guaranteesProblems,
   isStylesBinding,
@@ -151,8 +154,6 @@ import {
   reactProblems,
   variantProblems,
 } from '@pathableai/component-pages'
-
-import { entryPointOutput } from './component-index.mjs'
 
 const packageRoot = resolve(import.meta.dirname, '..')
 const repoRoot = resolve(packageRoot, '../..')
@@ -595,7 +596,13 @@ function checkStates(page, errors) {
  * front matter data, since the rendered Markdown strips the `accessibility`
  * and `react` declarations that checkPage validates.
  */
-export function renderForCheck(page, sources) {
+export function renderForCheck(page, given) {
+  // The React coverage rule runs here, where the check gathers a page's
+  // inputs, as the generator does; the renderer only reports its problems.
+  const sources = {
+    ...given,
+    problems: reactRuleProblems(page, given.fixtures, given.examples),
+  }
   const errors = []
   let markdown
   try {

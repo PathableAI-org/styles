@@ -565,6 +565,37 @@ of a path inside `components/` from outside it
 (`import-x/no-restricted-paths`); an import by package name passes. The
 workspace's tests run with `pnpm --filter @pathableai/component-pages test`.
 
+## Rendering from code
+
+The workspace also renders the pages. `renderTarget(target, inputs)` takes
+plain data and returns the target's whole file map: file path relative to that
+target's output folder to contents. The renderers it uses (`render`,
+`shownStates`, `renderEntryPoint`, `releaseLinks`, `renderIndex`,
+`renderClassNamePage` and the placeholder functions) are exported too. The
+rendering code reads no file, environment variable or process state, and it
+imports no other workspace.
+
+The three targets are output formats:
+
+- `styles`: `<file>.md` for each page, `SKILL.md` and `index.md`.
+- `react`: `<slug>.md` for each covered page, `../class-name.md` and
+  `../../SKILL.md`.
+- `storybook`: `<slug>.mdx` and `<slug>.stories.ts`.
+
+The inputs are data: `pages`, `sources` (a Map of slug to `{ fixtures,
+examples, cssFiles, problems }`), `covered` (slugs), `reactSources`,
+`storybookBlocks` (the docs blocks module specifier), `entryPoint` (without
+it, the styles `SKILL.md` and `index.md` and the react `SKILL.md` are not
+rendered), `versions`, `peerDependencies` and, for the react `className` page,
+`renderedExamples`. The workspace never reads fixtures or writes output: the
+generator in `scripts/component-docs/` gathers the inputs, runs the rules that
+need the fixtures (the React coverage and official-folder rules, whose
+problems arrive in `sources.problems`) and writes the files.
+
+`renderTarget` throws one `ComponentDocsError` naming every problem. Each
+page's problems start with `components/<file>:` and the entry point's with
+`components/entry-point.md:`.
+
 ## Validating pages from code
 
 The rules that decide a page's front matter from the page record alone are one

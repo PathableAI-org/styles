@@ -1,30 +1,18 @@
 /**
- * The catalog index: the styles build writes it beside the built component
- * pages, and it ships in @pathableai/styles. Everything in
- * packages/styles/components/ is build output: it is not committed, and it
- * ships through `files` like `dist/`. The pages are read through the
- * @pathableai/component-pages reader; how to write a source page is in
- * components/README.md.
- *
- *   node scripts/component-index.mjs index   write packages/styles/components/index.md
+ * The catalog index: one line per page, from its front matter. The styles
+ * target of renderTarget writes it beside the built component pages, and it
+ * ships in @pathableai/styles.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-
-import { readPages } from '@pathableai/component-pages'
-
-/** Where the styles build writes the pages and index it ships. */
-export const outputDir = resolve(import.meta.dirname, '../components')
-export const indexFile = 'index.md'
+/** The catalog index's file name, in the styles output folder. */
+export const INDEX_FILE = 'index.md'
 /** The consumer entry point's built name. */
-export const entryPointOutput = 'SKILL.md'
+export const ENTRY_POINT_OUTPUT = 'SKILL.md'
 
 /**
  * The index sections, in order: the page kinds each lists and its heading. A
  * settings page is in none of them: it is for the Storybook only, and the
- * styles build does not write it (scripts/component-docs/write.mjs).
+ * styles build does not write it (components/render/target.mjs).
  */
 const INDEX_GROUPS = [
   { heading: 'Design tokens', kinds: ['token'] },
@@ -80,26 +68,4 @@ export function renderIndex(pages) {
     '',
     ...groups,
   ].join('\n')
-}
-
-async function writeIndex() {
-  const pages = readPages()
-  await mkdir(outputDir, { recursive: true })
-  await writeFile(join(outputDir, indexFile), renderIndex(pages))
-  console.log(`[component-index] Wrote ${indexFile} with ${pages.length} pages`)
-}
-
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  if (process.argv[2] !== 'index') {
-    console.error('Usage: component-index.mjs index')
-    process.exitCode = 1
-  } else {
-    writeIndex().catch((error) => {
-      console.error(`[component-index] ${error.message}`)
-      process.exitCode = 1
-    })
-  }
 }

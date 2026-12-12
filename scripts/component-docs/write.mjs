@@ -1,7 +1,11 @@
 /**
- * Writers: read the sources, render every page for one target and write the
- * output. Each writer removes output files it no longer produces, so a page
- * or fixture folder that is deleted or renamed leaves nothing behind.
+ * The generator's gathering and writing. It reads the sources a target renders
+ * from (fixtures, React examples, the CSS manifest, the React guidance
+ * sources), runs the rules that need the fixtures, hands plain data to
+ * renderTarget of @pathableai/component-pages and writes what comes back. Each
+ * writer removes output files it no longer produces, so a page or fixture
+ * folder that is deleted or renamed leaves nothing behind. Nothing here builds
+ * Markdown or MDX.
  */
 
 import {
@@ -15,21 +19,20 @@ import {
 import { join } from 'node:path'
 
 import {
+  ENTRY_POINT_OUTPUT,
   readEntryPoint,
   readPages,
   readReactSources,
+  renderTarget as renderTargetFiles,
+  storybookOnly,
 } from '@pathableai/component-pages'
 
 import {
-  entryPointOutput,
-  outputDir as stylesOutputDir,
-} from '../../packages/styles/scripts/component-index.mjs'
-
-import { checkOfficialFolder } from '../../fixtures/harness/react-examples.mjs'
+  checkOfficialFolder,
+  checkReactCoverage,
+} from '../../fixtures/harness/react-examples.mjs'
 import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
-import { renderEntryPoint } from './entry-point.mjs'
-import { render, storybookTitle } from './render.mjs'
-import { ComponentDocsError } from './segments.mjs'
+import { buildRenderedExamples } from './class-name-page.mjs'
 import {
   readCoverage,
   readExamples,
@@ -37,6 +40,8 @@ import {
   repoRoot,
 } from './sources.mjs'
 
+/** Where the styles build writes the pages and index it ships. */
+export const stylesOutputDir = join(repoRoot, 'packages/styles/components')
 export const reactOutputDir = join(
   repoRoot,
   'packages/react/agent-guidance/pathable-react/references/components',
@@ -45,20 +50,11 @@ export const reactOutputDir = join(
 export const reactEntryPointOutput = join(
   repoRoot,
   'packages/react/agent-guidance/pathable-react',
-  entryPointOutput,
+  ENTRY_POINT_OUTPUT,
 )
 const stylesManifest = join(repoRoot, 'packages/styles/package.json')
-const stylesVersion = () =>
-  JSON.parse(readFileSync(stylesManifest, 'utf8')).version
 export const reactManifest = join(repoRoot, 'packages/react/package.json')
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
-
-/**
- * Whether a page is for the Storybook only. A settings page documents how the
- * build configures USWDS, which is not consumer API, so the styles package and
- * the React guidance do not ship it.
- */
-export const storybookOnly = (page) => page.data?.kind === 'settings'
 
 /**
  * The CSS module files a page's fixtures need together: the union of
@@ -86,8 +82,23 @@ export function readReactSource(file) {
   return text
 }
 
-/** How a problem with the entry point source is named in an error. */
-const ENTRY_POINT_PROBLEM = (problem) => `components/entry-point.md: ${problem}`
+/** The module the Storybook pages import their docs blocks from. */
+export const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
+
+/**
+ * The problems the gathering rules find on one page, to join that page's
+ * render problems: the React coverage rule (a folder with any React example
+ * needs one for every fixture) and, for a page with no example, the
+ * official-folder rule (a `kind: static` page needs one).
+ */
+export function reactRuleProblems(page, fixtures, examples) {
+  if (!examples) return checkOfficialFolder(page.slug, page, [])
+  return checkReactCoverage(
+    `fixtures/${page.slug}`,
+    [...fixtures.keys()].map((state) => `${state}.html`),
+    [...examples.keys()].map((state) => `${state}.jsx`),
+  )
+}
 
 /**
  * The sources one page renders from, for every target. `getManifest` returns
@@ -97,13 +108,15 @@ const ENTRY_POINT_PROBLEM = (problem) => `components/entry-point.md: ${problem}`
 export async function pageSources(page, coverage, getManifest) {
   const covered = coverage.has(page.slug)
   const fixtures = readFixtures(page.slug)
+  const examples = covered ? readExamples(page.slug) : undefined
   return {
     fixtures,
     cssFiles:
       getManifest && page.data?.kind === 'static'
         ? cssFilesFor(fixtures, getManifest())
         : undefined,
-    examples: covered ? readExamples(page.slug) : undefined,
+    examples,
+    problems: reactRuleProblems(page, fixtures, examples),
     covered: new Set(coverage.keys()),
     guarantees: covered ? readReactSource('guarantees.md') : undefined,
     stylesPage: covered ? readReactSource('styles-page.md') : undefined,
@@ -111,126 +124,60 @@ export async function pageSources(page, coverage, getManifest) {
 }
 
 /**
- * Renders every page for one target into a Map of file name to contents.
- * Problems from every page are collected, each prefixed with its page, and
- * thrown together.
+ * Gathers the inputs of renderTarget for one target and renders it: the whole
+ * file map, relative to the target's output folder. The entry point (and, with
+ * it, the styles index) is rendered when `entryPoint` is given, or for the
+ * styles target when no pages are passed; `classNamePage` adds the React
+ * className page.
  */
 export async function renderTarget(
   target,
-  { pages, coverage, loadManifest = readManifest, entryPoint } = {},
+  {
+    pages,
+    coverage,
+    loadManifest = readManifest,
+    entryPoint,
+    classNamePage = false,
+  } = {},
 ) {
-  // The entry point source is read from the source pages directory with the
-  // pages; a caller that passes its own pages passes `entryPoint` too, or has
-  // none.
-  entryPoint ??= pages ? undefined : readEntryPoint()
+  if (target === 'styles') entryPoint ??= pages ? undefined : readEntryPoint()
   pages ??= readPages()
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.
   coverage ??= target === 'styles' ? new Map() : await readCoverage()
-  const files = new Map()
-  const problems = []
-  // Only the styles target reads the manifest, once, and only for a static
-  // page; the other targets and pages run without a styles build.
+  // Only the styles target, and the React className page built from it, read
+  // the manifest, once, and only for a static page.
   let manifest
   const getManifest =
-    target === 'styles' ? () => (manifest ??= loadManifest()) : undefined
-  // The Storybook docs route of each page that has a Storybook page, for the
-  // links between pages (a Markdown link to `other.md` does not route there).
-  const titles =
-    target === 'storybook'
-      ? new Map(
-          pages
-            .filter(
-              (page) => storybookOnly(page) || readFixtures(page.slug).size > 0,
-            )
-            .map((page) => [page.slug, storybookTitle(page)]),
-        )
+    target === 'styles' || classNamePage
+      ? () => (manifest ??= loadManifest())
       : undefined
-
+  const sources = new Map()
   for (const page of pages) {
     if (target !== 'storybook' && storybookOnly(page)) continue
-    try {
-      const sources = await pageSources(page, coverage, getManifest)
-      if (target === 'styles') {
-        files.set(page.file, render(page, 'styles', sources))
-      } else if (target === 'react') {
-        if (sources.examples) {
-          files.set(`${page.slug}.md`, render(page, 'react', sources))
-        } else {
-          const missing = checkOfficialFolder(page.slug, page, [])
-          if (missing.length > 0) throw new ComponentDocsError(missing)
-        }
-      } else if (target === 'storybook') {
-        if (sources.fixtures.size > 0 || storybookOnly(page)) {
-          const { mdx, stories } = render(page, 'storybook', {
-            ...sources,
-            titles,
-          })
-          files.set(`${page.slug}.mdx`, mdx)
-          if (stories !== undefined)
-            files.set(`${page.slug}.stories.ts`, stories)
-        }
-      }
-    } catch (error) {
-      if (!(error instanceof ComponentDocsError)) throw error
-      problems.push(
-        ...error.problems.map(
-          (problem) => `components/${page.file}: ${problem}`,
-        ),
-      )
+    sources.set(page.slug, await pageSources(page, coverage, getManifest))
+  }
+  const inputs = {
+    pages,
+    sources,
+    covered: new Set(coverage.keys()),
+    storybookBlocks: STORYBOOK_BLOCKS,
+    entryPoint,
+  }
+  if (target !== 'styles') inputs.reactSources = readReactSources()
+  if (target === 'styles') {
+    inputs.versions = {
+      styles: JSON.parse(readFileSync(stylesManifest, 'utf8')).version,
     }
   }
-
-  if (target === 'styles' && entryPoint !== undefined) {
-    try {
-      files.set(
-        entryPointOutput,
-        renderEntryPoint(entryPoint, 'styles', { version: stylesVersion() }),
-      )
-    } catch (error) {
-      if (!(error instanceof ComponentDocsError)) throw error
-      problems.push(...error.problems.map(ENTRY_POINT_PROBLEM))
+  if (target === 'react') {
+    inputs.peerDependencies =
+      JSON.parse(readFileSync(reactManifest, 'utf8')).peerDependencies ?? {}
+    if (classNamePage) {
+      inputs.renderedExamples = await buildRenderedExamples(coverage)
     }
   }
-
-  if (problems.length > 0) throw new ComponentDocsError(problems)
-  return files
-}
-
-/**
- * Renders the React entry point from the shared source, the peer ranges of
- * the React package and the covered pages (export name from each page's
- * front matter).
- */
-export function renderReactEntryPoint({
-  pages,
-  coverage,
-  entryPoint,
-  manifest = JSON.parse(readFileSync(reactManifest, 'utf8')),
-}) {
-  const componentPages = pages
-    .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
-    .flatMap((page) => [
-      {
-        slug: page.slug,
-        name: page.data.name,
-        export: page.data.react?.export ?? page.data.name,
-      },
-      ...(page.data.react?.['additional-exports'] ?? []).map((extra) => ({
-        slug: page.slug,
-        name: page.data.name,
-        export: extra.export,
-      })),
-    ])
-  try {
-    return renderEntryPoint(entryPoint, 'react', {
-      peerDependencies: manifest.peerDependencies ?? {},
-      componentPages,
-    })
-  } catch (error) {
-    if (!(error instanceof ComponentDocsError)) throw error
-    throw new ComponentDocsError(error.problems.map(ENTRY_POINT_PROBLEM))
-  }
+  return renderTargetFiles(target, inputs)
 }
 
 /** Files in `dir` that `files` does not produce, matching `pattern`. */

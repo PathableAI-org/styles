@@ -91,11 +91,20 @@ import {
   accessibilityProblems as schemaAccessibilityProblems,
   reactProblems,
   variantProblems,
-} from '@pathableai/component-pages'
-import { checkReactCoverage } from '../../fixtures/harness/react-examples.mjs'
+} from '../declaration.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
 export const TARGETS = ['styles', 'react', 'storybook']
+
+/**
+ * Whether a page is for the Storybook only. A settings page documents how the
+ * build configures USWDS, which is not consumer API, so the styles package and
+ * the React guidance do not ship it.
+ */
+export const storybookOnly = (page) => page.data?.kind === 'settings'
+
+/** The module the Storybook page imports its docs blocks from, unless the caller passes one. */
+const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
 
 /** `no-actions` to `No actions`, for a state's heading. */
 export const stateTitle = (state) =>
@@ -200,30 +209,15 @@ function resolveAll(segments, slug, target, sources) {
     }
   }
   visit(segments)
-  if (target === 'storybook' && sources.examples) {
-    problems.push(
-      ...checkReactCoverage(
-        `fixtures/${slug}`,
-        [...sources.fixtures.keys()].map((state) => `${state}.html`),
-        [...sources.examples.keys()].map((state) => `${state}.jsx`),
-      ),
-    )
+  // The React coverage rule runs where the sources are gathered; its problems
+  // arrive in `sources.problems` and join this page's problems.
+  if ((target === 'storybook' || target === 'react') && sources.examples) {
+    problems.push(...(sources.problems ?? []))
   }
-  if (target === 'react') {
-    if (!sources.examples) {
-      problems.push(
-        `fixtures/${slug}/ has no .jsx React example, so "${slug}" has no React page`,
-      )
-    } else {
-      // A covered folder needs a React example for every fixture, shown or not.
-      problems.push(
-        ...checkReactCoverage(
-          `fixtures/${slug}`,
-          [...sources.fixtures.keys()].map((state) => `${state}.html`),
-          [...sources.examples.keys()].map((state) => `${state}.jsx`),
-        ),
-      )
-    }
+  if (target === 'react' && !sources.examples) {
+    problems.push(
+      `fixtures/${slug}/ has no .jsx React example, so "${slug}" has no React page`,
+    )
   }
   if (problems.length > 0) throw new ComponentDocsError(problems)
   return resolved
@@ -946,7 +940,7 @@ function renderMdx(page, name, sources) {
       : "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
     ...(hasStories
       ? [
-          "import { CodeTabs, PackageNote } from '../.storybook/component-docs-blocks'",
+          `import { CodeTabs, PackageNote } from '${sources.storybookBlocks ?? STORYBOOK_BLOCKS}'`,
           `import * as Stories from './${page.slug}.stories'`,
         ]
       : []),

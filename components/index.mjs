@@ -3,6 +3,7 @@
  * only this module, so a deep import into this folder does not resolve; how
  * and why is in README.md, "Reading pages from code".
  *
+ * The renderers (render/) are pure: see README.md, "Rendering from code".
  * Everything is synchronous and reads no environment variable. A page record
  * is `{ file, slug, markdown, data, body }`: `markdown` is the page with line
  * endings normalised to "\n", `data` its front matter as a plain mapping and
@@ -38,6 +39,52 @@ export {
   regionWidths,
   variantProblems,
 } from './declaration.mjs'
+
+export {
+  ENTRY_POINT_OUTPUT,
+  INDEX_FILE,
+  renderIndex,
+} from './render/catalog-index.mjs'
+export {
+  CLASS_INDEX_PLACEHOLDER,
+  CLASS_NAME_PAGE,
+  UTILITY_INDEX_PLACEHOLDER,
+  authoredClasses,
+  groupByFolder,
+  pathableClasses,
+  renderClassNamePage,
+  renderedClasses,
+} from './render/class-name-page.mjs'
+export {
+  ENTRY_POINT_FRONT_MATTER,
+  REPORT_ASSET_NAME,
+  releaseLinks,
+  renderEntryPoint,
+} from './render/entry-point.mjs'
+export {
+  TARGETS,
+  fence,
+  reactDeclarationProblems,
+  render,
+  rewritePageLinks,
+  rewriteReactLinks,
+  shownStates,
+  stateTitle,
+  storyName,
+  storyNames,
+  storybookDocsPath,
+  storybookOnly,
+  storybookTitle,
+} from './render/page.mjs'
+export {
+  ComponentDocsError,
+  codeBlocks,
+  exampleSegments,
+  findPlaceholders,
+  segment,
+  visibleMarkdown,
+} from './render/segments.mjs'
+export { renderTarget } from './render/target.mjs'
 
 const componentsRoot = import.meta.dirname
 const pagesDir = join(componentsRoot, 'pages')

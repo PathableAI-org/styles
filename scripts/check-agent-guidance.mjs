@@ -20,17 +20,8 @@ import { pathToFileURL } from 'node:url'
 
 import { readEntryPoint, readPages } from '@pathableai/component-pages'
 
-import {
-  CLASS_NAME_PAGE,
-  buildClassNamePage,
-} from './component-docs/class-index.mjs'
 import { readCoverage, repoRoot } from './component-docs/sources.mjs'
-import {
-  OUTPUTS,
-  reactEntryPointOutput,
-  renderReactEntryPoint,
-  renderTarget,
-} from './component-docs/write.mjs'
+import { OUTPUTS, renderTarget } from './component-docs/write.mjs'
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
 const guidanceDir = 'agent-guidance'
@@ -321,22 +312,15 @@ export async function expectedReactGuidance() {
   const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
 
   const generated = new Map()
-  const files = await renderTarget('react', { pages, coverage })
+  const files = await renderTarget('react', {
+    pages,
+    coverage,
+    entryPoint: readEntryPoint(),
+    classNamePage: true,
+  })
   for (const [file, contents] of files) {
     generated.set(toPackagePath(join(OUTPUTS.react.dir, file)), contents)
   }
-  generated.set(
-    toPackagePath(join(OUTPUTS.react.dir, '..', CLASS_NAME_PAGE)),
-    await buildClassNamePage({ pages, coverage }),
-  )
-  generated.set(
-    toPackagePath(reactEntryPointOutput),
-    renderReactEntryPoint({
-      pages,
-      coverage,
-      entryPoint: readEntryPoint(),
-    }),
-  )
   return { coverage: [...coverage.keys()], generated }
 }
 

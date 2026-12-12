@@ -6,7 +6,7 @@ import test, { after } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { FAMILIES } from '@pathableai/component-pages'
+import { FAMILIES, renderIndex } from '@pathableai/component-pages'
 
 import {
   REQUIRED_SECTIONS,
@@ -30,8 +30,6 @@ import {
   wrapperComponents,
 } from './check-component-pages.mjs'
 import { parseFrontMatter as parsePage } from '@pathableai/component-pages'
-
-import { renderIndex } from './component-index.mjs'
 
 const STORY = 'widgets-widget--all-variants'
 
