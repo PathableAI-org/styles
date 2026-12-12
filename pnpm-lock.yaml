@@ -330,6 +330,9 @@ importers:
       mdast-util-from-markdown:
         specifier: ^2.0.2
         version: 2.1.0(supports-color@8.1.1)
+      mdast-util-heading-range:
+        specifier: ^4.0.0
+        version: 4.0.0
       remark-frontmatter:
         specifier: ^5.0.0
         version: 5.0.0(supports-color@8.1.1)
@@ -4570,6 +4573,9 @@ packages:
 
   mdast-util-frontmatter@2.0.1:
     resolution: {integrity: sha512-LRqI9+wdgC25P0URIJY9vwocIzCcksduHQ9OF2joxQoyTNVduwLAFUzjoopuRJbJAReaKrNQKAZKL3uCMugWJA==}
+
+  mdast-util-heading-range@4.0.0:
+    resolution: {integrity: sha512-9qadnTU+W0MR69yITfUr/52eoVXcqUpFhN1ThjGSn59KGOdxgaOr4Nx4swa60SaXEq8/tjQZcq2sVPp2yJMNCA==}
 
   mdast-util-phrasing@4.1.0:
     resolution: {integrity: sha512-TqICwyvJJpBwvGAMZjj4J2n0X8QWp21b9l0o7eXyVJ25YNWYbJDVIyD1bZXE6WtV6RmKJVYmQAKWa0zWOABz2w==}
@@ -10676,6 +10682,13 @@ snapshots:
       micromark-extension-frontmatter: 2.0.0
     transitivePeerDependencies:
       - supports-color
+
+  mdast-util-heading-range@4.0.0:
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      devlop: 1.1.0
+      mdast-util-to-string: 4.0.0
 
   mdast-util-phrasing@4.1.0:
     dependencies:

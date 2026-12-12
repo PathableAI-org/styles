@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "mdast-util-from-markdown": "^2.0.2",
+    "mdast-util-heading-range": "^4.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.5",

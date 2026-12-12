@@ -70,7 +70,7 @@
  * shown after the main export's table.
  * The styles target does not show them: it removes the top-level `react` front
  * matter key and every `react` key inside a variant value (stripDeclarations),
- * line by line, so the rest of the front matter stays byte for byte, and the
+ * at the node ranges of the front matter YAML, so the rest of the front matter stays byte for byte, and the
  * installed styles page keeps its text. It parses the result and compares it
  * with the page data minus those keys, and throws ComponentDocsError for a
  * declaration it cannot strip (flow style, or `react` first in a list item).
@@ -83,8 +83,11 @@
 
 import { isDeepStrictEqual } from 'node:util'
 
-import { fromMarkdown } from 'mdast-util-from-markdown'
-import { parse } from 'yaml'
+import { headingRange } from 'mdast-util-heading-range'
+import remarkFrontmatter from 'remark-frontmatter'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
+import { isMap, isScalar, isSeq, parse, parseDocument } from 'yaml'
 
 import {
   FAMILIES,
@@ -159,9 +162,43 @@ export function fence(language, code) {
   return `${marks}${language}\n${code.replace(/\n+$/u, '')}\n${marks}`
 }
 
-const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/u
+const parser = unified().use(remarkParse).use(remarkFrontmatter, ['yaml'])
 
-const stripFrontMatter = (markdown) => markdown.replace(FRONT_MATTER, '')
+/**
+ * The page's front matter: the `yaml` node remark-frontmatter finds, with the
+ * offset just past the line break that follows the closing fence. Undefined
+ * when the text has no front matter closed by a line break.
+ */
+function frontMatterOf(markdown) {
+  const node = parser.parse(markdown).children[0]
+  if (node?.type !== 'yaml') return undefined
+  const end = node.position.end.offset
+  if (markdown[end] !== '\n') return undefined
+  return { value: node.value, after: end + 1 }
+}
+
+const stripFrontMatter = (markdown) => {
+  const front = frontMatterOf(markdown)
+  return front ? markdown.slice(front.after) : markdown
+}
+
+/**
+ * The `## <name>` section of a parsed page (a depth-2 heading with exactly
+ * that text, to the next heading of depth 2 or less): its heading, the nodes
+ * after it and the heading that ends it. Undefined when there is no such
+ * section.
+ */
+function sectionOf(tree, name) {
+  let found
+  headingRange(
+    tree,
+    (value, node) => node.depth === 2 && value === name,
+    (start, between, end) => {
+      found = { start, between, end }
+    },
+  )
+  return found
+}
 
 /**
  * Resolves the states a placeholder names against the sources, collecting
@@ -261,20 +298,16 @@ const variantAxes = (page) =>
 
 /** The lines of `<!-- variants -->` placeholders not under `## Variants`. */
 function placeholdersOutsideVariants(markdown) {
-  const lines = []
-  let heading
-  for (const node of fromMarkdown(markdown).children) {
-    if (node.type === 'heading' && node.depth === 2) {
-      heading = (node.children ?? []).map((child) => child.value ?? '').join('')
-    } else if (
-      node.type === 'html' &&
-      /^<!--\s*variants\s*-->$/u.test(node.value.trim()) &&
-      heading !== 'Variants'
-    ) {
-      lines.push(node.position.start.line)
-    }
-  }
-  return lines
+  const tree = parser.parse(markdown)
+  const inside = new Set(sectionOf(tree, 'Variants')?.between)
+  return tree.children
+    .filter(
+      (node) =>
+        node.type === 'html' &&
+        /^<!--\s*variants\s*-->$/u.test(node.value.trim()) &&
+        !inside.has(node),
+    )
+    .map((node) => node.position.start.line)
 }
 
 /** Problems with the page's variant values and `<!-- variants -->` placeholders. */
@@ -332,24 +365,16 @@ function variantsTable(page, target) {
 
 /** The lines of `<!-- accessibility -->` placeholders not last in `## Guarantees`. */
 function misplacedAccessibility(markdown) {
-  const lines = []
-  const nodes = fromMarkdown(markdown).children
-  let heading
-  nodes.forEach((node, index) => {
-    if (node.type === 'heading' && node.depth === 2) {
-      heading = (node.children ?? []).map((child) => child.value ?? '').join('')
-    }
-    if (
-      node.type !== 'html' ||
-      !/^<!--\s*accessibility\s*-->$/u.test(node.value.trim())
-    ) {
-      return
-    }
-    const next = nodes[index + 1]
-    const last = !next || (next.type === 'heading' && next.depth === 2)
-    if (heading !== 'Guarantees' || !last) lines.push(node.position.start.line)
-  })
-  return lines
+  const tree = parser.parse(markdown)
+  const between = sectionOf(tree, 'Guarantees')?.between ?? []
+  return tree.children
+    .filter(
+      (node) =>
+        node.type === 'html' &&
+        /^<!--\s*accessibility\s*-->$/u.test(node.value.trim()) &&
+        node !== between.at(-1),
+    )
+    .map((node) => node.position.start.line)
 }
 
 /** Problems with the page's `<!-- accessibility -->` placeholders. */
@@ -518,6 +543,57 @@ function withoutAccessibility(data) {
 }
 
 /**
+ * The ranges of `text` (the front matter YAML) holding the declarations to
+ * drop, as whole lines from the key's line to the end of its value: the
+ * top-level `react` and `accessibility` keys and each variant value's `react`
+ * key, found by their YAML node ranges. A key whose value is not a block
+ * collection (flow style, or a scalar) or that is not first on its line (first
+ * in a list item) is left, so the caller's parse-and-compare guard rejects it.
+ */
+function declarationRanges(text, { dropReact, dropAccessibility }) {
+  const root = parseDocument(text).contents
+  if (!isMap(root)) return []
+  const pairs = []
+  const find = (map, key) => map.items.find((pair) => pair.key?.value === key)
+  if (dropReact) pairs.push(find(root, 'react'))
+  if (dropAccessibility) pairs.push(find(root, 'accessibility'))
+  if (dropReact) {
+    const axes = root.get('variants', true)
+    for (const axis of isSeq(axes) ? axes.items : []) {
+      const values = isMap(axis) ? axis.get('values', true) : undefined
+      for (const entry of isSeq(values) ? values.items : []) {
+        if (isMap(entry)) pairs.push(find(entry, 'react'))
+      }
+    }
+  }
+  const ranges = []
+  for (const pair of pairs) {
+    if (!pair) continue
+    const { value } = pair
+    const empty = isScalar(value) && value.value === null && value.source === ''
+    if (!empty && !((isMap(value) || isSeq(value)) && !value.flow)) continue
+    const keyStart = pair.key.range[0]
+    const lineStart = text.lastIndexOf('\n', keyStart - 1) + 1
+    if (text.slice(lineStart, keyStart).trim() !== '') continue
+    const valueEnd = Math.max(pair.key.range[1], value?.range?.[1] ?? 0)
+    const newline = text.indexOf('\n', valueEnd - 1)
+    ranges.push([lineStart, newline === -1 ? text.length : newline + 1])
+  }
+  return ranges
+}
+
+/** `text` without the ranges; a range at the end takes the line break before it. */
+function withoutRanges(text, ranges) {
+  let result = text
+  for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) {
+    const atEnd = to >= result.length
+    result =
+      result.slice(0, atEnd && from > 0 ? from - 1 : from) + result.slice(to)
+  }
+  return result
+}
+
+/**
  * The Markdown text (default: the page's) without the front matter
  * declarations a target does not show. Every target drops the top-level
  * `accessibility` key (its content is rendered into the Accessibility
@@ -539,34 +615,16 @@ function stripDeclarations(
     ...(dropReact ? ['"react"'] : []),
     ...(dropAccessibility ? ['"accessibility"'] : []),
   ].join(' and ')
-  const match = markdown.match(FRONT_MATTER)
+  const front = frontMatterOf(markdown)
   const fail = (why) =>
     new ComponentDocsError([
       `${page.slug}: the page cannot drop the ${names} front matter declarations (${why}); write ${names} in block form, not in flow style and not first in a list item`,
     ])
-  if (!match) throw fail('no front matter')
-  const indentOf = (line) => line.length - line.trimStart().length
-  const dropped = (line) =>
-    (dropReact && /^\s*react:\s*(#.*)?$/u.test(line)) ||
-    (dropAccessibility && /^accessibility:\s*(#.*)?$/u.test(line))
-  const lines = match[1].split('\n')
-  const kept = []
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index]
-    if (!dropped(line)) {
-      kept.push(line)
-      continue
-    }
-    const depth = indentOf(line)
-    let next = index + 1
-    for (let end = next; end < lines.length; end += 1) {
-      if (lines[end].trim() === '') continue
-      if (indentOf(lines[end]) <= depth) break
-      next = end + 1
-    }
-    index = next - 1
-  }
-  const stripped = kept.join('\n')
+  if (!front) throw fail('no front matter')
+  const stripped = withoutRanges(
+    front.value,
+    declarationRanges(front.value, { dropReact, dropAccessibility }),
+  )
   let parsed
   try {
     parsed = parse(stripped)
@@ -579,7 +637,7 @@ function stripDeclarations(
   if (!isDeepStrictEqual(parsed, expected)) {
     throw fail('the stripped front matter differs from the page data')
   }
-  return `---\n${stripped}\n---\n${markdown.slice(match[0].length)}`
+  return `---\n${stripped}\n---\n${markdown.slice(front.after)}`
 }
 
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
@@ -642,53 +700,21 @@ function renderMarkdown(source, target, sources) {
   return finish(target === 'react' ? reactPage(page, output, sources) : output)
 }
 
-/** Lines of Markdown with whether each is inside a fenced code block. */
-function linesWithFences(text) {
-  let open
-  return text.split('\n').map((line) => {
-    const mark = line.match(/^(`{3,})/u)?.[1]
-    if (open) {
-      if (mark && mark.length >= open.length && line.trim() === mark) {
-        open = undefined
-      }
-      return { line, code: true }
-    }
-    if (mark) {
-      open = mark
-      return { line, code: true }
-    }
-    return { line, code: false }
-  })
-}
-
 /**
  * Inserts the shared Guarantees block at the end of the page's `## Guarantees`
  * section, before the next `## ` heading. Throws ComponentDocsError when the
  * page has no such section.
  */
 function insertGuarantees(output, block) {
-  const lines = linesWithFences(output)
-  const start = lines.findIndex(
-    ({ line, code }) => !code && /^## Guarantees\s*$/u.test(line),
-  )
-  if (start === -1) {
+  const section = sectionOf(parser.parse(output), 'Guarantees')
+  if (!section) {
     throw new ComponentDocsError([
       'the React page has no "## Guarantees" section to hold the React guarantees',
     ])
   }
-  let end = lines.findIndex(
-    ({ line, code }, index) => index > start && !code && /^## /u.test(line),
-  )
-  if (end === -1) end = lines.length
-  const before = lines
-    .slice(0, end)
-    .map(({ line }) => line)
-    .join('\n')
-    .replace(/\n+$/u, '')
-  const after = lines
-    .slice(end)
-    .map(({ line }) => line)
-    .join('\n')
+  const at = section.end?.position.start.offset ?? output.length
+  const before = output.slice(0, at).replace(/\n+$/u, '')
+  const after = output.slice(at)
   return `${before}\n\n${trimNewlines(block)}\n${after === '' ? '' : `\n${after}`}`
 }
 
@@ -719,18 +745,14 @@ export function rewriteReactLinks(text, covered = new Set()) {
  * `## Variants` heading. Throws ComponentDocsError when the page has none.
  */
 function insertProps(output, block) {
-  const lines = linesWithFences(output)
-  const at = lines.findIndex(
-    ({ line, code }) => !code && /^## Variants\s*$/u.test(line),
-  )
-  if (at === -1) {
+  const section = sectionOf(parser.parse(output), 'Variants')
+  if (!section) {
     throw new ComponentDocsError([
       'the React page has no "## Variants" heading to put the generated "## Props" section before',
     ])
   }
-  const text = lines.map(({ line }) => line)
-  text.splice(at, 0, ...block.split('\n'), '')
-  return text.join('\n')
+  const at = section.start.position.start.offset
+  return `${output.slice(0, at)}${block}\n\n${output.slice(at)}`
 }
 
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
