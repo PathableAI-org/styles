@@ -59,7 +59,7 @@
  * rules) are `pageProblems` in @pathableai/component-pages, and the link
  * rule is the separate async `linkProblems`; the package has its own `check`
  * (components/README.md, "Checking pages"). Stage 1 runs `pageProblems`
- * here too, with the rules below that need the compiled CSS, the rendered
+ * and `linkProblems` here too, with the rules below that need the compiled CSS, the rendered
  * page or the claims check.
  *
  * Stage 1, `pnpm --filter @pathableai/styles check:component-pages`, needs the
