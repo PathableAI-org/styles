@@ -8,9 +8,11 @@
     ".": "./index.mjs"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
+    "markdownlint": "^0.42.2",
     "mdast-util-from-markdown": "^2.0.2",
     "mdast-util-heading-range": "^4.0.0",
     "remark-frontmatter": "^5.0.0",

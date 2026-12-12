@@ -54,6 +54,13 @@
  * a page's `classes` declares it, in prose, an html block, a fixture or a
  * guarantee claim. `<name>` placeholders in `classes` match `[a-z0-9-]+`.
  *
+ * The rules that read only the pages (the front matter schema, the title,
+ * the sections, the example count, no custom property named, the claim
+ * rules) are `pageProblems` in @pathableai/component-pages, which has its
+ * own `check` (components/README.md, "Checking pages"). Stage 1 runs them
+ * here too, with the rules below that need the compiled CSS, the rendered
+ * page or the claims check.
+ *
  * Stage 1, `pnpm --filter @pathableai/styles check:component-pages`, needs the
  * built stylesheet (dist/styles.css). It proves:
  *   - every placeholder resolves: each fixture it names exists, package
@@ -136,24 +143,17 @@ import {
   ENTRY_POINT_OUTPUT as entryPointOutput,
   accessibilityProblems,
   codeBlocks,
-  exampleSegments,
-  findPlaceholders,
   render,
-  segment,
   shownStates,
-  visibleMarkdown,
-  fieldsProblems,
-  guaranteesProblems,
+  frontMatterProblems,
   isStylesBinding,
   isText,
   isUswdsKind,
   isValue,
   isVariant,
+  pageProblems,
   parseFrontMatter,
-  parseFrontMatterDocument,
   readPages,
-  reactProblems,
-  variantProblems,
 } from '@pathableai/component-pages'
 
 const packageRoot = resolve(import.meta.dirname, '..')
@@ -169,57 +169,11 @@ const storybookIndex = join(
   'apps/storybook/storybook-static/index.json',
 )
 
-export const REQUIRED_SECTIONS = [
-  'When to use',
-  'Example',
-  'Variants',
-  'Composition',
-  'Guarantees',
-  'The consumer owns',
-]
-
-/** The sections of a utility page, in the order the body must have them. */
-export const UTILITY_SECTIONS = [
-  'When to use',
-  'Example',
-  'Classes',
-  'Variants',
-  'States',
-  'Guarantees',
-  'The consumer owns',
-]
-/** The sections of a token page, in order. */
-export const TOKEN_SECTIONS = [
-  'When to use',
-  'Example',
-  'Values',
-  'Utilities',
-  'States',
-  'Guarantees',
-  'The consumer owns',
-]
-
-/** The sections of every settings page; the first must come first on the page. */
-export const SETTINGS_SECTIONS = ['Not public API']
-/** The extra section of a `settings-<name>` page, which lists the values. */
-export const SETTINGS_VALUES_SECTION = 'Values'
 /** Whether the page documents unprefixed USWDS names rather than one component. */
 const isUswdsPage = (page) => isUswdsKind(page.data.kind)
 
 /** Whether the page documents the USWDS build settings (information only). */
 const isSettingsPage = (page) => page.data.kind === 'settings'
-
-/**
- * The sections a page has (static when the kind is unknown). Only the
- * overview, slug `settings`, has no `## Values`.
- */
-const sectionsOf = ({ kind, slug }) =>
-  kind === 'settings'
-    ? slug === 'settings'
-      ? SETTINGS_SECTIONS
-      : [...SETTINGS_SECTIONS, SETTINGS_VALUES_SECTION]
-    : ({ utility: UTILITY_SECTIONS, token: TOKEN_SECTIONS }[kind] ??
-      REQUIRED_SECTIONS)
 
 const list = (value) => (Array.isArray(value) ? value : [])
 
@@ -328,23 +282,12 @@ export const modifiersOf = (css, className) =>
  */
 const fencedBlocks = (body, language) => codeBlocks(body, language)
 
-const flat = (text) => text.replace(/\s+/gu, ' ').trim()
-
-/** The body of one `## Section`, up to the next heading of that level. */
-const section = (body, heading) =>
-  body.match(
-    new RegExp(`^## ${heading}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'mu'),
-  )?.[1] ?? ''
-
-function checkFrontMatter(page, errors, facts) {
+/**
+ * The rules that read the rendered page and the claims declaration; the
+ * page-only rules are pageProblems.
+ */
+function checkClaimsDeclaration(page, errors, facts) {
   const { slug } = page
-  errors.push(
-    ...fieldsProblems(page).map((problem) => problem.message),
-    ...(page.data.kind === 'static' ? reactProblems(page) : []).map(
-      (problem) => `${slug}: ${problem.message}`,
-    ),
-    ...guaranteesProblems(page).map((problem) => problem.message),
-  )
   // The messages name the page file; the caller adds it, so drop it here.
   errors.push(
     ...declarationErrors(
@@ -352,71 +295,10 @@ function checkFrontMatter(page, errors, facts) {
       facts.fixturesRoot ? { fixturesRoot: facts.fixturesRoot } : undefined,
     ).map((error) => error.replace(`${slug}.md: `, '')),
   )
-  checkClaimComments(page, errors)
 }
 
-/** Fails a claim that YAML cuts short at a ` #`, which it reads as a comment. */
-function checkClaimComments(page, errors) {
-  const guarantees = parseFrontMatterDocument(page.markdown).get(
-    'guarantees',
-    true,
-  )
-  for (const item of guarantees?.items ?? []) {
-    const claim = item?.get?.('claim', true)
-    if (claim?.comment === undefined || claim.comment === null) continue
-    errors.push(
-      `guarantee "${item.get('id')}": the claim stops before " #", which YAML reads as a comment; quote the claim`,
-    )
-  }
-}
-
-function checkBody(page, errors) {
-  const { body, data } = page
-  const headings = new Set(
-    [...body.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1].trim()),
-  )
-  const title = `# ${data.name}\n`
-  if (!body.trimStart().startsWith(title)) {
-    errors.push(`the body must start with "# ${data.name}"`)
-  } else {
-    const opening = body.trimStart().slice(title.length).trimStart()
-    if (!flat(opening.split(/\n\s*\n/u)[0]).startsWith(flat(data.summary))) {
-      errors.push(
-        'the paragraph under the title must start with the front matter summary',
-      )
-    }
-  }
-  const required = sectionsOf({ kind: data.kind, slug: page.slug })
-  for (const heading of required) {
-    if (!headings.has(heading)) errors.push(`missing section "## ${heading}"`)
-  }
-  if (isUswdsPage(page) || isSettingsPage(page)) {
-    // The sections of a utility, token or settings page come in a fixed order,
-    // so every page reads the same way. (A static page's order is not checked.)
-    const found = [
-      ...body.replace(/^```[\s\S]*?^```$/gmu, '').matchAll(/^## (.+)$/gmu),
-    ]
-      .map((match) => match[1].trim())
-      .filter((heading) => required.includes(heading))
-    const expected = required.filter((heading) => found.includes(heading))
-    if (found.join('|') !== expected.join('|')) {
-      errors.push(
-        `the sections must come in this order: ${required.map((heading) => `"${heading}"`).join(', ')}`,
-      )
-    }
-  }
-  if (isSettingsPage(page)) {
-    // The reader must learn that the settings are not API before anything else.
-    const first = body
-      .replace(/^```[\s\S]*?^```$/gmu, '')
-      .match(/^## (.+)$/mu)?.[1]
-      .trim()
-    if (first !== SETTINGS_SECTIONS[0]) {
-      errors.push(
-        `the first section must be "## ${SETTINGS_SECTIONS[0]}", so a reader learns first that the settings are information only; found "${first ?? 'none'}"`,
-      )
-    }
-  }
+/** No consumer-facing page mentions a `usa-` class. */
+function checkUsaClasses(page, errors) {
   if (/\busa-/u.test(page.markdown)) {
     errors.push('consumer-facing pages must not mention usa-* classes')
   }
@@ -427,7 +309,6 @@ function checkVariants(page, css, errors) {
   const cls = data['styles-class']
   const bound = new Set()
 
-  errors.push(...variantProblems(page).map((problem) => problem.message))
   for (const variant of list(data.variants).filter(isVariant)) {
     const { axis } = variant
     const hasModifier = variant['default-modifier']
@@ -474,32 +355,7 @@ function checkVariants(page, css, errors) {
   }
 }
 
-/**
- * The `<!-- example: … -->` placeholders the styles page shows, read by the
- * generator's own parser, so a placeholder in a code block does not count.
- */
-const examplePlaceholders = (markdown) =>
-  exampleSegments(segment(markdown), 'styles').filter(
-    (item) => item.type === 'example',
-  ).length
-
 function checkNames(page, css, errors) {
-  // A page has one minimal example: a literal html block, or a placeholder
-  // that the build replaces with a fixture. `<!-- examples -->` lists the
-  // states and is not the minimal example.
-  // Count literal blocks only where the styles page shows them, so an HTML
-  // snippet in a React-only block does not count.
-  const source = page.source ?? page.markdown
-  const examples =
-    fencedBlocks(
-      visibleMarkdown(segment(parseFrontMatter(source).body), 'styles'),
-      'html',
-    ).length + examplePlaceholders(source)
-  if (examples !== 1)
-    errors.push(
-      `expected one html example (a literal html block or an "<!-- example: … -->" placeholder); found ${examples}`,
-    )
-
   for (const markup of fencedBlocks(page.body, 'html')) {
     for (const [, classes] of markup.matchAll(/class="([^"]*)"/gu)) {
       for (const className of classes.split(/\s+/u).filter(Boolean)) {
@@ -522,24 +378,6 @@ function checkNames(page, css, errors) {
       )
     }
   }
-  for (const token of named(/`(--[a-z0-9-]+)`/gu)) {
-    errors.push(
-      `the page names \`${token}\`, but a page names no custom property: none is public`,
-    )
-  }
-  // Claims ship in the packed page too. A custom property is `--x` not
-  // preceded by a word character, so a BEM modifier does not match.
-  for (const guarantee of list(page.data.guarantees)) {
-    const claim = typeof guarantee?.claim === 'string' ? guarantee.claim : ''
-    const tokens = new Set(
-      [...claim.matchAll(/(?<!\w)(--[a-z0-9-]+)/gu)].map((match) => match[1]),
-    )
-    for (const token of tokens) {
-      errors.push(
-        `guarantee "${guarantee.id}" names \`${token}\`, but a page names no custom property: none is public`,
-      )
-    }
-  }
 }
 
 /** Reports each undeclared PathAble utility class the body or a claim cites. */
@@ -555,37 +393,6 @@ function checkUtilityCitations(page, facts, errors) {
     facts.utilityPatterns ?? [],
   )) {
     errors.push(undeclaredUtilityMessage(name))
-  }
-}
-
-/**
- * A settings page shows no example: no html block, no example placeholder and
- * no package block, and it names no custom property (the settings are Sass
- * and are not part of any consumer contract).
- */
-function checkSettingsBody(page, errors) {
-  const source = page.source ?? page.markdown
-  if (fencedBlocks(page.body, 'html').length > 0) {
-    errors.push('a settings page has no example: remove the html block')
-  }
-  if (findPlaceholders(source).placeholders.length > 0) {
-    errors.push(
-      'a settings page has no fixture or example: remove the "<!-- example -->", "<!-- examples -->" or "<!-- package -->" placeholder',
-    )
-  }
-  const prose = page.body.replace(/^```[\s\S]*?^```$/gmu, '')
-  for (const [, token] of prose.matchAll(/`(--[a-z0-9-]+)`/gu)) {
-    errors.push(
-      `the page names \`${token}\`, but a settings page documents Sass settings only, not custom properties`,
-    )
-  }
-}
-
-/** A utility or token page shows every fixture of its folder under `## States`. */
-function checkStates(page, errors) {
-  const states = section(page.source ?? page.markdown, 'States')
-  if (!/^<!--\s*examples\s*-->$/mu.test(states)) {
-    errors.push('the "## States" section must hold "<!-- examples -->"')
   }
 }
 
@@ -648,14 +455,26 @@ export function renderForCheck(page, given) {
 
 /** Every stage 1 disagreement between one page and the package, as messages. */
 export function checkPage(page, facts) {
-  const errors = []
-  checkFrontMatter(page, errors, facts)
+  // The page-only rules read the page as written, not as rendered.
+  const markdown = page.source ?? page.markdown
+  const source = {
+    file: page.file,
+    slug: page.slug,
+    markdown,
+    data: page.data,
+    body: parseFrontMatter(markdown).body,
+  }
+  const pageOnly = () =>
+    pageProblems([source]).map((problem) => problem.message)
+
+  const errors = frontMatterProblems(source).map((problem) => problem.message)
+  checkClaimsDeclaration(page, errors, facts)
   if (errors.length) return errors
 
   if (isSettingsPage(page)) {
     // Nothing on a settings page is checked against the CSS: it is not API.
-    checkBody(page, errors)
-    checkSettingsBody(page, errors)
+    errors.push(...pageOnly())
+    checkUsaClasses(page, errors)
     return errors
   }
 
@@ -663,10 +482,10 @@ export function checkPage(page, facts) {
   if (!isUswdsPage(page) && !facts.css.classes.has(cls)) {
     errors.push(`styles-class "${cls}" has no rule in the compiled CSS`)
   }
-  checkBody(page, errors)
-  if (isUswdsPage(page)) checkStates(page, errors)
-  else checkVariants(page, facts.css, errors)
+  if (!isUswdsPage(page)) checkVariants(page, facts.css, errors)
   checkNames(page, facts.css, errors)
+  errors.push(...pageOnly())
+  checkUsaClasses(page, errors)
   checkUtilityCitations(page, facts, errors)
 
   return errors
