@@ -12,12 +12,11 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { readPages } from '@pathableai/component-pages'
-
 import {
   REPORT_ASSET_NAME,
+  readPages,
   releaseLinks,
-} from './component-docs/entry-point.mjs'
+} from '@pathableai/component-pages'
 
 const root = join(import.meta.dirname, '..')
 

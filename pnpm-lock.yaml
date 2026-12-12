@@ -327,6 +327,9 @@ importers:
 
   components:
     dependencies:
+      mdast-util-from-markdown:
+        specifier: ^2.0.2
+        version: 2.1.0(supports-color@8.1.1)
       remark-frontmatter:
         specifier: ^5.0.0
         version: 5.0.0(supports-color@8.1.1)
@@ -489,9 +492,6 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
-      mdast-util-from-markdown:
-        specifier: ^2.0.2
-        version: 2.1.0(supports-color@8.1.1)
       prettier:
         specifier: ^3.10.1
         version: 3.10.2

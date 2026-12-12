@@ -37,7 +37,7 @@ import {
   REACT_PACKAGE,
   resolveTypesEntry,
 } from '../../fixtures/harness/react-examples.mjs'
-import { ComponentDocsError } from './segments.mjs'
+import { ComponentDocsError } from '@pathableai/component-pages'
 
 const list = (value) => (Array.isArray(value) ? value : [])
 

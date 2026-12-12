@@ -490,7 +490,8 @@ The React-only text is shared by every React page and lives in
   (the `kind: static` page whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
-  (`scripts/component-docs/class-index.mjs`). The one `<!-- utility-index -->`
+  (`components/render/class-name-page.mjs` renders the page and
+  `scripts/component-docs/class-name-page.mjs` gathers the examples). The one `<!-- utility-index -->`
   line, under a `## Utility classes` heading, becomes a second table: one row
   per pattern in each `kind: utility` page's `classes` (as declared, such as
   `bg-<token>`), with that page's path in the styles package, sorted, with no
@@ -564,6 +565,41 @@ a file URL or a path built from the repository root. ESLint rejects an import
 of a path inside `components/` from outside it
 (`import-x/no-restricted-paths`); an import by package name passes. The
 workspace's tests run with `pnpm --filter @pathableai/component-pages test`.
+
+## Rendering from code
+
+The workspace also renders the pages. `renderTarget(target, inputs)` takes
+plain data and returns the target's whole file map: file path relative to that
+target's output folder to contents. The renderers it uses (`render`,
+`shownStates`, `renderEntryPoint`, `releaseLinks`, `renderIndex`,
+`renderClassNamePage` and the placeholder functions) are exported too. The
+rendering code reads no file, environment variable or process state, and it
+imports no other workspace.
+
+The three targets are output formats:
+
+- `styles`: `<file>.md` for each page, `SKILL.md` and `index.md`.
+- `react`: `<slug>.md` for each covered page, `../class-name.md` and
+  `../../SKILL.md`.
+- `storybook`: `<slug>.mdx` and `<slug>.stories.ts`.
+
+The inputs are data: `pages`, `sources` (a Map of slug to `{ fixtures,
+examples, cssFiles, problems }`), `covered` (slugs), `reactSources`,
+`storybookBlocks` (the docs blocks module specifier, required for the
+`storybook` target, so the workspace holds no Storybook path; `renderTarget`
+throws without it, and a direct `render` call for that target must pass it),
+`entryPoint` (without it, the styles `SKILL.md` and `index.md` and the react
+`SKILL.md` are not rendered), `versions`, `peerDependencies` and, for the react `className` page,
+`renderedExamples`. The workspace never reads fixtures or writes output: the
+generator in `scripts/component-docs/` gathers the inputs, runs the rules that
+need the fixtures (the React coverage and official-folder rules, whose
+problems arrive in `sources.problems`) and writes the files.
+
+`renderTarget` throws one `ComponentDocsError`. The problems of every page, and
+for the styles target of the entry point, are thrown together first. Each
+page's problems start with `components/<file>:` and the entry point's with
+`components/entry-point.md:`. For the react target the className page's problems
+and then the entry point's are thrown only when the pages had none.
 
 ## Validating pages from code
 

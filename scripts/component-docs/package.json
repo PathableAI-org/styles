@@ -2,11 +2,10 @@
   "name": "@pathableai/component-docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Builds the component pages for @pathableai/styles, @pathableai/react and the styles Storybook from the source pages in components/, the HTML fixtures and the React examples (fixtures/<slug>/<state>.jsx).",
+  "description": "Gathers what @pathableai/component-pages renders from (the source pages, the HTML fixtures and the React examples in fixtures/<slug>/<state>.jsx) and writes its output for @pathableai/styles, @pathableai/react and the styles Storybook. It renders nothing itself.",
   "type": "module",
   "dependencies": {
     "@pathableai/component-pages": "workspace:*",
-    "mdast-util-from-markdown": "^2.0.2",
     "prettier": "^3.10.1",
     "typescript": "^5.9.3"
   }

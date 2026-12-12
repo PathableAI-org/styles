@@ -12,24 +12,24 @@ import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
 
-import { readEntryPoint, readPages } from '@pathableai/component-pages'
-import { main as runCli } from '../component-docs/cli.mjs'
-import { renderEntryPoint } from '../component-docs/entry-point.mjs'
 import {
+  ComponentDocsError,
   fence,
+  findPlaceholders,
+  readEntryPoint,
+  readPages,
   render,
+  renderEntryPoint,
   rewritePageLinks,
   rewriteReactLinks,
-  storybookDocsPath,
+  segment,
   stateTitle,
   storyName,
   storyNames,
-} from '../component-docs/render.mjs'
-import {
-  ComponentDocsError,
-  findPlaceholders,
-  segment,
-} from '../component-docs/segments.mjs'
+  storybookDocsPath,
+  storybookOnly,
+} from '@pathableai/component-pages'
+import { main as runCli } from '../component-docs/cli.mjs'
 import {
   parseFixture,
   readCoverage,
@@ -37,8 +37,8 @@ import {
 } from '../component-docs/sources.mjs'
 import {
   cssFilesFor,
+  reactRuleProblems,
   renderTarget,
-  storybookOnly,
   writeFiles,
 } from '../component-docs/write.mjs'
 
@@ -181,13 +181,17 @@ describe('component docs: placeholders', () => {
 
   it("fails when a covered folder lacks one state's .jsx", () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
+    const source = page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n')
     assert.deepEqual(
       problems(() =>
-        render(
-          page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n'),
-          'react',
-          partial,
-        ),
+        render(source, 'react', {
+          ...partial,
+          problems: reactRuleProblems(
+            source,
+            partial.fixtures,
+            partial.examples,
+          ),
+        }),
       ),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
@@ -297,7 +301,16 @@ describe('component docs: Storybook', () => {
   it('fails naming the missing example when a state has no React example', () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     assert.deepEqual(
-      problems(() => render(page(body), 'storybook', partial)),
+      problems(() =>
+        render(page(body), 'storybook', {
+          ...partial,
+          problems: reactRuleProblems(
+            page(body),
+            partial.fixtures,
+            partial.examples,
+          ),
+        }),
+      ),
       [
         'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
       ],
@@ -324,7 +337,10 @@ describe('component docs: Storybook', () => {
 
   // Expected output captured from the renderer at base commit 0fb5804.
   it('renders a page without React examples byte for byte as the base renderer did', () => {
-    const { mdx, stories } = render(page(body), 'storybook', stylesOnly)
+    const { mdx, stories } = render(page(body), 'storybook', {
+      ...stylesOnly,
+      storybookBlocks: '../.storybook/component-docs-blocks',
+    })
     assert.equal(
       mdx,
       [

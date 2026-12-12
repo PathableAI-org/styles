@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 
 import { checkReactProps } from '../component-docs/react-props.mjs'
-import { ComponentDocsError } from '../component-docs/segments.mjs'
+import { ComponentDocsError } from '@pathableai/component-pages'
 
 const root = mkdtempSync(join(tmpdir(), 'react-props-'))
 after(() => rmSync(root, { recursive: true, force: true }))

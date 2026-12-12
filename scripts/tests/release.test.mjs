@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
-import { releaseLinks } from '../component-docs/entry-point.mjs'
+import { releaseLinks } from '@pathableai/component-pages'
 import { attach, publish, reattach, staticSlugs } from '../release.mjs'
 
 const root = join(import.meta.dirname, '../..')

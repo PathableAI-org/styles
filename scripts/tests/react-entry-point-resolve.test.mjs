@@ -13,9 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 
-import { readEntryPoint } from '@pathableai/component-pages'
-
-import { renderEntryPoint } from '../component-docs/entry-point.mjs'
+import { readEntryPoint, renderEntryPoint } from '@pathableai/component-pages'
 
 const root = join(import.meta.dirname, '../..')
 const source = readEntryPoint()
