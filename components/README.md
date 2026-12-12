@@ -676,8 +676,8 @@ first section of a settings page, the `## States` placeholder of a utility or
 token page, exactly one html example, no custom property named in prose and
 the example, fixture and custom property rules of a settings page. A page
 cannot switch them off with a markdownlint comment. When a page's placeholders
-or package blocks are malformed, its body rules read the page as written and
-the malformed block is reported as a problem. The claim
+or package blocks are malformed, each malformed block is reported as a problem
+and the body rules are skipped. The claim
 rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 `UTILITY_SECTIONS`, `TOKEN_SECTIONS`, `SETTINGS_SECTIONS` and
 `SETTINGS_VALUES_SECTION` are the section lists the rules use.

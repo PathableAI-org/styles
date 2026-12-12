@@ -306,8 +306,8 @@ const settingsBodyRule = (placeholders) =>
   })
 
 /**
- * The text the styles page shows, or the body itself and the error when its
- * placeholders or package blocks are malformed.
+ * The text the styles page shows and its example count, or the problems of
+ * its placeholders and package blocks when they are malformed.
  */
 function stylesText(page) {
   try {
@@ -319,14 +319,17 @@ function stylesText(page) {
     }
   } catch (error) {
     if (!(error instanceof ComponentDocsError)) throw error
-    return { text: page.body, examples: undefined, error: error.message }
+    return { problems: error.problems }
   }
 }
 
 /** Runs the markdownlint rules over the body; returns the messages. */
 function bodyMessages(page) {
   const { kind } = page.data
-  const { text, examples, error } = stylesText(page)
+  const { text, examples, problems } = stylesText(page)
+  // The body rules read the text the styles page shows, which a malformed
+  // block leaves undecided: report the blocks alone.
+  if (problems) return problems
   const rules =
     kind === 'settings'
       ? [
@@ -337,7 +340,7 @@ function bodyMessages(page) {
       : [
           titleRule(page, text),
           sectionsRule(page),
-          ...(examples === undefined ? [] : [exampleCountRule(examples)]),
+          exampleCountRule(examples),
           customPropertyRule(),
         ]
   const run = (text, which) =>
@@ -356,7 +359,6 @@ function bodyMessages(page) {
   // The States rule reads the page as written: the placeholder it looks for
   // is one the styles page replaces.
   return [
-    ...(error === undefined ? [] : [error]),
     ...run(text, rules),
     ...run(
       page.body,
