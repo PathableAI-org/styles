@@ -551,6 +551,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Component pages workspace tests
         run: pnpm --filter @pathableai/component-pages test
+      - name: Component pages check
+        run: pnpm --filter @pathableai/component-pages check
       - name: Import rule test
         run: node --test scripts/tests/component-pages-import-rule.test.mjs
 

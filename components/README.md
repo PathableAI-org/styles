@@ -639,10 +639,51 @@ the prefix its own output carries.
   schemas of an id and of the lists a family declares.
 
 Each caller runs the parts it needs. The component page check
-(`check-component-pages.mjs`) runs `fieldsProblems`, `reactProblems`,
-`guaranteesProblems` and the accessibility rules, `variantProblems` with the
-CSS checks of the variants, and the `presence` depth for every page. The docs
+(`check-component-pages.mjs`) runs the page-only rules through `pageProblems`
+and `frontMatterProblems` ([Checking pages](#checking-pages)), the CSS checks
+of the variants, and the `presence` depth of `accessibilityProblems` for every
+page. The docs
 renderer runs `variantProblems` and `accessibilityProblems` at the `render`
 depth and `reactProblems`, with `required` for a covered page. The claims check
 runs `accessibilityProblems` with `isSelector` and at the `presence` depth, then
 its own rules on the fixtures.
+
+## Checking pages
+
+`pnpm --filter @pathableai/component-pages check` runs every page-only rule
+over every page, prints each problem as `<file>: <message>` and exits 1 when
+there is one. It needs no build and reads nothing but the pages.
+
+A rule is page-only when the page record alone decides it: it reads no CSS or
+SCSS, fixture, React source, build output, rendered output or git history.
+The package exports the rules as two checks, each returning problems shaped
+`{ file, message }`:
+
+- `pageProblems(pages)`: for each page, the problems of its front matter; when
+  it has none, the body rules and, for a static page, the variant rules
+  (`variantProblems`). A page whose front matter has problems has those
+  reported and its body rules skipped.
+- `frontMatterProblems(page)`: the front matter problems alone. They are the
+  declaration schema (`fieldsProblems`, `reactProblems` for a static page and
+  `guaranteesProblems`) and the claim that YAML cuts short where a space is
+  followed by `#`.
+
+The body rules are markdownlint custom rules (`page-rules.mjs`), run through
+markdownlint's library API on the text the styles page shows, so headings,
+sections and code blocks come from its Markdown parser. They are the title and
+the summary paragraph under it, the sections of the kind and their order, the
+first section of a settings page, the `## States` placeholder of a utility or
+token page, exactly one html example, no custom property named in prose and
+the example, fixture and custom property rules of a settings page. A page
+cannot switch them off with a markdownlint comment. When a page's placeholders
+or package blocks are malformed, each malformed block is reported as a problem
+and the body rules are skipped. The claim
+rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
+`UTILITY_SECTIONS`, `TOKEN_SECTIONS`, `SETTINGS_SECTIONS` and
+`SETTINGS_VALUES_SECTION` are the section lists the rules use.
+
+These rules stay with their owners, not here: the CSS and rendered-output
+rules, the utility citations, the entry point check and the executed-records
+stage stay in the styles component page check, which runs `pageProblems` too
+and adds its own prefix; rendering reports unresolved fixtures; the accessibility declaration is checked by
+`accessibilityProblems` and the claims check.
