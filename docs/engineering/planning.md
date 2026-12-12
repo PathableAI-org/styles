@@ -22,9 +22,9 @@ The milestone is then ready for `/pathable-engineering:orchestrate-milestone`.
 
 ## Why a draft spec exists
 
-A draft spec is a spec issue whose title starts with `draft:`. It records
-earlier thinking, not a decision, so its body only seeds a grilling session and
-its sub-issues may be kept, moved, closed or split. A comment on a draft
+A draft spec is an issue with no parent whose title starts with `draft:`. It
+records earlier thinking, not a decision, so its body only seeds a grilling
+session and its sub-issues may be kept, moved, closed or split. A comment on a draft
 outranks its body, so people correct a draft with a comment instead of editing
 it. No delivery runs on a draft; nothing yet stops a delivery command from
 running on one, so check the title first. The milestone description holds the
