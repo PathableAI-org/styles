@@ -73,7 +73,7 @@ parallel:
     - AGENTS.md
     - package.json
     - pnpm-lock.yaml
-    - packages/styles/src/pathable-components.scss
+    - packages/styles/src/components.scss
     - packages/react/src/index.ts
     - packages/storybook-contracts/src/rollout/rollout.ts
     - components/entry-point.md

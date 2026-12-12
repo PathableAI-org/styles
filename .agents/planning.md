@@ -116,7 +116,7 @@ What this repository adds to the shared issue rules of the `to-spec`,
   For a bug fix it also applies `bug` and exactly one of `package:styles` or
   `package:react`; a bug in both packages is two issues.
 - `to-tickets` applies each child issue's `risk:*` label and any `package:*`
-  labels, by the same rules.
+  labels, and no other label.
 - `to-milestone` applies no labels.
 
 ### Risk tiers
