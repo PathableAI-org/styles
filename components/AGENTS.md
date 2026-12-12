@@ -28,7 +28,8 @@ React consumer guidance and the Storybook docs are built from.
   [`README.md`](README.md#rendering-from-code) says; the generator only gathers
   the inputs and writes the files.
 - The rules that need only the pages are `pageProblems` and
-  `frontMatterProblems` in [`page-rules.mjs`](page-rules.mjs), run by
+  `frontMatterProblems` in [`page-rules.mjs`](page-rules.mjs) and the async
+  `linkProblems` in [`link-rules.mjs`](link-rules.mjs), run by
   `pnpm --filter @pathableai/component-pages check`, as
   [`README.md`](README.md#checking-pages) says; add a page-only rule there,
   not in the styles check.

@@ -151,6 +151,7 @@ import {
   isUswdsKind,
   isValue,
   isVariant,
+  linkProblems,
   pageProblems,
   parseFrontMatter,
   readPages,
@@ -858,6 +859,12 @@ async function main() {
           (problem) => `${problem.file}: ${problem.message}`,
         ),
       ),
+    )
+    const shown = new Set(pages.map((page) => page.file))
+    errors.push(
+      ...(await linkProblems(allPages))
+        .filter((problem) => shown.has(problem.file))
+        .map((problem) => `${problem.file}: ${problem.message}`),
     )
     const coverage = await readCoverage()
     const manifest = readManifest()
