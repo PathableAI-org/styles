@@ -177,7 +177,11 @@ export async function gatherTarget(
   return inputs
 }
 
-/** Gathers the inputs of one target and renders it: its whole file map. */
+/**
+ * Gathers the inputs of one target and renders it: its whole file map. A
+ * convenience for the component-docs tests; the CLI and the checks call
+ * gatherTarget and the package's renderTarget themselves.
+ */
 export async function renderTarget(target, options) {
   return renderTargetFiles(target, await gatherTarget(target, options))
 }

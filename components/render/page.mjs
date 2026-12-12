@@ -964,7 +964,11 @@ export function shownStates(page, target, sources) {
   return new Set([...resolved.values()].flat())
 }
 
-/** Renders one page for one target. Throws ComponentDocsError on problems. */
+/**
+ * Renders one page for one target. Throws ComponentDocsError on problems.
+ * The storybook target writes `sources.storybookBlocks` as the docs blocks
+ * import unchecked: renderTarget requires it, and a direct caller passes it.
+ */
 export function render(page, target, sources) {
   if (target === 'styles' || target === 'react') {
     return renderMarkdown(page, target, sources)

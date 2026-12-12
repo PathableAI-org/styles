@@ -586,9 +586,10 @@ The three targets are output formats:
 The inputs are data: `pages`, `sources` (a Map of slug to `{ fixtures,
 examples, cssFiles, problems }`), `covered` (slugs), `reactSources`,
 `storybookBlocks` (the docs blocks module specifier, required for the
-`storybook` target, so the workspace holds no Storybook path), `entryPoint` (without
-it, the styles `SKILL.md` and `index.md` and the react `SKILL.md` are not
-rendered), `versions`, `peerDependencies` and, for the react `className` page,
+`storybook` target, so the workspace holds no Storybook path; `renderTarget`
+throws without it, and a direct `render` call for that target must pass it),
+`entryPoint` (without it, the styles `SKILL.md` and `index.md` and the react
+`SKILL.md` are not rendered), `versions`, `peerDependencies` and, for the react `className` page,
 `renderedExamples`. The workspace never reads fixtures or writes output: the
 generator in `scripts/component-docs/` gathers the inputs, runs the rules that
 need the fixtures (the React coverage and official-folder rules, whose
