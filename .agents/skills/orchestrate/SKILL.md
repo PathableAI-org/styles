@@ -171,15 +171,17 @@ the React checks for `packages/react`. Contributor guidance alone routes only
 `stages` sorts those checks into the profile's `checks.stages`: fast checks
 that need no build (lint, typecheck, tooling and component pages workspace
 tests), then builds and package checks (with the React unit tests, which
-import the built styles CSS), then the browser suites (the styles Storybook
-tests, the fixture checks and the accessibility claims check and tests). It
-never adds or drops a check. A failed stage stops the pass: the checker
-starts no later stage and reports each of its checks `not run`. For example,
-a change to `packages/styles/src/**/*.scss` routes `pnpm lint` in the first
-stage; `pnpm build` and `pnpm check:agent-guidance` in the second; and
-`pnpm test:storybook-styles`, the fixtures `check` and `test`, and the claims
-`check:claims` and `test:claims` in the third. A lint failure there stops the
-pass before any browser suite starts.
+import the built styles CSS), then the browser suites: the fixture checks
+and the accessibility claims check and tests together, and last the styles
+Storybook tests alone, because they rebuild the styles package. It never adds
+or drops a check. The checker runs every check of a stage even after one
+fails; when any of them fails, it starts no later stage and reports each
+check of every later stage `not run`. For example, a change to
+`packages/styles/src/**/*.scss` routes `pnpm lint` in the first stage;
+`pnpm build` and `pnpm check:agent-guidance` in the second; the fixtures
+`check` and `test` and the claims `check:claims` and `test:claims` in the
+third; and `pnpm test:storybook-styles` in the fourth. A lint failure there
+stops the pass before any browser suite starts.
 
 The first full pass on a branch takes every check routed for the whole task
 diff. Once a full pass has passed every check on a commit, each later pass,

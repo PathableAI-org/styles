@@ -43,15 +43,18 @@ checks:
         - pnpm --filter @pathableai/fixtures check:react-server
         - pnpm --filter @pathableai/styles test:component-pages
         - pnpm --filter @pathableai/styles check:component-pages
-    # Browser suites. Each reads the builds and writes only its own report,
+    # Browser suites that read the builds and write only their own reports,
     # so they run at once.
     - checks:
-        - pnpm test:storybook-styles
         - pnpm --filter @pathableai/fixtures check
         - pnpm --filter @pathableai/fixtures test
         - pnpm --filter @pathableai/fixtures check:claims*
         - pnpm --filter @pathableai/fixtures test:claims
       together: true
+    # The styles Storybook suite rebuilds the styles package, cleaning its
+    # dist first, so it runs alone, after every check that reads dist.
+    - checks:
+        - pnpm test:storybook-styles
 
 select:
   table:
