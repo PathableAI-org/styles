@@ -29,18 +29,14 @@ import {
   storybookDocsPath,
   storybookOnly,
 } from '@pathableai/component-pages'
-import { main as runCli } from '../component-docs/cli.mjs'
-import {
-  parseFixture,
-  readCoverage,
-  readExamples,
-} from '../component-docs/sources.mjs'
+import { main as runCli } from './cli.mjs'
+import { parseFixture, readCoverage, readExamples } from './sources.mjs'
 import {
   cssFilesFor,
   reactRuleProblems,
   renderTarget,
   writeFiles,
-} from '../component-docs/write.mjs'
+} from './write.mjs'
 
 const frontMatter = '---\nname: Widget\nslug: widget\n---\n\n'
 const page = (body) => ({

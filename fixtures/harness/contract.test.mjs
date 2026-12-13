@@ -7,10 +7,7 @@ import {
   checkFolderEntries,
   classesIn,
 } from './contract.mjs'
-import {
-  readUtilityClasses,
-  utilityPatterns,
-} from '../../packages/styles/scripts/check-component-pages.mjs'
+import { readUtilityClasses, utilityPatterns } from './utilities.mjs'
 
 const page = {
   data: {

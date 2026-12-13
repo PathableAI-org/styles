@@ -41,17 +41,17 @@ pnpm build
 
 Run these from the repository root.
 
-| Command                      | What it does                                                            |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `pnpm docs`                  | Build the styles package and start the styles Storybook.                |
-| `pnpm build`                 | Build every workspace package.                                          |
-| `pnpm lint`                  | ESLint, stylelint, markdownlint, the token lint and the Prettier check. |
-| `pnpm format`                | Format the repository with Prettier.                                    |
-| `pnpm typecheck`             | Type-check `@pathableai/react`.                                         |
-| `pnpm test:storybook-styles` | Build, serve and test the styles Storybook.                             |
-| `pnpm check:agent-guidance`  | Check the packed `@pathableai/react` and `@pathableai/styles` guidance. |
-| `pnpm test:tooling`          | Test repository tooling such as the Claude Code hook.                   |
-| `pnpm changeset`             | Record a change to a published package.                                 |
+| Command                      | What it does                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm docs`                  | Build the styles package and start the styles Storybook.                                               |
+| `pnpm build`                 | Build every workspace package.                                                                         |
+| `pnpm lint`                  | ESLint, stylelint, markdownlint, the token lint and the Prettier check.                                |
+| `pnpm format`                | Format the repository with Prettier.                                                                   |
+| `pnpm typecheck`             | Type-check `@pathableai/react`.                                                                        |
+| `pnpm test:storybook-styles` | Build, serve and test the styles Storybook.                                                            |
+| `pnpm check:agent-guidance`  | Check the packed `@pathableai/react` and `@pathableai/styles` guidance.                                |
+| `pnpm test:tooling`          | Test repository tooling such as the Claude Code hook, the docs generator and the styles build scripts. |
+| `pnpm changeset`             | Record a change to a published package.                                                                |
 
 ## Contributing
 

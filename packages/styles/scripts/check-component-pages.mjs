@@ -145,15 +145,6 @@ import {
   utilityPatterns,
 } from '@pathableai/fixtures/harness/utilities'
 
-// Re-exported only for the tests that still import these rules from here;
-// the issue that moves those tests into their workspaces removes this.
-export {
-  readUtilityClasses,
-  undeclaredUtilityClasses,
-  undeclaredUtilityMessage,
-  utilityPatterns,
-}
-
 import {
   ComponentDocsError,
   ENTRY_POINT_OUTPUT as entryPointOutput,

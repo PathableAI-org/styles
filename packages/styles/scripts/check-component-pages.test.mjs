@@ -24,14 +24,16 @@ import {
   modifiersOf,
   packageSpecifiers,
   readCss,
-  readUtilityClasses,
   renderForCheck,
   renderTrace,
   resolveExport,
-  undeclaredUtilityClasses,
-  utilityPatterns,
   wrapperComponents,
 } from './check-component-pages.mjs'
+import {
+  readUtilityClasses,
+  undeclaredUtilityClasses,
+  utilityPatterns,
+} from '@pathableai/fixtures/harness/utilities'
 import { parseFrontMatter as parsePage } from '@pathableai/component-pages'
 
 const STORY = 'widgets-widget--all-variants'
