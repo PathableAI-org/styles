@@ -25,6 +25,16 @@
 | ----- | ------ | -------- | ------ |
 |       |        |          |        |
 
+Test changes: <!-- Each deleted, skipped, loosened, moved or stricter check and each change to protected evidence, with the person's answer or "decided without asking"; or none. -->
+
+Stops for the person: <!-- Each stop as category: question → answer, changed what shipped: yes or no; or none. Categories are the shared orchestrate skill's question log (for example scope, weakens-check, design-trade-off, merge-approval). -->
+
+Decided without asking: <!-- Each decision the lead made itself, or none. A decided item that is also a tradeoff for the reviewer appears in Decisions for the reviewer too, once each. See "Decided without asking" in .agents/git-workflow.md. -->
+
+| Category | Decision | Reason | To reverse |
+| -------- | -------- | ------ | ---------- |
+|          |          |        |            |
+
 ## Changeset
 
 <!-- Either: the changeset file, the packages it bumps, and the bump type. Or: why none is needed (nothing a consumer installs changed). -->

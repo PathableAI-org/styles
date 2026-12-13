@@ -97,11 +97,25 @@ how the lead fills it.
 
 ## Stop points
 
-The lead stops for a person where an agent's own judgment is not enough, such
-as an escalation, a design trade-off or a blocking finding that survives
-repeated rounds. The round limit means a pull request never enters a late round
-for a blocking finding without a person seeing it.
-[Stop points](../../.agents/orchestration.md#stop-points) lists them.
+The lead stops for a person only where the person's answer could change what
+ships and the lead cannot stand behind one answer, such as an unaccepted
+contract change, an escalation no documented rule settles, a design trade-off
+or a blocking finding that survives repeated rounds. The round limit means a
+pull request never enters a late round for a blocking finding without a person
+seeing it.
+
+Everything else the lead decides itself and records under "Decided without
+asking" in the pull request, with a reason and how to reverse it: a tradeoff
+it has a recommendation for, raising a tier, an edit to a guardrail path the
+issue names, and a moved, path-changed or stricter test or regenerated output
+the claims predict. Each stop that waits on a person costs hours, and most such
+questions had one defensible answer, so the person now reads these decisions
+once, at the High merge approval, instead of answering each one as it comes
+up. A test that is deleted, skipped or loosened is still asked, because it
+weakens what the claims rest on. The `Stops for the person` line logs each
+stop with whether the answer changed what shipped, which is the evidence for
+moving the line between asking and deciding later.
+[Stop points](../../.agents/orchestration.md#stop-points) lists both.
 
 ## Defects found along the way
 

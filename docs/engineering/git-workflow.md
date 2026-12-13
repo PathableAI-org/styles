@@ -114,8 +114,12 @@ Agent sessions act on GitHub as the code owner's own account, so GitHub cannot
 record an approving review from them and enforces none; the written rules are
 the only approval gate. Earlier, a person also approved any pull request that
 touched a component-wide rule, carried an unaccepted design decision or
-followed an escalation. Those questions still stop for the person, but the
-person's answer settles them; it is no longer a second merge approval. A
+followed an escalation. An unaccepted contract change and an escalation no
+documented rule settles still stop for the person, but the person's answer
+settles them; it is no longer a second merge approval. A tradeoff the lead has
+a recommendation for is decided and listed under "Decided without asking",
+and the High approval request asks the person to approve the named head
+including those decisions. A
 release pull request, the `hold` label and a person's request to wait are
 vetoes no agent merges past.
 [Merge timing](../../.agents/git-workflow.md#merge-timing) states the rules.

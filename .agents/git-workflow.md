@@ -86,6 +86,17 @@ The first section of every pull request body:
 
 Name in the Evidence or Validation section every check that did not run.
 
+### Decided without asking
+
+The Evidence section also holds the lead's `Decided without asking` list:
+each decision the lead made itself under
+[Stop points](orchestration.md#stop-points), with its category, the reason and
+how to reverse it, or `Decided without asking: none`. Beside it, the
+`Stops for the person` line logs each stop with its category, the person's
+answer and whether that answer changed what shipped, or `none`. Decisions for
+the reviewer keeps its role for what the reviewer must weigh: a decided item
+that is also a tradeoff appears in both, once each.
+
 ## Risk tiers
 
 Every delivery issue and every pull request has one tier: **High**,
@@ -151,10 +162,12 @@ does not by itself mean `major`. Changeset rules are in the `changeset` skill.
 - Each `bug` issue carries exactly one package label, `package:styles` or
   `package:react`. File a bug in both packages as two linked issues. A bug in
   neither package, such as repository tooling, carries neither.
-- You may raise a tier at any point by recording the trigger that matched.
-  Work already approved stays approved; add the evidence the higher tier
-  needs. Never lower a tier: only the
-  maintainer does, with the reason in the issue or pull request.
+- You may raise a tier at any point by recording the trigger that matched;
+  it is decided without asking, so list it under
+  [Decided without asking](#decided-without-asking). Work already approved
+  stays approved; add the evidence the higher tier needs. Never lower a tier:
+  only the maintainer does, with the reason in the issue or pull request, so
+  lowering one is a stop point.
 
 ## Process by tier
 
@@ -237,12 +250,14 @@ other pull request is **routine**. When unsure whether work is High, it is High.
 which it is, and the trigger that matched, under Tier in the pull request
 body.
 
-A design or product decision the delivery issue did not already accept (a
-`Contract change`, or a `Tradeoff` that chooses between designs, in Decisions
-for the reviewer), an escalation and every other stop point go to the person
-as stop points (`.agents/orchestration.md#stop-points`). The person's answer
-settles the question; it is not a separate merge approval, and it does not
-make the pull request need a person.
+A `Contract change` the delivery issue did not already accept, an
+escalation the lead cannot settle under a documented rule and every other
+stop point go to the person as stop points
+(`.agents/orchestration.md#stop-points`). The person's answer settles the
+question; it is not a separate merge approval, and it does not make the pull
+request need a person. A `Tradeoff` the lead has a recommendation for is
+decided and recorded under
+[Decided without asking](#decided-without-asking), not asked.
 
 ### Approval
 
@@ -251,8 +266,11 @@ Every pull request is approved for the head it enqueues, before it enqueues:
 - **Needs a person (High).** The person approves: an approving review by a
   person on the pull request, or the person's own answer approving it, given
   in the lead's session or relayed word for word by an orchestrating session.
-  The request for it names the head SHA. Passing checks and bot comments are
-  not approval.
+  The request for it names the head SHA, lists or links the Evidence
+  section's `Decided without asking` entries, and asks the person to approve
+  that head including those decisions. A decision the person reverses is a
+  finding: fix it through the loop and ask again for the new head. Passing
+  checks and bot comments are not approval.
 - **Routine.** The coordinating session approves: the spec session that
   started the lead, or the milestone session for a standalone issue. With no
   coordinating session, the lead approves its own. Before approving, the
@@ -262,7 +280,10 @@ Every pull request is approved for the head it enqueues, before it enqueues:
      open;
   3. every CI check on the named head SHA has completed and passed;
   4. the pull request has no `hold` label, and no person has asked it to
-     wait.
+     wait;
+  5. the Evidence section has a `Decided without asking` list, or says none,
+     and no entry is one of the shared skill's reasons to ask or stop points,
+     or a stop point in `.agents/orchestration.md#stop-points`.
 
   The approver replies `approved <head SHA>`. The lead records
   `Approved by <session> at <SHA>` in the pull request body, then enqueues.

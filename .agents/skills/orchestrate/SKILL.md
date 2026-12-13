@@ -34,9 +34,10 @@ From the person, take the delivery issue number. This is the profile's
    must deliver; a parent item assigned to another child is not owed here.
    Confirm the outcome, scope, contract impact, dependencies, claims and
    implementation approach are sufficient. For High new behaviour, stop unless
-   a maintainer has accepted the issue. Raise an understated tier; never lower
-   one. For a component that embeds another component or is embedded in one,
-   read both component pages in `components/`; settle any conflict between
+   a maintainer has accepted the issue. Raise an understated tier and record
+   it under `Decided without asking`; never lower one. For a component that
+   embeds another component or is embedded in one, read both component pages
+   in `components/`; settle any conflict between
    their guarantees before briefing, or stop at the
    [stop point](../../orchestration.md#stop-points) when
    settling it needs a design trade-off.
@@ -65,7 +66,8 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   defines, and record it with the trigger that matched under Tier in the pull
   request body; when unsure, it is High. Once every CI check on the head has
   passed, get its [approval](../../git-workflow.md#approval): for High, from
-  the person, naming the head SHA (a stop point); otherwise from the
+  the person, naming the head SHA and covering its `Decided without asking`
+  entries (a stop point); otherwise from the
   coordinating session your prompt names, or give it yourself when none
   coordinates you, after the same confirmations, and record it in the body.
   Then enqueue it yourself straight away with the exact `merge-async`
@@ -194,11 +196,23 @@ routing.
 `tamper` is the tamper flag, sent on every check request, fix rounds
 included, always with the branch's base, and never listed in `checks`. The
 checker runs it with the first stage. The checker reports its flags on its own reply line. A flag is a
-question, not a failed check: put each one to the person once, as the shared
-skill's stop point for a deleted, skipped or loosened check or changed
-protected evidence says, and record the answer on the Evidence section's
-`Test changes:` line. A flag already answered for the same change is not
-asked again.
+question, not a failed check, and the shared skill's line between asking and
+deciding answers it:
+
+- A moved test, a changed test path, a stricter assertion, or a changed
+  snapshot or fixture that is regenerated output the task's claims predict,
+  is decided without asking: record it under `Decided without asking` as
+  `test-move` or `regenerated-output`.
+- A deleted, skipped or loosened test, check or accessibility claim, and any
+  other change that weakens protected evidence, is put to the person once
+  (`weakens-check`). A test-only branch in source counts as weakening: the
+  tests then observe code that behaves differently from what ships. A new
+  runtime dependency is decided or asked as the shared skill's dependency
+  rules say.
+
+Record each flag on the Evidence section's `Test changes:` line, with the
+person's answer or "decided without asking". A flag already answered for the
+same change is not asked again.
 
 `red on base` is required whenever the work adds or changes a check at an
 agreed seam (a fixture check, a CSS or Storybook contract test, a
