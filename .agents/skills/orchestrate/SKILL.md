@@ -152,6 +152,7 @@ profile's `request-extras`):
 ```text
 branch: <checked-out branch>
 checks: <every check AGENTS.md routes for the changed paths and every check the tier's evidence list requires, as commands in order>
+stages: <the same checks sorted into the profile's checks.stages, fast to slow, each stage marked together or in order>
 acceptance: <the brief's acceptance items, each with the fixture folders or story IDs to probe it on; or none>
 tamper: node scripts/test-changes.mjs --base <base SHA>
 red on base: <the script's --base, --build, --check and paths, or not applicable: <reason>, with the seam checks to run with --expect green>
@@ -161,10 +162,38 @@ Pick `checks` from both lists the profile's `checks.routing` names: the checks
 [`AGENTS.md`](../../../AGENTS.md#before-committing) "Before committing" routes
 for the changed paths, plus every check the work's tier requires in
 [Evidence by tier](../../git-workflow.md#evidence-by-tier) (for example `pnpm --filter @pathableai/react check:package`
-and `check:types` for Standard React changes).
+and `check:types` for Standard React changes). A tier's check is routed
+when the change is of the kind its item names: `pnpm test:storybook-styles`
+when its `AGENTS.md` row routes it or a story state is new or changed, and
+the React checks for `packages/react`. Contributor guidance alone routes only
+`pnpm lint`.
 
-`tamper` is the tamper flag, sent on every check request and never listed
-in `checks`. The checker reports its flags on its own reply line. A flag is a
+`stages` sorts those checks into the profile's `checks.stages`: fast checks
+that need no build (lint, typecheck, tooling and component pages workspace
+tests), then builds and package checks (with the React unit tests, which
+import the built styles CSS), then the browser suites (the styles Storybook
+tests, the fixture checks and the accessibility claims check and tests). It
+never adds or drops a check. A failed stage stops the pass: the checker
+starts no later stage and reports each of its checks `not run`. For example,
+a change to `packages/styles/src/**/*.scss` routes `pnpm lint` in the first
+stage; `pnpm build` and `pnpm check:agent-guidance` in the second; and
+`pnpm test:storybook-styles`, the fixtures `check` and `test`, and the claims
+`check:claims` and `test:claims` in the third. A lint failure there stops the
+pass before any browser suite starts.
+
+The first full pass on a branch takes every check routed for the whole task
+diff. Once a full pass has passed every check on a commit, each later pass,
+such as one for an answer to findings or an advisory fix, is a fix round:
+route `checks` and `stages` for the paths changed since that full pass's
+commit, as the shared skill's scoped fix rounds say, and carry the other
+checks' results forward. A fix that touches only Markdown guidance therefore
+routes only `pnpm lint` and re-runs no browser suite. Run a full pass again
+after merging `origin/main` in, or when the branch changes the stages or the
+routing.
+
+`tamper` is the tamper flag, sent on every check request, fix rounds
+included, always with the branch's base, and never listed in `checks`. The
+checker runs it with the first stage. The checker reports its flags on its own reply line. A flag is a
 question, not a failed check: put each one to the person once, as the shared
 skill's stop point for a deleted, skipped or loosened check or changed
 protected evidence says, and record the answer on the Evidence section's
