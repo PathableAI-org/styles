@@ -40,6 +40,18 @@ Use synthetic content only. Durable regression coverage stays in committed
 stories and tests; temporary probes, screenshots and transcripts are review
 evidence and are never committed.
 
+## Evidence the verifier cites
+
+The verifier takes the checker's latest report on the head (the `check report`
+request field). It cites a passed check as a claim's evidence only when that
+check observes through the claim's channel and would fail for a meaningful
+violation of the claim. It builds the head in a fresh
+detached worktree only for the claims it must observe itself, and builds
+nothing when every claim is cited. It never reuses the lead's build output for
+a claim it observes itself. It may run and reply after the push, beside CI; its
+reply gates the High merge approval (the pull request's ready state), not the
+push.
+
 ## Limits
 
 - The harness observes this repository's styles Storybook and packed

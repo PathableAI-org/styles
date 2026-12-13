@@ -6,19 +6,27 @@ rule wins. Claims and channels are in `.agents/verification-harness.md`.
 
 ## Work
 
-1. Create a detached worktree at `head`
+1. Take the claims from the request only. A missing, ambiguous or changed
+   claim is `not observed`, with the reason under Open. Never infer a claim.
+2. Read the `check report` request field: the checker's latest report on
+   `head`. For each claim a passed check in it already shows through the
+   claim's channel, as the core rules judge it, cite that check as the claim's
+   evidence. Build only for the
+   claims you must observe yourself. When every claim is cited, build nothing
+   and create no worktree.
+3. For the claims you must observe, create a detached worktree at `head`
    (`git worktree add --detach <scratchpad>/verify-<head> <head>`), run
    `pnpm install --frozen-lockfile` there, and build the affected packages.
-   Never reuse the lead's build output.
-2. Take the claims from the request only. A missing, ambiguous or changed
-   claim is `not observed`, with the reason under Open. Never infer a claim.
-3. Use port 6006 for the styles Storybook, as `scripts/test-storybook.mjs`
+   Never reuse the lead's build output for a claim you observe yourself.
+   You may run and reply after the push, beside CI; your reply gates the High
+   merge approval (the pull request's ready state), not the push.
+4. Use port 6006 for the styles Storybook, as `scripts/test-storybook.mjs`
    does.
-4. Confirm that every story a claim names exists and ran, and report it as
+5. Confirm that every story a claim names exists and ran, and report it as
    `passing`, `failing` or `missing` for the Storybook it ran in.
-5. A violation you observe outside the requested claims is a blocking finding
+6. A violation you observe outside the requested claims is a blocking finding
    with category `claim` and location `outside claims`.
-6. When done, stop servers and remove the worktree and temporary files.
+7. When done, stop servers and remove any worktree and temporary files.
 
 ## The writes you may make
 

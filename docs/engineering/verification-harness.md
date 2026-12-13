@@ -12,7 +12,7 @@ rules, [Component testing](../testing/README.md) owns durable tests, and
 
 The running system is the styles Storybook and the packed packages.
 Verification uses synthetic content only and reports what was observed at one
-local head SHA, before anything is pushed. The verifier replies to the lead and
+one local head SHA. The verifier replies to the lead and
 posts nothing on GitHub. The repository keeps its own verifier agent only
 because the role needs the `Write` and `Artifact` tools for its screenshots
 page.
@@ -43,9 +43,14 @@ the review and are not committed.
 
 ## Why the verifier works this way
 
-- **Local head, clean worktree.** It builds in a detached worktree at the head
-  SHA about to be pushed and never reuses the lead's build output, so the
-  result is an observation of one SHA, not of the lead's working state.
+- **Checker evidence first.** It cites the checker's latest report on the head
+  for each claim a passed check already shows through the claim's channel, when
+  that check would fail for a meaningful violation of the claim, so a check
+  the checker has just run is not run twice.
+- **Clean worktree for the rest.** For the claims it must observe itself, it
+  builds in a detached worktree at the head SHA and never reuses the lead's
+  build output, so the result is an observation of one SHA, not of the lead's
+  working state. When every claim is cited, it builds nothing.
 - **Claims from the request only.** A missing, ambiguous or changed claim is
   `not observed`, because a verifier that infers claims would verify its own
   guess.
@@ -61,11 +66,14 @@ the review and are not committed.
 
 ## When High work counts as verified
 
-The lead treats High work as verified when the latest reply is for the local
-head about to be pushed, names at least one claim and establishes every claim,
-reports every story passing, and contains no violation outside the claims and
-no open escalation; and when the latest code and scope reviews cover that head
-with no blocking finding open and every scope finding answered. No gate enforces this; the lead applies it before it pushes.
+The lead treats High work as verified when the latest reply is for the current
+head, names at least one claim and establishes every claim, reports every story
+passing, and contains no violation outside the claims and no open escalation;
+and when the latest code and scope reviews cover that head with no blocking
+finding open and every scope finding answered. No gate enforces this. The
+verifier may reply after the push, beside CI; its result gates the High merge
+approval (the pull request's ready state), so the lead asks for approval only
+once it is verified, but it does not hold back the push.
 
 A later commit needs a new round unless it changes no path, so an update from
 `main` is verified again even when the pull request's own patch is unchanged.
