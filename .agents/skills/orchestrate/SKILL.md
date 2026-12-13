@@ -185,8 +185,8 @@ such as one for an answer to findings or an advisory fix, is a fix round:
 route `checks` and `stages` for the paths changed since that full pass's
 commit, as the shared skill's scoped fix rounds say, and carry the other
 checks' results forward. A tier's check from Evidence by tier runs in a fix
-round only when its `AGENTS.md` row routes it for those paths, as that
-section says. A fix that touches only Markdown guidance therefore routes only
+round only when those paths route it, by its `AGENTS.md` row or, with no
+row, by the condition its item names, as that section says. A fix that touches only Markdown guidance therefore routes only
 `pnpm lint` and re-runs no browser suite. Run a full pass again
 after merging `origin/main` in, or when the branch changes the stages or the
 routing.
