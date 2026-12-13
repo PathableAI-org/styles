@@ -59,12 +59,18 @@ and only a change that adds React ergonomics over that contract may land in
   reader of `git log`; it becomes the squash commit subject.
 - Write cross-repository references as full issue or pull request URLs, never
   `owner/repo#123`.
-- Write `Closes <url-or-#n>` only when merging the pull request satisfies the
-  issue; otherwise `Contributes to <url-or-#n>`. A consumer need is done only
-  when a published version contains it, so its pull request normally says
+- A child issue's pull request (an issue whose parent is a spec) says
+  `Closes #<n>`, never `Contributes to`.
+- For any other issue, including a spec and a consumer need, write
+  `Closes <url-or-#n>` only when merging the pull request satisfies the issue;
+  otherwise `Contributes to <url-or-#n>`. A consumer need is done only when a
+  published version contains it, so its pull request normally says
   `Contributes to`; close the issue by hand once the release is published, and
   link the release. Comment on the consumer's issue with the styles issue URL,
   and later with the released version.
+- When the issue has a milestone, set it on the pull request in the request
+  right after the one that opens it, before pushing again or reading any
+  review or CI result.
 
 ### Decisions for the reviewer
 
@@ -448,10 +454,11 @@ Cloud sessions reach GitHub's REST API but not GraphQL, so `gh pr` and
 `gh issue` fail there with HTTP 403. Do not retry them or ask for a network
 change; use these for the rest of the session:
 
-| Step with GraphQL                | Replacement                                                                |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `gh pr view`                     | `gh api repos/{owner}/{repo}/pulls/N`, or the MCP tool `pull_request_read` |
-| `gh pr create`                   | The MCP tool `create_pull_request` with `draft: false`                     |
-| `gh pr edit`                     | The MCP tool `update_pull_request` (`title`, `body`, `base`)               |
-| `gh issue view`, `gh issue list` | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`       |
-| `gh pr merge`                    | The `gh api` merge-queue request in [Merging](#merging)                    |
+| Step with GraphQL                                    | Replacement                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `gh pr view`                                         | `gh api repos/{owner}/{repo}/pulls/N`, or the MCP tool `pull_request_read`                                      |
+| `gh pr create`                                       | The MCP tool `create_pull_request` with `draft: false`                                                          |
+| `gh pr edit`                                         | The MCP tool `update_pull_request` (`title`, `body`, `base`)                                                    |
+| `gh issue view`, `gh issue list`                     | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`                                            |
+| `gh pr create --milestone`, `gh pr edit --milestone` | `gh api -X PATCH repos/{owner}/{repo}/issues/<pull request number> -F milestone=<the issue's milestone.number>` |
+| `gh pr merge`                                        | The `gh api` merge-queue request in [Merging](#merging)                                                         |
