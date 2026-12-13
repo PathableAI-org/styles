@@ -53,8 +53,10 @@ One pull request carries one independently reviewable change, and its title
 becomes the squash commit on `main`, so the title is the durable history. The
 body opens with **Decisions for the reviewer**, so a person does not have to dig
 a tradeoff, contract change, accepted limitation or outstanding manual check out
-of the evidence. A child issue's pull request says `Closes #<n>` and is opened
-with its issue's milestone, never given one afterwards. The
+of the evidence. A child issue's pull request says `Closes #<n>`. When the
+issue has a milestone, the pull request gets it in the request right after the
+one that opens it, before any further push or any review or CI result is read.
+The
 [pull request template](../../.github/pull_request_template.md) lays it out.
 
 ## Risk tiers
