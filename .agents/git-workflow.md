@@ -277,7 +277,9 @@ Every pull request is approved for the head it enqueues, before it enqueues:
     session or relayed word for word by an orchestrating session.
 
   A review or comment on an older head, or naming another SHA, approves
-  nothing. Passing checks and bot comments are not approval. A decision the
+  nothing, except as
+  [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
+  sets. Passing checks and bot comments are not approval. A decision the
   person reverses is a finding: fix it through the loop and ask again for
   the new head.
 

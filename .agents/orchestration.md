@@ -102,8 +102,10 @@ word by an orchestrating session, or as a review or comment on the named
 head that you read on GitHub yourself, as
 [Approval](git-workflow.md#approval) sets: an approving review on that head,
 or, since GitHub refuses one from the pull request's author, the author's
-`approve <head SHA>`. A review on an older head does not approve the current
-one. Enqueue a pull request that needs a person only while the person's
+`approve <head SHA>`. A review on an older head approves the current one only
+when
+[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+lets it stand. Enqueue a pull request that needs a person only while the person's
 approval covers its head. An answer at any other stop point is not a merge
 approval.
 
