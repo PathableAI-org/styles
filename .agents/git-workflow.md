@@ -59,9 +59,14 @@ and only a change that adds React ergonomics over that contract may land in
   reader of `git log`; it becomes the squash commit subject.
 - Write cross-repository references as full issue or pull request URLs, never
   `owner/repo#123`.
-- Write `Closes <url-or-#n>` only when merging the pull request satisfies the
-  issue; otherwise `Contributes to <url-or-#n>`. A consumer need is done only
-  when a published version contains it, so its pull request normally says
+- A child issue's pull request (an issue whose parent is a spec) says
+  `Closes #<n>`, never `Contributes to`.
+- Open the pull request with its issue's milestone, when the issue has one;
+  never add the milestone afterwards.
+- For any other issue, including a spec and a consumer need, write
+  `Closes <url-or-#n>` only when merging the pull request satisfies the issue;
+  otherwise `Contributes to <url-or-#n>`. A consumer need is done only when a
+  published version contains it, so its pull request normally says
   `Contributes to`; close the issue by hand once the release is published, and
   link the release. Comment on the consumer's issue with the styles issue URL,
   and later with the released version.
