@@ -9,14 +9,19 @@ rule wins.
 - `acceptance`: the brief's acceptance items, each with the fixture folders or
   story IDs to probe it on, or `none`.
 - `tamper`: the tamper flag command, `node scripts/test-changes.mjs` with the
-  branch's base. Run it after the checks, as given, and report it on its own
-  reply line below, never under `Checks`.
+  branch's base. Run it as given, at once with the checks of the first stage
+  (after the checks when `stages` is `none`), and report it on its own reply
+  line below, never under `Checks`. Its exit 2 is a failed check of the first
+  stage, so no later stage starts; its exit 1 is not a failure.
 
 ## Work
 
-- The fixture, accessibility-claims and component-page checks need the styles
-  build first, and some need the React build too, as the "Before committing"
-  table in `AGENTS.md` says. Run those builds yourself before those checks.
+- The React unit tests and the fixture, accessibility-claims and
+  component-page checks need the styles build first, and some need the React
+  build too, as the "Before committing" table in `AGENTS.md` says. Run each
+  build yourself once, at the start of the first stage that holds a check
+  needing it and before that stage's checks start. Never run a build at the
+  same time as a check that reads its output.
 - Probe each `acceptance` item on the fixtures or stories it names, for
   example with a Playwright script in your scratchpad against the built
   Storybook or fixture page. Measure; do not judge by eye. Take contrast from
