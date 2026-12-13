@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Verifies the numbered claims of one High-risk PathAble design-system task against its local head, with a clean context, before any push. Builds the head in its own worktree, observes the named stories and packed packages, and replies to the lead with each claim's result and evidence. Pass only the request fields; never describe the change. Read-only on every branch.
+description: Verifies the numbered claims of one High-risk PathAble design-system task against its head, with a clean context. Cites the checker's report for claims a passed check already shows, builds the head in its own worktree only for the rest, observes the named stories and packed packages, and replies to the lead with each claim's result and evidence. Pass only the request fields; never describe the change. Read-only on every branch.
 tools: Read, Grep, Glob, Bash, Write, Skill, Artifact
 model: opus
 effort: medium

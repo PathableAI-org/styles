@@ -166,7 +166,8 @@ does not by itself mean `major`. Changeset rules are in the `changeset` skill.
 
 Every tier runs the local code review and scope review, and a visual review
 when the classifier requires one, until clean, before the first push. High
-work adds the verifier. Merging follows [Merge timing](#merge-timing); High
+work adds the verifier, which may finish after the push and gates the merge
+approval. Merging follows [Merge timing](#merge-timing); High
 always needs a person.
 
 ### Visual-only styles work
