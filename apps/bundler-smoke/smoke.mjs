@@ -16,7 +16,8 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import MiniCssExtractPlugin from 'mini-css-extract-plugin'
 import postcss from 'postcss'
@@ -24,7 +25,6 @@ import { build as viteBuild } from 'vite'
 import webpack from 'webpack'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const repoRoot = resolve(here, '..', '..')
 
 export const textInputFiles = [
   'base.css',
@@ -46,7 +46,10 @@ const variants = ['text-input', 'empty']
 
 async function workspaceVersion(dependency) {
   const manifest = JSON.parse(
-    await readFile(join(repoRoot, 'packages/react/package.json'), 'utf8'),
+    await readFile(
+      createRequire(import.meta.url).resolve('@pathableai/react/package.json'),
+      'utf8',
+    ),
   )
   return manifest.devDependencies[dependency]
 }

@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -304,6 +305,13 @@ export async function checkPackedGuidance({
   return problems
 }
 
+/** The checkout's @pathableai/react package folder, found by package resolution. */
+function reactPackageRoot() {
+  return dirname(
+    createRequire(import.meta.url).resolve('@pathableai/react/package.json'),
+  )
+}
+
 /**
  * What the generator writes for the React guidance, built in-process the way
  * scripts/component-docs/cli.mjs does for its `react` target. Nothing is
@@ -312,7 +320,7 @@ export async function checkPackedGuidance({
 export async function expectedReactGuidance() {
   const pages = readPages()
   const coverage = await readCoverage()
-  const reactRoot = resolve(repoRoot, 'packages/react')
+  const reactRoot = reactPackageRoot()
   const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
 
   const generated = new Map()
@@ -346,7 +354,7 @@ async function packAndExtract(packageName, destination) {
 }
 
 async function main() {
-  if (!existsSync(resolve(repoRoot, 'packages/react', skillRelativePath))) {
+  if (!existsSync(resolve(reactPackageRoot(), skillRelativePath))) {
     throw new Error(
       `${skillRelativePath} is generated at build time and is missing: run \`pnpm --filter @pathableai/styles build\` then \`pnpm --filter @pathableai/react build\` first`,
     )

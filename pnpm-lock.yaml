@@ -212,6 +212,12 @@ importers:
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:fixtures
+      '@pathableai/react':
+        specifier: workspace:*
+        version: link:packages/react
+      '@pathableai/styles':
+        specifier: workspace:*
+        version: link:packages/styles
       eslint:
         specifier: ^10.15.0
         version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -281,6 +287,9 @@ importers:
       '@pathable/root':
         specifier: workspace:*
         version: link:../..
+      '@pathableai/react':
+        specifier: workspace:*
+        version: link:../../packages/react
       css-loader:
         specifier: ^7.1.2
         version: 7.1.5(webpack@5.113.0(@swc/core@1.16.30)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
@@ -425,6 +434,9 @@ importers:
         specifier: workspace:^
         version: link:../styles
     devDependencies:
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:../../fixtures
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
@@ -525,6 +537,12 @@ importers:
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
+      '@pathableai/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@pathableai/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
       prettier:
         specifier: ^3.10.1
         version: 3.10.2

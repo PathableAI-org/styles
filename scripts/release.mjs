@@ -9,6 +9,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -258,7 +259,9 @@ export function reattach({
   stdout = (text) => process.stdout.write(text),
   stderr = (text) => process.stderr.write(text),
   sleep = realSleep,
-  stylesPackagePath = join(root, 'packages/styles/package.json'),
+  stylesPackagePath = createRequire(import.meta.url).resolve(
+    '@pathableai/styles/package.json',
+  ),
 } = {}) {
   const version = env.STYLES_VERSION ?? ''
   if (!SEMVER.test(version)) {

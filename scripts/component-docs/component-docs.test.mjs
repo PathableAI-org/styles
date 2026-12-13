@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
@@ -1638,7 +1639,9 @@ describe('component docs: consumer entry point', () => {
     const real = readEntryPoint()
     const peerDependencies = JSON.parse(
       readFileSync(
-        join(import.meta.dirname, '../../packages/react/package.json'),
+        createRequire(import.meta.url).resolve(
+          '@pathableai/react/package.json',
+        ),
         'utf8',
       ),
     ).peerDependencies
