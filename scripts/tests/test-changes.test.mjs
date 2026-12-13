@@ -687,7 +687,7 @@ describe('output', () => {
     assert.equal(
       formatFlags(flags),
       [
-        'Test changes: 4 flag(s) for a person',
+        'Test changes: 4 flag(s) to answer',
         '- deleted-test: a.test.mjs (deleted)',
         "- skip: a.test.mjs:1 `it.skip('a', f)`",
         "- skip: b.test.mjs:1 `it.skip('a', f)`",
@@ -756,7 +756,7 @@ describe('against a repository', () => {
     assert.equal(
       result.out,
       [
-        'Test changes: 2 flag(s) for a person',
+        'Test changes: 2 flag(s) to answer',
         '- fewer-tests: src/a.test.mjs (2 → 1)',
         "- skip: src/new.test.mjs:1 `it.skip('n', f)`",
         '',
@@ -781,7 +781,7 @@ describe('against a repository', () => {
     assert.equal(result.code, 1)
     assert.equal(
       result.out,
-      'Test changes: 1 flag(s) for a person\n- fewer-tests: src/a.test.mjs (2 → 1)\n',
+      'Test changes: 1 flag(s) to answer\n- fewer-tests: src/a.test.mjs (2 → 1)\n',
     )
   })
   void it('compares a renamed file with its old content', () => {
@@ -796,7 +796,7 @@ describe('against a repository', () => {
     repo.git('commit', '--quiet', '--message', 'test: rename')
     assert.equal(
       cli(repo, '--base', base, '--head', 'HEAD').out,
-      'Test changes: 1 flag(s) for a person\n- deleted-test: src/a.test.mjs (renamed to src/c.test.mjs)\n',
+      'Test changes: 1 flag(s) to answer\n- deleted-test: src/a.test.mjs (renamed to src/c.test.mjs)\n',
     )
     repo.git('mv', 'src/c.test.mjs', 'src/d.test.mjs')
     writeFileSync(
@@ -813,7 +813,7 @@ describe('against a repository', () => {
     assert.equal(result.code, 1)
     assert.equal(
       result.out,
-      'Test changes: 2 flag(s) for a person\n- deleted-test: src/a.test.mjs (renamed to src/d.test.mjs)\n- fixture: fixtures/button/a.html (modified)\n',
+      'Test changes: 2 flag(s) to answer\n- deleted-test: src/a.test.mjs (renamed to src/d.test.mjs)\n- fixture: fixtures/button/a.html (modified)\n',
     )
   })
   void it('exits 2 with a message on a usage or git error', () => {

@@ -2,8 +2,10 @@
 /**
  * The tamper flag. Reads the diff between a base and the working tree (or a
  * head commit) and prints each change that weakens tests or the spec as a
- * flag for a person. A flag is a question, never a failure: the lead puts
- * each one in front of a person once, and the answer goes on the
+ * flag to answer. A flag is a question, never a failure. It is answered as the
+ * `tamper` rules of the orchestrate Check request in
+ * `.agents/skills/orchestrate/SKILL.md` say: some flags are decided without
+ * asking, the rest are put to the person once, and each answer goes on the
  * `Test changes:` line.
  *
  *   node scripts/test-changes.mjs --base <rev> [--head <rev>]
@@ -420,7 +422,7 @@ export const formatFlags = (flags) => {
     (flag) =>
       `- ${flag.kind}: ${flag.path}${flag.line === undefined ? '' : `:${flag.line}`} ${flag.detail}`,
   )
-  return [`Test changes: ${flags.length} flag(s) for a person`, ...lines].join(
+  return [`Test changes: ${flags.length} flag(s) to answer`, ...lines].join(
     '\n',
   )
 }
