@@ -44,32 +44,58 @@ field names, as they bear on the change:
 
 ## Stop points
 
-The shared skill's stop points apply. Styles adds these, and says how two of
-the shared ones apply here:
+The shared skill's reasons to ask and its stop points apply, and so does its
+line between asking and deciding (its "Decided without asking"). Styles adds
+only the stop points below, which the profile's `stop-points` name, and says
+how the shared ones apply here. Stop for the person when:
 
 - A pull request that needs a person (High,
   `.agents/git-workflow.md#merge-timing`) is ready for review: ask for the
-  person's approval, naming the head SHA. A routine pull request is not a
+  person's approval of the named head SHA, including the Evidence section's
+  `Decided without asking` entries, as
+  [Approval](git-workflow.md#approval) sets. A routine pull request is not a
   stop point: once CI passes on its head, get its
   [approval](git-workflow.md#approval) from your coordinating session, or
   give it yourself when none coordinates you, enqueue it
   ([Merging](git-workflow.md#merging)) and tell the person once it merged.
-- A design or product decision the delivery issue did not already accept: a
-  `Contract change`, or a `Tradeoff` that chooses between designs, in
+- A `Contract change` the delivery issue did not already accept, in
   Decisions for the reviewer. The person's answer accepts it; it is not a
   separate merge approval.
+- A delivery-scope discovery: work the delivery issue's accepted scope does
+  not cover, or a delivery-issue correction that the
+  [Corrections](git-workflow.md#corrections) table gives to the maintainer.
+- Two documented guarantees (for example two component pages) that conflict
+  before briefing, when settling them needs a design trade-off.
 - The `ci: version packages` release pull request is open after a merge with
   a changeset. Report which packages and bumps it carries; only a person
   merges it.
 - High new behaviour whose delivery issue no maintainer has accepted.
-- An escalation in any reviewer's reply, including a delivery-issue
-  correction under `.agents/git-workflow.md#corrections` and a disagreement
-  you do not accept.
-- Two documented guarantees (for example two component pages) that conflict
-  before briefing, when settling them needs a design trade-off.
-- A delivery-scope discovery or a tier change.
+- An escalation in a reviewer's reply that you cannot settle under a
+  documented rule, including a reviewer's disagreement you do not accept.
+- Lowering a tier. Only the maintainer lowers one
+  ([Recording and changing a tier](git-workflow.md#recording-and-changing-a-tier)).
 - The capture script writing no manifest twice in a row. A manifest that
   reports errors is not a stop point: pass it to the visual reviewer.
+
+Decide these yourself and record each under `Decided without asking` in the
+Evidence section, with its category, your reason and how to reverse it; the
+approver reads them once, in the merge approval:
+
+- A `Tradeoff` you have a recommendation for (`wording` or `other`). When it
+  is also a tradeoff the reviewer should weigh, list it once in Decisions for
+  the reviewer as well.
+- Raising a tier, with the trigger that matched (`other`).
+- An edit to a [guardrail path](git-workflow.md#guardrail-paths) the
+  delivery issue's scope names (`scope-file`).
+- A tamper flag that is a moved test, a changed test path, a stricter
+  assertion or regenerated output the task's claims predict (`test-move` or
+  `regenerated-output`), as the
+  [Check request](skills/orchestrate/SKILL.md#check-request) sets. A flag
+  that deletes, skips or loosens a test, check or accessibility claim is
+  still asked.
+
+Log every stop on the Evidence section's `Stops for the person` line, with
+its category and whether the person's answer changed what shipped.
 
 A person's approval reaches you as the person's message, relayed word for
 word by an orchestrating session, or as an approving review on the pull
