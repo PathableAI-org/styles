@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import {
-  findProblems,
-  parseRegister,
-} from '../../packages/styles/scripts/check-deviations.mjs'
+import { findProblems, parseRegister } from './check-deviations.mjs'
 
 const PATH = 'packages/styles/src/a/b.scss'
 

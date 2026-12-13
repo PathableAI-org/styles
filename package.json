@@ -25,7 +25,7 @@
     "inventory:react": "node scripts/react-inventory.mjs",
     "check:same-text": "node scripts/check-same-text.mjs",
     "check:react-inventory": "node scripts/react-inventory.mjs --check",
-    "test:tooling": "node --test scripts/claude/no-suppressions-hook.test.mjs \"scripts/tests/*.test.mjs\"",
+    "test:tooling": "node --test scripts/claude/no-suppressions-hook.test.mjs \"scripts/tests/*.test.mjs\" && pnpm --filter @pathableai/component-docs test && pnpm --filter @pathableai/styles test:tooling",
     "changeset": "changeset",
     "changeset:status": "changeset status",
     "version-packages": "changeset version",

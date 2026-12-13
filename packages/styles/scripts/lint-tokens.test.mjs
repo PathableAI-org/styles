@@ -9,11 +9,9 @@ import {
   extractDefinedTokens,
   findUndefinedReferences,
   listScannedFiles,
-} from '../../packages/styles/scripts/lint-tokens.mjs'
+} from './lint-tokens.mjs'
 
-const LINT_SCRIPT = fileURLToPath(
-  new URL('../../packages/styles/scripts/lint-tokens.mjs', import.meta.url),
-)
+const LINT_SCRIPT = fileURLToPath(new URL('./lint-tokens.mjs', import.meta.url))
 
 /**
  * A synthetic defined-token set, so the reference tests do not depend on the

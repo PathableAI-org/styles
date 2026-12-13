@@ -5,8 +5,7 @@ import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const stylesDir = resolve(root, 'packages/styles')
+const stylesDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const postcss = createRequire(resolve(stylesDir, 'package.json'))('postcss')
 
 function compile(entry) {
