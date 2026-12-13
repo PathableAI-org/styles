@@ -36,7 +36,7 @@ import ts from 'typescript'
 import {
   REACT_PACKAGE,
   resolveTypesEntry,
-} from '../../fixtures/harness/react-examples.mjs'
+} from '@pathableai/fixtures/harness/react-examples'
 import { ComponentDocsError } from '@pathableai/component-pages'
 
 const list = (value) => (Array.isArray(value) ? value : [])

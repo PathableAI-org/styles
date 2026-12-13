@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { packPackage } from '../../../scripts/packed-packages.mjs'
+import { packPackage } from '@pathable/root/packed-packages'
 import { checkTarballs } from '../smoke.mjs'
 
 const work = await mkdtemp(join(tmpdir(), 'bundler-smoke-pack-'))

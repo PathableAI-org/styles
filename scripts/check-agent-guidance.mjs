@@ -24,8 +24,8 @@ import {
   renderTarget,
 } from '@pathableai/component-pages'
 
-import { readCoverage, repoRoot } from './component-docs/sources.mjs'
-import { OUTPUTS, gatherTarget } from './component-docs/write.mjs'
+import { readCoverage, repoRoot } from '@pathableai/component-docs/sources'
+import { OUTPUTS, gatherTarget } from '@pathableai/component-docs/write'
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
 const guidanceDir = 'agent-guidance'

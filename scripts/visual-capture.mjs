@@ -71,9 +71,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
-import { ORIGIN, serve } from '../fixtures/harness/axe.mjs'
-import { allFolders, fixtureFiles } from '../fixtures/harness/folders.mjs'
-import { renderPage } from '../fixtures/harness/modules.mjs'
+import { ORIGIN, serve } from '@pathableai/fixtures/harness/axe'
+import { allFolders, fixtureFiles } from '@pathableai/fixtures/harness/folders'
+import { renderPage } from '@pathableai/fixtures/harness/modules'
 import { classifyChanges, isFixtureHtml } from './visual-capture/classify.mjs'
 import { renderReport } from './visual-capture/report.mjs'
 import {
