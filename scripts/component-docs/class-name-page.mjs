@@ -22,7 +22,7 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 export async function buildRenderedExamples(coverage) {
   // Loaded here: the harness needs the fixtures package's dependencies.
   const { renderReactExamples } =
-    await import('../../fixtures/harness/react-parity.mjs')
+    await import('@pathableai/fixtures/harness/react-parity')
   const folders = [...coverage.keys()].sort(byText)
   const result = await renderReactExamples(folders, { root: fixturesDir })
   if (result.errors.length > 0) return { problems: result.errors }

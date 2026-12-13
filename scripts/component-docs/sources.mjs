@@ -10,7 +10,7 @@ import { basename, join } from 'node:path'
 import {
   allFolders,
   reactExampleFiles,
-} from '../../fixtures/harness/folders.mjs'
+} from '@pathableai/fixtures/harness/folders'
 import { fixturesDir } from './paths.mjs'
 
 const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u

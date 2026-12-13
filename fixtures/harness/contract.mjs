@@ -45,7 +45,7 @@ import {
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from '../../packages/styles/scripts/check-component-pages.mjs'
+} from './utilities.mjs'
 import { readPages } from '@pathableai/component-pages'
 
 import { utilitiesCssPath } from './css.mjs'

@@ -29,8 +29,8 @@ import {
 import {
   checkOfficialFolder,
   checkReactCoverage,
-} from '../../fixtures/harness/react-examples.mjs'
-import { modulesFor, readManifest } from '../../fixtures/harness/modules.mjs'
+} from '@pathableai/fixtures/harness/react-examples'
+import { modulesFor, readManifest } from '@pathableai/fixtures/harness/modules'
 import { buildRenderedExamples } from './class-name-page.mjs'
 import {
   readCoverage,

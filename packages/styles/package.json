@@ -53,6 +53,7 @@
     "@pathable/storybook-contracts": "workspace:*",
     "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
     "postcss": "^8.5.33",
     "postcss-selector-parser": "^7.2.1",
     "sass": "^1.108.2",

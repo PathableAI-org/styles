@@ -6,7 +6,12 @@
   "type": "module",
   "dependencies": {
     "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
     "prettier": "^3.10.1",
     "typescript": "^5.9.3"
+  },
+  "exports": {
+    "./sources": "./sources.mjs",
+    "./write": "./write.mjs"
   }
 }

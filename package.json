@@ -1,4 +1,5 @@
 {
+  "name": "@pathable/root",
   "private": true,
   "packageManager": "pnpm@12.28.0",
   "engines": {
@@ -6,12 +7,12 @@
   },
   "type": "module",
   "scripts": {
-    "build": "pnpm -r build",
+    "build": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/styles build && pnpm --filter @pathableai/react build && pnpm -r --no-sort --filter '!@pathable/root' --filter '!@pathable/storybook-contracts' --filter '!@pathableai/styles' --filter '!@pathableai/react' build",
     "check:format": "prettier --check . --cache --cache-location .prettiercache",
     "format": "prettier --write .",
     "docs": "pnpm --filter @pathableai/styles build && pnpm --filter @pathable/storybook storybook",
     "build:docs": "pnpm --filter @pathable/storybook build-storybook",
-    "lint:styles": "pnpm -r run lint:styles",
+    "lint:styles": "pnpm -r --no-sort run lint:styles",
     "lint:js": "eslint . --max-warnings=0 --cache --cache-location .eslintcache",
     "lint:md": "markdownlint . --ignore-path .markdownlintignore",
     "lint:tokens": "node packages/styles/scripts/lint-tokens.mjs",
@@ -38,7 +39,9 @@
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.0.3",
     "@commitlint/cli": "^21.2.4",
+    "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
@@ -62,5 +65,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.2",
     "yaml": "^2.9.1"
+  },
+  "exports": {
+    "./packed-packages": "./scripts/packed-packages.mjs"
   }
 }

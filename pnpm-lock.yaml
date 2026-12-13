@@ -203,9 +203,15 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))
+      '@pathableai/component-docs':
+        specifier: workspace:*
+        version: link:scripts/component-docs
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:components
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:fixtures
       eslint:
         specifier: ^10.15.0
         version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -272,6 +278,9 @@ importers:
 
   apps/bundler-smoke:
     devDependencies:
+      '@pathable/root':
+        specifier: workspace:*
+        version: link:../..
       css-loader:
         specifier: ^7.1.2
         version: 7.1.5(webpack@5.113.0(@swc/core@1.16.30)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34))
@@ -388,6 +397,12 @@ importers:
       playwright:
         specifier: ^1.65.1
         version: 1.66.0
+      postcss:
+        specifier: ^8.5.33
+        version: 8.5.34
+      postcss-selector-parser:
+        specifier: ^7.2.1
+        version: 7.2.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -486,6 +501,9 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:../../fixtures
       postcss:
         specifier: ^8.5.33
         version: 8.5.34
@@ -504,6 +522,9 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:../../fixtures
       prettier:
         specifier: ^3.10.1
         version: 3.10.2
