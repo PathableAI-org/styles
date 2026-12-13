@@ -12,8 +12,7 @@ rules, [Component testing](../testing/README.md) owns durable tests, and
 
 The running system is the styles Storybook and the packed packages.
 Verification uses synthetic content only and reports what was observed at one
-one local head SHA. The verifier replies to the lead and
-posts nothing on GitHub. The repository keeps its own verifier agent only
+head SHA. The verifier replies to the lead and posts nothing on GitHub. The repository keeps its own verifier agent only
 because the role needs the `Write` and `Artifact` tools for its screenshots
 page.
 
