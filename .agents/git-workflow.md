@@ -275,7 +275,8 @@ Every pull request is approved for the head it enqueues, before it enqueues:
   4. the pull request has no `hold` label, and no person has asked it to
      wait;
   5. the Evidence section has a `Decided without asking` list, or says none,
-     and no entry is one of the shared skill's reasons to ask.
+     and no entry is one of the shared skill's reasons to ask or stop points,
+     or a stop point in `.agents/orchestration.md#stop-points`.
 
   The approver replies `approved <head SHA>`. The lead records
   `Approved by <session> at <SHA>` in the pull request body, then enqueues.

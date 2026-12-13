@@ -176,9 +176,10 @@ deciding answers it:
   `test-move` or `regenerated-output`.
 - A deleted, skipped or loosened test, check or accessibility claim, and any
   other change that weakens protected evidence, is put to the person once
-  (`weakens-check`). So is a test-only branch in source, which no decided
-  category covers. A new runtime dependency is decided or asked as the shared
-  skill's dependency rules say.
+  (`weakens-check`). A test-only branch in source counts as weakening: the
+  tests then observe code that behaves differently from what ships. A new
+  runtime dependency is decided or asked as the shared skill's dependency
+  rules say.
 
 Record each flag on the Evidence section's `Test changes:` line, with the
 person's answer or "decided without asking". A flag already answered for the

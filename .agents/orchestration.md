@@ -91,8 +91,8 @@ approver reads them once, in the merge approval:
   assertion or regenerated output the task's claims predict (`test-move` or
   `regenerated-output`), as the
   [Check request](skills/orchestrate/SKILL.md#check-request) sets. A flag
-  that deletes, skips or loosens a test, check or accessibility claim is
-  still asked.
+  that deletes, skips or loosens a test, check or accessibility claim, or
+  adds a test-only branch in source, is still asked (`weakens-check`).
 
 Log every stop on the Evidence section's `Stops for the person` line, with
 its category and whether the person's answer changed what shipped.
