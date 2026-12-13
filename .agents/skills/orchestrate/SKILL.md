@@ -67,7 +67,8 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   request body; when unsure, it is High. Once every CI check on the head has
   passed, get its [approval](../../git-workflow.md#approval): for High, from
   the person, naming the head SHA and covering its `Decided without asking`
-  entries (a stop point); otherwise from the
+  entries (a stop point), asked once by one session and answered by the
+  person's review on that head or their relayed answer; otherwise from the
   coordinating session your prompt names, or give it yourself when none
   coordinates you, after the same confirmations, and record it in the body.
   Then enqueue it yourself straight away with the exact `merge-async`

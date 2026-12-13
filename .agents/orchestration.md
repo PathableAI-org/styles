@@ -50,9 +50,9 @@ only the stop points below, which the profile's `stop-points` name, and says
 how the shared ones apply here. Stop for the person when:
 
 - A pull request that needs a person (High,
-  `.agents/git-workflow.md#merge-timing`) is ready for review: ask for the
-  person's approval of the named head SHA, including the Evidence section's
-  `Decided without asking` entries, as
+  `.agents/git-workflow.md#merge-timing`) is ready for review: the person's
+  approval of the named head SHA, including the Evidence section's
+  `Decided without asking` entries, is asked once, by one session, as
   [Approval](git-workflow.md#approval) sets. A routine pull request is not a
   stop point: once CI passes on its head, get its
   [approval](git-workflow.md#approval) from your coordinating session, or
@@ -98,8 +98,14 @@ Log every stop on the Evidence section's `Stops for the person` line, with
 its category and whether the person's answer changed what shipped.
 
 A person's approval reaches you as the person's message, relayed word for
-word by an orchestrating session, or as an approving review on the pull
-request. Enqueue a pull request that needs a person only while the person's
+word by an orchestrating session, or as a review or comment on the named
+head that you read on GitHub yourself, as
+[Approval](git-workflow.md#approval) sets: an approving review on that head,
+or, since GitHub refuses one from the pull request's author, the author's
+`approve <head SHA>`. A review on an older head approves the current one only
+when
+[Approval and review across merges of `main`](git-workflow.md#approval-and-review-across-merges-of-main)
+lets it stand. Enqueue a pull request that needs a person only while the person's
 approval covers its head. An answer at any other stop point is not a merge
 approval.
 

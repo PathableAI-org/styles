@@ -263,14 +263,45 @@ decided and recorded under
 
 Every pull request is approved for the head it enqueues, before it enqueues:
 
-- **Needs a person (High).** The person approves: an approving review by a
-  person on the pull request, or the person's own answer approving it, given
-  in the lead's session or relayed word for word by an orchestrating session.
-  The request for it names the head SHA, lists or links the Evidence
-  section's `Decided without asking` entries, and asks the person to approve
-  that head including those decisions. A decision the person reverses is a
-  finding: fix it through the loop and ask again for the new head. Passing
-  checks and bot comments are not approval.
+- **Needs a person (High).** The person approves the named head SHA with
+  one of:
+  - an approving review by a person on the pull request whose commit is the
+    named head SHA (`commit_id` equals it and `state` is `APPROVED`);
+  - because agents open pull requests under the person's own account and
+    GitHub refuses an approving review from a pull request's author, a
+    review, review comment or pull request comment by that author, when the
+    author is a person (`user.type` is `User`), whose whole body, trimmed,
+    is `approve <head SHA>`, naming the named head with the full SHA or at
+    least its first seven characters;
+  - the person's own answer approving that head, given in the lead's
+    session or relayed word for word by an orchestrating session.
+
+  A review or comment on an older head, or naming another SHA, approves
+  nothing, except as
+  [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
+  sets. Passing checks and bot comments are not approval. A decision the
+  person reverses is a finding: fix it through the loop and ask again for
+  the new head.
+
+  Exactly one session asks, once per head. Under a coordinating session
+  that routes the lead's questions for a person, that session asks and the
+  lead does not; otherwise the lead asks the person directly. The request
+  names the pull request and its head SHA, lists or links the Evidence
+  section's `Decided without asking` entries, and asks for an approving
+  review on that head, giving the `approve <head SHA>` form for when GitHub
+  refuses it, as a review or a comment on the pull request. It states that
+  such a review approves enqueueing that head, including those decisions.
+  The asking session sends one push notification with it when it can. It
+  asks in a session, never on GitHub: no session writes a review, review
+  comment or pull request comment, or the `approve <head SHA>` form,
+  anywhere on GitHub. Then the lead ends its turn and, when a pull request
+  event or its one check-in wakes it, reads the pull request's author,
+  reviews, review comments and comments on GitHub itself (with `user.login`,
+  `user.type`, `commit_id`, `state` and `body`); no session needs to relay a
+  review. No session re-posts an unanswered approval question, reminds the
+  person or sends a second notification for the same head, at a check-in or
+  otherwise. Ask again only for a new head that needs a new approval, and
+  then once.
 - **Routine.** The coordinating session approves: the spec session that
   started the lead, or the milestone session for a standalone issue. With no
   coordinating session, the lead approves its own. Before approving, the
@@ -289,7 +320,8 @@ Every pull request is approved for the head it enqueues, before it enqueues:
   `Approved by <session> at <SHA>` in the pull request body, then enqueues.
   No GitHub approving review is given: agent sessions act on GitHub as the
   code owner's own account, the pull request's author, so GitHub cannot
-  record one and enforces none. These rules are the only approval gate.
+  record one from them and enforces none. These rules are the only approval
+  gate.
 
 Either approval covers later heads only as
 [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
@@ -433,10 +465,11 @@ This is one rule for every lead, orchestrated or not, including
 
 ### Approval and review across merges of `main`
 
-An [approval](#approval) (a person's for work that needs one: an approving
-review on the pull request, or their own answer, given to the lead or relayed
-word for word by an orchestrating session; otherwise the coordinating
-session's or the lead's own) and the last clean local code review both still
+An [approval](#approval) (a person's for work that needs one: a review or
+comment on the named head, as Approval sets, or their own answer, given to
+the lead or relayed word for word by an orchestrating session; otherwise the
+coordinating session's or the lead's own) and the last clean local code
+review both still
 cover a later head when:
 
 1. every commit after the approved or reviewed one is a merge of
