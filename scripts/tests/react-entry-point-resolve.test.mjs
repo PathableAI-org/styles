@@ -10,15 +10,18 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { readEntryPoint, renderEntryPoint } from '@pathableai/component-pages'
 
-const root = join(import.meta.dirname, '../..')
 const source = readEntryPoint()
 const peerDependencies = JSON.parse(
-  readFileSync(join(root, 'packages/react/package.json'), 'utf8'),
+  readFileSync(
+    createRequire(import.meta.url).resolve('@pathableai/react/package.json'),
+    'utf8',
+  ),
 ).peerDependencies
 
 const entryPoint = renderEntryPoint(source, 'react', {

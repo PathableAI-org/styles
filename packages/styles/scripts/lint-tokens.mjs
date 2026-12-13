@@ -11,7 +11,7 @@
  * file:line and Levenshtein-based suggestions.
  *
  * Usage:
- *   node packages/styles/scripts/lint-tokens.mjs
+ *   pnpm --filter @pathableai/styles lint:tokens   (or pnpm lint:tokens from the root)
  */
 
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'

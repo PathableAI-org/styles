@@ -21,6 +21,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
@@ -301,7 +302,12 @@ function main(argv) {
         changedPaths,
         baseStyles: resolve(options.baseStyles),
         headStyles: resolve(
-          options.headStyles ?? join(repoRoot, 'packages/styles'),
+          options.headStyles ??
+            dirname(
+              createRequire(import.meta.url).resolve(
+                '@pathableai/styles/package.json',
+              ),
+            ),
         ),
       })
     }

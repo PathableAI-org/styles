@@ -4,10 +4,13 @@
  * React examples), has @pathableai/component-pages render them and writes the
  * output. It renders nothing itself.
  *
- *   node scripts/component-docs/cli.mjs styles           packages/styles/components/<slug>.md, SKILL.md, index.md
- *   node scripts/component-docs/cli.mjs react            packages/react/agent-guidance/pathable-react/references/components/<slug>.md (build time, not committed)
- *                                                        and, beside references/, the generated entry point SKILL.md
- *   node scripts/component-docs/cli.mjs storybook        apps/storybook/generated/
+ *   pnpm --filter @pathableai/component-docs run generate styles
+ *       packages/styles/components/<slug>.md, SKILL.md, index.md
+ *   pnpm --filter @pathableai/component-docs run generate react
+ *       packages/react/agent-guidance/pathable-react/references/components/<slug>.md (build time, not committed)
+ *       and, beside references/, the generated entry point SKILL.md
+ *   pnpm --filter @pathableai/component-docs run generate storybook
+ *       apps/storybook/generated/
  *
  * The react target then runs the props check (react-props.mjs): the pages'
  * React declarations against the built types of @pathableai/react.

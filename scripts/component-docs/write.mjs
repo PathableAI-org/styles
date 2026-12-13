@@ -16,6 +16,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 import {
@@ -45,8 +46,11 @@ export const reactOutputDir = join(
   repoRoot,
   'packages/react/agent-guidance/pathable-react/references/components',
 )
-const stylesManifest = join(repoRoot, 'packages/styles/package.json')
-export const reactManifest = join(repoRoot, 'packages/react/package.json')
+const packageRequire = createRequire(import.meta.url)
+const stylesManifest = packageRequire.resolve('@pathableai/styles/package.json')
+export const reactManifest = packageRequire.resolve(
+  '@pathableai/react/package.json',
+)
 export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
 
 /**

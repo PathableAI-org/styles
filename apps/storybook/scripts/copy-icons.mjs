@@ -11,6 +11,7 @@
  */
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'fs'
+import { createRequire } from 'module'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
@@ -19,11 +20,9 @@ const appRoot = join(__dirname, '..')
 
 // Source: icons built by @pathableai/styles into img/usa-icons/
 const sourceDir = join(
-  appRoot,
-  '..',
-  '..',
-  'packages',
-  'styles',
+  dirname(
+    createRequire(import.meta.url).resolve('@pathableai/styles/package.json'),
+  ),
   'img',
   'usa-icons',
 )

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,8 +15,8 @@ import { FormFieldRequiredMarker } from '../required-marker'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fieldDir = resolve(here, '..')
-const fixturesRoot = resolve(here, '../../../../../../fixtures')
-const fixtureDir = resolve(fixturesRoot, 'text-input')
+const fixturePath = (path: string) =>
+  createRequire(import.meta.url).resolve(`@pathableai/fixtures/${path}`)
 
 function parse(html: string): Element {
   const template = document.createElement('template')
@@ -27,7 +28,7 @@ function parse(html: string): Element {
 
 function fixtureElement(name: string, selector?: string): Element {
   const template = document.createElement('template')
-  template.innerHTML = readFileSync(resolve(fixtureDir, name), 'utf8')
+  template.innerHTML = readFileSync(fixturePath(`text-input/${name}`), 'utf8')
   const found = selector
     ? template.content.querySelector(selector)
     : template.content.firstElementChild
@@ -37,7 +38,7 @@ function fixtureElement(name: string, selector?: string): Element {
 
 function fixtureIn(path: string, selector: string): Element {
   const template = document.createElement('template')
-  template.innerHTML = readFileSync(resolve(fixturesRoot, path), 'utf8')
+  template.innerHTML = readFileSync(fixturePath(path), 'utf8')
   const found = template.content.querySelector(selector)
   if (!found) throw new Error(`no ${selector} in ${path}`)
   return found

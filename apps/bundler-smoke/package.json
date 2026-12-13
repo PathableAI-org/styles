@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@pathable/root": "workspace:*",
+    "@pathableai/react": "workspace:*",
     "css-loader": "^7.1.2",
     "mini-css-extract-plugin": "^2.9.2",
     "postcss": "^8.5.33",

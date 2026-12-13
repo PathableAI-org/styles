@@ -5,11 +5,14 @@
   "description": "Gathers what @pathableai/component-pages renders from (the source pages, the HTML fixtures and the React examples in fixtures/<slug>/<state>.jsx) and writes its output for @pathableai/styles, @pathableai/react and the styles Storybook. It renders nothing itself.",
   "type": "module",
   "scripts": {
+    "generate": "node cli.mjs",
     "test": "node --test \"*.test.mjs\""
   },
   "dependencies": {
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",
+    "@pathableai/react": "workspace:*",
+    "@pathableai/styles": "workspace:*",
     "prettier": "^3.10.1",
     "typescript": "^5.9.3"
   },

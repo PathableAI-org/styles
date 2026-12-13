@@ -30,7 +30,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json && node ../../scripts/component-docs/cli.mjs react",
+    "build": "vite build && tsc -p tsconfig.build.json && pnpm --filter @pathableai/component-docs run generate react",
     "lint": "eslint src --max-warnings=0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check:package": "publint --pack false",
@@ -47,6 +47,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@pathableai/fixtures": "workspace:*",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",

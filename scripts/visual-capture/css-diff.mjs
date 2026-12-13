@@ -5,11 +5,10 @@
  */
 
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
 
 // postcss is a devDependency of @pathableai/styles, not of the repository root.
 const postcss = createRequire(
-  resolve(import.meta.dirname, '../../packages/styles/package.json'),
+  createRequire(import.meta.url).resolve('@pathableai/styles/package.json'),
 )('postcss')
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim()
