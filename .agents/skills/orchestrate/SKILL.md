@@ -162,11 +162,7 @@ Pick `checks` from both lists the profile's `checks.routing` names: the checks
 [`AGENTS.md`](../../../AGENTS.md#before-committing) "Before committing" routes
 for the changed paths, plus every check the work's tier requires in
 [Evidence by tier](../../git-workflow.md#evidence-by-tier) (for example `pnpm --filter @pathableai/react check:package`
-and `check:types` for Standard React changes). A tier's check is routed
-when the change is of the kind its item names: `pnpm test:storybook-styles`
-when its `AGENTS.md` row routes it or a story state is new or changed, and
-the React checks for `packages/react`. Contributor guidance alone routes only
-`pnpm lint`.
+and `check:types` for Standard React changes).
 
 `stages` sorts those checks into the profile's `checks.stages`: fast checks
 that need no build (lint, typecheck, tooling and component pages workspace
@@ -188,8 +184,10 @@ diff. Once a full pass has passed every check on a commit, each later pass,
 such as one for an answer to findings or an advisory fix, is a fix round:
 route `checks` and `stages` for the paths changed since that full pass's
 commit, as the shared skill's scoped fix rounds say, and carry the other
-checks' results forward. A fix that touches only Markdown guidance therefore
-routes only `pnpm lint` and re-runs no browser suite. Run a full pass again
+checks' results forward. A tier's check from Evidence by tier runs in a fix
+round only when its `AGENTS.md` row routes it for those paths, as that
+section says. A fix that touches only Markdown guidance therefore routes only
+`pnpm lint` and re-runs no browser suite. Run a full pass again
 after merging `origin/main` in, or when the branch changes the stages or the
 routing.
 
