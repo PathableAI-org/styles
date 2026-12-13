@@ -39,7 +39,9 @@
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.0.3",
     "@commitlint/cli": "^21.2.4",
+    "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
@@ -62,9 +64,7 @@
     "stylelint-config-standard-scss": "^18.0.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.2",
-    "yaml": "^2.9.1",
-    "@pathableai/fixtures": "workspace:*",
-    "@pathableai/component-docs": "workspace:*"
+    "yaml": "^2.9.1"
   },
   "exports": {
     "./packed-packages": "./scripts/packed-packages.mjs"

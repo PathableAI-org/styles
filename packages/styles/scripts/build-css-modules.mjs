@@ -46,7 +46,9 @@ import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 import * as sass from 'sass'
 
-import { readCss, readUtilityClasses } from './check-component-pages.mjs'
+import { readUtilityClasses } from '@pathableai/fixtures/harness/utilities'
+
+import { readCss } from './check-component-pages.mjs'
 import { stripUsaSelectors } from './strip-usa-selectors.mjs'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
