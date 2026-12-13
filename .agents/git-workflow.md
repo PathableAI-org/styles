@@ -454,11 +454,11 @@ Cloud sessions reach GitHub's REST API but not GraphQL, so `gh pr` and
 `gh issue` fail there with HTTP 403. Do not retry them or ask for a network
 change; use these for the rest of the session:
 
-| Step with GraphQL                                    | Replacement                                                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `gh pr view`                                         | `gh api repos/{owner}/{repo}/pulls/N`, or the MCP tool `pull_request_read`                                       |
-| `gh pr create`                                       | The MCP tool `create_pull_request` with `draft: false`                                                           |
-| `gh pr edit`                                         | The MCP tool `update_pull_request` (`title`, `body`, `base`)                                                     |
-| `gh issue view`, `gh issue list`                     | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`                                             |
-| `gh pr create --milestone`, `gh pr edit --milestone` | `gh api -X PATCH repos/{owner}/{repo}/issues/N -F milestone=<milestone number>` (the issue's `milestone.number`) |
-| `gh pr merge`                                        | The `gh api` merge-queue request in [Merging](#merging)                                                          |
+| Step with GraphQL                                    | Replacement                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `gh pr view`                                         | `gh api repos/{owner}/{repo}/pulls/N`, or the MCP tool `pull_request_read`                                      |
+| `gh pr create`                                       | The MCP tool `create_pull_request` with `draft: false`                                                          |
+| `gh pr edit`                                         | The MCP tool `update_pull_request` (`title`, `body`, `base`)                                                    |
+| `gh issue view`, `gh issue list`                     | `gh api repos/{owner}/{repo}/issues/N`, or the MCP tool `issue_read`                                            |
+| `gh pr create --milestone`, `gh pr edit --milestone` | `gh api -X PATCH repos/{owner}/{repo}/issues/<pull request number> -F milestone=<the issue's milestone.number>` |
+| `gh pr merge`                                        | The `gh api` merge-queue request in [Merging](#merging)                                                         |
