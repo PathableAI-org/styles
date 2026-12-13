@@ -134,30 +134,25 @@ export default defineConfig([
     },
   },
 
-  // The component pages are read through the @pathableai/component-pages
-  // package, never by a path into components/ (components/README.md, "Reading
-  // pages from code"). An import by package name passes; this zone rejects an
-  // import of a path inside components/ from any file outside it.
+  // Workspaces meet only through their package names and declared
+  // dependencies, in every linted file, tests included.
   {
     files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}'],
     plugins: { 'import-x': importX },
     rules: {
-      'import-x/no-restricted-paths': [
-        'error',
-        {
-          zones: [
-            {
-              target: [
-                './!(components)/**/*',
-                './*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}',
-              ],
-              from: './components/**/*',
-              message:
-                'Read the component pages through @pathableai/component-pages, not by a path into components/.',
-            },
-          ],
-        },
-      ],
+      'import-x/no-relative-packages': 'error',
+      'import-x/no-extraneous-dependencies': 'error',
+    },
+  },
+
+  // The bundler smoke app's consumer sources resolve against the packed
+  // packages its test installs, not against declared dependencies, so they are
+  // left out of no-extraneous-dependencies only (maintainer-approved scope,
+  // #1323). no-relative-packages still applies to them.
+  {
+    files: ['apps/bundler-smoke/src/**'],
+    rules: {
+      'import-x/no-extraneous-dependencies': 'off',
     },
   },
 

@@ -562,9 +562,9 @@ page.
 `components/pages/` folder; it never returns an empty set for that.
 
 Never reach into this folder by path from outside it, with a relative import,
-a file URL or a path built from the repository root. ESLint rejects an import
-of a path inside `components/` from outside it
-(`import-x/no-restricted-paths`); an import by package name passes. The
+a file URL or a path built from the repository root. ESLint rejects a
+relative import into another workspace (`import-x/no-relative-packages`, see
+[Workspaces](../README.md#workspaces)); an import by package name passes. The
 workspace's tests run with `pnpm --filter @pathableai/component-pages test`.
 
 ## Rendering from code
