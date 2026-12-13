@@ -4,8 +4,8 @@
  * head commit) and prints each change that weakens tests or the spec as a
  * flag to answer. A flag is a question, never a failure. It is answered as the
  * `tamper` rules of the orchestrate Check request in
- * `.agents/skills/orchestrate/SKILL.md` say: some flags are decided without
- * asking, the rest are put to the person once, and each answer goes on the
+ * `.agents/skills/orchestrate/SKILL.md` say, which decide some flags without
+ * asking and put others to the person; each answer goes on the
  * `Test changes:` line.
  *
  *   node scripts/test-changes.mjs --base <rev> [--head <rev>]
