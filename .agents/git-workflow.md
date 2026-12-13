@@ -189,7 +189,13 @@ and no React source or API.
 ### Evidence by tier
 
 Each tier needs this evidence, in addition to the checks `AGENTS.md` "Before
-committing" routes for the changed paths:
+committing" routes for the changed paths. Every full check pass runs every
+check below that the tier requires. In an orchestrate fix round (a check pass
+after a full pass on the branch has passed), a check below runs only when the
+paths changed since that full pass route it: by its `AGENTS.md` row when it
+has one, otherwise by the condition its item names (such as a change to
+`packages/react`, or to entry points, files, dependencies or server/client
+boundaries). Otherwise its full-pass result carries forward.
 
 - **Light.** The applicable checks pass. For a refactor or fix inside
   published source, say why there is no consumer-visible change (for example
