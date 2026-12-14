@@ -21,8 +21,7 @@ import { after, test } from 'node:test'
 
 import { problemsOf, renderSummary, runAxe } from './axe.mjs'
 import { checkFolders } from './contract.mjs'
-import { fixtureFiles, reactExampleFiles } from './folders.mjs'
-import { validateFolders } from './html.mjs'
+import { fixtureFiles, reactExampleFiles } from './fixtures-root.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'fixtures-test-'))
 after(() => rmSync(root, { recursive: true, force: true }))
@@ -31,50 +30,6 @@ function fixture(folder, file, html) {
   mkdirSync(join(root, folder), { recursive: true })
   writeFileSync(join(root, folder, file), html)
 }
-
-const ruleIds = (results) =>
-  new Set(results.flatMap((result) => result.messages.map((m) => m.ruleId)))
-
-test('html-validate applies the fixtures configuration outside fixtures/', async () => {
-  fixture(
-    'html-bad',
-    'bad.html',
-    [
-      '<ul class="pathable-activity-list" role="list" aria-labelledby="nowhere">',
-      '  <li class="pathable-activity-row" role="listitem" style="color: #ccc">Row</li>',
-      '</ul>',
-      '',
-    ].join('\n'),
-  )
-  const { results } = await validateFolders(['html-bad'], root)
-  const ids = ruleIds(results)
-  for (const id of [
-    'no-redundant-role',
-    'no-missing-references',
-    'no-inline-style',
-  ])
-    assert.ok(ids.has(id), `expected ${id}, got ${[...ids].join(', ')}`)
-})
-
-test('html-validate rejects inline directive comments', async () => {
-  fixture(
-    'html-directive',
-    'quiet.html',
-    '<!-- [html-validate-disable no-inline-style] -->\n<p style="color: #ccc">Text</p>\n',
-  )
-  const { results } = await validateFolders(['html-directive'], root)
-  assert.ok(ruleIds(results).has('fixtures-no-directives'))
-})
-
-test('html-validate rejects directive comments without brackets', async () => {
-  fixture(
-    'html-directive-bare',
-    'quiet.html',
-    '<!-- html-validate-disable no-inline-style -->\n<p style="color: #ccc">Text</p>\n',
-  )
-  const { results } = await validateFolders(['html-directive-bare'], root)
-  assert.ok(ruleIds(results).has('fixtures-no-directives'))
-})
 
 test('the contract check fails a folder missing a variant fixture', async () => {
   fixture(
@@ -87,17 +42,6 @@ test('the contract check fails a folder missing a variant fixture', async () => 
     errors.some((error) => /__bogus is not defined by any module/u.test(error)),
   )
   assert.ok(errors.some((error) => /size=big/u.test(error)))
-})
-
-test('the contract check fails files the other checks would skip', async () => {
-  fixture('stray-files', 'flat.html', '<p>Text</p>\n')
-  fixture('stray-files', 'disabled.htm', '<p>Text</p>\n')
-  fixture('stray-files/dense', 'compact.html', '<p>Text</p>\n')
-  const errors = await checkFolders(['stray-files'], root)
-  assert.ok(
-    errors.some((error) => /disabled\.htm: component folders/u.test(error)),
-  )
-  assert.ok(errors.some((error) => /dense\/: component folders/u.test(error)))
 })
 
 test('the axe run reports duplicate button names from the browser', async () => {
@@ -208,20 +152,26 @@ test('the contract check accepts React examples that follow the rules', async ()
   )
 })
 
-test('the contract check fails a bad React example folder', async () => {
+test('the contract check fails a bad React example import', async () => {
   fixture('alert', 'default.html', '<div class="pathable-alert">Text</div>\n')
   fixture('alert', 'default.jsx', EXAMPLE)
+  fixture('alert', 'nope.html', '<div class="pathable-alert">Other</div>\n')
   fixture(
     'alert',
-    'orphan.jsx',
+    'nope.jsx',
     `import { Nope } from '@pathableai/react'\n;<Nope />\n`,
   )
-  fixture('alert', 'other.html', '<div class="pathable-alert">Other</div>\n')
   const errors = await checkFolders(['alert'], root, { publicExports: PUBLIC })
-  const react = reactErrors(errors).join('\n')
-  assert.match(react, /alert\/orphan\.jsx: no matching orphan\.html/u)
-  assert.match(react, /"Nope" is not a public export/u)
-  assert.match(react, /alert\/other\.html: no other\.jsx React example/u)
+  assert.match(reactErrors(errors).join('\n'), /"Nope" is not a public export/u)
+})
+
+test('the contract check throws the reader error for a folder it cannot read', async () => {
+  fixture('unread', 'default.html', '<p>Text</p>\n')
+  fixture('unread', 'orphan.jsx', EXAMPLE)
+  await assert.rejects(
+    checkFolders(['unread'], root, { publicExports: PUBLIC }),
+    /Cannot read 1 fixture\(s\):\n {2}unread\/orphan\.jsx: no matching orphan\.html fixture beside it/u,
+  )
 })
 
 test('the contract check does not check coverage in a folder without examples', async () => {
@@ -249,20 +199,16 @@ test('the all-official-folders rule fails a static folder without examples', asy
   assert.ok(errors.some((error) => /official component folder/u.test(error)))
 })
 
-test('the html, axe and modules checks ignore React examples', async () => {
+test('the axe and modules checks ignore React examples', async () => {
   fixture('mixed', 'default.html', '<span>Text</span>\n')
   fixture('mixed', 'default.jsx', EXAMPLE)
   assert.deepEqual(fixtureFiles('mixed', root), ['default.html'])
   assert.deepEqual(reactExampleFiles('mixed', root), ['default.jsx'])
-  const { files, results } = await validateFolders(['mixed'], root)
-  assert.equal(files, 1)
-  assert.ok(results.every((result) => !result.filePath.endsWith('.jsx')))
 })
 
 test('the axe check ignores React examples beside a valid fixture', async () => {
   fixture('axe-jsx', 'default.html', '<p>Text</p>\n')
-  fixture('axe-jsx', 'default.jsx', EXAMPLE)
-  fixture('axe-jsx', 'broken.jsx', 'this is not <valid\n')
+  fixture('axe-jsx', 'default.jsx', 'this is not <valid\n')
   const report = await runAxe(['axe-jsx'], root)
   assert.equal(report.results.length, 2)
   assert.deepEqual(problemsOf(report), [])

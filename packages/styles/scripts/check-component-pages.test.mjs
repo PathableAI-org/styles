@@ -33,7 +33,7 @@ import {
   readUtilityClasses,
   undeclaredUtilityClasses,
   utilityPatterns,
-} from '@pathableai/fixtures/harness/utilities'
+} from '@pathableai/harness/utilities'
 import { parseFrontMatter as parsePage } from '@pathableai/component-pages'
 
 const STORY = 'widgets-widget--all-variants'

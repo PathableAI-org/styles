@@ -31,7 +31,7 @@ import {
   storybookOnly,
 } from '@pathableai/component-pages'
 import { main as runCli } from './cli.mjs'
-import { parseFixture, readCoverage, readExamples } from './sources.mjs'
+import { readCoverage, readExamples } from './sources.mjs'
 import {
   cssFilesFor,
   reactRuleProblems,
@@ -555,17 +555,6 @@ describe('component docs: links between pages in Storybook', () => {
 })
 
 describe('component docs: helpers', () => {
-  it('reads a leading description comment from a fixture', () => {
-    assert.deepEqual(
-      parseFixture('<!-- description: Two\n  lines. -->\n<p>Hi</p>\n'),
-      { description: 'Two lines.', html: '<p>Hi</p>\n' },
-    )
-    assert.deepEqual(parseFixture('<p>Hi</p>\n'), {
-      description: undefined,
-      html: '<p>Hi</p>\n',
-    })
-  })
-
   it('names states and stories from file names', () => {
     assert.equal(stateTitle('no-actions'), 'No actions')
     assert.equal(storyName('no-actions'), 'NoActions')

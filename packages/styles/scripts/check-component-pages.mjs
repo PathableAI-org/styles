@@ -72,7 +72,7 @@
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
  *     a static page must declare `accessibility`, its claim declaration,
- *     which fixtures/harness/claims-declaration.mjs validates (declaring it
+ *     which harness/claims-declaration.mjs validates (declaring it
  *     enrolls the component; docs/testing/accessibility-claims.md), and a
  *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
@@ -136,14 +136,14 @@ import {
 import {
   declarationErrors,
   enrolled,
-} from '@pathableai/fixtures/harness/claims-declaration'
-import { readManifest } from '@pathableai/fixtures/harness/modules'
+} from '@pathableai/harness/claims-declaration'
+import { readManifest } from '@pathableai/harness/modules'
 import {
   readUtilityClasses,
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from '@pathableai/fixtures/harness/utilities'
+} from '@pathableai/harness/utilities'
 
 import {
   ComponentDocsError,

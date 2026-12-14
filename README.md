@@ -20,17 +20,18 @@ Both published packages are versioned independently with
 Each folder in `pnpm-workspace.yaml` is a workspace with its own
 `package.json`, and the repository root is one too.
 
-| Workspace                       | Folder                         | Entry point                                                                                |
-| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `@pathableai/styles`            | `packages/styles`              | Its published exports map: compiled CSS, installed component pages and assets              |
-| `@pathableai/react`             | `packages/react`               | Its published exports map: the components and `./styles.css`                               |
-| `@pathable/storybook-contracts` | `packages/storybook-contracts` | The package root                                                                           |
-| `@pathableai/component-pages`   | `components`                   | The package root ([Reading pages from code](components/README.md#reading-pages-from-code)) |
-| `@pathableai/fixtures`          | `fixtures`                     | Each fixture's HTML file, and one `./harness/<role>` subpath per harness module            |
-| `@pathableai/component-docs`    | `scripts/component-docs`       | `./sources` and `./write`                                                                  |
-| `@pathable/root`                | the repository root            | `./packed-packages`                                                                        |
-| `@pathable/storybook`           | `apps/storybook`               | Its package scripts                                                                        |
-| `@pathable/bundler-smoke`       | `apps/bundler-smoke`           | Its package scripts                                                                        |
+| Workspace                       | Folder                         | Entry point                                                                                              |
+| ------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `@pathableai/styles`            | `packages/styles`              | Its published exports map: compiled CSS, installed component pages and assets                            |
+| `@pathableai/react`             | `packages/react`               | Its published exports map: the components and `./styles.css`                                             |
+| `@pathable/storybook-contracts` | `packages/storybook-contracts` | The package root                                                                                         |
+| `@pathableai/component-pages`   | `components`                   | The package root ([Reading pages from code](components/README.md#reading-pages-from-code))               |
+| `@pathableai/fixtures`          | `fixtures`                     | The reader, `readFixtures` ([Reading fixtures from code](fixtures/README.md#reading-fixtures-from-code)) |
+| `@pathableai/harness`           | `harness`                      | One `./<role>` subpath per harness module                                                                |
+| `@pathableai/component-docs`    | `scripts/component-docs`       | `./sources` and `./write`                                                                                |
+| `@pathable/root`                | the repository root            | `./packed-packages`                                                                                      |
+| `@pathable/storybook`           | `apps/storybook`               | Its package scripts                                                                                      |
+| `@pathable/bundler-smoke`       | `apps/bundler-smoke`           | Its package scripts                                                                                      |
 
 Two rules hold across them. ESLint enforces the imports on every linted
 file, tests included:
@@ -49,16 +50,14 @@ file, tests included:
   smoke app's consumer sources are left out of this rule: they resolve
   against the packed packages its test installs.
 
-The declared dependencies form one known cycle: `@pathableai/fixtures`
+The declared dependencies form one known cycle: `@pathableai/harness`
 depends on `@pathableai/styles` and `@pathableai/react`, and the styles build
 and its component-page check depend on `@pathableai/component-docs` and
-`@pathableai/fixtures`. pnpm 12 fails a sorted recursive run over a cycle, so
+`@pathableai/harness`. pnpm 12 fails a sorted recursive run over a cycle, so
 the root's recursive scripts pass `--no-sort`, and `pnpm build` lists its
 order explicitly: storybook contracts, styles, React, then the rest. Nothing
-hides the cycle. Splitting the fixtures workspace into data and a harness
-([#1361](https://github.com/PathableAI-org/styles/issues/1361)) and then
-breaking the cycle ([#1363](https://github.com/PathableAI-org/styles/issues/1363))
-removes it.
+hides the cycle. Breaking it
+([#1363](https://github.com/PathableAI-org/styles/issues/1363)) removes it.
 
 ## Storybooks
 

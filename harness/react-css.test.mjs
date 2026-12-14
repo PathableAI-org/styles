@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
-import { packageRoot } from './folders.mjs'
+import { packageRoot } from './fixtures-root.mjs'
 import { checkReactCss } from './react-css.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-css-'))
@@ -252,7 +252,7 @@ test('the CLI says so when there is nothing to check', () => {
   writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
   const result = spawnSync(
     process.execPath,
-    [join(packageRoot, 'harness', 'react-css.mjs')],
+    [join(packageRoot, 'react-css.mjs')],
     { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
   )
   assert.equal(result.status, 0)

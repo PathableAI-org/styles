@@ -15,8 +15,8 @@
  * run likewise unless recorded.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
@@ -31,7 +31,12 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import {
+  cachePath,
+  fixturesRoot,
+  foldersFromArgs,
+  readFolder,
+} from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 
 /**
@@ -316,10 +321,9 @@ export async function runSweep(folders, root = fixturesRoot) {
       await serve(context, packageDir, missing, state)
       const page = await context.newPage()
       for (const folder of folders) {
-        for (const file of fixtureFiles(folder, root)) {
-          const html = wrapInDarkBackground(
-            readFileSync(join(root, folder, file), 'utf8'),
-          )
+        for (const [name, { source }] of readFolder(folder, root).fixtures) {
+          const file = `${name}.html`
+          const html = wrapInDarkBackground(source)
           const { names, page: pageHtml } = modulePage(html, manifest)
           state.html = pageHtml
           await page.goto(`${ORIGIN}/`)
@@ -368,7 +372,7 @@ async function main(argv) {
   )
   const reportPath = resolve(
     process.env.FIXTURES_DARK_REPORT ??
-      join(fixturesRoot, '.cache/dark-background-report.json'),
+      cachePath('dark-background-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(

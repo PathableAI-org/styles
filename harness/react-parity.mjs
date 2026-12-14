@@ -37,6 +37,11 @@ import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import {
+  REACT_PACKAGE,
+  analyseReactExample,
+  parseReactExample,
+} from '@pathableai/fixtures'
 import { Fragment, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
@@ -49,17 +54,12 @@ import {
 } from './compare.mjs'
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 import {
-  fixtureFiles,
   fixturesRoot,
   foldersFromArgs,
   packageRoot,
-  reactExampleFiles,
-} from './folders.mjs'
-import {
-  REACT_PACKAGE,
-  analyseReactExample,
-  parseReactExample,
-} from './react-examples.mjs'
+  readExamples,
+  readFolder,
+} from './fixtures-root.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
@@ -258,7 +258,6 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
 /**
  * Compiles and renders the React examples of the folders. Options are those of
  * checkReactParity, plus:
- * - `precheck(folder, file)`: an error message that skips the example;
  * - `visit({ where, folder, file, element, loadCopy })`: more errors for an
  *   example that rendered, or a promise of them (a render failure is always
  *   recorded as `<where>: cannot render: …`). `loadCopy(suffix)` returns the
@@ -268,13 +267,9 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
  */
 export async function renderReactExamples(
   folders,
-  { root = fixturesRoot, moduleDir, packageBuilt, precheck, visit } = {},
+  { root = fixturesRoot, moduleDir, packageBuilt, visit } = {},
 ) {
-  const examples = folders
-    .filter((folder) => existsSync(join(root, folder)))
-    .flatMap((folder) =>
-      reactExampleFiles(folder, root).map((file) => ({ folder, file })),
-    )
+  const examples = readExamples(folders, root)
   if (examples.length === 0) {
     return { checked: 0, errors: [], cssImports: [], rendered: [] }
   }
@@ -303,14 +298,8 @@ export async function renderReactExamples(
   const rendered = []
   let checked = 0
   try {
-    for (const { folder, file } of examples) {
+    for (const { folder, file, source } of examples) {
       const where = `${folder}/${file}`
-      const skip = precheck?.(folder, file)
-      if (skip) {
-        errors.push(`${where}: ${skip}`)
-        continue
-      }
-      const source = readFileSync(join(root, folder, file), 'utf8')
       const compiled = compileReactExample(source)
       if (!compiled.code) {
         for (const error of compiled.errors) errors.push(`${where}: ${error}`)
@@ -380,20 +369,12 @@ export function checkReactParity(
     root,
     moduleDir,
     packageBuilt,
-    precheck: (folder, file) => {
-      const htmlFile = file.replace(/\.jsx$/u, '.html')
-      return fixtureFiles(folder, root).includes(htmlFile)
-        ? undefined
-        : `no matching ${htmlFile} fixture beside it`
-    },
     visit: ({ where, folder, file, element, loadCopy }) =>
       compareExample(
         where,
         element,
-        readFileSync(
-          join(root, folder, file.replace(/\.jsx$/u, '.html')),
-          'utf8',
-        ),
+        readFolder(folder, root).fixtures.get(file.replace(/\.jsx$/u, ''))
+          .source,
         loadCopy,
       ),
   })

@@ -118,7 +118,7 @@ Work is **High** when any of these holds:
 | Changes a package's consumer agent guidance contract: removes or reverses advice, or changes required imports, entry points, theming or server/client boundaries it describes | Source pages in `components/` that build `packages/styles/components/`, including `components/entry-point.md`, the source of the styles guidance entry point `packages/styles/components/SKILL.md` (built, not committed), or the React guidance sources `components/react/` and the React examples in `fixtures/`, which build `packages/react/agent-guidance/` (built, not committed) |
 | Needs a major changeset                                                                                                                                                       | The `.changeset/*.md` file in the pull request                                                                                                                                                                                                                                                                                                                                          |
 | Changes a [guardrail path](#guardrail-paths)                                                                                                                                  | The changed paths, against `guardrailPaths` in `scripts/guardrail-paths.mjs`                                                                                                                                                                                                                                                                                                            |
-| Changes how a check runs or what it accepts: a `check*`, `lint*` or `test*` script in a `package.json`, or what such a script runs other than the tests                       | Scripts, harnesses and configuration such as `scripts/check-agent-guidance.mjs`, `packages/styles/scripts/lint-tokens.mjs`, `packages/styles/scripts/check-component-pages.mjs`, `packages/styles/scripts/check-packed-css.mjs`, `fixtures/harness/axe.mjs`, the Storybook `test-runner.js` files or `packages/react/vitest.config.ts`                                                  |
+| Changes how a check runs or what it accepts: a `check*`, `lint*` or `test*` script in a `package.json`, or what such a script runs other than the tests                       | Scripts, harnesses and configuration such as `scripts/check-agent-guidance.mjs`, `packages/styles/scripts/lint-tokens.mjs`, `packages/styles/scripts/check-component-pages.mjs`, `packages/styles/scripts/check-packed-css.mjs`, `harness/axe.mjs`, the Storybook `test-runner.js` files or `packages/react/vitest.config.ts`                                                           |
 
 Otherwise, work is **Standard** when it changes the public contract additively
 or changes what a consumer sees:
@@ -229,7 +229,7 @@ boundaries). Otherwise its full-pass result carries forward.
 - **High.** Everything for Standard, plus:
   - interaction stories that exercise the changed keyboard, focus and ARIA
     behaviour with accessible queries, for every affected component;
-  - `pnpm --filter @pathableai/fixtures check:react-server` when entry
+  - `pnpm --filter @pathableai/harness check:react-server` when entry
     points, dependencies or server/client boundaries change;
   - a package-content check (`pnpm pack --dry-run`, or the `check:package`
     and `check:types` scripts) when entry points or files change;

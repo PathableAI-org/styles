@@ -71,9 +71,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
-import { ORIGIN, serve } from '@pathableai/fixtures/harness/axe'
-import { allFolders, fixtureFiles } from '@pathableai/fixtures/harness/folders'
-import { renderPage } from '@pathableai/fixtures/harness/modules'
+import { readFixtures } from '@pathableai/fixtures'
+import { ORIGIN, serve } from '@pathableai/harness/axe'
+import { renderPage } from '@pathableai/harness/modules'
 import { classifyChanges, isFixtureHtml } from './visual-capture/classify.mjs'
 import { renderReport } from './visual-capture/report.mjs'
 import {
@@ -116,7 +116,6 @@ const SCHEMA_VERSION = 3
 const CONCURRENCY = 4
 const STYLES_DIST = 'packages/styles/dist'
 const MANIFEST_FILE = `${STYLES_DIST}/css/manifest.json`
-const NOT_FOLDERS = new Set(['harness', 'scripts', 'node_modules'])
 
 function usage(message) {
   console.error(
@@ -568,17 +567,15 @@ function hashOutputs(side) {
 }
 
 /** The fixture files of a worktree, as `[{ fixture, html }]`. */
-function readFixtures(side) {
+function readWorktreeFixtures(side) {
   const root = join(WORKTREES[side], 'fixtures')
   if (!existsSync(root)) return []
-  return allFolders(root)
-    .filter((folder) => !NOT_FOLDERS.has(folder))
-    .flatMap((folder) =>
-      fixtureFiles(folder, root).map((file) => ({
-        fixture: `${folder}/${file}`,
-        html: readFileSync(join(root, folder, file), 'utf8'),
-      })),
-    )
+  return readFixtures(root).flatMap(({ fixtures }) =>
+    [...fixtures.values()].map(({ file, source }) => ({
+      fixture: file,
+      html: source,
+    })),
+  )
 }
 
 /** A file under a worktree as text, or `''` when it is missing. */
@@ -593,7 +590,10 @@ function readManifestOf(side) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
 }
 
-const fixtures = { base: readFixtures('base'), head: readFixtures('head') }
+const fixtures = {
+  base: readWorktreeFixtures('base'),
+  head: readWorktreeFixtures('head'),
+}
 const changedFixtures = new Set(
   changed
     .filter(({ status, path }) => 'AM'.includes(status) && isFixtureHtml(path))

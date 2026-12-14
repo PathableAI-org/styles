@@ -33,8 +33,8 @@ import {
   foldersFromArgs,
   fixturesRoot,
   packageRoot,
-  reactExampleFiles,
-} from './folders.mjs'
+  readExamples,
+} from './fixtures-root.mjs'
 import { classesIn, classOwners, modulesFor, readManifest } from './modules.mjs'
 import { findBuiltPackageEntry, checkReactParity } from './react-parity.mjs'
 import { exportPath, owningPackageRoot } from './react-server.mjs'
@@ -119,9 +119,7 @@ function neededBecause(file, html, manifest) {
  */
 export async function checkReactCss(folders, options = {}) {
   const root = options.root ?? fixturesRoot
-  const examples = folders
-    .filter((folder) => existsSync(join(root, folder)))
-    .reduce((sum, folder) => sum + reactExampleFiles(folder, root).length, 0)
+  const examples = readExamples(folders, root).length
   const parity = await checkReactParity(folders, options)
   if (parity.rendered === undefined || parity.rendered.length === 0) {
     return { checked: 0, errors: parity.errors.filter(isNotBuilt), examples }

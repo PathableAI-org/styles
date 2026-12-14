@@ -2,52 +2,17 @@
   "name": "@pathableai/fixtures",
   "version": "0.0.0",
   "private": true,
-  "description": "Canonical HTML fixtures for @pathableai/styles components, one file per state, and the checks that validate them.",
+  "description": "Canonical HTML fixtures for @pathableai/styles components, one file per state, the React examples beside them, and the reader and checks for that data.",
   "type": "module",
   "exports": {
-    "./*.html": "./*.html",
-    "./harness/axe": "./harness/axe.mjs",
-    "./harness/claims-declaration": "./harness/claims-declaration.mjs",
-    "./harness/folders": "./harness/folders.mjs",
-    "./harness/modules": "./harness/modules.mjs",
-    "./harness/react-examples": "./harness/react-examples.mjs",
-    "./harness/react-parity": "./harness/react-parity.mjs",
-    "./harness/utilities": "./harness/utilities.mjs"
+    ".": "./index.mjs"
   },
   "scripts": {
-    "check": "pnpm check:html && pnpm check:contract && pnpm check:axe && pnpm check:modules && pnpm check:dark-background",
-    "check:html": "node harness/html.mjs",
-    "check:contract": "node harness/contract.mjs",
-    "check:axe": "node harness/axe.mjs",
-    "check:dark-background": "node harness/dark-background.mjs",
-    "check:modules": "node harness/modules-check.mjs",
-    "check:claims": "node harness/claims.mjs",
-    "affected:claims": "node harness/claims-affected.mjs",
-    "merge:claims": "node harness/claims-merge.mjs",
-    "test:claims": "node --test \"harness/claims*.test.mjs\"",
-    "check:react-parity": "node harness/react-parity.mjs",
-    "check:react-server": "node harness/react-server.mjs",
-    "check:react-css": "node harness/react-css.mjs",
-    "test": "node --test \"harness/!(claims)*.test.mjs\""
-  },
-  "dependencies": {
-    "@pathableai/component-pages": "workspace:*",
-    "@pathableai/react": "workspace:*",
-    "@pathableai/styles": "workspace:*"
+    "check": "node checks/check.mjs",
+    "test": "node --test \"index.test.mjs\" \"checks/*.test.mjs\""
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@open-wc/semantic-dom-diff": "^0.21.0",
     "html-validate": "11.27.0",
-    "jsdom": "^31.0.1",
-    "parse5": "^8.1.1",
-    "playwright": "^1.65.1",
-    "postcss": "^8.5.33",
-    "postcss-selector-parser": "^7.2.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-server-dom-parcel": "19.3.1",
-    "typescript": "^5.9.3",
-    "yaml": "^2.9.1"
+    "typescript": "^5.9.3"
   }
 }

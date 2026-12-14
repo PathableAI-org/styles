@@ -32,13 +32,13 @@ describe('classifyPath', () => {
   it('renders fixture HTML in a component folder only', () => {
     assert.equal(classifyPath('fixtures/button/default.html').kind, 'render')
     for (const path of [
-      'fixtures/harness/page.html',
+      'fixtures/checks/page.html',
       'fixtures/scripts/x.html',
       'fixtures/node_modules/x/y.html',
       'fixtures/.cache/x.html',
       'fixtures/button/notes.txt',
       'fixtures/package.json',
-      'fixtures/harness/axe.mjs',
+      'fixtures/checks/html.mjs',
     ]) {
       assert.equal(classifyPath(path).kind, 'none', path)
     }
@@ -321,7 +321,7 @@ describe('classifyChanges', () => {
       changes: [
         { status: 'M', path: 'docs/a.md' },
         { status: 'M', path: 'packages/react/src/a.tsx' },
-        { status: 'A', path: 'fixtures/harness/axe.mjs' },
+        { status: 'A', path: 'harness/axe.mjs' },
       ],
       readFile: read({}),
     })

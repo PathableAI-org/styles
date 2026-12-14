@@ -5,12 +5,9 @@
  * @pathableai/component-pages.
  */
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { groupByFolder } from '@pathableai/component-pages'
 
-import { fixturesDir } from './sources.mjs'
+import { readExamples } from './sources.mjs'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -22,9 +19,9 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 export async function buildRenderedExamples(coverage) {
   // Loaded here: the harness needs the fixtures package's dependencies.
   const { renderReactExamples } =
-    await import('@pathableai/fixtures/harness/react-parity')
+    await import('@pathableai/harness/react-parity')
   const folders = [...coverage.keys()].sort(byText)
-  const result = await renderReactExamples(folders, { root: fixturesDir })
+  const result = await renderReactExamples(folders)
   if (result.errors.length > 0) return { problems: result.errors }
   const rendered = groupByFolder(result.rendered)
   const empty = folders.filter((folder) => !rendered.has(folder))
@@ -33,9 +30,12 @@ export async function buildRenderedExamples(coverage) {
       problems: empty.map((folder) => `${folder}: no React example rendered`),
     }
   }
-  for (const examples of rendered.values()) {
+  for (const [folder, examples] of rendered) {
+    const sources = readExamples(folder)
     for (const example of examples) {
-      example.source = readFileSync(join(fixturesDir, example.where), 'utf8')
+      example.source = sources.get(
+        example.where.slice(folder.length + 1).replace(/\.jsx$/u, ''),
+      )
     }
   }
   return { rendered }

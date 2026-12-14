@@ -22,7 +22,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
@@ -49,7 +49,13 @@ import {
   readPagesAt,
 } from '@pathableai/component-pages'
 
-import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
+import {
+  cachePath,
+  fixtureFiles,
+  fixturesRoot,
+  packageRoot,
+  readFolder,
+} from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 import {
   installRecorder,
@@ -1172,7 +1178,7 @@ function packageVersion(name) {
 /** Loads one fixture into a fresh page of the context under the condition. */
 async function loadFixture(env, condition, slug, name, visual = false) {
   const { page, cdp, state, manifest, root } = env
-  const html = readFileSync(join(root, slug, `${name}.html`), 'utf8')
+  const html = readFolder(slug, root).fixtures.get(name).source
   const { names, page: pageHtml } = modulePage(html, manifest)
   state.html = pageHtml
   if (condition.fontSizes) {
@@ -1496,8 +1502,7 @@ async function main(argv) {
     report.results = [...rows, ...run.results]
   }
   const reportPath = resolve(
-    process.env.FIXTURES_CLAIMS_REPORT ??
-      join(fixturesRoot, '.cache/claims-report.json'),
+    process.env.FIXTURES_CLAIMS_REPORT ?? cachePath('claims-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)

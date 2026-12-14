@@ -7,9 +7,6 @@
  * component page check and the claims runner read one source.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
-
 import {
   FAMILY_IDS,
   REGION_WIDTHS,
@@ -21,7 +18,10 @@ import {
 } from '@pathableai/component-pages'
 import { JSDOM } from 'jsdom'
 
-import { fixturesRoot as defaultFixturesRoot } from './folders.mjs'
+import {
+  findFolder,
+  fixturesRoot as defaultFixturesRoot,
+} from './fixtures-root.mjs'
 import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
 
 const isMapping = (value) =>
@@ -41,14 +41,9 @@ const isSelector = (selector) => {
 /** Whether the page declares accessibility claims, which enrolls it. */
 export const enrolled = (page) => page.data?.accessibility !== undefined
 
-/** The fixture names (file names without `.html`) of a component folder. */
-function fixtureNames(root, slug) {
-  const dir = join(root, slug)
-  if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .filter((file) => file.endsWith('.html'))
-    .map((file) => basename(file, '.html'))
-    .sort()
+/** The fixtures of a component folder by name; empty without the folder. */
+function folderFixtures(root, slug) {
+  return findFolder(slug, root)?.fixtures ?? new Map()
 }
 
 /**
@@ -273,7 +268,7 @@ function checkFamily(where, id, entry, context, errors) {
  * Every rule a page's accessibility declaration breaks, as messages that name
  * the page file and the family or state: the schema's shape rules first, then
  * the rules that read the fixtures. `page` is `{ slug, data }`; fixtures are
- * read from `<fixturesRoot>/<slug>/*.html`.
+ * read from `fixturesRoot` with the fixtures reader.
  */
 export function declarationErrors(
   page,
@@ -287,18 +282,14 @@ export function declarationErrors(
     (problem) => `${problem.file}: ${problem.message}`,
   )
   if (page.data.kind !== 'static' || !isMapping(declaration)) return errors
-  const names = fixtureNames(fixturesRoot, page.slug)
+  const fixtures = folderFixtures(fixturesRoot, page.slug)
+  const names = [...fixtures.keys()]
   const documents = new Map()
   const document = (fixture) => {
     if (!documents.has(fixture)) {
       documents.set(
         fixture,
-        new JSDOM(
-          readFileSync(
-            join(fixturesRoot, page.slug, `${fixture}.html`),
-            'utf8',
-          ),
-        ).window.document,
+        new JSDOM(fixtures.get(fixture).source).window.document,
       )
     }
     return documents.get(fixture)

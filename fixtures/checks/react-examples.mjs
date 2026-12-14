@@ -6,16 +6,14 @@
  * expression (a fragment for several roots). This module parses the format
  * with the TypeScript compiler and checks it; it never renders an example.
  *
- * The check functions are pure: they take the example source and the set of
- * public exports of `@pathableai/react`, so tests inject one. Only
- * readPublicExports() reads the built package.
+ * The check functions are pure: they take the example source and, when the
+ * imports are to be checked, the set of public exports of `@pathableai/react`.
+ * The data workspace has no access to that package, so it passes none and
+ * the imported names are not checked; the harness reads the built package
+ * (harness/react-examples.mjs).
  */
 
-import { existsSync } from 'node:fs'
-
 import ts from 'typescript'
-
-import { packageRoot } from './folders.mjs'
 
 /** The package examples import from. */
 export const REACT_PACKAGE = '@pathableai/react'
@@ -184,7 +182,7 @@ export function checkReactExample(
   const { errors: problems, imports } = parseReactExample(source)
   for (const problem of problems) errors.push(`${where}: ${problem}`)
   for (const name of new Set(imports)) {
-    if (!publicExports.has(name)) {
+    if (publicExports && !publicExports.has(name)) {
       errors.push(
         `${where}: "${name}" is not a public export of ${REACT_PACKAGE}`,
       )
@@ -211,68 +209,13 @@ export function checkReactCoverage(folder, htmlFiles, exampleFiles) {
 }
 
 /**
- * The all-official-folders rule: a folder whose page has `kind: static` and no
+ * The all-official-folders rule: a folder whose page has `kind: static` (`kind` is the page's kind, or undefined for a folder without a page) and no
  * React example fails. A utility or token page, or a folder without a page, is
  * never an official component folder.
  */
-export function checkOfficialFolder(folder, page, exampleFiles) {
-  if (page?.data.kind !== 'static' || exampleFiles.length > 0) return []
+export function checkOfficialFolder(folder, kind, exampleFiles) {
+  if (kind !== 'static' || exampleFiles.length > 0) return []
   return [
     `${folder}/: an official component folder needs a React example for every fixture; it has none`,
   ]
-}
-
-/** The package's types entry, resolved as a consumer of the workspace would. */
-export function resolveTypesEntry() {
-  const { resolvedModule } = ts.resolveModuleName(
-    REACT_PACKAGE,
-    `${packageRoot}/package.json`,
-    {
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      module: ts.ModuleKind.ESNext,
-    },
-    ts.sys,
-  )
-  return resolvedModule?.resolvedFileName
-}
-
-/**
- * The names of the value exports of `@pathableai/react`, read from its types
- * entry (`dist/index.d.ts`) with the TypeScript checker. Types are not public
- * values, so an example cannot import them. `entry` overrides the resolved
- * types entry (tests). Throws when the package is not built.
- */
-export function readPublicExports(entry = resolveTypesEntry()) {
-  if (!entry || !existsSync(entry)) {
-    throw new Error(
-      `React examples exist, but ${REACT_PACKAGE} has no built types entry to read its public exports from; run \`pnpm --filter @pathableai/react build\``,
-    )
-  }
-  const program = ts.createProgram([entry], {
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ESNext,
-    jsx: ts.JsxEmit.ReactJSX,
-    skipLibCheck: true,
-    noEmit: true,
-  })
-  const checker = program.getTypeChecker()
-  const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(entry))
-  if (!moduleSymbol) {
-    throw new Error(
-      `${entry} exports nothing; run \`pnpm --filter @pathableai/react build\``,
-    )
-  }
-  return new Set(
-    checker
-      .getExportsOfModule(moduleSymbol)
-      .filter((symbol) => {
-        const resolved =
-          symbol.flags & ts.SymbolFlags.Alias
-            ? checker.getAliasedSymbol(symbol)
-            : symbol
-        return (resolved.flags & ts.SymbolFlags.Value) !== 0
-      })
-      .map((symbol) => symbol.name),
-  )
 }

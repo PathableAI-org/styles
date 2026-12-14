@@ -33,10 +33,8 @@ import { dirname, resolve, sep } from 'node:path'
 
 import ts from 'typescript'
 
-import {
-  REACT_PACKAGE,
-  resolveTypesEntry,
-} from '@pathableai/fixtures/harness/react-examples'
+import { REACT_PACKAGE } from '@pathableai/fixtures'
+import { resolveTypesEntry } from '@pathableai/harness/react-examples'
 import { ComponentDocsError } from '@pathableai/component-pages'
 
 const list = (value) => (Array.isArray(value) ? value : [])

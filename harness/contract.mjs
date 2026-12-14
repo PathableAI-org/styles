@@ -6,13 +6,9 @@
  * It fails when:
  *   - a folder's name is not the slug of a page in components/;
  *   - a folder holds no fixture;
- *   - a fixture's file name is not a kebab-case state name such as
- *     `no-actions.html`, or a component folder holds anything other than such
- *     files (a subfolder, `.htm`, `.HTML`), which the checks would skip;
- *   - a React example (`<state>.jsx`) has no matching `<state>.html`, breaks
- *     the example format, imports anything but a public export of
- *     @pathableai/react (react-examples.mjs), or sits in a folder where some
- *     HTML fixture has no example (a folder with no example is not checked);
+ *   - a React example (`<state>.jsx`) imports anything but a public export
+ *     of @pathableai/react (react-examples.mjs), or sits in a static
+ *     component's folder that has no example;
  *   - a `pathable-*` class in a fixture is not in the `classes` of any module
  *     in @pathableai/styles/dist/css/manifest.json (a class without the prefix, such as
  *     the USWDS utility `margin-x-2`, is not checked here: the component-page
@@ -25,6 +21,10 @@
  *     folder that uses its modifier class (a utility or token page has no
  *     variants, so this does not apply to it).
  *
+ * The fixtures are read with `readFixtures` from `@pathableai/fixtures`, which
+ * owns the folder layout and file names, the pairing of an example with a
+ * fixture and the description comments: it throws on a malformed file.
+ *
  * A folder is named after the slug of its page whatever the page's kind:
  * component pages, `utilities-<uswds slug>` and `tokens-<uswds path>`.
  *
@@ -35,8 +35,7 @@
  * facts.
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
@@ -50,43 +49,16 @@ import { readPages } from '@pathableai/component-pages'
 
 import { utilitiesCssPath } from './css.mjs'
 import {
-  fixtureFiles,
-  fixturesRoot,
-  foldersFromArgs,
-  reactExampleFiles,
-} from './folders.mjs'
-import { classOwners, classesIn, readManifest } from './modules.mjs'
-import {
   checkOfficialFolder,
-  checkReactCoverage,
   checkReactExample,
-  readPublicExports,
-} from './react-examples.mjs'
+  readFixtures,
+} from '@pathableai/fixtures'
+
+import { fixturesRoot, foldersFromArgs } from './fixtures-root.mjs'
+import { classOwners, classesIn, readManifest } from './modules.mjs'
+import { readPublicExports } from './react-examples.mjs'
 
 export { classesIn }
-
-/** A fixture file name: a kebab-case state name ending in `.html`. */
-export const STATE_FILE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.html$/u
-
-/**
- * Errors for entries of a component folder that are not `.html` fixtures or
- * `.jsx` React examples, so a subfolder or a file such as `disabled.htm`
- * cannot sit beside the fixtures unchecked. `entries` is a list of `{ name, isDirectory }`; dotfiles are
- * ignored.
- */
-export function checkFolderEntries(folder, entries) {
-  return entries
-    .filter(({ name }) => !name.startsWith('.'))
-    .filter(
-      ({ name, isDirectory }) =>
-        isDirectory || (!name.endsWith('.html') && !name.endsWith('.jsx')),
-    )
-    .map(({ name, isDirectory }) =>
-      isDirectory
-        ? `${folder}/${name}/: component folders hold only <state>.html fixtures and <state>.jsx React examples, not subfolders`
-        : `${folder}/${name}: component folders hold only <state>.html fixtures and <state>.jsx React examples; this file would not be checked`,
-    )
-}
 
 /**
  * Checks one folder. `fixtures` maps file name to markup, `page` is the parsed
@@ -106,11 +78,6 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
 
   const used = new Set()
   for (const [file, html] of fixtures) {
-    if (!STATE_FILE_NAME.test(file)) {
-      errors.push(
-        `${folder}/${file}: a fixture file name must be a kebab-case state name, such as no-actions.html`,
-      )
-    }
     const classes = classesIn(html)
     if (utility) {
       for (const name of undeclaredUtilityClasses(
@@ -164,38 +131,22 @@ export async function checkFolders(
     patterns: utilityPatterns(allPages),
   }
   const owners = classOwners(readManifest())
-  const exists = (folder) => existsSync(join(root, folder))
-  const needsExports = folders.some(
-    (folder) => exists(folder) && reactExampleFiles(folder, root).length > 0,
-  )
+  const records = readFixtures(root, { folders })
+  const needsExports = records.some(({ examples }) => examples.size > 0)
   const exportsOf = needsExports ? (publicExports ?? readPublicExports()) : null
-  return folders.flatMap((folder) => {
-    if (!exists(folder)) return [`${folder}/: no such folder under fixtures/`]
-    const htmlFiles = fixtureFiles(folder, root)
+  return records.flatMap(({ folder, fixtures: states, examples }) => {
+    const htmlFiles = [...states.keys()].map((state) => `${state}.html`)
     const fixtures = new Map(
-      htmlFiles.map((file) => [
-        file,
-        readFileSync(join(root, folder, file), 'utf8'),
-      ]),
+      [...states].map(([state, { source }]) => [`${state}.html`, source]),
     )
-    const exampleFiles = reactExampleFiles(folder, root)
-    const entries = readdirSync(join(root, folder), {
-      withFileTypes: true,
-    }).map((entry) => ({ name: entry.name, isDirectory: entry.isDirectory() }))
     return [
-      ...checkFolderEntries(folder, entries),
       ...checkFolder(folder, fixtures, pages.get(folder), owners, utility),
-      ...exampleFiles.flatMap((file) =>
-        checkReactExample(
-          folder,
-          file,
-          readFileSync(join(root, folder, file), 'utf8'),
-          htmlFiles,
-          exportsOf,
-        ),
+      ...[...examples].flatMap(([state, { source }]) =>
+        checkReactExample(folder, `${state}.jsx`, source, htmlFiles, exportsOf),
       ),
-      ...checkReactCoverage(folder, htmlFiles, exampleFiles),
-      ...checkOfficialFolder(folder, pages.get(folder), exampleFiles),
+      ...checkOfficialFolder(folder, pages.get(folder)?.data.kind, [
+        ...examples.keys(),
+      ]),
     ]
   })
 }

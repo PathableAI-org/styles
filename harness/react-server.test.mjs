@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
-import { packageRoot } from './folders.mjs'
+import { packageRoot } from './fixtures-root.mjs'
 import { checkReactServer } from './react-server.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-server-'))
@@ -57,6 +57,7 @@ async function run(files, example, options = {}) {
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
   writeFileSync(join(root, 'thing', 'state.jsx'), example)
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
   return checkReactServer(['thing'], { root, moduleDir, ...options })
 }
 
@@ -314,6 +315,7 @@ test('with examples and no built package it names the build', async () => {
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
   writeFileSync(join(root, 'thing', 'state.jsx'), '<p>Hi</p>')
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
   const { errors } = await checkReactServer(['thing'], {
     root,
     moduleDir: makeModuleDir(),
@@ -328,7 +330,7 @@ test('the CLI says so when there is nothing to check', () => {
   writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
   const result = spawnSync(
     process.execPath,
-    [join(packageRoot, 'harness', 'react-server.mjs')],
+    [join(packageRoot, 'react-server.mjs')],
     { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
   )
   assert.equal(result.status, 0)

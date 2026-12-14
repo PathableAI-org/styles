@@ -14,8 +14,6 @@
  * fails the run.
  */
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
@@ -28,7 +26,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import { fixturesRoot, foldersFromArgs, readFolder } from './fixtures-root.mjs'
 import { readManifest, renderPage } from './modules.mjs'
 
 /** Printed differences per fixture and viewport. */
@@ -177,8 +175,9 @@ export async function runModulesCheck(folders, root = fixturesRoot) {
       const bundleTab = await bundleContext.newPage()
       const modulesTab = await modulesContext.newPage()
       for (const folder of folders) {
-        for (const file of fixtureFiles(folder, root)) {
-          const html = readFileSync(join(root, folder, file), 'utf8')
+        for (const [name, { source: html }] of readFolder(folder, root)
+          .fixtures) {
+          const file = `${name}.html`
           const label = `${folder}/${file} (${viewport.name})`
           const bundle = await render(bundleTab, bundleState, html, bundlePage)
           const { page } = modulePage(html, manifest)

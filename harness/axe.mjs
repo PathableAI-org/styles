@@ -32,7 +32,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
 
 import { stylesCssPath } from './css.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import {
+  cachePath,
+  fixturesRoot,
+  foldersFromArgs,
+  readFolder,
+} from './fixtures-root.mjs'
 import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
 
 /** Page-level rules that cannot apply to a fragment; see README.md. */
@@ -239,8 +244,9 @@ export async function runAxe(folders, root = fixturesRoot) {
       const page = await context.newPage()
       const cdp = await context.newCDPSession(page)
       for (const folder of folders) {
-        for (const file of fixtureFiles(folder, root)) {
-          const html = readFileSync(join(root, folder, file), 'utf8')
+        for (const [name, { source: html }] of readFolder(folder, root)
+          .fixtures) {
+          const file = `${name}.html`
           const { names, page: pageHtml } = modulePage(html, manifest)
           state.html = pageHtml
           await page.goto(`${ORIGIN}/`)
@@ -303,8 +309,7 @@ async function main(argv) {
   const folders = foldersFromArgs(argv)
   const report = await runAxe(folders)
   const reportPath = resolve(
-    process.env.FIXTURES_AXE_REPORT ??
-      join(fixturesRoot, '.cache/axe-report.json'),
+    process.env.FIXTURES_AXE_REPORT ?? cachePath('axe-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)

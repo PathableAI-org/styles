@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import {
@@ -31,6 +31,7 @@ import {
   runClaims,
   scratchOf,
 } from './claims-probes.mjs'
+import { fixturesRoot } from './fixtures-root.mjs'
 
 const PROBES = {
   good: {
@@ -1020,7 +1021,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 // claims: no missing-declaration error and no not-enrolled row in the plan. It
 // starts no browser.
 test('every static page in the real repository declares its claims', () => {
-  const repoFixtures = join(import.meta.dirname, '..')
+  const repoFixtures = fixturesRoot
   const pages = readPages()
   const statics = pages.filter((page) => page.data.kind === 'static')
   assert.ok(statics.length > 0)
@@ -1114,16 +1115,16 @@ test('the summary counts results and lists only failures', () => {
   assert.doesNotMatch(summary, /1 checked/u)
 })
 
-test('the scripts are registered in the fixtures package', () => {
+test('the scripts are registered in the harness package', () => {
   const { scripts } = JSON.parse(
-    readFileSync(join(dirname(import.meta.dirname), 'package.json'), 'utf8'),
+    readFileSync(join(import.meta.dirname, 'package.json'), 'utf8'),
   )
-  assert.equal(scripts['check:claims'], 'node harness/claims.mjs')
-  assert.equal(scripts['merge:claims'], 'node harness/claims-merge.mjs')
+  assert.equal(scripts['check:claims'], 'node claims.mjs')
+  assert.equal(scripts['merge:claims'], 'node claims-merge.mjs')
   // The two globs split the harness tests exactly: every claims test runs in
   // test:claims, so only in the claims job, and every other one in test.
-  assert.equal(scripts['test:claims'], 'node --test "harness/claims*.test.mjs"')
-  assert.equal(scripts.test, 'node --test "harness/!(claims)*.test.mjs"')
+  assert.equal(scripts['test:claims'], 'node --test "claims*.test.mjs"')
+  assert.equal(scripts.test, 'node --test "!(claims)*.test.mjs"')
 })
 
 /** A page with scoped regions, and a fixtures folder holding its fixture. */

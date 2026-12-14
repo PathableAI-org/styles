@@ -555,7 +555,7 @@ describe('snapshot and fixture', () => {
     )
   })
   void it('flags the harness and top-level files under fixtures', () => {
-    assert.deepEqual(kinds([modify('fixtures/harness/a.mjs', 'a', 'b')]), [
+    assert.deepEqual(kinds([modify('fixtures/checks/a.mjs', 'a', 'b')]), [
       'fixture',
     ])
     assert.deepEqual(kinds([modify('fixtures/README.md', 'a', 'b')]), [

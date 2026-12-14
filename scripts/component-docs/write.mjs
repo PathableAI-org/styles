@@ -27,11 +27,8 @@ import {
   storybookOnly,
 } from '@pathableai/component-pages'
 
-import {
-  checkOfficialFolder,
-  checkReactCoverage,
-} from '@pathableai/fixtures/harness/react-examples'
-import { modulesFor, readManifest } from '@pathableai/fixtures/harness/modules'
+import { checkOfficialFolder, checkReactCoverage } from '@pathableai/fixtures'
+import { modulesFor, readManifest } from '@pathableai/harness/modules'
 import { buildRenderedExamples } from './class-name-page.mjs'
 import {
   readCoverage,
@@ -89,7 +86,7 @@ export const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
  * official-folder rule (a `kind: static` page needs one).
  */
 export function reactRuleProblems(page, fixtures, examples) {
-  if (!examples) return checkOfficialFolder(page.slug, page, [])
+  if (!examples) return checkOfficialFolder(page.slug, page.data?.kind, [])
   return checkReactCoverage(
     `fixtures/${page.slug}`,
     [...fixtures.keys()].map((state) => `${state}.html`),

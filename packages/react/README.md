@@ -224,7 +224,7 @@ The `TextInput` component is the pilot.
   fieldset, not the `id`. In the error state it marks the controls named in `errorParts`, all by default.
 - Write a `fixtures/<slug>/<state>.jsx` example for every `<state>.html`, using
   only the public API. The parity, server-safe and CSS coverage checks are
-  `pnpm --filter @pathableai/fixtures check:react-parity`, `check:react-server`
+  `pnpm --filter @pathableai/harness check:react-parity`, `check:react-server`
   and `check:react-css`.
 - Declare `react.export` and `react.props`, with descriptions, on the page. Add
   a `react: { prop, value }` binding to every variant value. The props check in

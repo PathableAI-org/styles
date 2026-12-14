@@ -24,7 +24,7 @@ const root = join(import.meta.dirname, '..')
 /** Where the release's claim check writes its report. */
 export const RELEASE_REPORT_PATH = join(
   root,
-  'fixtures/.cache/release',
+  'harness/.cache/release',
   REPORT_ASSET_NAME,
 )
 
@@ -109,7 +109,7 @@ function gateProblems({ run, reportPath, componentsDir, env }) {
   rmSync(reportPath, { force: true })
   const check = run(
     'pnpm',
-    ['--filter', '@pathableai/fixtures', 'check:claims'],
+    ['--filter', '@pathableai/harness', 'check:claims'],
     {
       env: { ...env, FIXTURES_CLAIMS_REPORT: reportPath },
     },
