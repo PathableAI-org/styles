@@ -32,8 +32,13 @@ From the person, take the delivery issue number. This is the profile's
    Contract impact are accepted scope context, and the child's "What to build",
    Contract impact subset and Acceptance criteria define what this pull request
    must deliver; a parent item assigned to another child is not owed here.
-   Confirm the outcome, scope, contract impact, dependencies, claims and
-   implementation approach are sufficient. For High new behaviour, stop unless
+   The filed issue is confirmed scope: check yourself, without asking the
+   person, that its outcome, scope, contract impact, dependencies, claims and
+   implementation approach are sufficient. Draft any claims it lacks from its
+   acceptance criteria and record them under `Decided without asking` as
+   `drafted-claims`; stop only for an outcome, scope or acceptance criterion
+   the issue does not state, as the shared skill's Start says. For High new
+   behaviour, stop unless
    a maintainer has accepted the issue. Raise an understated tier and record
    it under `Decided without asking`; never lower one. For a component that
    embeds another component or is embedded in one, read both component pages
