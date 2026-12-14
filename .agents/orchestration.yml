@@ -103,7 +103,14 @@ models:
     model: opus
     effort: high
 
-merge: routine-self-merge
+# Plan-approved merging in shadow mode: routine (Standard and Light) pull
+# requests keep routine self-merge, High stays person-only, and the lead only
+# records what plan approval would have decided. .agents/git-workflow.md#merge-timing
+# states the rules.
+merge: plan-approved
+plan-approval:
+  mode: shadow
+  marker: merge:agent
 merge-rules: .agents/git-workflow.md#merge-timing
 merge-route: queue
 

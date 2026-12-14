@@ -131,6 +131,13 @@ and the High approval request asks the person to approve the named head
 including those decisions. A
 release pull request, the `hold` label and a person's request to wait are
 vetoes no agent merges past.
+
+The profile also opts in to the plugin's plan-approved merging, in shadow mode.
+Routine work is approved as above, and High work stays person-only, as do the
+plugin's default person-only classes. In shadow mode the lead only records
+whether plan approval would have let it self-merge, so the record can show
+later whether part of High work could move to plan approval. Nothing merges on
+that record.
 [Merge timing](../../.agents/git-workflow.md#merge-timing) states the rules.
 
 The lead that owns a pull request enqueues it itself and follows it until it

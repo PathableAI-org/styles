@@ -53,7 +53,10 @@ how the shared ones apply here. Stop for the person when:
   `.agents/git-workflow.md#merge-timing`) is ready for review: the person's
   approval of the named head SHA, including the Evidence section's
   `Decided without asking` entries, is asked once, by one session, as
-  [Approval](git-workflow.md#approval) sets. A routine pull request is not a
+  [Approval](git-workflow.md#approval) sets. Before asking, record the
+  `Plan approval: would self-merge …` Evidence line
+  ([Plan approval](git-workflow.md#plan-approval)); once the person answers,
+  add whether they changed anything. A routine pull request is not a
   stop point: once CI passes on its head, get its
   [approval](git-workflow.md#approval) from your coordinating session, or
   give it yourself when none coordinates you, enqueue it
