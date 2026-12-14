@@ -327,6 +327,24 @@ Either approval covers later heads only as
 [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
 sets; otherwise ask again.
 
+### Plan approval
+
+The profile uses the plugin's
+[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/main/plugins/pathable-engineering/skills/orchestrate/merging.md#plan-approval)
+in shadow mode. A routine (Standard or Light) pull request keeps the
+[routine approval](#approval) above, unchanged. High (needs a person) is not
+named a person-only class: in shadow mode a High pull request still needs the
+person's approval as [Approval](#approval) sets, and is scored on the plugin's
+six items. The plugin's
+[person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/main/plugins/pathable-engineering/skills/orchestrate/merging.md#person-only-classes)
+all apply by default, among them guardrail, CI, hook and permission files,
+release pull requests, new runtime dependencies and contract changes the issue
+did not accept. Switching `plan-approval.mode` to `on`
+must first decide which High classes stay person-only.
+
+In shadow mode the lead records the `Plan approval:` Evidence line as the
+plugin's shadow mode sets, and plan approval never merges a pull request.
+
 ### Vetoes
 
 No agent merges or enqueues past any of these, whatever approval it holds:
