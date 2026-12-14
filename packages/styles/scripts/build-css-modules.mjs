@@ -46,7 +46,7 @@ import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 import * as sass from 'sass'
 
-import { readUtilityClasses } from '@pathableai/harness/utilities'
+import { readUtilityClasses } from '@pathableai/component-docs/utilities'
 
 import { readCss } from './check-component-pages.mjs'
 import { stripUsaSelectors } from './strip-usa-selectors.mjs'

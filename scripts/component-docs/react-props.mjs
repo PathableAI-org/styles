@@ -7,7 +7,9 @@
  *   checkReactProps({ pages, coverage, entry })
  *
  * `pages` are the source pages ({ slug, file, data }), `coverage` is the map
- * coverageOf() returns and `entry` overrides the built types entry (tests).
+ * coverageOf() returns, `entry` overrides the built types entry (tests) and
+ * `folder` is the package folder that resolves `@pathableai/react` (default:
+ * the current folder).
  * A page is checked when it is covered and declares `react`. With no such
  * page the function returns without reading the types entry at all.
  *
@@ -29,13 +31,30 @@
  */
 
 import { existsSync } from 'node:fs'
-import { dirname, resolve, sep } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
+import process from 'node:process'
 
 import ts from 'typescript'
 
 import { REACT_PACKAGE } from '@pathableai/fixtures'
-import { resolveTypesEntry } from '@pathableai/harness/react-examples'
 import { ComponentDocsError } from '@pathableai/component-pages'
+
+/**
+ * The types entry of `@pathableai/react` as the package folder `folder`
+ * resolves it (by dependency or, in the package itself, by self-reference).
+ */
+export function resolveTypesEntry(folder) {
+  const { resolvedModule } = ts.resolveModuleName(
+    REACT_PACKAGE,
+    join(folder, 'package.json'),
+    {
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      module: ts.ModuleKind.ESNext,
+    },
+    ts.sys,
+  )
+  return resolvedModule?.resolvedFileName
+}
 
 const list = (value) => (Array.isArray(value) ? value : [])
 
@@ -243,7 +262,12 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
 }
 
 /** Throws ComponentDocsError when a covered page and the built types differ. */
-export function checkReactProps({ pages, coverage, entry }) {
+export function checkReactProps({
+  pages,
+  coverage,
+  entry,
+  folder = process.cwd(),
+}) {
   const covered = pages.filter(
     (page) =>
       page.data?.kind === 'static' &&
@@ -252,7 +276,7 @@ export function checkReactProps({ pages, coverage, entry }) {
   )
   if (covered.length === 0) return
 
-  const typesEntry = entry ?? resolveTypesEntry()
+  const typesEntry = entry ?? resolveTypesEntry(folder)
   if (!typesEntry || !existsSync(typesEntry)) {
     throw new Error(
       `React pages declare props, but ${REACT_PACKAGE} has no built types entry to compare them with; run \`pnpm --filter @pathableai/react build\``,

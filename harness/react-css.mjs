@@ -30,13 +30,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { readFixtures } from '@pathableai/fixtures'
 
-import { recordedImportGraph } from './css-imports.mjs'
+import { recordedImportGraph } from '@pathableai/component-docs/css-imports'
 import {
   fixturesFromArgv,
   foldersFromArgv,
   packageRoot,
 } from './fixtures-root.mjs'
-import { classesIn, classOwners, modulesFor, readManifest } from './modules.mjs'
+import {
+  classesIn,
+  classOwners,
+  modulesFor,
+} from '@pathableai/component-docs/css-modules'
+import { readManifest } from './modules.mjs'
 import { findBuiltPackageEntry, checkReactParity } from './react-parity.mjs'
 import { exportPath, owningPackageRoot } from './react-server.mjs'
 

@@ -72,7 +72,7 @@
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
  *     a static page must declare `accessibility`, its claim declaration,
- *     which harness/claims-declaration.mjs validates (declaring it
+ *     which @pathableai/component-docs/claims-declaration validates (declaring it
  *     enrolls the component; docs/testing/accessibility-claims.md), and a
  *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
@@ -131,19 +131,19 @@ import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
   pageSources,
+  readStylesManifest,
   reactRuleProblems,
 } from '@pathableai/component-docs/write'
 import {
   declarationErrors,
   enrolled,
-} from '@pathableai/harness/claims-declaration'
-import { readManifest } from '@pathableai/harness/modules'
+} from '@pathableai/component-docs/claims-declaration'
 import {
   readUtilityClasses,
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from '@pathableai/harness/utilities'
+} from '@pathableai/component-docs/utilities'
 
 import {
   ComponentDocsError,
@@ -820,7 +820,7 @@ async function main() {
         .map((problem) => `${problem.file}: ${problem.message}`),
     )
     const coverage = await coverageOf()
-    const manifest = readManifest()
+    const manifest = readStylesManifest(packageRoot)
     for (const page of pages) {
       const rendered = await pageSources(page, coverage, () => manifest).then(
         (sources) => renderForCheck(page, sources),

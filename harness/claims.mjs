@@ -42,7 +42,7 @@ import {
   declarationErrors,
   enrolled,
   removedDeclarations,
-} from './claims-declaration.mjs'
+} from '@pathableai/component-docs/claims-declaration'
 import {
   FAMILIES,
   accessibilityProblems,

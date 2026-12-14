@@ -390,6 +390,9 @@ importers:
 
   harness:
     dependencies:
+      '@pathableai/component-docs':
+        specifier: workspace:*
+        version: link:../scripts/component-docs
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../components
@@ -446,6 +449,9 @@ importers:
         specifier: workspace:^
         version: link:../styles
     devDependencies:
+      '@pathableai/component-docs':
+        specifier: workspace:*
+        version: link:../../scripts/component-docs
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
@@ -525,9 +531,6 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
-      '@pathableai/harness':
-        specifier: workspace:*
-        version: link:../../harness
       postcss:
         specifier: ^8.5.33
         version: 8.5.34
@@ -549,18 +552,27 @@ importers:
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
-      '@pathableai/harness':
-        specifier: workspace:*
-        version: link:../../harness
-      '@pathableai/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@pathableai/styles':
-        specifier: workspace:*
-        version: link:../../packages/styles
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.2.0
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
+      postcss:
+        specifier: ^8.5.33
+        version: 8.5.34
+      postcss-selector-parser:
+        specifier: ^7.2.1
+        version: 7.2.1
       prettier:
         specifier: ^3.10.1
         version: 3.10.2
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

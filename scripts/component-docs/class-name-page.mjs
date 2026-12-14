@@ -1,30 +1,63 @@
 /**
  * Gathers what the React `className` page renders from: the React examples of
- * every covered folder, rendered through the fixtures harness, with each
+ * every covered folder, rendered through the generator's own rendering core, with each
  * example's JSX source. The page itself is rendered by renderTarget of
  * @pathableai/component-pages.
  */
 
+import { join, resolve } from 'node:path'
+import process from 'node:process'
+
 import { groupByFolder } from '@pathableai/component-pages'
-import { readFixtures } from '@pathableai/fixtures'
+import { REACT_PACKAGE, readFixtures } from '@pathableai/fixtures'
+
+import { renderExamples } from './react-render.mjs'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+/**
+ * Renders the examples of the records to static markup. The compiled modules
+ * are written under the cache folder (outside node_modules, so Node resolves
+ * `@pathableai/react` from it by package self-reference of `packageDir`), and
+ * the built package is checked from there. Returns `{ errors, rendered }`,
+ * where `rendered` lists `{ where, imports, html }` for each example that
+ * rendered.
+ */
+async function renderRecords(records, packageDir, cache) {
+  const examples = records.flatMap(({ folder, examples: states }) =>
+    [...states].map(([state, { source }]) => ({
+      folder,
+      file: `${state}.jsx`,
+      source,
+    })),
+  )
+  const { errors, rendered } = await renderExamples(examples, {
+    base: resolve(cache ?? join(packageDir, '.cache', 'component-docs')),
+    notBuilt: `React examples exist, but ${REACT_PACKAGE} is not built where the calling package (${packageDir}) resolves it; run \`pnpm --filter @pathableai/react build\``,
+  })
+  return { errors, rendered }
+}
 
 /**
  * The `renderedExamples` input of the react target: `{ rendered }`, a Map of
  * folder (page slug) to `[{ where, html, source }]`, or `{ problems }` when an
  * example does not compile or render or the React package is not built. It
  * renders exactly the examples it read from `dir` (default: the reader's own
- * fixtures folder), whatever a harness command's `--fixtures` names, and throws when a rendered
- * example has no source among them.
+ * fixtures folder), and throws when a rendered example has no source among
+ * them. `packageDir` is the package folder whose `@pathableai/react` the
+ * examples import; `cache` is the folder that holds the compiled modules
+ * while they render (default: `.cache/component-docs` in `packageDir`). It
+ * must not be inside node_modules, so `@pathableai/react` resolves from it.
  */
-export async function buildRenderedExamples(coverage, dir) {
-  // Loaded here: the harness needs the fixtures package's dependencies.
-  const { renderReactExamples } =
-    await import('@pathableai/harness/react-parity')
+export async function buildRenderedExamples(
+  coverage,
+  dir,
+  packageDir = process.cwd(),
+  cache,
+) {
   const folders = [...coverage.keys()].sort(byText)
   const records = readFixtures(dir, { folders })
-  const result = await renderReactExamples(folders, { records })
+  const result = await renderRecords(records, packageDir, cache)
   if (result.errors.length > 0) return { problems: result.errors }
   const rendered = groupByFolder(result.rendered)
   const empty = folders.filter((folder) => !rendered.has(folder))

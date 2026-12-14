@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { checkFolder, classesIn } from './contract.mjs'
-import { readUtilityClasses, utilityPatterns } from './utilities.mjs'
+import {
+  readUtilityClasses,
+  utilityPatterns,
+} from '@pathableai/component-docs/utilities'
 
 const page = {
   data: {

@@ -49,7 +49,8 @@ import {
   foldersFromArgv,
   packageRoot,
 } from './fixtures-root.mjs'
-import { compileReactExample, findBuiltPackageEntry } from './react-parity.mjs'
+import { compileReactExample } from '@pathableai/component-docs/react-render'
+import { findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 const RENDER_SCRIPT = join(

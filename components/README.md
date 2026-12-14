@@ -20,8 +20,8 @@ The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
 `storybook` and `build-storybook` scripts write the human product pages.
 
-`pnpm --filter @pathableai/component-docs run generate react` runs at the end of the
-`@pathableai/react` `build` and writes one `<slug>.md` for each covered page
+The `component-docs react` command (the docs generator's bin, called from the
+React package folder) runs at the end of the `@pathableai/react` `build` and writes one `<slug>.md` for each covered page
 (for example `text-input.md`). The output directory is not committed, and no
 index is generated. There is no drift check: the build regenerates the pages
 every time, and a source or example problem fails the build.
@@ -45,7 +45,7 @@ the React pages leave it out. The styles build writes it to
 - The styles check verifies that its links resolve inside the package and that
   its imports resolve through `exports`.
 
-The React build (`pnpm --filter @pathableai/component-docs run generate react`) writes it to
+The React build (its `component-docs react` step) writes it to
 `packages/react/agent-guidance/pathable-react/SKILL.md`, beside `references/`.
 The file is not committed, and the whole `packages/react/agent-guidance/`
 folder is generated. It has generated front matter of only `name` and

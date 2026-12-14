@@ -113,7 +113,7 @@ async function collect(tree, label, work) {
       maxBuffer: 1 << 28,
     })
   for (const name of PACKAGES) run('pnpm', ['--filter', name, 'build'])
-  run('node', ['scripts/component-docs/cli.mjs', 'storybook'])
+  run('pnpm', ['--filter', '@pathable/storybook', 'generate'])
   const files = new Map()
   const add = async (prefix, dir, keep) => {
     for (const [path, full] of await walk(dir)) {

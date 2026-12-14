@@ -28,8 +28,9 @@ styles build missing says so and names that command.
 ## Exports
 
 Another workspace imports a harness module only through a role-named subpath:
-`./axe`, `./claims-declaration`, `./modules`, `./react-examples`,
-`./react-parity` and `./utilities`.
+`./axe` and `./modules`. The utility-class rules, the claims declaration rules,
+the CSS module helpers and the React example rendering core the harness uses
+now come from `@pathableai/component-docs`, which exports them.
 
 ## Running a command against scratch fixtures
 

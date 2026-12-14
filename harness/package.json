@@ -6,11 +6,7 @@
   "type": "module",
   "exports": {
     "./axe": "./axe.mjs",
-    "./claims-declaration": "./claims-declaration.mjs",
-    "./modules": "./modules.mjs",
-    "./react-examples": "./react-examples.mjs",
-    "./react-parity": "./react-parity.mjs",
-    "./utilities": "./utilities.mjs"
+    "./modules": "./modules.mjs"
   },
   "scripts": {
     "check": "pnpm check:contract && pnpm check:axe && pnpm check:modules && pnpm check:dark-background",
@@ -28,6 +24,7 @@
     "test": "node --test \"!(claims)*.test.mjs\""
   },
   "dependencies": {
+    "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",
     "@pathableai/react": "workspace:*",

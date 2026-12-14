@@ -25,10 +25,11 @@ import {
   renderTarget,
 } from '@pathableai/component-pages'
 
-import { coverageOf, repoRoot } from '@pathableai/component-docs/sources'
-import { OUTPUTS, gatherTarget } from '@pathableai/component-docs/write'
+import { coverageOf } from '@pathableai/component-docs/sources'
+import { gatherTarget } from '@pathableai/component-docs/write'
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
+const repoRoot = resolve(import.meta.dirname, '..')
 const guidanceDir = 'agent-guidance'
 const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
 const componentPagesRelativePath =
@@ -314,7 +315,9 @@ function reactPackageRoot() {
 
 /**
  * What the generator writes for the React guidance, built in-process the way
- * scripts/component-docs/cli.mjs does for its `react` target. Nothing is
+ * scripts/component-docs/cli.mjs does for its `react` target. It renders the
+ * className page's examples through a cache under the React package's
+ * `.cache` folder, which it writes and removes; the guidance itself is not
  * written to disk.
  */
 export async function expectedReactGuidance() {
@@ -331,10 +334,16 @@ export async function expectedReactGuidance() {
       coverage,
       entryPoint: readEntryPoint(),
       classNamePage: true,
+      packageDir: reactRoot,
+      manifest: '@pathableai/styles/css/manifest.json',
+      cache: join(reactRoot, '.cache', 'component-docs'),
     }),
   )
   for (const [file, contents] of files) {
-    generated.set(toPackagePath(join(OUTPUTS.react.dir, file)), contents)
+    generated.set(
+      toPackagePath(join(reactRoot, componentPagesRelativePath, file)),
+      contents,
+    )
   }
   return { coverage: [...coverage.keys()], generated }
 }

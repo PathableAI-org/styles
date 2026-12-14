@@ -23,7 +23,7 @@ import {
   REGION_WIDTHS,
 } from '@pathableai/component-pages'
 import { VISUAL_FAMILIES } from './claims-visual.mjs'
-import { enrolled } from './claims-declaration.mjs'
+import { enrolled } from '@pathableai/component-docs/claims-declaration'
 import {
   cases,
   pageMarkdown,

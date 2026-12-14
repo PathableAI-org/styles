@@ -6,24 +6,11 @@
 
 import { existsSync } from 'node:fs'
 
+import { resolveTypesEntry } from '@pathableai/component-docs/react-props'
 import { REACT_PACKAGE } from '@pathableai/fixtures'
 import ts from 'typescript'
 
 import { packageRoot } from './fixtures-root.mjs'
-
-/** The package's types entry, resolved as a consumer of the workspace would. */
-export function resolveTypesEntry() {
-  const { resolvedModule } = ts.resolveModuleName(
-    REACT_PACKAGE,
-    `${packageRoot}/package.json`,
-    {
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      module: ts.ModuleKind.ESNext,
-    },
-    ts.sys,
-  )
-  return resolvedModule?.resolvedFileName
-}
 
 /**
  * The names of the value exports of `@pathableai/react`, read from its types
@@ -31,7 +18,7 @@ export function resolveTypesEntry() {
  * values, so an example cannot import them. `entry` overrides the resolved
  * types entry (tests). Throws when the package is not built.
  */
-export function readPublicExports(entry = resolveTypesEntry()) {
+export function readPublicExports(entry = resolveTypesEntry(packageRoot)) {
   if (!entry || !existsSync(entry)) {
     throw new Error(
       `React examples exist, but ${REACT_PACKAGE} has no built types entry to read its public exports from; run \`pnpm --filter @pathableai/react build\``,

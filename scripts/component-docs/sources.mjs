@@ -48,5 +48,3 @@ export function coverageOf(dir) {
       .map(({ folder }) => [folder, {}]),
   )
 }
-
-export { repoRoot } from './paths.mjs'
