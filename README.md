@@ -27,7 +27,7 @@ Each folder in `pnpm-workspace.yaml` is a workspace with its own
 | `@pathable/storybook-contracts` | `packages/storybook-contracts` | The package root                                                                                         |
 | `@pathableai/component-pages`   | `components`                   | The package root ([Reading pages from code](components/README.md#reading-pages-from-code))               |
 | `@pathableai/fixtures`          | `fixtures`                     | The reader, `readFixtures` ([Reading fixtures from code](fixtures/README.md#reading-fixtures-from-code)) |
-| `@pathableai/harness`           | `harness`                      | `./axe` and `./modules`; no workspace depends on it                                                      |
+| `@pathableai/harness`           | `harness`                      | `./axe` and `./modules`; only the root depends on it                                                     |
 | `@pathableai/component-docs`    | `scripts/component-docs`       | Its `component-docs` bin and one subpath per shared module ([README](scripts/component-docs/README.md))  |
 | `@pathable/root`                | the repository root            | `./packed-packages`                                                                                      |
 | `@pathable/storybook`           | `apps/storybook`               | Its package scripts                                                                                      |
@@ -50,8 +50,8 @@ file, tests included:
   smoke app's consumer sources are left out of this rule: they resolve
   against the packed packages its test installs.
 
-The declared dependencies form no cycle: no workspace depends on
-`@pathableai/harness`, and the docs generator, `@pathableai/component-docs`,
+The declared dependencies form no cycle: no workspace other than the root
+depends on `@pathableai/harness`, and the docs generator, `@pathableai/component-docs`,
 depends only on the component pages and the fixture data. Until the cycle
 check lands ([#1363](https://github.com/PathableAI-org/styles/issues/1363)),
 the root's recursive scripts still pass `--no-sort`, and `pnpm build` lists its

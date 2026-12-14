@@ -20,8 +20,9 @@ component-docs <styles|react|storybook> --out <dir> [--manifest <specifier>] [--
   folder. It must be a folder the target owns: each run deletes the files
   there that match the target's pattern (`*.md` for styles other than
   `index.md` and for react, `*.mdx` and `*.stories.ts` for storybook) and that
-  it does not produce. The react target also writes the entry point `SKILL.md`
-  and the className page one level above `--out`, beside `references/`.
+  it does not produce. The react target also writes the className page
+  `class-name.md` one level above `--out` and the entry point `SKILL.md` two
+  levels above it.
 - `--manifest <specifier>`: the CSS manifest as a module specifier, such as
   `@pathableai/styles/css/manifest.json`, resolved from the current folder.
   The styles and react targets need it.
@@ -40,6 +41,8 @@ caller's arguments and current folder. A bad command line fails with a
 - `./css-imports`: the load hooks that record CSS imports of the built React
   package.
 - `./css-modules`: `classesIn`, `classOwners` and `modulesFor`.
+- `./react-props`: `resolveTypesEntry`, the types entry of `@pathableai/react`
+  resolved from a given folder.
 - `./react-render`: compile, import and render a React example to static
   markup.
 - `./sources`: reads fixtures and the React coverage.
