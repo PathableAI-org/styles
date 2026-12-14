@@ -4,7 +4,7 @@
  * are tested without building the styles.
  */
 
-import { classesIn, modulesFor } from '@pathableai/harness/modules'
+import { classesIn, modulesFor } from '@pathableai/component-docs/css-modules'
 
 /** The viewports the capture renders each fixture at. */
 export const VIEWPORTS = {

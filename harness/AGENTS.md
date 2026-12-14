@@ -18,6 +18,11 @@ Read [README.md](README.md) first. These rules apply to code in `harness/`.
   package folder a React stylesheet import resolved to. Nothing else reads
   files from it.
 - A check that moves keeps its messages.
+- The harness is a leaf: no workspace depends on it; only root scripts and CI
+  call it. A pure module that another workspace also needs (the
+  utility-class rules, the claims declaration rules, the CSS module helpers,
+  the React example rendering core) lives in `@pathableai/component-docs`,
+  and the harness imports it from there by package name.
 - Add an `exports` subpath only for a module another workspace imports.
 - `page.html` is private: reach it only through the page renderer in
   `modules.mjs`.

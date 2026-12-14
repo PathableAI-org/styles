@@ -1,25 +1,34 @@
 #!/usr/bin/env node
 /**
- * Gathers the sources of the component pages (components/, fixtures/, the
- * React examples), has @pathableai/component-pages render them and writes the
- * output. It renders nothing itself.
+ * The `component-docs` bin. Gathers the sources of the component pages
+ * (components/, fixtures/, the React examples), has @pathableai/component-pages
+ * render them and writes the output. It renders nothing itself and builds no
+ * path into another workspace: the caller runs it from its own package folder
+ * and names where to write.
  *
- *   pnpm --filter @pathableai/component-docs run generate styles
- *       packages/styles/components/<slug>.md, SKILL.md, index.md
- *   pnpm --filter @pathableai/component-docs run generate react
- *       packages/react/agent-guidance/pathable-react/references/components/<slug>.md (build time, not committed)
- *       and, beside references/, the generated entry point SKILL.md
- *   pnpm --filter @pathableai/component-docs run generate storybook
- *       apps/storybook/generated/
+ *   component-docs <styles|react|storybook> --out <dir> [--manifest <specifier>] [--cache <dir>]
  *
- * The react target then runs the props check (react-props.mjs): the pages'
- * React declarations against the built types of @pathableai/react.
+ * - `--out <dir>` (required): the folder to write, resolved against the
+ *   current folder;
+ * - `--manifest <specifier>`: the CSS manifest as a module specifier, such as
+ *   `@pathableai/styles/css/manifest.json`, resolved from the current folder;
+ *   the styles and react targets need it;
+ * - `--cache <dir>`: where the react target renders its examples (default:
+ *   `.cache/component-docs` in the current folder).
+ *
+ * The current folder is the caller's package folder: its package.json gives
+ * the version and peer dependencies, and `@pathableai/react` resolves from it.
+ * The react target writes the className page and the entry point SKILL.md in
+ * the folders above `--out` (keys that start with "../"), then runs the props
+ * check (react-props.mjs).
  *
  * How to write a source page and its placeholders: components/README.md.
  */
 
+import { join, relative, resolve } from 'node:path'
+import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import { relative } from 'node:path'
+import { parseArgs } from 'node:util'
 
 import {
   TARGETS,
@@ -29,23 +38,48 @@ import {
 } from '@pathableai/component-pages'
 
 import { checkReactProps } from './react-props.mjs'
-import { coverageOf, repoRoot } from './sources.mjs'
+import { coverageOf } from './sources.mjs'
 import { OUTPUTS, gatherTarget, writeFiles } from './write.mjs'
 
+const usage = (argv) =>
+  new Error(
+    `usage: cli.mjs <${TARGETS.join('|')}> --out <dir> [--manifest <specifier>] [--cache <dir>]; received "${argv.join(' ')}"`,
+  )
+
 export async function main(argv) {
-  const [target, ...rest] = argv
-  // There are no flags yet: anything after the target is an error.
-  if (!TARGETS.includes(target) || rest.length > 0) {
-    throw new Error(
-      `usage: cli.mjs <${TARGETS.join('|')}>; received "${argv.join(' ')}"`,
-    )
+  let parsed
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        out: { type: 'string' },
+        manifest: { type: 'string' },
+        cache: { type: 'string' },
+      },
+    })
+  } catch {
+    throw usage(argv)
   }
-  const { dir, pattern } = OUTPUTS[target]
+  const {
+    positionals: [target, ...rest],
+    values,
+  } = parsed
+  if (!TARGETS.includes(target) || rest.length > 0 || !values.out) {
+    throw usage(argv)
+  }
+  const packageDir = process.cwd()
+  const dir = resolve(values.out)
+  const cache = resolve(values.cache ?? join('.cache', 'component-docs'))
+  const { pattern } = OUTPUTS[target]
   const pages = target === 'react' ? readPages() : undefined
   const coverage = target === 'react' ? coverageOf() : undefined
   // The react target's file map also holds the className page and the entry
   // point, beside references/ (keys that start with "../").
   const inputs = await gatherTarget(target, {
+    packageDir,
+    manifest: values.manifest,
+    cache,
     pages,
     coverage,
     ...(target === 'react' && {
@@ -54,10 +88,11 @@ export async function main(argv) {
     }),
   })
   const files = renderTarget(target, inputs)
-  const where = relative(repoRoot, dir)
+  const where = relative(packageDir, dir)
   writeFiles(dir, files, pattern)
   console.log(`[component-docs] Wrote ${files.size} file(s) to ${where}`)
-  if (target === 'react') checkReactProps({ pages, coverage })
+  if (target === 'react')
+    checkReactProps({ pages, coverage, folder: packageDir })
 }
 
 if (

@@ -28,10 +28,10 @@ import process from 'node:process'
 import { readPages } from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
 
-import { enrolled } from './claims-declaration.mjs'
+import { enrolled } from '@pathableai/component-docs/claims-declaration'
 import { installedStylesRoot } from './css.mjs'
 import { cachePath, packageRoot, takeFixtures } from './fixtures-root.mjs'
-import { modulesFor } from './modules.mjs'
+import { modulesFor } from '@pathableai/component-docs/css-modules'
 
 /**
  * Paths whose change can alter any claim, so every enrolled component runs:

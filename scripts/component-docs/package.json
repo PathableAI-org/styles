@@ -2,26 +2,36 @@
   "name": "@pathableai/component-docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Gathers what @pathableai/component-pages renders from (the source pages, the HTML fixtures and the React examples in fixtures/<slug>/<state>.jsx) and writes its output for @pathableai/styles, @pathableai/react and the styles Storybook. It renders nothing itself.",
+  "description": "Gathers what @pathableai/component-pages renders from (the source pages, the HTML fixtures and the React examples in fixtures/<slug>/<state>.jsx) and writes it where its caller says. The caller passes the CSS manifest and the output folder; the package builds no path into another workspace. It is also the shared home of the pure modules the harness and the styles checks use.",
   "type": "module",
   "scripts": {
-    "generate": "node cli.mjs",
     "test": "node --test \"*.test.mjs\""
   },
   "dependencies": {
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",
-    "@pathableai/harness": "workspace:*",
-    "@pathableai/react": "workspace:*",
-    "@pathableai/styles": "workspace:*",
+    "jsdom": "^31.0.1",
+    "parse5": "^8.1.1",
+    "postcss": "^8.5.33",
+    "postcss-selector-parser": "^7.2.1",
     "prettier": "^3.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
     "yaml": "^2.9.1"
   },
   "exports": {
+    "./claims-declaration": "./claims-declaration.mjs",
+    "./css-imports": "./css-imports.mjs",
+    "./css-modules": "./css-modules.mjs",
+    "./react-render": "./react-render.mjs",
     "./sources": "./sources.mjs",
+    "./utilities": "./utilities.mjs",
     "./write": "./write.mjs"
+  },
+  "bin": {
+    "component-docs": "./cli.mjs"
   }
 }

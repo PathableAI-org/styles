@@ -72,7 +72,7 @@
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
  *     a static page must declare `accessibility`, its claim declaration,
- *     which harness/claims-declaration.mjs validates (declaring it
+ *     which @pathableai/component-docs/claims-declaration validates (declaring it
  *     enrolls the component; docs/testing/accessibility-claims.md), and a
  *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
@@ -120,6 +120,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -136,14 +137,13 @@ import {
 import {
   declarationErrors,
   enrolled,
-} from '@pathableai/harness/claims-declaration'
-import { readManifest } from '@pathableai/harness/modules'
+} from '@pathableai/component-docs/claims-declaration'
 import {
   readUtilityClasses,
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from '@pathableai/harness/utilities'
+} from '@pathableai/component-docs/utilities'
 
 import {
   ComponentDocsError,
@@ -176,6 +176,22 @@ const storybookIndex = join(
   repoRoot,
   'apps/storybook/storybook-static/index.json',
 )
+
+/** The parsed dist/css/manifest.json, through this package's own export; throws if unbuilt. */
+function readManifest() {
+  const hint =
+    'dist/css/manifest.json is missing: run `pnpm --filter @pathableai/styles build` first'
+  let path
+  try {
+    path = createRequire(import.meta.url).resolve(
+      '@pathableai/styles/css/manifest.json',
+    )
+  } catch {
+    throw new Error(hint)
+  }
+  if (!existsSync(path)) throw new Error(hint)
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
 
 /** Whether the page documents unprefixed USWDS names rather than one component. */
 const isUswdsPage = (page) => isUswdsKind(page.data.kind)

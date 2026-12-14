@@ -7,8 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
@@ -38,6 +37,9 @@ import {
   renderTarget,
   writeFiles,
 } from './write.mjs'
+
+/** The real React package folder: the caller of the generator's react target. */
+const reactFolder = resolve(import.meta.dirname, '../../packages/react')
 
 const frontMatter = '---\nname: Widget\nslug: widget\n---\n\n'
 const page = (body) => ({
@@ -1627,12 +1629,7 @@ describe('component docs: consumer entry point', () => {
   describe('the real source', () => {
     const real = readEntryPoint()
     const peerDependencies = JSON.parse(
-      readFileSync(
-        createRequire(import.meta.url).resolve(
-          '@pathableai/react/package.json',
-        ),
-        'utf8',
-      ),
+      readFileSync(join(reactFolder, 'package.json'), 'utf8'),
     ).peerDependencies
 
     it('renders react under 8 KiB with the real peer ranges', () => {
@@ -1796,7 +1793,7 @@ describe('component docs: every official component has a React page', () => {
 
 describe('component docs: the real repository', () => {
   it('renders the text-input React page', async () => {
-    const files = await renderTarget('react')
+    const files = await renderTarget('react', { packageDir: reactFolder })
     assert.ok(files.has('text-input.md'))
     assert.ok(!files.has('index.md'))
     const output = files.get('text-input.md')

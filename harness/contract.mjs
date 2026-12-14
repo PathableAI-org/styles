@@ -44,7 +44,7 @@ import {
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from './utilities.mjs'
+} from '@pathableai/component-docs/utilities'
 import { readPages } from '@pathableai/component-pages'
 
 import { utilitiesCssPath } from './css.mjs'
@@ -55,7 +55,8 @@ import {
 } from '@pathableai/fixtures'
 
 import { fixturesFromArgv, foldersFromArgv } from './fixtures-root.mjs'
-import { classOwners, classesIn, readManifest } from './modules.mjs'
+import { classOwners, classesIn } from '@pathableai/component-docs/css-modules'
+import { readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
 export { classesIn }

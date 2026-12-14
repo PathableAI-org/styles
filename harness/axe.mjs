@@ -38,7 +38,8 @@ import {
   fixturesFromArgv,
   foldersFromArgv,
 } from './fixtures-root.mjs'
-import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
+import { modulesFor } from '@pathableai/component-docs/css-modules'
+import { moduleHref, readManifest, renderPage } from './modules.mjs'
 
 /** Page-level rules that cannot apply to a fragment; see README.md. */
 export const DISABLED_RULES = [

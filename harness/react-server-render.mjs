@@ -22,7 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { captureOwnerStack } from 'react'
 import { renderToPipeableStream } from 'react-server-dom-parcel/server'
 
-import { registerCssHooks } from './css-imports.mjs'
+import { registerCssHooks } from '@pathableai/component-docs/css-imports'
 
 const UNKNOWN = 'unknown component'
 

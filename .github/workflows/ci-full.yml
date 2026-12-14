@@ -156,6 +156,7 @@ jobs:
               - 'packages/react/**'
               - 'fixtures/**'
               - 'harness/**'
+              - 'scripts/component-docs/**'
               - 'components/**'
               - 'pnpm-lock.yaml'
               - '.github/actions/setup/**'
@@ -250,6 +251,7 @@ jobs:
               - 'components/pages/*.md'
               - 'fixtures/**'
               - 'harness/**'
+              - 'scripts/component-docs/**'
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
               - 'packages/styles/scripts/**'
@@ -264,6 +266,7 @@ jobs:
             fixtures: &fixtures
               - 'fixtures/**'
               - 'harness/**'
+              - 'scripts/component-docs/**'
               - 'components/*.md'
               - 'components/pages/*.md'
               - 'packages/styles/scripts/check-component-pages.mjs'

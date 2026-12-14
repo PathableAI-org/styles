@@ -603,7 +603,7 @@ schema for those rules and the exact messages; this guide does not restate
 them.
 
 The component page check and the runner share one validator
-(`harness/claims-declaration.mjs`), which calls the schema and adds
+(`scripts/component-docs/claims-declaration.mjs`), which calls the schema and adds
 the rules that read the fixtures and the page's history. The runner fails
 before running anything when it reports an error. The rules that stay in the
 validator are:

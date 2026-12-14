@@ -14,6 +14,8 @@
 import { Buffer } from 'node:buffer'
 import { inflateSync } from 'node:zlib'
 
+import { TEXT_ENTRY_FIELD } from '@pathableai/component-docs/claims-declaration'
+
 /** The families this module checks. */
 export const VISUAL_FAMILIES = [
   'text-contrast',
@@ -813,10 +815,6 @@ export function restoreScroll() {
   }
   scrolled.clear()
 }
-
-/** The text-entry fields the field rule measures: one source for the rule and the declaration check. */
-export const TEXT_ENTRY_FIELD =
-  'select, textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color])'
 
 /**
  * In page: the fields of the scope with the border box of what draws their

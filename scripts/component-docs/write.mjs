@@ -28,22 +28,29 @@ import {
 } from '@pathableai/component-pages'
 
 import { checkOfficialFolder, checkReactCoverage } from '@pathableai/fixtures'
-import { modulesFor, readManifest } from '@pathableai/harness/modules'
 import { buildRenderedExamples } from './class-name-page.mjs'
-import { coverageOf, examplesOf, fixturesOf, repoRoot } from './sources.mjs'
+import { modulesFor } from './css-modules.mjs'
+import { coverageOf, examplesOf, fixturesOf } from './sources.mjs'
 
-/** Where the styles build writes the pages and index it ships. */
-export const stylesOutputDir = join(repoRoot, 'packages/styles/components')
-export const reactOutputDir = join(
-  repoRoot,
-  'packages/react/agent-guidance/pathable-react/references/components',
-)
-const packageRequire = createRequire(import.meta.url)
-const stylesManifest = packageRequire.resolve('@pathableai/styles/package.json')
-export const reactManifest = packageRequire.resolve(
-  '@pathableai/react/package.json',
-)
-export const storybookOutputDir = join(repoRoot, 'apps/storybook/generated')
+/**
+ * The parsed dist/css/manifest.json of @pathableai/styles, resolved from the
+ * package folder `packageDir`; throws if the styles package is unbuilt.
+ */
+export function readStylesManifest(
+  packageDir = process.cwd(),
+  specifier = '@pathableai/styles/css/manifest.json',
+) {
+  const hint =
+    'dist/css/manifest.json is missing: run `pnpm --filter @pathableai/styles build` first'
+  let path
+  try {
+    path = createRequire(join(packageDir, 'package.json')).resolve(specifier)
+  } catch {
+    throw new Error(hint)
+  }
+  if (!existsSync(path)) throw new Error(hint)
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
 
 /**
  * The CSS module files a page's fixtures need together: the union of
@@ -115,14 +122,20 @@ export async function pageSources(page, coverage, getManifest) {
  * Gathers the inputs of renderTarget for one target, as plain data. The entry point (and, with
  * it, the styles index) is rendered when `entryPoint` is given, or for the
  * styles target when no pages are passed; `classNamePage` adds the React
- * className page.
+ * className page. `packageDir` is the caller's package folder (default: the
+ * current folder), which supplies the versions, the peer dependencies and the
+ * resolution of `manifest` (a module specifier) and of `@pathableai/react`;
+ * `cache` is where the className page renders its examples.
  */
 export async function gatherTarget(
   target,
   {
     pages,
     coverage,
-    loadManifest = readManifest,
+    packageDir = process.cwd(),
+    manifest: manifestSpecifier,
+    cache,
+    loadManifest = () => readStylesManifest(packageDir, manifestSpecifier),
     entryPoint,
     classNamePage = false,
   } = {},
@@ -160,14 +173,21 @@ export async function gatherTarget(
   if (target !== 'styles') inputs.reactSources = readReactSources()
   if (target === 'styles') {
     inputs.versions = {
-      styles: JSON.parse(readFileSync(stylesManifest, 'utf8')).version,
+      styles: JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'))
+        .version,
     }
   }
   if (target === 'react') {
     inputs.peerDependencies =
-      JSON.parse(readFileSync(reactManifest, 'utf8')).peerDependencies ?? {}
+      JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'))
+        .peerDependencies ?? {}
     if (classNamePage) {
-      inputs.renderedExamples = await buildRenderedExamples(coverage)
+      inputs.renderedExamples = await buildRenderedExamples(
+        coverage,
+        undefined,
+        packageDir,
+        cache,
+      )
     }
   }
   return inputs
@@ -197,9 +217,9 @@ export function writeFiles(dir, files, pattern) {
   for (const [file, contents] of files) writeFileSync(join(dir, file), contents)
 }
 
-/** Output directory and the files a writer owns in it, per target. */
+/** The files a writer owns in its output folder, per target. The caller supplies the folder. */
 export const OUTPUTS = {
-  styles: { dir: stylesOutputDir, pattern: /^(?!index\.md$).*\.md$/u },
-  react: { dir: reactOutputDir, pattern: /\.md$/u },
-  storybook: { dir: storybookOutputDir, pattern: /\.(?:mdx|stories\.ts)$/u },
+  styles: { pattern: /^(?!index\.md$).*\.md$/u },
+  react: { pattern: /\.md$/u },
+  storybook: { pattern: /\.(?:mdx|stories\.ts)$/u },
 }

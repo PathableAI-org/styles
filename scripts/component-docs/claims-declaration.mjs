@@ -19,7 +19,9 @@ import {
 import { readFixtures } from '@pathableai/fixtures'
 import { JSDOM } from 'jsdom'
 
-import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
+/** The text-entry fields the field rule measures: one source for the rule and the declaration check. */
+export const TEXT_ENTRY_FIELD =
+  'select, textarea, input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=image],[type=file],[type=color])'
 
 const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
