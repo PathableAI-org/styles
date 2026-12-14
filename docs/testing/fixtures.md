@@ -5,7 +5,11 @@ The top-level [`fixtures/`](../../fixtures/) workspace package
 `@pathableai/styles` components: one folder per component page, one file per
 state. A fixture is the reference markup a consuming application copies, so
 it models classes, structure and ARIA exactly as a well-built client
-application should write them.
+application should write them. The workspace is data: its reader
+`readFixtures` is the one way code reads the fixtures, and its own checks
+cover only the fixture files. The checks that need built packages, a browser or
+several workspaces together are in the top-level [`harness/`](../../harness/)
+workspace (`@pathableai/harness`, private).
 
 How to write a fixture, and the ARIA rules fixtures are held to, are in
 [`fixtures/README.md`](../../fixtures/README.md). This page covers how the
@@ -22,24 +26,33 @@ Where a fixture and today's markup differ, the markup moves to the fixture.
 
 Each check takes a list of component folders and defaults to every folder.
 
-| Check           | Command                                                    | Runs on                                               |
-| --------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
-| html-validate   | `pnpm --filter @pathableai/fixtures check:html`            | Every fixture                                         |
-| Contract        | `pnpm --filter @pathableai/fixtures check:contract`        | Every folder                                          |
-| axe             | `pnpm --filter @pathableai/fixtures check:axe`             | Every folder                                          |
-| Modules         | `pnpm --filter @pathableai/fixtures check:modules`         | Every folder                                          |
-| Dark background | `pnpm --filter @pathableai/fixtures check:dark-background` | Every folder                                          |
-| Harness tests   | `pnpm --filter @pathableai/fixtures test`                  | The harness's own unit tests, except the claims tests |
-| All five        | `pnpm --filter @pathableai/fixtures check`                 | Every folder                                          |
+| Check           | Command                                                   | Runs on                                                  |
+| --------------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| Fixture data    | `pnpm --filter @pathableai/fixtures check`                | Every fixture: the reader, html-validate, React examples |
+| Data tests      | `pnpm --filter @pathableai/fixtures test`                 | The data workspace's own unit tests                      |
+| Contract        | `pnpm --filter @pathableai/harness check:contract`        | Every folder                                             |
+| axe             | `pnpm --filter @pathableai/harness check:axe`             | Every folder                                             |
+| Modules         | `pnpm --filter @pathableai/harness check:modules`         | Every folder                                             |
+| Dark background | `pnpm --filter @pathableai/harness check:dark-background` | Every folder                                             |
+| Harness tests   | `pnpm --filter @pathableai/harness test`                  | The harness's own unit tests, except the claims tests    |
+| Harness checks  | `pnpm --filter @pathableai/harness check`                 | The four harness checks above, on every folder           |
 
-The accessibility claims check (`check:claims`) and its tests (`test:claims`)
-are separate from these five; see [Accessibility claims](accessibility-claims.md).
-`test` runs every `harness/*.test.mjs` file except the `claims*` ones, which
-only `test:claims` runs.
+The data check and its tests need no build. The harness checks need the styles
+and React builds. The accessibility claims check (`check:claims`) and its
+tests (`test:claims`) belong to the harness and are separate from these; see
+[Accessibility claims](accessibility-claims.md). The harness `test` runs every
+`harness/*.test.mjs` file except the `claims*` ones, which only `test:claims`
+runs. The harness reads `FIXTURES_ROOT`, when set, as the folder of fixtures to
+check, and passes it to the reader; the reader reads no environment variable.
 
 Run locally, axe also checks any folders CI defers (see [In CI](#in-ci)); none
 are deferred now, so any violation or incomplete result is a real failure.
 
+- **Fixture data** (`pnpm --filter @pathableai/fixtures check`) reads every
+  fixture through `readFixtures`, which fails on a folder layout or file name
+  problem, an example with no matching fixture, or a malformed description
+  comment, then runs html-validate and the React example rules that need no
+  other workspace.
 - **html-validate** uses the `html-validate:recommended` and
   `html-validate:a11y` presets, plus `no-missing-references`, with
   `no-redundant-role` allowing only `role="list"` on a `<ul>` and
@@ -49,8 +62,7 @@ are deferred now, so any violation or incomplete result is a real failure.
   `html-validate-*` directive comments. It is cheap, so CI runs it on every
   fixture.
 - **Contract** fails when a folder is not named after a page
-  in `components/`, when a fixture's file name is not a
-  kebab-case state name (`^[a-z][a-z0-9]*(-[a-z0-9]+)*\.html$`), when a
+  in `components/`, when a
   `pathable-*` class in a fixture is not in the `classes` of any module in
   `@pathableai/styles/dist/css/manifest.json`, when a `pathable-` class in a
   fixture that `dist/utilities.css` defines (the package ships none) is
@@ -69,7 +81,7 @@ are deferred now, so any violation or incomplete result is a real failure.
   fails, and so does any axe "incomplete" result; there is no exceptions
   mechanism or allowlist. Each is listed with its nodes in the output and in
   the GitHub job summary. It writes a JSON report to
-  `fixtures/.cache/axe-report.json`, or to `FIXTURES_AXE_REPORT`. It fails
+  `harness/.cache/axe-report.json`, or to `FIXTURES_AXE_REPORT`. It fails
   if a linked stylesheet does not load.
 - **Modules** renders each fixture twice, at 1280 px and 375 px wide: once on
   a page that links only `dist/styles.css`, once on the module page axe uses.
@@ -80,7 +92,7 @@ are deferred now, so any violation or incomplete result is a real failure.
   values (the first 20 per fixture and viewport). It checks that the modules
   split the bundle without changing what a fixture renders.
 
-The contract, axe and modules checks need the built stylesheet, so run
+The harness contract, axe and modules checks need the built stylesheet, so run
 `pnpm --filter @pathableai/styles build` first.
 
 The modules are slices of `dist/styles.css` in `pathable-all.scss` order, not
@@ -97,7 +109,7 @@ Every fixture check runs in exactly one job of
 [`.github/workflows/ci-full.yml`](../../.github/workflows/ci-full.yml), in
 parallel, each on every fixture folder. `CI result` requires them and treats a
 skip as passing. The jobs run on a pull request that changes `fixtures/**`,
-`components/*.md`, `components/pages/*.md`,
+`harness/**`, `components/*.md`, `components/pages/*.md`,
 `packages/styles/scripts/check-component-pages.mjs`, `components/**/*.mjs`,
 `components/package.json`,
 `build-css-modules.mjs`, `build-css-modules.test.mjs`,
@@ -109,21 +121,21 @@ skip as passing. The jobs run on a pull request that changes `fixtures/**`,
 `fixtures-harness` also runs when a
 pull request changes `packages/react/**` or any file under `components/`.
 
-| Job                                                                  | Runs                                                                                                                                                                                                            |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fixtures-static` (Fixture lint, html-validate and CSS module tests) | markdownlint and Prettier on `fixtures/`, because CI Full's Prettier job does not cover HTML; the CSS module build tests (`test:css-modules` in `@pathableai/styles`); html-validate on every folder. No build. |
-| `fixtures-harness` (Fixture harness tests and contract check)        | After building both packages, the harness tests (`test`, without the claims tests), including the integration tests that feed known-bad markup through each check, and the contract check on every folder.      |
-| `fixtures-axe` (Fixture axe)                                         | After building styles, axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which currently lists no folder; uploads the axe report as the `fixtures-axe-report` artifact.                               |
-| `fixtures-axe` (Fixture axe), after the axe step                     | After a successful styles build and after axe, even when axe failed, `check:dark-background` on every folder; uploads its report as the `fixtures-dark-background-report` artifact.                             |
-| `fixtures-modules` (Fixture modules)                                 | After building styles, the modules check (`check:modules`) on every folder.                                                                                                                                     |
+| Job                                                                  | Runs                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fixtures-static` (Fixture lint, html-validate and CSS module tests) | markdownlint and Prettier on `fixtures/`, because CI Full's Prettier job does not cover HTML; the CSS module build tests (`test:css-modules` in `@pathableai/styles`); the fixture data check (`pnpm --filter @pathableai/fixtures check`, which includes html-validate) on every folder. No build. |
+| `fixtures-harness` (Fixture harness tests and contract check)        | After building both packages, the data tests (`@pathableai/fixtures test`) and the harness tests (`@pathableai/harness test`, without the claims tests), including the integration tests that feed known-bad markup through each check, and the contract check on every folder.                     |
+| `fixtures-axe` (Fixture axe)                                         | After building styles, axe on every folder except those in `AXE_DEFERRED_FOLDERS`, which currently lists no folder; uploads the axe report as the `fixtures-axe-report` artifact.                                                                                                                   |
+| `fixtures-axe` (Fixture axe), after the axe step                     | After a successful styles build and after axe, even when axe failed, `check:dark-background` on every folder; uploads its report as the `fixtures-dark-background-report` artifact.                                                                                                                 |
+| `fixtures-modules` (Fixture modules)                                 | After building styles, the modules check (`check:modules`) on every folder.                                                                                                                                                                                                                         |
 
 The dark background check wraps every fixture in `pathable-dark-background`
 and runs only axe's `color-contrast` rule at a desktop and a phone viewport. It
 fails on any finding not listed in `RECORDED_FINDINGS` in
-[`harness/dark-background.mjs`](../../fixtures/harness/dark-background.mjs), each
+[`harness/dark-background.mjs`](../../harness/dark-background.mjs), each
 entry naming DEV-120, which records the known limit, and on a recorded entry
 that no longer matches. A finding that the base CSS did not have is fixed in
-the CSS, never recorded. It writes `fixtures/.cache/dark-background-report.json`,
+the CSS, never recorded. It writes `harness/.cache/dark-background-report.json`,
 or the path in `FIXTURES_DARK_REPORT`, which CI sets so it can upload the report.
 
 A folder joins `AXE_DEFERRED_FOLDERS` only with a maintainer's acceptance and
@@ -151,9 +163,9 @@ React unit tests ([React unit tests](README.md#react-unit-tests)).
 
 A fixture may be paired with `<state>.jsx`, a React example in the same
 folder ([format](../../fixtures/README.md#react-examples)). The contract check
-(`harness/contract.mjs`, rules in `harness/react-examples.mjs`) parses each
-example with the TypeScript compiler and fails a missing matching fixture, a
-file that is not imports followed by one JSX expression, an import that is not
+(`harness/contract.mjs`, rules in `fixtures/checks/react-examples.mjs`)
+parses each example with the TypeScript compiler; the reader fails a missing
+matching fixture, and the checks fail a file that is not imports followed by one JSX expression, an import that is not
 a named public value export of `@pathableai/react`, and a folder with some
 examples where an HTML fixture has none. A folder with no example is not
 checked, except an official component folder (a page with `kind: static`),
@@ -173,7 +185,7 @@ The html, axe and modules checks read only the `.html` fixtures and ignore
 
 ### The parity check
 
-`pnpm --filter @pathableai/fixtures check:react-parity` (`harness/react-parity.mjs`)
+`pnpm --filter @pathableai/harness check:react-parity` (`harness/react-parity.mjs`)
 renders each example and compares it with its fixture. It is not part of the
 `check` aggregate, and the `fixtures-*` jobs do not run it; the `react-parity` job does.
 
@@ -214,7 +226,7 @@ Run it locally after building both packages:
 ```sh
 pnpm --filter @pathableai/styles build
 pnpm --filter @pathableai/react build
-pnpm --filter @pathableai/fixtures check:react-parity
+pnpm --filter @pathableai/harness check:react-parity
 ```
 
 CI Full runs it in the `react-parity` job, which also builds both packages;
@@ -229,7 +241,7 @@ and a fake package, so they need no React build.
 
 ### The server-safe check
 
-`pnpm --filter @pathableai/fixtures check:react-server`
+`pnpm --filter @pathableai/harness check:react-server`
 (`harness/react-server.mjs`) proves each example renders as a React Server
 Component with no client boundary. Like the parity check it is not part of the
 `check` aggregate.
@@ -266,7 +278,7 @@ Run it locally after building both packages:
 ```sh
 pnpm --filter @pathableai/styles build
 pnpm --filter @pathableai/react build
-pnpm --filter @pathableai/fixtures check:react-server
+pnpm --filter @pathableai/harness check:react-server
 ```
 
 CI Full runs it in the `react-parity` job, and a failure fails that job.
@@ -275,7 +287,7 @@ fake built packages, so they need no React build.
 
 ### The CSS coverage check
 
-`pnpm --filter @pathableai/fixtures check:react-css`
+`pnpm --filter @pathableai/harness check:react-css`
 (`harness/react-css.mjs`) proves each React component imports the CSS its
 examples need, and no more. Like the other React checks it is not part of the
 `check` aggregate.
@@ -308,7 +320,7 @@ Run it locally after building both packages:
 ```sh
 pnpm --filter @pathableai/styles build
 pnpm --filter @pathableai/react build
-pnpm --filter @pathableai/fixtures check:react-css
+pnpm --filter @pathableai/harness check:react-css
 ```
 
 CI Full runs it in the `react-parity` job, and a failure fails that job.

@@ -171,9 +171,11 @@ test('a change to no claims input selects nothing', () => {
 })
 
 for (const path of [
-  'fixtures/harness/claims.mjs',
-  'fixtures/harness/page.html',
+  'harness/claims.mjs',
+  'harness/page.html',
   'fixtures/package.json',
+  'fixtures/checks/reader.mjs',
+  'fixtures/checks/check.mjs',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'patches/some.patch',

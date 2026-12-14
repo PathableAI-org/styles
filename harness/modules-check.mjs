@@ -14,11 +14,10 @@
  * fails the run.
  */
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
+import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import {
@@ -28,7 +27,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import { fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { readManifest, renderPage } from './modules.mjs'
 
 /** Printed differences per fixture and viewport. */
@@ -155,8 +154,9 @@ async function render(page, state, html, pageHtml) {
   return page.evaluate(snapshotPage)
 }
 
-/** Runs the comparison; returns `{ runs, lines, count }`. */
-export async function runModulesCheck(folders, root = fixturesRoot) {
+/** Runs the comparison; returns `{ runs, lines, count, folders }`. */
+export async function runModulesCheck(named, root = fixturesRoot) {
+  const records = readFixtures(root, { folders: named })
   const packageDir = stylesPackageDir()
   const manifest = readManifest()
   const bundlePage = renderPage(['/dist/styles.css'])
@@ -176,9 +176,9 @@ export async function runModulesCheck(folders, root = fixturesRoot) {
       await serve(modulesContext, packageDir, missing, modulesState)
       const bundleTab = await bundleContext.newPage()
       const modulesTab = await modulesContext.newPage()
-      for (const folder of folders) {
-        for (const file of fixtureFiles(folder, root)) {
-          const html = readFileSync(join(root, folder, file), 'utf8')
+      for (const { folder, fixtures } of records) {
+        for (const [name, { source: html }] of fixtures) {
+          const file = `${name}.html`
           const label = `${folder}/${file} (${viewport.name})`
           const bundle = await render(bundleTab, bundleState, html, bundlePage)
           const { page } = modulePage(html, manifest)
@@ -207,15 +207,15 @@ export async function runModulesCheck(folders, root = fixturesRoot) {
       `the stylesheets requested files that do not exist: ${[...missing].sort().join(', ')}`,
     )
   }
-  return { runs, lines, count }
+  return { runs, lines, count, folders: records.length }
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const { runs, lines, count } = await runModulesCheck(folders)
+  const named = foldersFromArgv(argv)
+  const { runs, lines, count, folders } = await runModulesCheck(named)
   for (const line of lines) process.stderr.write(`[fixtures:modules] ${line}\n`)
   process.stdout.write(
-    `[fixtures:modules] ${runs} run(s) over ${folders.length} folder(s); ${count} difference(s)\n`,
+    `[fixtures:modules] ${runs} run(s) over ${folders} folder(s); ${count} difference(s)\n`,
   )
   if (count > 0) process.exitCode = 1
 }

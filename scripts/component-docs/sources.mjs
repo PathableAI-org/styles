@@ -4,42 +4,25 @@
  * React package covers, the React examples in fixtures/<slug>/<state>.jsx.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { readFixtures } from '@pathableai/fixtures'
 
-import {
-  allFolders,
-  reactExampleFiles,
-} from '@pathableai/fixtures/harness/folders'
-import { fixturesDir } from './paths.mjs'
-
-const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u
-
-/**
- * Splits a fixture into its optional leading description comment and its
- * markup. The markup is the rest of the file, verbatim.
- */
-export function parseFixture(source) {
-  const match = source.match(DESCRIPTION)
-  if (!match) return { description: undefined, html: source }
-  return {
-    description: match[1].replace(/\s+/gu, ' ').trim(),
-    html: source.slice(match[0].length),
-  }
+/** The reader's record for one folder, or undefined when there is none. */
+function folderRecord(slug, dir) {
+  return readFixtures(dir).find(({ folder }) => folder === slug)
 }
 
-/** The fixtures of one component folder: state name to parsed fixture. */
-export function readFixtures(slug, root = fixturesDir) {
-  const dir = join(root, slug)
-  if (!existsSync(dir)) return new Map()
+/**
+ * The fixtures of one component folder: state name to `{ description, html }`,
+ * the markup after the description comment verbatim. `dir` is the fixtures
+ * folder (default: the reader's own).
+ */
+export function fixturesOf(slug, dir) {
+  const record = folderRecord(slug, dir)
   return new Map(
-    readdirSync(dir)
-      .filter((file) => file.endsWith('.html'))
-      .sort()
-      .map((file) => [
-        basename(file, '.html'),
-        parseFixture(readFileSync(join(dir, file), 'utf8')),
-      ]),
+    [...(record?.fixtures ?? [])].map(([state, { description, html }]) => [
+      state,
+      { description, html },
+    ]),
   )
 }
 
@@ -47,14 +30,10 @@ export function readFixtures(slug, root = fixturesDir) {
  * The React examples of one component folder: state name to the source of
  * `fixtures/<slug>/<state>.jsx`, verbatim.
  */
-export function readExamples(slug, root = fixturesDir) {
-  const dir = join(root, slug)
-  if (!existsSync(dir)) return new Map()
+export function examplesOf(slug, dir) {
+  const record = folderRecord(slug, dir)
   return new Map(
-    reactExampleFiles(slug, root).map((file) => [
-      basename(file, '.jsx'),
-      readFileSync(join(dir, file), 'utf8'),
-    ]),
+    [...(record?.examples ?? [])].map(([state, { source }]) => [state, source]),
   )
 }
 
@@ -62,13 +41,12 @@ export function readExamples(slug, root = fixturesDir) {
  * The React package's coverage: every fixture folder (page slug) that holds at
  * least one `.jsx` React example, as a Map of slug to {}.
  */
-export function readCoverage(root = fixturesDir) {
-  if (!existsSync(root)) return new Map()
+export function coverageOf(dir) {
   return new Map(
-    allFolders(root)
-      .filter((folder) => reactExampleFiles(folder, root).length > 0)
-      .map((folder) => [folder, {}]),
+    readFixtures(dir)
+      .filter(({ examples }) => examples.size > 0)
+      .map(({ folder }) => [folder, {}]),
   )
 }
 
-export { fixturesDir, repoRoot } from './paths.mjs'
+export { repoRoot } from './paths.mjs'

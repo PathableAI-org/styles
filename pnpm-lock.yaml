@@ -212,6 +212,9 @@ importers:
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:fixtures
+      '@pathableai/harness':
+        specifier: workspace:*
+        version: link:harness
       '@pathableai/react':
         specifier: workspace:*
         version: link:packages/react
@@ -377,10 +380,22 @@ importers:
         version: 4.6.7
 
   fixtures:
+    devDependencies:
+      html-validate:
+        specifier: 11.28.0
+        version: 11.28.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.12)(supports-color@8.1.1))(vitest@5.1.2)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  harness:
     dependencies:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../components
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:../fixtures
       '@pathableai/react':
         specifier: workspace:*
         version: link:../packages/react
@@ -394,9 +409,6 @@ importers:
       '@open-wc/semantic-dom-diff':
         specifier: ^0.21.0
         version: 0.21.0(supports-color@8.1.1)
-      html-validate:
-        specifier: 11.28.0
-        version: 11.28.0(@jest/globals@30.5.2(supports-color@8.1.1))(jest-snapshot@30.5.2(supports-color@8.1.1))(jest@30.5.2(@types/node@26.6.12)(supports-color@8.1.1))(vitest@5.1.2)
       jsdom:
         specifier: ^31.0.1
         version: 31.2.0
@@ -513,9 +525,9 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
-      '@pathableai/fixtures':
+      '@pathableai/harness':
         specifier: workspace:*
-        version: link:../../fixtures
+        version: link:../../harness
       postcss:
         specifier: ^8.5.33
         version: 8.5.34
@@ -537,6 +549,9 @@ importers:
       '@pathableai/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
+      '@pathableai/harness':
+        specifier: workspace:*
+        version: link:../../harness
       '@pathableai/react':
         specifier: workspace:*
         version: link:../../packages/react

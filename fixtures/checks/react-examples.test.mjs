@@ -1,28 +1,16 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
 import {
-  REACT_EXAMPLE_NAME,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,
   parseReactExample,
-  readPublicExports,
 } from './react-examples.mjs'
 
 const exportsOf = new Set(['Alert', 'Button'])
 
 const errorsOf = (source) => parseReactExample(source).errors
-
-test('example file names are kebab-case states ending in .jsx', () => {
-  assert.ok(REACT_EXAMPLE_NAME.test('no-actions.jsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('NoActions.jsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('default.tsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('default.html'))
-})
 
 test('imports then one JSX expression pass, with or without the leading semicolon', () => {
   assert.deepEqual(
@@ -181,50 +169,11 @@ test('literals and keywords in expressions are not type syntax', () => {
   )
 })
 
-test('an example needs a matching HTML fixture', () => {
-  const source = `;<p>a</p>`
-  assert.deepEqual(
-    checkReactExample(
-      'thing',
-      'default.jsx',
-      source,
-      ['default.html'],
-      exportsOf,
-    ),
-    [],
-  )
-  assert.match(
-    checkReactExample(
-      'thing',
-      'small.jsx',
-      source,
-      ['default.html'],
-      exportsOf,
-    ).join(),
-    /thing\/small\.jsx: no matching small\.html fixture/u,
-  )
-})
-
-test('an example file name that is not a state name fails', () => {
-  assert.match(
-    checkReactExample(
-      'thing',
-      'Default.jsx',
-      ';<p />',
-      ['Default.html'],
-      exportsOf,
-    )[0],
-    /kebab-case state name/u,
-  )
-})
-
 test('an import that is not a public export fails; an alias checks the original', () => {
-  const html = ['default.html']
   const errors = checkReactExample(
     'thing',
     'default.jsx',
     `import { Alert, Secret } from '@pathableai/react'\n;<Alert><Secret /></Alert>`,
-    html,
     exportsOf,
   )
   assert.deepEqual(errors, [
@@ -235,7 +184,6 @@ test('an import that is not a public export fails; an alias checks the original'
       'thing',
       'default.jsx',
       `import { Alert as A } from '@pathableai/react'\n;<A />`,
-      html,
       exportsOf,
     ),
     [],
@@ -245,7 +193,6 @@ test('an import that is not a public export fails; an alias checks the original'
       'thing',
       'default.jsx',
       `import { Missing as Alert } from '@pathableai/react'\n;<Alert />`,
-      html,
       exportsOf,
     ).length,
     1,
@@ -264,65 +211,12 @@ test('coverage: a folder with any example needs one for every fixture', () => {
 })
 
 test('the all-official-folders rule fails a static folder without examples', () => {
-  const page = (kind) => ({ data: { kind } })
   assert.match(
-    checkOfficialFolder('button', page('static'), [])[0],
+    checkOfficialFolder('button', 'static', [])[0],
     /official component folder/u,
   )
-  assert.deepEqual(
-    checkOfficialFolder('button', page('static'), ['default.jsx']),
-    [],
-  )
-  assert.deepEqual(
-    checkOfficialFolder('utilities-margin', page('utility'), []),
-    [],
-  )
-  assert.deepEqual(checkOfficialFolder('tokens-color', page('token'), []), [])
+  assert.deepEqual(checkOfficialFolder('button', 'static', ['default.jsx']), [])
+  assert.deepEqual(checkOfficialFolder('utilities-margin', 'utility', []), [])
+  assert.deepEqual(checkOfficialFolder('tokens-color', 'token', []), [])
   assert.deepEqual(checkOfficialFolder('nothing', undefined, []), [])
-})
-
-test('the public exports are the value exports of a types entry', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'react-exports-'))
-  try {
-    writeFileSync(
-      join(dir, 'other.d.ts'),
-      [
-        'export declare const X: number',
-        'export declare const Y: number',
-        'export declare function Fn(): void',
-        'export interface Props { a: string }',
-        'export type Alias = string',
-        '',
-      ].join('\n'),
-    )
-    writeFileSync(
-      join(dir, 'index.d.ts'),
-      [
-        'export declare function Alert(): null',
-        'export declare const Button: () => null',
-        "export { X, Fn } from './other'",
-        "export { Y as Z } from './other'",
-        'export interface AlertProps { a: string }',
-        'export type Size = string',
-        "export type { Props, Alias as Other } from './other'",
-        '',
-      ].join('\n'),
-    )
-    assert.deepEqual([...readPublicExports(join(dir, 'index.d.ts'))].sort(), [
-      'Alert',
-      'Button',
-      'Fn',
-      'X',
-      'Z',
-    ])
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('a missing types entry fails with a message naming the React build', () => {
-  assert.throws(
-    () => readPublicExports('/nonexistent/dist/index.d.ts'),
-    /pnpm --filter @pathableai\/react build/u,
-  )
 })

@@ -6,6 +6,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import { importX } from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import globals from 'globals'
+import { join } from 'node:path'
 
 export default defineConfig([
   globalIgnores([
@@ -142,6 +143,47 @@ export default defineConfig([
     rules: {
       'import-x/no-relative-packages': 'error',
       'import-x/no-extraneous-dependencies': 'error',
+    },
+  },
+
+  // The fixtures are read only through `@pathableai/fixtures` (its reader), never
+  // by a path into the fixtures workspace. An import by package name passes;
+  // this zone rejects an import of a path inside fixtures/ from any file
+  // outside it.
+  {
+    files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}'],
+    plugins: { 'import-x': importX },
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          zones: [
+            {
+              target: [
+                './!(fixtures)/**/*',
+                './*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}',
+              ],
+              from: './fixtures/**/*',
+              message:
+                'Read the fixtures through `@pathableai/fixtures`, not by a path into the fixtures workspace.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // The React examples (`<state>.jsx`) import `@pathableai/react`, which the
+  // fixtures data workspace must not declare. The harness compiles and imports
+  // them and declares it, so its manifest is the one these files are checked
+  // against. The rule stays an error.
+  {
+    files: ['fixtures/**/*.jsx'],
+    rules: {
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        { packageDir: [join(import.meta.dirname, 'harness')] },
+      ],
     },
   },
 

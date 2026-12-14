@@ -1,0 +1,50 @@
+{
+  "name": "@pathableai/harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The fixture harness: the checks that run the fixtures against the compiled CSS, the component pages and @pathableai/react, and their tests.",
+  "type": "module",
+  "exports": {
+    "./axe": "./axe.mjs",
+    "./claims-declaration": "./claims-declaration.mjs",
+    "./modules": "./modules.mjs",
+    "./react-examples": "./react-examples.mjs",
+    "./react-parity": "./react-parity.mjs",
+    "./utilities": "./utilities.mjs"
+  },
+  "scripts": {
+    "check": "pnpm check:contract && pnpm check:axe && pnpm check:modules && pnpm check:dark-background",
+    "check:contract": "node contract.mjs",
+    "check:axe": "node axe.mjs",
+    "check:dark-background": "node dark-background.mjs",
+    "check:modules": "node modules-check.mjs",
+    "check:claims": "node claims.mjs",
+    "affected:claims": "node claims-affected.mjs",
+    "merge:claims": "node claims-merge.mjs",
+    "test:claims": "node --test \"claims*.test.mjs\"",
+    "check:react-parity": "node react-parity.mjs",
+    "check:react-server": "node react-server.mjs",
+    "check:react-css": "node react-css.mjs",
+    "test": "node --test \"!(claims)*.test.mjs\""
+  },
+  "dependencies": {
+    "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
+    "@pathableai/react": "workspace:*",
+    "@pathableai/styles": "workspace:*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@open-wc/semantic-dom-diff": "^0.21.0",
+    "jsdom": "^31.0.1",
+    "parse5": "^8.1.1",
+    "playwright": "^1.65.1",
+    "postcss": "^8.5.33",
+    "postcss-selector-parser": "^7.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-parcel": "19.3.1",
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
+  }
+}

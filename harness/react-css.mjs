@@ -28,13 +28,10 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { readFixtures } from '@pathableai/fixtures'
+
 import { recordedImportGraph } from './css-imports.mjs'
-import {
-  foldersFromArgs,
-  fixturesRoot,
-  packageRoot,
-  reactExampleFiles,
-} from './folders.mjs'
+import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
 import { classesIn, classOwners, modulesFor, readManifest } from './modules.mjs'
 import { findBuiltPackageEntry, checkReactParity } from './react-parity.mjs'
 import { exportPath, owningPackageRoot } from './react-server.mjs'
@@ -119,9 +116,10 @@ function neededBecause(file, html, manifest) {
  */
 export async function checkReactCss(folders, options = {}) {
   const root = options.root ?? fixturesRoot
-  const examples = folders
-    .filter((folder) => existsSync(join(root, folder)))
-    .reduce((sum, folder) => sum + reactExampleFiles(folder, root).length, 0)
+  const examples = readFixtures(root, { folders }).reduce(
+    (total, record) => total + record.examples.size,
+    0,
+  )
   const parity = await checkReactParity(folders, options)
   if (parity.rendered === undefined || parity.rendered.length === 0) {
     return { checked: 0, errors: parity.errors.filter(isNotBuilt), examples }
@@ -209,8 +207,8 @@ function isNotBuilt(error) {
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const { checked, errors, examples } = await checkReactCss(folders)
+  const named = foldersFromArgv(argv)
+  const { checked, errors, examples } = await checkReactCss(named)
   for (const error of errors)
     process.stderr.write(`[fixtures:react-css] ${error}\n`)
   if (examples === 0 && errors.length === 0) {

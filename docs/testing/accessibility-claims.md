@@ -603,7 +603,7 @@ schema for those rules and the exact messages; this guide does not restate
 them.
 
 The component page check and the runner share one validator
-(`fixtures/harness/claims-declaration.mjs`), which calls the schema and adds
+(`harness/claims-declaration.mjs`), which calls the schema and adds
 the rules that read the fixtures and the page's history. The runner fails
 before running anything when it reports an error. The rules that stay in the
 validator are:
@@ -650,7 +650,7 @@ result and detail. The result is one of:
 The run exits 1 on any declaration error, removed declaration, violation or
 indeterminate result. It prints one line to stderr for each, a summary line to
 stdout, and a Markdown summary to the job summary in CI. It writes a JSON
-report to `fixtures/.cache/claims-report.json`, or to the path in
+report to `harness/.cache/claims-report.json`, or to the path in
 `FIXTURES_CLAIMS_REPORT`, holding the `scope` (the engine, Chromium only, and
 a statement that the checks claim nothing about Firefox, Safari or any other
 browser engine), the tool versions (`tools`), the `conditions`, the forced
@@ -665,13 +665,13 @@ Build the styles first, from the repository root:
 
 ```sh
 pnpm --filter @pathableai/styles build
-pnpm --filter @pathableai/fixtures test:claims
-pnpm --filter @pathableai/fixtures check:claims --base origin/main
+pnpm --filter @pathableai/harness test:claims
+pnpm --filter @pathableai/harness check:claims --base origin/main
 ```
 
 `test:claims` runs the runner's own tests, every `harness/claims*.test.mjs`
 file;
-the fixtures package's general `test` script leaves them out, so in CI they
+the harness's general `test` script leaves them out, so in CI they
 run only in the `accessibility-claims-declarations` job. Those tests start a browser only
 on scratch pages: the test over the real repository checks that every static
 page declares its claims, from the pages alone, and the browser run over every
@@ -680,9 +680,9 @@ targets before or after `--base`:
 
 | Run              | Command                                                               |
 | ---------------- | --------------------------------------------------------------------- |
-| One fixture      | `pnpm --filter @pathableai/fixtures check:claims <slug>/<fixture>`    |
-| One component    | `pnpm --filter @pathableai/fixtures check:claims <slug>`              |
-| The enrolled set | `pnpm --filter @pathableai/fixtures check:claims`                     |
+| One fixture      | `pnpm --filter @pathableai/harness check:claims <slug>/<fixture>`     |
+| One component    | `pnpm --filter @pathableai/harness check:claims <slug>`               |
+| The enrolled set | `pnpm --filter @pathableai/harness check:claims`                      |
 | Base comparison  | add `--base origin/main` (CI uses `origin/<the pull request's base>`) |
 
 Without a target it covers every static page; a static page that declares
@@ -700,11 +700,11 @@ named groups, so that every condition is in exactly one shard: `width-1280`,
 `width-375`, `reflow-and-motion`, `text`, `forced-colours-light` and
 `forced-colours-dark`. Three options split a run:
 
-| Run               | Command                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| One shard         | `pnpm --filter @pathableai/fixtures check:claims --shard <id>`                       |
-| Declarations only | `pnpm --filter @pathableai/fixtures check:claims --declarations-only [--base <ref>]` |
-| Merge the reports | `pnpm --filter @pathableai/fixtures merge:claims <report.json> …`                    |
+| Run               | Command                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| One shard         | `pnpm --filter @pathableai/harness check:claims --shard <id>`                       |
+| Declarations only | `pnpm --filter @pathableai/harness check:claims --declarations-only [--base <ref>]` |
+| Merge the reports | `pnpm --filter @pathableai/harness merge:claims <report.json> …`                    |
 
 `--shard <id>` plans as usual and runs only the work of that shard's
 conditions, in one browser. Its report names the shard in `shard`, lists only
@@ -716,7 +716,7 @@ exits 1 on any declaration error or removed declaration. The two options
 cannot be used together, and an unknown shard id is an error.
 
 `merge:claims` reads the shard reports and the declarations report and writes
-one report (to `fixtures/.cache/claims-report.json`, `FIXTURES_CLAIMS_REPORT`
+one report (to `harness/.cache/claims-report.json`, `FIXTURES_CLAIMS_REPORT`
 or `--out <path>`) with the shape and results of an unsharded run: the plan
 rows first, then the results in the order of the conditions. It takes the
 `base` and the removed declarations from the declarations report. It exits 1,
@@ -734,8 +734,8 @@ same `affected` set, and the merged report carries it. When the set's mode is
 
 On a pull request CI runs the browser conditions only for the enrolled
 components the change affects. `harness/claims-affected.mjs`
-(`pnpm --filter @pathableai/fixtures affected:claims`) chooses them and writes
-`{ mode, reason, components }` to `fixtures/.cache/claims-affected.json`, or to
+(`pnpm --filter @pathableai/harness affected:claims`) chooses them and writes
+`{ mode, reason, components }` to `harness/.cache/claims-affected.json`, or to
 `FIXTURES_CLAIMS_AFFECTED`:
 
 | Mode   | Meaning                                                                    |
@@ -746,7 +746,7 @@ components the change affects. `harness/claims-affected.mjs`
 
 Every enrolled component runs (`all`) when:
 
-- a changed path is under `fixtures/harness/`, or is `fixtures/package.json`,
+- a changed path is under `harness/`, or is `fixtures/package.json`,
   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, anything under `patches/` or
   `.github/actions/setup/`, or is `.node-version` or
   `.github/workflows/ci-full.yml`;
@@ -805,7 +805,7 @@ a backstop: nothing blocks the push. See
 [Git workflow](../engineering/git-workflow.md#ci-checks).
 
 Tests read pages from the folder in `CLAIMS_COMPONENTS_ROOT` and fixtures from
-`FIXTURES_ROOT` when set.
+`FIXTURES_ROOT` when set; the harness reads it and passes it to the fixture reader.
 
 ## Release evidence
 

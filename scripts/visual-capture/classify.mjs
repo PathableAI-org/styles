@@ -15,7 +15,7 @@ import { parseAllDocuments } from 'yaml'
 
 const STYLES_MANIFEST = 'packages/styles/package.json'
 const LOCKFILE = 'pnpm-lock.yaml'
-const NOT_FIXTURE_FOLDERS = new Set(['harness', 'scripts', 'node_modules'])
+const NOT_FIXTURE_FOLDERS = new Set(['checks', 'scripts', 'node_modules'])
 const OUTSIDE = 'Cannot change compiled styles or fixture markup.'
 
 /**
@@ -38,8 +38,12 @@ export const EXCLUSIONS = [
   },
   { reason: 'A styles test.', match: /^packages\/styles\/test\// },
   {
-    reason: 'Fixture checking tooling, not fixture markup.',
-    match: /^fixtures\/(?:harness|scripts)\//,
+    reason: 'Fixture reading and checking tooling, not fixture markup.',
+    match: /^fixtures\/(?:checks\/|scripts\/)/,
+  },
+  {
+    reason: 'Fixture harness tooling, not fixture markup.',
+    match: /^harness\//,
   },
   {
     reason: 'Component page tooling; it never triggers a capture.',

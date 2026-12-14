@@ -29,7 +29,7 @@ verifier reads it to observe them. Paths are from the repository root.
 | `agent-guidance`       | `pnpm check:agent-guidance` on the packed `@pathableai/react` and `@pathableai/styles` tarballs                                                                                                                                   |
 | `unit-test`            | `pnpm --filter @pathableai/react test:unit`                                                                                                                                                                                       |
 | `assistive-technology` | A person's manual screen-reader or other assistive-technology check                                                                                                                                                               |
-| `fixture`              | Fixture markup, CSS-contract and axe checks through `pnpm --filter @pathableai/fixtures check`, React parity through `check:react-parity`, server safety through `check:react-server`, and CSS coverage through `check:react-css` |
+| `fixture`              | Fixture markup through `pnpm --filter @pathableai/fixtures check`; contract and axe checks through `pnpm --filter @pathableai/harness check`, React parity, server safety and CSS coverage through its `check:react-*` scripts    |
 | `component-page`       | Component pages through `pnpm --filter @pathableai/styles test:component-pages` and `check:component-pages`                                                                                                                       |
 
 Pick the channel that can observe the fact. A build does not prove keyboard

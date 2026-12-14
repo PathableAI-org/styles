@@ -2,6 +2,4 @@
 
 import { resolve } from 'node:path'
 
-export { packageRoot as fixturesDir } from '@pathableai/fixtures/harness/folders'
-
 export const repoRoot = resolve(import.meta.dirname, '../..')

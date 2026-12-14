@@ -37,15 +37,14 @@ import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
+import {
+  REACT_PACKAGE,
+  parseReactExample,
+  readFixtures,
+} from '@pathableai/fixtures'
 import ts from 'typescript'
 
-import {
-  foldersFromArgs,
-  fixturesRoot,
-  packageRoot,
-  reactExampleFiles,
-} from './folders.mjs'
-import { REACT_PACKAGE, parseReactExample } from './react-examples.mjs'
+import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
 import { compileReactExample, findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -303,11 +302,14 @@ export async function checkReactServer(
   folders,
   { root = fixturesRoot, moduleDir, packageBuilt } = {},
 ) {
-  const examples = folders
-    .filter((folder) => existsSync(join(root, folder)))
-    .flatMap((folder) =>
-      reactExampleFiles(folder, root).map((file) => ({ folder, file })),
-    )
+  const examples = readFixtures(root, { folders }).flatMap(
+    ({ folder, examples: states }) =>
+      [...states].map(([state, { source }]) => ({
+        folder,
+        file: `${state}.jsx`,
+        source,
+      })),
+  )
   if (examples.length === 0) return { checked: 0, errors: [] }
 
   const base =
@@ -330,9 +332,8 @@ export async function checkReactServer(
   const errors = []
   const modules = []
   try {
-    for (const { folder, file } of examples) {
+    for (const { folder, file, source } of examples) {
       const where = `${folder}/${file}`
-      const source = readFileSync(join(root, folder, file), 'utf8')
       const compiled = compileReactExample(source)
       const { imports } = parseReactExample(source)
       if (!compiled.code) {
@@ -358,8 +359,8 @@ export async function checkReactServer(
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const { checked, errors } = await checkReactServer(folders)
+  const named = foldersFromArgv(argv)
+  const { checked, errors } = await checkReactServer(named)
   for (const error of errors)
     process.stderr.write(`[fixtures:react-server] ${error}\n`)
   if (checked === 0 && errors.length === 0) {

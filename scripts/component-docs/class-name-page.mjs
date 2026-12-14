@@ -5,26 +5,26 @@
  * @pathableai/component-pages.
  */
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { groupByFolder } from '@pathableai/component-pages'
-
-import { fixturesDir } from './sources.mjs'
+import { readFixtures } from '@pathableai/fixtures'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
  * The `renderedExamples` input of the react target: `{ rendered }`, a Map of
  * folder (page slug) to `[{ where, html, source }]`, or `{ problems }` when an
- * example does not compile or render or the React package is not built.
+ * example does not compile or render or the React package is not built. It
+ * renders exactly the examples it read from `dir` (default: the reader's own
+ * fixtures folder), whatever `FIXTURES_ROOT` says, and throws when a rendered
+ * example has no source among them.
  */
-export async function buildRenderedExamples(coverage) {
+export async function buildRenderedExamples(coverage, dir) {
   // Loaded here: the harness needs the fixtures package's dependencies.
   const { renderReactExamples } =
-    await import('@pathableai/fixtures/harness/react-parity')
+    await import('@pathableai/harness/react-parity')
   const folders = [...coverage.keys()].sort(byText)
-  const result = await renderReactExamples(folders, { root: fixturesDir })
+  const records = readFixtures(dir, { folders })
+  const result = await renderReactExamples(folders, { records })
   if (result.errors.length > 0) return { problems: result.errors }
   const rendered = groupByFolder(result.rendered)
   const empty = folders.filter((folder) => !rendered.has(folder))
@@ -33,9 +33,17 @@ export async function buildRenderedExamples(coverage) {
       problems: empty.map((folder) => `${folder}: no React example rendered`),
     }
   }
-  for (const examples of rendered.values()) {
+  const read = new Map(records.map((record) => [record.folder, record]))
+  for (const [folder, examples] of rendered) {
     for (const example of examples) {
-      example.source = readFileSync(join(fixturesDir, example.where), 'utf8')
+      const state = example.where
+        .slice(folder.length + 1)
+        .replace(/\.jsx$/u, '')
+      const source = read.get(folder)?.examples.get(state)?.source
+      if (source === undefined) {
+        throw new Error(`${example.where}: a rendered example has no source`)
+      }
+      example.source = source
     }
   }
   return { rendered }

@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
-import { packageRoot } from './folders.mjs'
+import { packageRoot } from './fixtures-root.mjs'
 import {
   checkReactParity,
   recordedCssImports,
@@ -207,9 +207,66 @@ test('an example with format errors reports them and is not rendered', async () 
   assert.match(errors[0], /thing\/state\.jsx: has `const x = 1;`/u)
 })
 
-test('an example without a fixture fails', async () => {
-  const { errors } = await run('<p>Hi</p>', null)
-  assert.match(errors[0], /no matching state\.html fixture/u)
+test('an example without a fixture fails in the reader', async () => {
+  await assert.rejects(
+    run('<p>Hi</p>', null),
+    /Cannot read 1 fixture\(s\):\n.*thing\/state\.jsx: no matching state\.html fixture beside it/su,
+  )
+})
+
+test('renderReactExamples renders the records it is given, not the folders on disk', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'ghost'), { recursive: true })
+  writeFileSync(join(root, 'ghost', 'state.html'), '<p>from disk</p>')
+  writeFileSync(
+    join(root, 'ghost', 'state.jsx'),
+    `import { Box } from '@pathableai/react'
+<Box>from disk</Box>`,
+  )
+  // `phantom` is not on disk under `root`, so only the records can render it.
+  const records = [
+    {
+      folder: 'phantom',
+      fixtures: new Map([
+        ['state', { source: '<div class="box">from records</div>' }],
+      ]),
+      examples: new Map([
+        [
+          'state',
+          {
+            source: `import { Box } from '@pathableai/react'
+<Box>from records</Box>`,
+          },
+        ],
+      ]),
+    },
+  ]
+  const result = await renderReactExamples(['phantom'], {
+    records,
+    root,
+    moduleDir,
+    packageBuilt: undefined,
+  })
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.checked, 1)
+  assert.deepEqual(
+    result.rendered.map(({ where, html }) => ({ where, html })),
+    [
+      {
+        where: 'phantom/state.jsx',
+        html: '<div class="box">from records</div>',
+      },
+    ],
+  )
+  const ignored = await renderReactExamples(['ghost'], {
+    records,
+    root,
+    moduleDir,
+    packageBuilt: undefined,
+  })
+  assert.deepEqual(ignored.rendered, [])
 })
 
 test('with no examples the check passes and renders nothing', async () => {
@@ -237,7 +294,7 @@ test('the CLI says so when there is nothing to check', async () => {
   writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
   const result = spawnSync(
     process.execPath,
-    [join(packageRoot, 'harness', 'react-parity.mjs')],
+    [join(packageRoot, 'react-parity.mjs')],
     { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
   )
   assert.equal(result.status, 0)
@@ -292,6 +349,7 @@ test('rendering with no visitor still reports an example that throws', async () 
     join(root, 'thing', 'a.jsx'),
     `import { Boom } from '@pathableai/react'\n<Boom />`,
   )
+  writeFileSync(join(root, 'thing', 'a.html'), '<p>x</p>')
   const result = await renderReactExamples(['thing'], {
     root,
     moduleDir,

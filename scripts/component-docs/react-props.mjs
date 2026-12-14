@@ -7,7 +7,7 @@
  *   checkReactProps({ pages, coverage, entry })
  *
  * `pages` are the source pages ({ slug, file, data }), `coverage` is the map
- * readCoverage() returns and `entry` overrides the built types entry (tests).
+ * coverageOf() returns and `entry` overrides the built types entry (tests).
  * A page is checked when it is covered and declares `react`. With no such
  * page the function returns without reading the types entry at all.
  *
@@ -33,10 +33,8 @@ import { dirname, resolve, sep } from 'node:path'
 
 import ts from 'typescript'
 
-import {
-  REACT_PACKAGE,
-  resolveTypesEntry,
-} from '@pathableai/fixtures/harness/react-examples'
+import { REACT_PACKAGE } from '@pathableai/fixtures'
+import { resolveTypesEntry } from '@pathableai/harness/react-examples'
 import { ComponentDocsError } from '@pathableai/component-pages'
 
 const list = (value) => (Array.isArray(value) ? value : [])

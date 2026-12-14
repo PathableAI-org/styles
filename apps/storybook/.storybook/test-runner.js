@@ -56,7 +56,7 @@ const config = {
           // landmarks, making the "region" check a persistent false positive.
           region: { enabled: false },
           // Token and utility stories render color swatches, not text. The
-          // fixtures axe check (fixtures/harness/axe.mjs) checks contrast for
+          // fixtures axe check (harness/axe.mjs) checks contrast for
           // every fixture against the compiled CSS.
           'color-contrast': { enabled: false },
           // USWDS pagination uses a standard <ul> inside <nav aria-label="Pagination">.

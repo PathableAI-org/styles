@@ -15,12 +15,13 @@
  * run likewise unless recorded.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import AxeBuilder from '@axe-core/playwright'
+import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import {
@@ -31,7 +32,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixtureFiles, fixturesRoot, foldersFromArgs } from './folders.mjs'
+import { cachePath, fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 
 /**
@@ -301,7 +302,9 @@ export function classify(runs, recorded) {
   return { unrecorded, stale }
 }
 
-export async function runSweep(folders, root = fixturesRoot) {
+export async function runSweep(named, root = fixturesRoot) {
+  const records = readFixtures(root, { folders: named })
+  const folders = records.map(({ folder }) => folder)
   const packageDir = stylesPackageDir()
   const manifest = readManifest()
   const missing = new Set()
@@ -315,11 +318,10 @@ export async function runSweep(folders, root = fixturesRoot) {
       const state = { html: '' }
       await serve(context, packageDir, missing, state)
       const page = await context.newPage()
-      for (const folder of folders) {
-        for (const file of fixtureFiles(folder, root)) {
-          const html = wrapInDarkBackground(
-            readFileSync(join(root, folder, file), 'utf8'),
-          )
+      for (const { folder, fixtures } of records) {
+        for (const [name, { source }] of fixtures) {
+          const file = `${name}.html`
+          const html = wrapInDarkBackground(source)
           const { names, page: pageHtml } = modulePage(html, manifest)
           state.html = pageHtml
           await page.goto(`${ORIGIN}/`)
@@ -356,8 +358,9 @@ export async function runSweep(folders, root = fixturesRoot) {
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const report = await runSweep(folders)
+  const named = foldersFromArgv(argv)
+  const report = await runSweep(named)
+  const { folders } = report
   const all = argv.length === 0
   const { unrecorded, stale } = classify(
     report.runs,
@@ -368,7 +371,7 @@ async function main(argv) {
   )
   const reportPath = resolve(
     process.env.FIXTURES_DARK_REPORT ??
-      join(fixturesRoot, '.cache/dark-background-report.json'),
+      cachePath('dark-background-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(

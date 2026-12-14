@@ -15,8 +15,27 @@ import { FormFieldRequiredMarker } from '../required-marker'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fieldDir = resolve(here, '..')
-const fixturePath = (path: string) =>
-  createRequire(import.meta.url).resolve(`@pathableai/fixtures/${path}`)
+
+interface FixtureReader {
+  readFixtures(
+    dir: undefined,
+    options: { folders: string[] },
+  ): { fixtures: Map<string, { source: string }> }[]
+}
+
+// The fixtures package is plain JavaScript without declarations.
+const { readFixtures } = createRequire(import.meta.url)(
+  '@pathableai/fixtures',
+) as FixtureReader
+
+/** The whole text of a fixture file, `<folder>/<state>.html`, from the reader. */
+function fixtureSource(path: string): string {
+  const [folder, file] = path.split('/')
+  const [record] = readFixtures(undefined, { folders: [folder] })
+  const fixture = record.fixtures.get(file.replace(/\.html$/, ''))
+  if (!fixture) throw new Error(`no fixture ${path}`)
+  return fixture.source
+}
 
 function parse(html: string): Element {
   const template = document.createElement('template')
@@ -28,7 +47,7 @@ function parse(html: string): Element {
 
 function fixtureElement(name: string, selector?: string): Element {
   const template = document.createElement('template')
-  template.innerHTML = readFileSync(fixturePath(`text-input/${name}`), 'utf8')
+  template.innerHTML = fixtureSource(`text-input/${name}`)
   const found = selector
     ? template.content.querySelector(selector)
     : template.content.firstElementChild
@@ -38,7 +57,7 @@ function fixtureElement(name: string, selector?: string): Element {
 
 function fixtureIn(path: string, selector: string): Element {
   const template = document.createElement('template')
-  template.innerHTML = readFileSync(fixturePath(path), 'utf8')
+  template.innerHTML = fixtureSource(path)
   const found = template.content.querySelector(selector)
   if (!found) throw new Error(`no ${selector} in ${path}`)
   return found

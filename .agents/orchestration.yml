@@ -30,6 +30,8 @@ checks:
         - pnpm check:react-inventory
         - pnpm --filter @pathableai/component-pages test
         - pnpm --filter @pathableai/component-pages check
+        - pnpm --filter @pathableai/fixtures check
+        - pnpm --filter @pathableai/fixtures test
       together: true
     # Builds and package checks, in order: each reads the builds' output.
     # The React unit tests import the built styles CSS, so they sit here.
@@ -40,16 +42,16 @@ checks:
         - pnpm check:agent-guidance
         - pnpm --filter @pathableai/react check:package
         - pnpm --filter @pathableai/react check:types
-        - pnpm --filter @pathableai/fixtures check:react-server
+        - pnpm --filter @pathableai/harness check:react-server
         - pnpm --filter @pathableai/styles test:component-pages
         - pnpm --filter @pathableai/styles check:component-pages
     # Browser suites that read the builds and write only their own reports,
     # so they run at once.
     - checks:
-        - pnpm --filter @pathableai/fixtures check
-        - pnpm --filter @pathableai/fixtures test
-        - pnpm --filter @pathableai/fixtures check:claims*
-        - pnpm --filter @pathableai/fixtures test:claims
+        - pnpm --filter @pathableai/harness check
+        - pnpm --filter @pathableai/harness test
+        - pnpm --filter @pathableai/harness check:claims*
+        - pnpm --filter @pathableai/harness test:claims
       together: true
     # The styles Storybook suite rebuilds the styles package, cleaning its
     # dist first, so it runs alone, after every check that reads dist.

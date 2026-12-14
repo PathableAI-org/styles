@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  STATE_FILE_NAME,
-  checkFolder,
-  checkFolderEntries,
-  classesIn,
-} from './contract.mjs'
+import { checkFolder, classesIn } from './contract.mjs'
 import { readUtilityClasses, utilityPatterns } from './utilities.mjs'
 
 const page = {
@@ -125,53 +120,6 @@ test('an unknown class only in data-class, ng-class or a comment is not an error
       `false failure for ${markup}`,
     )
   }
-})
-
-test('fixture file names must be kebab-case state names', () => {
-  for (const name of [
-    'flat.html',
-    'no-actions.html',
-    'state2.html',
-    'a-b2-c.html',
-  ])
-    assert.ok(STATE_FILE_NAME.test(name), name)
-  for (const name of [
-    'Flat.html',
-    'no_actions.html',
-    'no--actions.html',
-    '-flat.html',
-    'flat-.html',
-    '2flat.html',
-    'flat.htm',
-    'flat state.html',
-  ])
-    assert.ok(!STATE_FILE_NAME.test(name), name)
-  const fixtures = new Map([
-    [
-      'No_Actions.html',
-      '<div class="pathable-thing pathable-thing--small"></div>',
-    ],
-  ])
-  const errors = checkFolder('thing', fixtures, page, css)
-  assert.equal(errors.length, 1)
-  assert.match(errors[0], /No_Actions\.html: a fixture file name must be/u)
-})
-
-test('component folders hold only .html files, not subfolders or other files', () => {
-  const errors = checkFolderEntries('thing', [
-    { name: 'flat.html', isDirectory: false },
-    { name: '.DS_Store', isDirectory: false },
-    { name: 'disabled.htm', isDirectory: false },
-    { name: 'Flat.HTML', isDirectory: false },
-    { name: 'dense', isDirectory: true },
-  ])
-  assert.equal(errors.length, 3)
-  assert.match(errors[0], /disabled\.htm: component folders hold only/u)
-  assert.match(errors[1], /Flat\.HTML: component folders hold only/u)
-  assert.match(
-    errors[2],
-    /dense\/: component folders hold only .* not subfolders/u,
-  )
 })
 
 test('a utility or token page has no variants and its unprefixed classes pass', () => {

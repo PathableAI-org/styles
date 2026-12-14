@@ -22,11 +22,12 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import AxeBuilder from '@axe-core/playwright'
+import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import {
@@ -49,7 +50,7 @@ import {
   readPagesAt,
 } from '@pathableai/component-pages'
 
-import { fixtureFiles, fixturesRoot, packageRoot } from './folders.mjs'
+import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 import {
   installRecorder,
@@ -357,7 +358,7 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
       continue
     }
     const name = fixture.replace(/\.html$/u, '')
-    if (!fixtureFiles(slug, root).includes(`${name}.html`)) {
+    if (!readFixtures(root, { folders: [slug] })[0].fixtures.has(name)) {
       throw new Error(
         `unknown target "${target}": no fixture ${slug}/${name}.html`,
       )
@@ -372,9 +373,11 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
 
 /** Every case of a page: each fixture, then each declared state. */
 export function casesOf(page, root = fixturesRoot) {
-  const fixtures = fixtureFiles(page.slug, root).map((file) => ({
-    name: file.replace(/\.html$/u, ''),
-    fixture: file.replace(/\.html$/u, ''),
+  const fixtures = [
+    ...readFixtures(root, { folders: [page.slug] })[0].fixtures.keys(),
+  ].map((name) => ({
+    name,
+    fixture: name,
     state: null,
     selector: null,
   }))
@@ -1172,7 +1175,9 @@ function packageVersion(name) {
 /** Loads one fixture into a fresh page of the context under the condition. */
 async function loadFixture(env, condition, slug, name, visual = false) {
   const { page, cdp, state, manifest, root } = env
-  const html = readFileSync(join(root, slug, `${name}.html`), 'utf8')
+  const html = readFixtures(root, { folders: [slug] })[0].fixtures.get(
+    name,
+  ).source
   const { names, page: pageHtml } = modulePage(html, manifest)
   state.html = pageHtml
   if (condition.fontSizes) {
@@ -1496,8 +1501,7 @@ async function main(argv) {
     report.results = [...rows, ...run.results]
   }
   const reportPath = resolve(
-    process.env.FIXTURES_CLAIMS_REPORT ??
-      join(fixturesRoot, '.cache/claims-report.json'),
+    process.env.FIXTURES_CLAIMS_REPORT ?? cachePath('claims-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)

@@ -11,7 +11,7 @@
  */
 
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
@@ -21,7 +21,7 @@ import {
   problemsOf,
   renderSummary,
 } from './claims.mjs'
-import { fixturesRoot } from './folders.mjs'
+import { cachePath } from './fixtures-root.mjs'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -183,7 +183,7 @@ function main(argv) {
   const reportPath = resolve(
     out ??
       process.env.FIXTURES_CLAIMS_REPORT ??
-      join(fixturesRoot, '.cache/claims-report.json'),
+      cachePath('claims-report.json'),
   )
   mkdirSync(dirname(reportPath), { recursive: true })
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)

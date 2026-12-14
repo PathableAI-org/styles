@@ -36,10 +36,10 @@ import { Alert } from '@pathableai/react'
 
 Prettier writes the expression statement with a leading semicolon because the
 repository formats without semicolons; the contract check accepts it, with or
-without. The contract check parses each example with the TypeScript compiler
-and fails when:
+without. The checks parse each example with the TypeScript compiler. The reader fails
+an example when no `<state>.html` fixture of the same name sits beside it. The
+checks fail when:
 
-- no `<state>.html` fixture of the same name sits beside it;
 - the file does not parse, or holds anything but imports followed by one JSX
   expression: another statement, an export, a second expression, a
   declaration or TypeScript syntax (types, `as`, `satisfies`, `!`);
@@ -61,7 +61,7 @@ fixture ([the parity check](../docs/testing/fixtures.md#the-parity-check)).
 ```text
 fixtures/
   .htmlvalidate.json      html-validate configuration
-  harness/                the checks (the only non-component folder)
+  checks/                 the reader (checks/reader.mjs), the data checks and their tests (the only non-component folder)
   <component-slug>/       one folder per component page
     <state>.html          one fixture per state
     <state>.jsx           optional React example for a state
@@ -69,7 +69,7 @@ fixtures/
 
 - A component folder's name is the slug of a page in
   [`components/`](../components/), such as
-  `button` for `button.md`. `harness/` is the only other folder
+  `button` for `button.md`. `checks/` is the only other folder
   allowed. The same holds for the other kinds of page: `utilities-<uswds slug>`
   for a utility page (`utilities-margin-and-padding`) and `tokens-<uswds path>`
   for a token page (`tokens-spacing-units`), which show unprefixed USWDS
@@ -86,12 +86,49 @@ fixtures/
 - Every non-default variant in the page's front matter has at least one
   fixture that uses its modifier class, the value's `styles` binding.
 - A component folder holds only `<state>.html` fixtures and `<state>.jsx`
-  React examples: no subfolders and no other files, which the checks would otherwise skip. The contract check
+  React examples: no subfolders and no other files, which the checks would otherwise skip. The reader
   fails anything else.
 - Name a file after the state it shows, in kebab case: `flat.html`,
-  `compact.html`, `no-actions.html`. The contract check requires
+  `compact.html`, `no-actions.html`. The reader requires
   `^[a-z][a-z0-9]*(-[a-z0-9]+)*\.html$`: lower-case letters and digits,
   starting with a letter, with single hyphens between words.
+
+## Reading fixtures from code
+
+Code reads the fixtures only through `readFixtures` from `@pathableai/fixtures`,
+never by a path into this folder. The package exports nothing else for the
+fixtures themselves.
+
+```js
+import { readFixtures } from '@pathableai/fixtures'
+
+const records = readFixtures() // or readFixtures(dir, { folders: ['button'] })
+```
+
+`readFixtures(dir, { folders })` is synchronous. `dir` defaults to this
+folder. `folders` limits the read to the named component folders. It returns
+one record per component folder, sorted by folder name:
+
+```js
+{
+  folder: 'button',
+  fixtures: Map { 'flat' => { file: 'button/flat.html', description, html, source } },
+  examples: Map { 'flat' => { file: 'button/flat.jsx', source } },
+}
+```
+
+- `fixtures` and `examples` are Maps from state name to record, in sorted
+  order.
+- `file` is a label such as `button/flat.html`, not a path to open.
+- `source` is the whole file. `html` is the markup after the description
+  comment, byte for byte. `description` is the comment's text with whitespace
+  collapsed, or `undefined` when there is no comment.
+
+The reader checks the layout, the file names, the pairing of each example with
+a fixture and the description comment. When any file is malformed it throws one
+`Error`, `Cannot read N fixture(s):`, followed by one line per problem, so a
+caller never sees a partial result. A folder named in `folders` that does not
+exist is one of the problems. The reader reads no environment variable.
 
 ## Writing a fixture
 
@@ -174,9 +211,13 @@ to these rules:
 
 ## The checks
 
-Each check takes a list of component folders and defaults to all of them.
-Run them from `fixtures/` or with `pnpm --filter @pathableai/fixtures`. The
-contract, axe and modules checks need the built stylesheet:
+The data workspace has two scripts, run from `fixtures/` or with
+`pnpm --filter @pathableai/fixtures`. They need no build. The checks that need
+the built stylesheet, a browser, the component pages or `@pathableai/react`
+belong to [`@pathableai/harness`](../harness/); its commands are in
+[docs/testing/fixtures.md](../docs/testing/fixtures.md#the-checks). Each check
+takes a list of component folders and defaults to all of them. The contract,
+axe and modules checks need the built stylesheet:
 `pnpm --filter @pathableai/styles build`.
 
 The CSS modules in `dist/css/` are slices of `dist/styles.css`, not separate
@@ -190,15 +231,16 @@ markup, `base` and `utilities`. A module page loads modules in
 manifest order, each with the modules it requires, so it holds a subset of the
 bundle's rules in bundle order.
 
-| Script                       | What it checks                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check:html`            | html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`harness/html.mjs`](harness/html.mjs))                                                                                                                                                                                                                                                                                        |
-| `pnpm check:contract`        | each folder is a page slug, file names are kebab-case states, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, and every non-default variant has a fixture using its modifier, and React examples follow their rules ([`harness/contract.mjs`](harness/contract.mjs))                                                                                                          |
-| `pnpm check:axe`             | axe in Chromium at a desktop and a phone viewport, on a page that links the CSS modules the fixture needs; writes `.cache/axe-report.json` ([`harness/axe.mjs`](harness/axe.mjs))                                                                                                                                                                                                                                   |
-| `pnpm check:modules`         | the computed styles of every element and its `::before` and `::after` match between a page with `styles.css` and a page with the fixture's modules, at both viewports ([`harness/modules-check.mjs`](harness/modules-check.mjs))                                                                                                                                                                                    |
-| `pnpm check:dark-background` | every fixture inside `pathable-dark-background`, axe's `color-contrast` rule only, at both viewports; fails on a finding not in `RECORDED_FINDINGS` (each naming DEV-120) and on a record that matches nothing; a finding the base CSS did not have is fixed, never recorded; writes `.cache/dark-background-report.json`, or `FIXTURES_DARK_REPORT` ([`harness/dark-background.mjs`](harness/dark-background.mjs)) |
-| `pnpm check`                 | All five                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `pnpm test`                  | Unit tests of the harness, and integration tests that run each check on markup that must fail (`node --test`; needs the styles build)                                                                                                                                                                                                                                                                               |
+| Script                                                    | What it checks                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @pathableai/fixtures check`                | every fixture read through `readFixtures`, html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`checks/html.mjs`](checks/html.mjs)), and the React example format and coverage rules ([`checks/react-examples.mjs`](checks/react-examples.mjs))           |
+| `pnpm --filter @pathableai/fixtures test`                 | the data workspace's unit tests                                                                                                                                                                                                                                                             |
+| `pnpm --filter @pathableai/harness check:contract`        | each folder is a page slug, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, every non-default variant has a fixture using its modifier, and examples import public exports of `@pathableai/react` ([`harness/contract.mjs`](../harness/contract.mjs)) |
+| `pnpm --filter @pathableai/harness check:axe`             | axe in Chromium at a desktop and a phone viewport; writes `harness/.cache/axe-report.json` ([`harness/axe.mjs`](../harness/axe.mjs))                                                                                                                                                        |
+| `pnpm --filter @pathableai/harness check:modules`         | the computed styles of every element match between a page with `styles.css` and a page with the fixture's modules ([`harness/modules-check.mjs`](../harness/modules-check.mjs))                                                                                                             |
+| `pnpm --filter @pathableai/harness check:dark-background` | every fixture inside `pathable-dark-background`, axe's `color-contrast` rule only; fails on a finding not in `RECORDED_FINDINGS` ([`harness/dark-background.mjs`](../harness/dark-background.mjs))                                                                                          |
+| `pnpm --filter @pathableai/harness check`                 | the four harness checks above                                                                                                                                                                                                                                                               |
+| `pnpm --filter @pathableai/harness test`                  | the harness's unit tests, and integration tests that run each check on markup that must fail (needs the styles build)                                                                                                                                                                       |
 
 ### html-validate configuration
 
@@ -222,7 +264,7 @@ html-validate is pinned to 11.4.0, the newest release whose `engines` covers
 the repository's Node range (`^24.0.0 || >=26.0.0`); from 11.5.0 it needs
 Node 24.8 or later. Raise it only together with the repository's Node minimum.
 
-The harness loads this file explicitly, so a missing or moved configuration
+The data check loads this file explicitly, so a missing or moved configuration
 fails the check instead of validating with no rules, and it rejects inline
 `html-validate-*` directive comments, which would turn rules off inside one
 fixture (`fixtures-no-directives`).

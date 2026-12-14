@@ -72,7 +72,7 @@
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;
  *     a static page must declare `accessibility`, its claim declaration,
- *     which fixtures/harness/claims-declaration.mjs validates (declaring it
+ *     which harness/claims-declaration.mjs validates (declaring it
  *     enrolls the component; docs/testing/accessibility-claims.md), and a
  *     static page without one is reported; a static
  *     page may also declare `react` (`export` and a `props` list of
@@ -127,7 +127,7 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import { readCoverage } from '@pathableai/component-docs/sources'
+import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
   pageSources,
@@ -136,14 +136,14 @@ import {
 import {
   declarationErrors,
   enrolled,
-} from '@pathableai/fixtures/harness/claims-declaration'
-import { readManifest } from '@pathableai/fixtures/harness/modules'
+} from '@pathableai/harness/claims-declaration'
+import { readManifest } from '@pathableai/harness/modules'
 import {
   readUtilityClasses,
   undeclaredUtilityClasses,
   undeclaredUtilityMessage,
   utilityPatterns,
-} from '@pathableai/fixtures/harness/utilities'
+} from '@pathableai/harness/utilities'
 
 import {
   ComponentDocsError,
@@ -819,7 +819,7 @@ async function main() {
         .filter((problem) => shown.has(problem.file))
         .map((problem) => `${problem.file}: ${problem.message}`),
     )
-    const coverage = await readCoverage()
+    const coverage = await coverageOf()
     const manifest = readManifest()
     for (const page of pages) {
       const rendered = await pageSources(page, coverage, () => manifest).then(

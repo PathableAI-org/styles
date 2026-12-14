@@ -449,7 +449,7 @@ fixture harness's message (`checkReactCoverage`).
 page: the React build fails for an uncovered static page with the harness's
 `checkOfficialFolder` message, and the fixture checks apply the same rule to
 the folder. Folder listing, example files and both checks come from
-`fixtures/harness/`, not a second copy.
+`fixtures/` (the reader) and `harness/`, not a second copy.
 
 The check above and the build fail on a placeholder that names a missing
 fixture, and on a malformed package block.

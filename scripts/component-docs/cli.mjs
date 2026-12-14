@@ -29,7 +29,7 @@ import {
 } from '@pathableai/component-pages'
 
 import { checkReactProps } from './react-props.mjs'
-import { readCoverage, repoRoot } from './sources.mjs'
+import { coverageOf, repoRoot } from './sources.mjs'
 import { OUTPUTS, gatherTarget, writeFiles } from './write.mjs'
 
 export async function main(argv) {
@@ -42,7 +42,7 @@ export async function main(argv) {
   }
   const { dir, pattern } = OUTPUTS[target]
   const pages = target === 'react' ? readPages() : undefined
-  const coverage = target === 'react' ? await readCoverage() : undefined
+  const coverage = target === 'react' ? coverageOf() : undefined
   // The react target's file map also holds the className page and the entry
   // point, beside references/ (keys that start with "../").
   const inputs = await gatherTarget(target, {
