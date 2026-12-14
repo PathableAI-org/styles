@@ -209,12 +209,8 @@ explains the queue.
 
 `ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
 (and on demand), and `docs-deploy.yml` on pushes to `main` only. `ci-full.yml`
-also runs for each merge-queue merge group, where every job runs (except the
-temporary same-text job, which runs only on pull requests in its milestone,
-"Fixtures and the fixture harness as their own workspaces"), because the queue
-needs `CI result` on the merge group itself. The same-text job checks that the
-split of the fixtures workspace changes no text a package ships. The cycle
-spec's last pull request records a final run and removes the job.
+also runs for each merge-queue merge group, where every job runs, because the
+queue needs `CI result` on the merge group itself.
 
 - `ci-full.yml`: ESLint and the repository tooling tests, Markdownlint,
   stylelint with the token lint, and Prettier, each (except Markdownlint) only
