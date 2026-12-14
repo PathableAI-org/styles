@@ -337,8 +337,9 @@ named a person-only class: in shadow mode a High pull request still needs the
 person's approval as [Approval](#approval) sets, and is scored on the plugin's
 six items. The plugin's
 [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/main/plugins/pathable-engineering/skills/orchestrate/merging.md#person-only-classes)
-apply by default: guardrail, CI, hook and permission files, release pull
-requests and new runtime dependencies. Switching `plan-approval.mode` to `on`
+all apply by default, among them guardrail, CI, hook and permission files,
+release pull requests, new runtime dependencies and contract changes the issue
+did not accept. Switching `plan-approval.mode` to `on`
 must first decide which High classes stay person-only.
 
 In shadow mode the lead records the `Plan approval:` Evidence line as the
