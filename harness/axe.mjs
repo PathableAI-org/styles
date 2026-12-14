@@ -36,7 +36,6 @@ import { stylesPackageRoot } from './css.mjs'
 import {
   cachePath,
   fixturesFromArgv,
-  fixturesRoot,
   foldersFromArgv,
 } from './fixtures-root.mjs'
 import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
@@ -228,7 +227,7 @@ export async function assertStylesheetsLoaded(page, expected, label) {
   }
 }
 
-export async function runAxe(named, root = fixturesRoot) {
+export async function runAxe(named, root) {
   const records = readFixtures(root, { folders: named })
   const folders = records.map(({ folder }) => folder)
   const packageDir = stylesPackageDir()

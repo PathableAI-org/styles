@@ -33,7 +33,6 @@ import { readFixtures } from '@pathableai/fixtures'
 import { recordedImportGraph } from './css-imports.mjs'
 import {
   fixturesFromArgv,
-  fixturesRoot,
   foldersFromArgv,
   packageRoot,
 } from './fixtures-root.mjs'
@@ -120,7 +119,7 @@ function neededBecause(file, html, manifest) {
  * `{ checked, errors, examples }`, where `examples` counts the examples found.
  */
 export async function checkReactCss(folders, options = {}) {
-  const root = options.root ?? fixturesRoot
+  const root = options.root
   const examples = readFixtures(root, { folders }).reduce(
     (total, record) => total + record.examples.size,
     0,

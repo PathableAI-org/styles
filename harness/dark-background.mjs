@@ -35,7 +35,6 @@ import {
 import {
   cachePath,
   fixturesFromArgv,
-  fixturesRoot,
   foldersFromArgv,
 } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
@@ -307,7 +306,7 @@ export function classify(runs, recorded) {
   return { unrecorded, stale }
 }
 
-export async function runSweep(named, root = fixturesRoot) {
+export async function runSweep(named, root) {
   const records = readFixtures(root, { folders: named })
   const folders = records.map(({ folder }) => folder)
   const packageDir = stylesPackageDir()

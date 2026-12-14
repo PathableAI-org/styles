@@ -46,9 +46,17 @@ export function manifestPath() {
 
 /**
  * The installed @pathableai/styles package folder, found through its exported
- * `./package.json`, for serving it as an application would; throws if unbuilt.
+ * `./package.json`; no build check.
+ */
+export function installedStylesRoot() {
+  return dirname(require.resolve('@pathableai/styles/package.json'))
+}
+
+/**
+ * The installed @pathableai/styles package folder, for serving it as an
+ * application would; throws if unbuilt.
  */
 export function stylesPackageRoot() {
   stylesCssPath()
-  return dirname(require.resolve('@pathableai/styles/package.json'))
+  return installedStylesRoot()
 }

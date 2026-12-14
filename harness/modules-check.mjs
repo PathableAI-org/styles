@@ -27,11 +27,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import {
-  fixturesFromArgv,
-  fixturesRoot,
-  foldersFromArgv,
-} from './fixtures-root.mjs'
+import { fixturesFromArgv, foldersFromArgv } from './fixtures-root.mjs'
 import { readManifest, renderPage } from './modules.mjs'
 
 /** Printed differences per fixture and viewport. */
@@ -159,7 +155,7 @@ async function render(page, state, html, pageHtml) {
 }
 
 /** Runs the comparison; returns `{ runs, lines, count, folders }`. */
-export async function runModulesCheck(named, root = fixturesRoot) {
+export async function runModulesCheck(named, root) {
   const records = readFixtures(root, { folders: named })
   const packageDir = stylesPackageDir()
   const manifest = readManifest()

@@ -54,11 +54,7 @@ import {
   readFixtures,
 } from '@pathableai/fixtures'
 
-import {
-  fixturesFromArgv,
-  fixturesRoot,
-  foldersFromArgv,
-} from './fixtures-root.mjs'
+import { fixturesFromArgv, foldersFromArgv } from './fixtures-root.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
@@ -150,7 +146,7 @@ export function checkRecords(records, { publicExports } = {}) {
 }
 
 /** Checks the named folders (every folder when none are named). */
-export async function checkFolders(folders, root = fixturesRoot, options) {
+export async function checkFolders(folders, root, options) {
   return checkRecords(readFixtures(root, { folders }), options)
 }
 

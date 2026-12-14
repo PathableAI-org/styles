@@ -46,7 +46,6 @@ import ts from 'typescript'
 
 import {
   fixturesFromArgv,
-  fixturesRoot,
   foldersFromArgv,
   packageRoot,
 } from './fixtures-root.mjs'
@@ -305,7 +304,7 @@ function renderInChild(modules, root, resultFile) {
  */
 export async function checkReactServer(
   folders,
-  { root = fixturesRoot, moduleDir, packageBuilt } = {},
+  { root, moduleDir, packageBuilt } = {},
 ) {
   const examples = readFixtures(root, { folders }).flatMap(
     ({ folder, examples: states }) =>

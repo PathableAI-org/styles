@@ -50,12 +50,7 @@ import {
   readPagesAt,
 } from '@pathableai/component-pages'
 
-import {
-  cachePath,
-  fixturesRoot,
-  packageRoot,
-  takeFixtures,
-} from './fixtures-root.mjs'
+import { cachePath, packageRoot, takeFixtures } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 import {
   installRecorder,
@@ -345,7 +340,7 @@ function readAffected(file) {
  * fixture names when a `<slug>/<fixture>` target limits the run, else null.
  * Throws for a slug or fixture that does not exist.
  */
-export function selectTargets(pages, targets, root = fixturesRoot) {
+export function selectTargets(pages, targets, root) {
   const statics = pages.filter((page) => page.data.kind === 'static')
   if (targets.length === 0)
     return statics.map((page) => ({ page, fixtures: null }))
@@ -379,7 +374,7 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
 }
 
 /** Every case of a page: each fixture, then each declared state. */
-export function casesOf(page, root = fixturesRoot) {
+export function casesOf(page, root) {
   const fixtures = [
     ...readFixtures(root, { folders: [page.slug] })[0].fixtures.keys(),
   ].map((name) => ({
@@ -423,7 +418,7 @@ const baseRow = (page) => ({
  * `{ page, kase, family, condition, checks, focusOrder, regions }`. A `distinct`
  * group of regions makes an item with a `group` instead of a case.
  */
-export function planRuns(selection, root = fixturesRoot) {
+export function planRuns(selection, root) {
   const rows = []
   const work = []
   for (const { page, fixtures } of selection) {
@@ -1296,11 +1291,7 @@ const paletteReport = (palettes) =>
  * a test passes one whose emulation is not applied to see it reported
  * `indeterminate`.
  */
-export async function runWork(
-  work,
-  root = fixturesRoot,
-  conditions = CONDITIONS,
-) {
+export async function runWork(work, root, conditions = CONDITIONS) {
   const tools = {
     node: process.version,
     playwright: packageVersion('playwright'),

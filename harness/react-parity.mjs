@@ -56,7 +56,6 @@ import {
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 import {
   fixturesFromArgv,
-  fixturesRoot,
   foldersFromArgv,
   packageRoot,
 } from './fixtures-root.mjs'
@@ -271,7 +270,7 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
  */
 export async function renderReactExamples(
   folders,
-  { records, root = fixturesRoot, moduleDir, packageBuilt, visit } = {},
+  { records, root, moduleDir, packageBuilt, visit } = {},
 ) {
   const read = records ?? readFixtures(root, { folders })
   const wanted = folders && new Set(folders)
@@ -385,7 +384,7 @@ export async function renderReactExamples(
  */
 export function checkReactParity(
   folders,
-  { root = fixturesRoot, moduleDir, packageBuilt } = {},
+  { root, moduleDir, packageBuilt } = {},
 ) {
   return renderReactExamples(folders, {
     root,
