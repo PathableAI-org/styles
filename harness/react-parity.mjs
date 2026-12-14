@@ -25,23 +25,16 @@
  * examples and no built package it fails naming the build.
  */
 
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
+import { REACT_PACKAGE, readFixtures } from '@pathableai/fixtures'
 import {
-  REACT_PACKAGE,
-  parseReactExample,
-  readFixtures,
-} from '@pathableai/fixtures'
-import {
-  compileReactExample,
   findBuiltPackageEntry,
-  importCompiledExample,
   recordedCssImports,
-  registerCssHooks,
   render,
+  renderExamples as renderExamplesCore,
 } from '@pathableai/component-docs/react-render'
 import { Fragment, createElement } from 'react'
 import ts from 'typescript'
@@ -190,85 +183,27 @@ export async function renderReactExamples(
     return { checked: 0, errors: [], cssImports: [], rendered: [] }
   }
 
-  const base =
-    moduleDir ?? join(packageRoot, 'node_modules', '.cache', 'react-parity')
-  mkdirSync(base, { recursive: true })
-  const built =
-    packageBuilt === undefined
-      ? findBuiltPackageEntry(base) !== undefined
-      : packageBuilt
-  if (!built) {
-    return {
-      checked: 0,
-      errors: [
-        `React examples exist, but ${REACT_PACKAGE} is not built where the fixtures package resolves it; run \`${BUILD_COMMAND}\``,
-      ],
-      cssImports: [],
-      rendered: [],
-    }
+  const { built, checked, errors, rendered } = await renderExamplesCore(
+    examples,
+    {
+      base:
+        moduleDir ??
+        join(packageRoot, 'node_modules', '.cache', 'react-parity'),
+      packageBuilt,
+      notBuilt: `React examples exist, but ${REACT_PACKAGE} is not built where the fixtures package resolves it; run \`${BUILD_COMMAND}\``,
+      visit: ({ source, load, ...example }) =>
+        visit?.({
+          ...example,
+          loadCopy: (suffix) => load(suffixExampleIds(source, suffix), suffix),
+        }),
+    },
+  )
+  return {
+    checked,
+    errors,
+    cssImports: built ? recordedCssImports() : [],
+    rendered,
   }
-
-  registerCssHooks()
-  const dir = mkdtempSync(join(base, 'run-'))
-  const errors = []
-  const rendered = []
-  let checked = 0
-  try {
-    for (const { folder, file, source, fixture } of examples) {
-      const where = `${folder}/${file}`
-      const compiled = compileReactExample(source)
-      if (!compiled.code) {
-        for (const error of compiled.errors) errors.push(`${where}: ${error}`)
-        continue
-      }
-      let element
-      try {
-        element = await importCompiledExample(
-          dir,
-          `${folder}--${file.replace(/\.jsx$/u, '')}.mjs`,
-          compiled.code,
-        )
-      } catch (error) {
-        errors.push(`${where}: cannot render: ${error.message}`)
-        continue
-      }
-      checked += 1
-      let html
-      try {
-        html = render(element)
-      } catch (error) {
-        errors.push(`${where}: cannot render: ${error.message}`)
-        continue
-      }
-      rendered.push({
-        where,
-        imports: [...new Set(parseReactExample(source).imports)],
-        html,
-      })
-      const loadCopy = async (suffix) => {
-        const copy = compileReactExample(suffixExampleIds(source, suffix))
-        if (!copy.code) throw new Error(copy.errors.join('; '))
-        return importCompiledExample(
-          dir,
-          `${folder}--${file.replace(/\.jsx$/u, '')}-${suffix}.mjs`,
-          copy.code,
-        )
-      }
-      errors.push(
-        ...((await visit?.({
-          where,
-          folder,
-          file,
-          fixture,
-          element,
-          loadCopy,
-        })) ?? []),
-      )
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-  return { checked, errors, cssImports: recordedCssImports(), rendered }
 }
 
 /**

@@ -5,13 +5,26 @@
  * harness's React parity check, which adds its own two-copy and ID rules.
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { REACT_PACKAGE, analyseReactExample } from '@pathableai/fixtures'
+import {
+  REACT_PACKAGE,
+  analyseReactExample,
+  parseReactExample,
+} from '@pathableai/fixtures'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
+
+import { registerCssHooks } from './css-imports.mjs'
 
 export { recordedCssImports, registerCssHooks } from './css-imports.mjs'
 
@@ -126,4 +139,89 @@ function withoutHoistedImagePreloads(html) {
 /** The static markup of a React element, without hoisted image preloads. */
 export function render(element) {
   return withoutHoistedImagePreloads(renderToStaticMarkup(element))
+}
+
+/**
+ * Compiles, imports and renders React examples: the loop the className page
+ * and the harness's parity check share. `examples` lists `{ folder, file,
+ * source, ...more }`; compiled modules are written under a fresh `run-*`
+ * folder in `base` (created), so their imports resolve from there. When
+ * `packageBuilt` is not given, the package counts as built when
+ * findBuiltPackageEntry(base) finds an entry; when it is not built the result
+ * holds `notBuilt` as its only error. `visit({ where, folder, file, source, element,
+ * load, ...more })` returns more errors for an example that rendered, or a
+ * promise of them; `load(source, name)` compiles another source and imports it
+ * as `<folder>--<example>-<name>.mjs`, throwing the compile errors. Returns
+ * `{ built, checked, errors, rendered }`, where `rendered` lists `{ where, imports,
+ * html }` for each example that rendered.
+ */
+export async function renderExamples(
+  examples,
+  { base, packageBuilt, notBuilt, visit },
+) {
+  if (examples.length === 0) {
+    return { built: true, checked: 0, errors: [], rendered: [] }
+  }
+  mkdirSync(base, { recursive: true })
+  const built =
+    packageBuilt === undefined
+      ? findBuiltPackageEntry(base) !== undefined
+      : packageBuilt
+  if (!built) return { built, checked: 0, errors: [notBuilt], rendered: [] }
+
+  registerCssHooks()
+  const dir = mkdtempSync(join(base, 'run-'))
+  const errors = []
+  const rendered = []
+  let checked = 0
+  try {
+    for (const { folder, file, source, ...more } of examples) {
+      const where = `${folder}/${file}`
+      const name = `${folder}--${file.replace(/\.jsx$/u, '')}`
+      const compiled = compileReactExample(source)
+      if (!compiled.code) {
+        for (const error of compiled.errors) errors.push(`${where}: ${error}`)
+        continue
+      }
+      let element
+      try {
+        element = await importCompiledExample(dir, `${name}.mjs`, compiled.code)
+      } catch (error) {
+        errors.push(`${where}: cannot render: ${error.message}`)
+        continue
+      }
+      checked += 1
+      let html
+      try {
+        html = render(element)
+      } catch (error) {
+        errors.push(`${where}: cannot render: ${error.message}`)
+        continue
+      }
+      rendered.push({
+        where,
+        imports: [...new Set(parseReactExample(source).imports)],
+        html,
+      })
+      const load = async (otherSource, suffix) => {
+        const copy = compileReactExample(otherSource)
+        if (!copy.code) throw new Error(copy.errors.join('; '))
+        return importCompiledExample(dir, `${name}-${suffix}.mjs`, copy.code)
+      }
+      errors.push(
+        ...((await visit?.({
+          where,
+          folder,
+          file,
+          source,
+          element,
+          load,
+          ...more,
+        })) ?? []),
+      )
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  return { built, checked, errors, rendered }
 }

@@ -42,11 +42,24 @@ export function readStylesManifest(
 ) {
   const hint =
     'dist/css/manifest.json is missing: run `pnpm --filter @pathableai/styles build` first'
+  const require = createRequire(join(packageDir, 'package.json'))
   let path
   try {
-    path = createRequire(join(packageDir, 'package.json')).resolve(specifier)
-  } catch {
-    throw new Error(hint)
+    path = require.resolve(specifier)
+  } catch (error) {
+    // Unbuilt: the package resolves but its manifest file is missing. Any
+    // other resolution error keeps its own message.
+    const [scope, name] = specifier.split('/')
+    const packageName = scope.startsWith('@') ? `${scope}/${name}` : scope
+    if (error?.code === 'MODULE_NOT_FOUND') {
+      try {
+        require.resolve(`${packageName}/package.json`)
+      } catch {
+        throw new Error(`${specifier}: ${error.message}`, { cause: error })
+      }
+      throw new Error(hint, { cause: error })
+    }
+    throw new Error(`${specifier}: ${error.message}`, { cause: error })
   }
   if (!existsSync(path)) throw new Error(hint)
   return JSON.parse(readFileSync(path, 'utf8'))

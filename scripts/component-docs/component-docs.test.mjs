@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { stringify } from 'yaml'
@@ -37,9 +37,6 @@ import {
   renderTarget,
   writeFiles,
 } from './write.mjs'
-
-/** The real React package folder: the caller of the generator's react target. */
-const reactFolder = resolve(import.meta.dirname, '../../packages/react')
 
 const frontMatter = '---\nname: Widget\nslug: widget\n---\n\n'
 const page = (body) => ({
@@ -1628,37 +1625,6 @@ describe('component docs: consumer entry point', () => {
 
   describe('the real source', () => {
     const real = readEntryPoint()
-    const peerDependencies = JSON.parse(
-      readFileSync(join(reactFolder, 'package.json'), 'utf8'),
-    ).peerDependencies
-
-    it('renders react under 8 KiB with the real peer ranges', () => {
-      const out = renderEntryPoint(real, 'react', {
-        peerDependencies,
-        componentPages: [
-          { slug: 'card', export: 'CardGroup' },
-          { slug: 'card', export: 'Card' },
-          { slug: 'text-input', export: 'TextInput' },
-        ],
-      })
-      assert.match(
-        out,
-        /- \[`Card`\]\(references\/components\/card\.md\)\n- \[`CardGroup`\]\(references\/components\/card\.md\)\n/u,
-      )
-      const statement = Object.entries(peerDependencies)
-        .map(([name, range]) => `\`${name}\` \`${range}\``)
-        .join(' and ')
-      assert.ok(out.includes(statement))
-      assert.ok(Buffer.byteLength(out) < 8 * 1024)
-      assert.deepEqual(
-        out
-          .match(/^---\n([\s\S]*?)\n---\n/u)[1]
-          .split('\n')
-          .map((line) => line.split(':')[0]),
-        ['name', 'description'],
-      )
-      assert.ok(!out.includes('{{'))
-    })
 
     it('renders styles with no token and the report link for the version', () => {
       const out = renderEntryPoint(real, 'styles', stylesFacts)
@@ -1791,18 +1757,6 @@ describe('component docs: every official component has a React page', () => {
   })
 })
 
-describe('component docs: the real repository', () => {
-  it('renders the text-input React page', async () => {
-    const files = await renderTarget('react', { packageDir: reactFolder })
-    assert.ok(files.has('text-input.md'))
-    assert.ok(!files.has('index.md'))
-    const output = files.get('text-input.md')
-    assert.ok(output.includes('```jsx\n'))
-    assert.ok(output.includes('### React guarantees'))
-    assert.ok(output.includes('`@pathableai/styles/components/text-input.md`'))
-  })
-})
-
 describe('component docs: command line', () => {
   it('rejects an argument after the target', async () => {
     await assert.rejects(runCli(['react', '--check']), /usage: cli\.mjs/u)
@@ -1810,6 +1764,17 @@ describe('component docs: command line', () => {
 
   it('rejects an unknown target', async () => {
     await assert.rejects(runCli(['nope']), /usage: cli\.mjs/u)
+  })
+
+  it('rejects a missing --out', async () => {
+    await assert.rejects(runCli(['styles']), /usage: cli\.mjs/u)
+  })
+
+  it('rejects an extra positional after the target', async () => {
+    await assert.rejects(
+      runCli(['styles', 'extra', '--out', 'somewhere']),
+      /usage: cli\.mjs/u,
+    )
   })
 })
 

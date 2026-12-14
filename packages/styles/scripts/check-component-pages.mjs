@@ -120,7 +120,6 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -132,6 +131,7 @@ import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
   pageSources,
+  readStylesManifest,
   reactRuleProblems,
 } from '@pathableai/component-docs/write'
 import {
@@ -176,22 +176,6 @@ const storybookIndex = join(
   repoRoot,
   'apps/storybook/storybook-static/index.json',
 )
-
-/** The parsed dist/css/manifest.json, through this package's own export; throws if unbuilt. */
-function readManifest() {
-  const hint =
-    'dist/css/manifest.json is missing: run `pnpm --filter @pathableai/styles build` first'
-  let path
-  try {
-    path = createRequire(import.meta.url).resolve(
-      '@pathableai/styles/css/manifest.json',
-    )
-  } catch {
-    throw new Error(hint)
-  }
-  if (!existsSync(path)) throw new Error(hint)
-  return JSON.parse(readFileSync(path, 'utf8'))
-}
 
 /** Whether the page documents unprefixed USWDS names rather than one component. */
 const isUswdsPage = (page) => isUswdsKind(page.data.kind)
@@ -836,7 +820,7 @@ async function main() {
         .map((problem) => `${problem.file}: ${problem.message}`),
     )
     const coverage = await coverageOf()
-    const manifest = readManifest()
+    const manifest = readStylesManifest(packageRoot)
     for (const page of pages) {
       const rendered = await pageSources(page, coverage, () => manifest).then(
         (sources) => renderForCheck(page, sources),

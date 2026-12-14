@@ -315,7 +315,9 @@ function reactPackageRoot() {
 
 /**
  * What the generator writes for the React guidance, built in-process the way
- * scripts/component-docs/cli.mjs does for its `react` target. Nothing is
+ * scripts/component-docs/cli.mjs does for its `react` target. It renders the
+ * className page's examples through a cache under the React package's
+ * `.cache` folder, which it writes and removes; the guidance itself is not
  * written to disk.
  */
 export async function expectedReactGuidance() {

@@ -5,35 +5,25 @@
  * @pathableai/component-pages.
  */
 
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
 import { groupByFolder } from '@pathableai/component-pages'
-import {
-  REACT_PACKAGE,
-  parseReactExample,
-  readFixtures,
-} from '@pathableai/fixtures'
+import { REACT_PACKAGE, readFixtures } from '@pathableai/fixtures'
 
-import {
-  compileReactExample,
-  findBuiltPackageEntry,
-  importCompiledExample,
-  registerCssHooks,
-  render,
-} from './react-render.mjs'
+import { renderExamples } from './react-render.mjs'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
  * Renders the examples of the records to static markup. The compiled modules
- * are written under a cache folder in `packageDir` (outside node_modules, so
- * Node resolves `@pathableai/react` from `packageDir` by package
- * self-reference). Returns `{ errors, rendered }`, where `rendered` lists
- * `{ where, imports, html }` for each example that rendered.
+ * are written under the cache folder (outside node_modules, so Node resolves
+ * `@pathableai/react` from it by package self-reference of `packageDir`), and
+ * the built package is checked from there. Returns `{ errors, rendered }`,
+ * where `rendered` lists `{ where, imports, html }` for each example that
+ * rendered.
  */
-async function renderExamples(records, packageDir, cache) {
+async function renderRecords(records, packageDir, cache) {
   const examples = records.flatMap(({ folder, examples: states }) =>
     [...states].map(([state, { source }]) => ({
       folder,
@@ -41,47 +31,10 @@ async function renderExamples(records, packageDir, cache) {
       source,
     })),
   )
-  if (examples.length === 0) return { errors: [], rendered: [] }
-  if (findBuiltPackageEntry(packageDir) === undefined) {
-    return {
-      errors: [
-        `React examples exist, but ${REACT_PACKAGE} is not built where the fixtures package resolves it; run \`pnpm --filter @pathableai/react build\``,
-      ],
-      rendered: [],
-    }
-  }
-  const base = resolve(cache ?? join(packageDir, '.cache', 'component-docs'))
-  mkdirSync(base, { recursive: true })
-  registerCssHooks()
-  const dir = mkdtempSync(join(base, 'run-'))
-  const errors = []
-  const rendered = []
-  try {
-    for (const { folder, file, source } of examples) {
-      const where = `${folder}/${file}`
-      const compiled = compileReactExample(source)
-      if (!compiled.code) {
-        for (const error of compiled.errors) errors.push(`${where}: ${error}`)
-        continue
-      }
-      try {
-        const element = await importCompiledExample(
-          dir,
-          `${folder}--${file.replace(/\.jsx$/u, '')}.mjs`,
-          compiled.code,
-        )
-        rendered.push({
-          where,
-          imports: [...new Set(parseReactExample(source).imports)],
-          html: render(element),
-        })
-      } catch (error) {
-        errors.push(`${where}: cannot render: ${error.message}`)
-      }
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const { errors, rendered } = await renderExamples(examples, {
+    base: resolve(cache ?? join(packageDir, '.cache', 'component-docs')),
+    notBuilt: `React examples exist, but ${REACT_PACKAGE} is not built where the calling package (${packageDir}) resolves it; run \`pnpm --filter @pathableai/react build\``,
+  })
   return { errors, rendered }
 }
 
@@ -92,7 +45,6 @@ async function renderExamples(records, packageDir, cache) {
  * renders exactly the examples it read from `dir` (default: the reader's own
  * fixtures folder), and throws when a rendered example has no source among
  * them. `packageDir` is the package folder whose `@pathableai/react` the
-
  * examples import; `cache` is the folder that holds the compiled modules
  * while they render (default: `.cache/component-docs` in `packageDir`). It
  * must not be inside node_modules, so `@pathableai/react` resolves from it.
@@ -105,7 +57,7 @@ export async function buildRenderedExamples(
 ) {
   const folders = [...coverage.keys()].sort(byText)
   const records = readFixtures(dir, { folders })
-  const result = await renderExamples(records, packageDir, cache)
+  const result = await renderRecords(records, packageDir, cache)
   if (result.errors.length > 0) return { problems: result.errors }
   const rendered = groupByFolder(result.rendered)
   const empty = folders.filter((folder) => !rendered.has(folder))

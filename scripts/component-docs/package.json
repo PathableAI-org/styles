@@ -26,6 +26,7 @@
     "./claims-declaration": "./claims-declaration.mjs",
     "./css-imports": "./css-imports.mjs",
     "./css-modules": "./css-modules.mjs",
+    "./react-props": "./react-props.mjs",
     "./react-render": "./react-render.mjs",
     "./sources": "./sources.mjs",
     "./utilities": "./utilities.mjs",

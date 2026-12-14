@@ -9,7 +9,10 @@
  *   component-docs <styles|react|storybook> --out <dir> [--manifest <specifier>] [--cache <dir>]
  *
  * - `--out <dir>` (required): the folder to write, resolved against the
- *   current folder;
+ *   current folder. It must be a folder the target owns: each run deletes
+ *   the files there that match the target's pattern and that it does not
+ *   produce. The react target also writes its entry point SKILL.md and the
+ *   className page one level above it, beside references/;
  * - `--manifest <specifier>`: the CSS manifest as a module specifier, such as
  *   `@pathableai/styles/css/manifest.json`, resolved from the current folder;
  *   the styles and react targets need it;

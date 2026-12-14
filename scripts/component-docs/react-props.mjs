@@ -43,7 +43,7 @@ import { ComponentDocsError } from '@pathableai/component-pages'
  * The types entry of `@pathableai/react` as the package folder `folder`
  * resolves it (by dependency or, in the package itself, by self-reference).
  */
-function resolveTypesEntry(folder) {
+export function resolveTypesEntry(folder) {
   const { resolvedModule } = ts.resolveModuleName(
     REACT_PACKAGE,
     join(folder, 'package.json'),
