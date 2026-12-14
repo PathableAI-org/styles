@@ -27,14 +27,13 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { parseArgs } from 'node:util'
 
 import AxeBuilder from '@axe-core/playwright'
 import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import { stylesCssPath } from './css.mjs'
-import { cachePath, fixturesRoot } from './fixtures-root.mjs'
+import { cachePath, fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
 
 /** Page-level rules that cannot apply to a fragment; see README.md. */
@@ -304,11 +303,8 @@ export async function runAxe(named, root = fixturesRoot) {
 }
 
 async function main(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
-  const named = positionals
-    .flatMap((arg) => arg.split(/[\s,]+/u))
-    .filter(Boolean)
-  const report = await runAxe(named.length > 0 ? named : undefined)
+  const named = foldersFromArgv(argv)
+  const report = await runAxe(named)
   const reportPath = resolve(
     process.env.FIXTURES_AXE_REPORT ?? cachePath('axe-report.json'),
   )

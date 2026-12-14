@@ -38,7 +38,6 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { parseArgs } from 'node:util'
 
 import {
   readUtilityClasses,
@@ -55,7 +54,7 @@ import {
   readFixtures,
 } from '@pathableai/fixtures'
 
-import { fixturesRoot } from './fixtures-root.mjs'
+import { fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
@@ -152,12 +151,9 @@ export async function checkFolders(folders, root = fixturesRoot, options) {
 }
 
 async function main(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
-  const named = positionals
-    .flatMap((arg) => arg.split(/[\s,]+/u))
-    .filter(Boolean)
+  const named = foldersFromArgv(argv)
   const records = readFixtures(fixturesRoot, {
-    folders: named.length > 0 ? named : undefined,
+    folders: named,
   })
   const errors = checkRecords(records)
   for (const error of errors)

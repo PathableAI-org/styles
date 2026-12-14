@@ -16,7 +16,6 @@
 
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { parseArgs } from 'node:util'
 
 import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
@@ -28,7 +27,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixturesRoot } from './fixtures-root.mjs'
+import { fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { readManifest, renderPage } from './modules.mjs'
 
 /** Printed differences per fixture and viewport. */
@@ -212,13 +211,8 @@ export async function runModulesCheck(named, root = fixturesRoot) {
 }
 
 async function main(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
-  const named = positionals
-    .flatMap((arg) => arg.split(/[\s,]+/u))
-    .filter(Boolean)
-  const { runs, lines, count, folders } = await runModulesCheck(
-    named.length > 0 ? named : undefined,
-  )
+  const named = foldersFromArgv(argv)
+  const { runs, lines, count, folders } = await runModulesCheck(named)
   for (const line of lines) process.stderr.write(`[fixtures:modules] ${line}\n`)
   process.stdout.write(
     `[fixtures:modules] ${runs} run(s) over ${folders} folder(s); ${count} difference(s)\n`,

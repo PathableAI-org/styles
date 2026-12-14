@@ -19,7 +19,6 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
-import { parseArgs } from 'node:util'
 
 import AxeBuilder from '@axe-core/playwright'
 import { readFixtures } from '@pathableai/fixtures'
@@ -33,7 +32,7 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { cachePath, fixturesRoot } from './fixtures-root.mjs'
+import { cachePath, fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 
 /**
@@ -359,11 +358,8 @@ export async function runSweep(named, root = fixturesRoot) {
 }
 
 async function main(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
-  const named = positionals
-    .flatMap((arg) => arg.split(/[\s,]+/u))
-    .filter(Boolean)
-  const report = await runSweep(named.length > 0 ? named : undefined)
+  const named = foldersFromArgv(argv)
+  const report = await runSweep(named)
   const { folders } = report
   const all = argv.length === 0
   const { unrecorded, stale } = classify(

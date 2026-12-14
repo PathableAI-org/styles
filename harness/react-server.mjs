@@ -36,7 +36,6 @@ import {
 import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { parseArgs } from 'node:util'
 
 import {
   REACT_PACKAGE,
@@ -45,7 +44,7 @@ import {
 } from '@pathableai/fixtures'
 import ts from 'typescript'
 
-import { fixturesRoot, packageRoot } from './fixtures-root.mjs'
+import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
 import { compileReactExample, findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -360,13 +359,8 @@ export async function checkReactServer(
 }
 
 async function main(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
-  const named = positionals
-    .flatMap((arg) => arg.split(/[\s,]+/u))
-    .filter(Boolean)
-  const { checked, errors } = await checkReactServer(
-    named.length > 0 ? named : undefined,
-  )
+  const named = foldersFromArgv(argv)
+  const { checked, errors } = await checkReactServer(named)
   for (const error of errors)
     process.stderr.write(`[fixtures:react-server] ${error}\n`)
   if (checked === 0 && errors.length === 0) {

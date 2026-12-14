@@ -184,6 +184,44 @@ test('example file names are kebab-case states ending in .jsx; others are not ex
   assert.equal(read('no-actions.jsx')[0].examples.size, 1)
   for (const name of ['NoActions.jsx', 'default.tsx'])
     assert.throws(() => read(name), /thing\/[A-Za-z]+\.(jsx|tsx): /u, name)
+  // A bad example name with an .html beside it: only the name rule can say so.
+  const paired = scratchDir('example-name-paired', {
+    'thing/NoActions.html': '<p>x</p>',
+    'thing/NoActions.jsx': ';<p />',
+  })
+  assert.throws(
+    () => readFixtures(paired),
+    (error) => {
+      const lines = error.message.split('\n')
+      assert.ok(
+        lines.includes(
+          '  thing/NoActions.jsx: a React example file name must be a kebab-case state name, such as no-actions.jsx',
+        ),
+        error.message,
+      )
+      assert.doesNotMatch(error.message, /no matching/u)
+      return true
+    },
+  )
+  // A .tsx is not an example: it is a stray file.
+  const stray = scratchDir('example-name-tsx', {
+    'thing/default.html': '<p>x</p>',
+    'thing/default.tsx': ';<p />',
+  })
+  assert.throws(
+    () => readFixtures(stray),
+    (error) => {
+      const lines = error.message.split('\n')
+      assert.ok(
+        lines.includes(
+          '  thing/default.tsx: component folders hold only <state>.html fixtures and <state>.jsx React examples; this file would not be checked',
+        ),
+        error.message,
+      )
+      assert.doesNotMatch(error.message, /React example file name/u)
+      return true
+    },
+  )
 })
 
 test('an example needs a matching HTML fixture beside it', () => {
