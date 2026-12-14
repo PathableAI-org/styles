@@ -170,8 +170,9 @@ the exact forms.
 
 A pull request that changes the rules agents work under is High, so it waits for
 a person: agent instructions and skills, the agent hooks, lint, format and
-type-check configuration, `.github/`, Renovate and changeset configuration, and
-the root `package.json`. The list lives in code, in `guardrailPaths` in
+type-check configuration, `.github/`, Renovate and changeset configuration, the
+root `package.json` and the pnpm workspace configuration, `pnpm-workspace.yaml`.
+The list lives in code, in `guardrailPaths` in
 [`scripts/guardrail-paths.mjs`](../../scripts/guardrail-paths.mjs);
 [`.github/CODEOWNERS`](../../.github/CODEOWNERS) lists the same paths and must
 change with it. [`.agents/git-workflow.md`](../../.agents/git-workflow.md#guardrail-paths)
