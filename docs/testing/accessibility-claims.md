@@ -805,7 +805,8 @@ a backstop: nothing blocks the push. See
 [Git workflow](../engineering/git-workflow.md#ci-checks).
 
 Tests read pages from the folder in `CLAIMS_COMPONENTS_ROOT` and fixtures from
-`FIXTURES_ROOT` when set; the harness reads it and passes it to the fixture reader.
+the folder given with `--fixtures <dir>`; the harness passes it to the fixture
+reader.
 
 ## Release evidence
 

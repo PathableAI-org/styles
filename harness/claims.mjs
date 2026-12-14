@@ -50,7 +50,7 @@ import {
   readPagesAt,
 } from '@pathableai/component-pages'
 
-import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
+import { cachePath, packageRoot, takeFixtures } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 import {
   installRecorder,
@@ -249,12 +249,13 @@ export const INTERACTIVE_SELECTOR = [
 ].join(', ')
 
 /**
- * Parses `[--base <ref>] [--shard <id> | --declarations-only]
- * [--affected <file> | target …]`; throws on a flag it does not know.
- * `shard`, `declarationsOnly` and `affected` appear in the result only when
+ * Parses `[--base <ref>] [--fixtures <dir>] [--shard <id> |
+ * --declarations-only] [--affected <file> | target …]`; throws on a flag it does not know.
+ * `fixtures`, `shard`, `declarationsOnly` and `affected` appear in the result only when
  * given.
  */
-export function parseArgs(argv) {
+export function parseArgs(args) {
+  const { fixtures, rest: argv } = takeFixtures(args)
   let base
   let shard
   let declarationsOnly = false
@@ -296,6 +297,7 @@ export function parseArgs(argv) {
     ...(shard === undefined ? {} : { shard }),
     ...(declarationsOnly ? { declarationsOnly } : {}),
     ...(affected === undefined ? {} : { affected }),
+    ...(fixtures === undefined ? {} : { fixtures }),
   }
 }
 
@@ -338,7 +340,7 @@ function readAffected(file) {
  * fixture names when a `<slug>/<fixture>` target limits the run, else null.
  * Throws for a slug or fixture that does not exist.
  */
-export function selectTargets(pages, targets, root = fixturesRoot) {
+export function selectTargets(pages, targets, root) {
   const statics = pages.filter((page) => page.data.kind === 'static')
   if (targets.length === 0)
     return statics.map((page) => ({ page, fixtures: null }))
@@ -372,7 +374,7 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
 }
 
 /** Every case of a page: each fixture, then each declared state. */
-export function casesOf(page, root = fixturesRoot) {
+export function casesOf(page, root) {
   const fixtures = [
     ...readFixtures(root, { folders: [page.slug] })[0].fixtures.keys(),
   ].map((name) => ({
@@ -416,7 +418,7 @@ const baseRow = (page) => ({
  * `{ page, kase, family, condition, checks, focusOrder, regions }`. A `distinct`
  * group of regions makes an item with a `group` instead of a case.
  */
-export function planRuns(selection, root = fixturesRoot) {
+export function planRuns(selection, root) {
   const rows = []
   const work = []
   for (const { page, fixtures } of selection) {
@@ -1289,11 +1291,7 @@ const paletteReport = (palettes) =>
  * a test passes one whose emulation is not applied to see it reported
  * `indeterminate`.
  */
-export async function runWork(
-  work,
-  root = fixturesRoot,
-  conditions = CONDITIONS,
-) {
+export async function runWork(work, root, conditions = CONDITIONS) {
   const tools = {
     node: process.version,
     playwright: packageVersion('playwright'),
@@ -1446,6 +1444,7 @@ async function main(argv) {
     shard,
     declarationsOnly,
     affected: affectedFile,
+    fixtures,
   } = parseArgs(argv)
   const affected =
     affectedFile === undefined ? null : readAffected(affectedFile)
@@ -1463,14 +1462,16 @@ async function main(argv) {
   const override = process.env.CLAIMS_COMPONENTS_ROOT
   const dir = override === undefined ? undefined : resolve(override)
   const pages = readPages(dir)
-  const selection = selectTargets(pages, targets)
+  const selection = selectTargets(pages, targets, fixtures)
   const errors = [
     ...pages.flatMap((page) =>
       accessibilityProblems(page, { depth: 'presence' }).map(
         (problem) => `${problem.file}: ${problem.message}`,
       ),
     ),
-    ...pages.flatMap((page) => declarationErrors(page)),
+    ...pages.flatMap((page) =>
+      declarationErrors(page, { fixturesRoot: fixtures }),
+    ),
   ]
   const removed = base
     ? removedDeclarations(
@@ -1494,8 +1495,8 @@ async function main(argv) {
   if (errors.length > 0 || declarationsOnly) {
     report.tools = { node: process.version }
   } else {
-    const { rows, work } = planRuns(selection)
-    const run = await runWork(work, fixturesRoot, conditions)
+    const { rows, work } = planRuns(selection, fixtures)
+    const run = await runWork(work, fixtures, conditions)
     report.tools = run.tools
     report.palettes = run.palettes
     report.results = [...rows, ...run.results]

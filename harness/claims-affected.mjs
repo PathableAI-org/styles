@@ -21,7 +21,6 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
@@ -30,7 +29,8 @@ import { readPages } from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
 
 import { enrolled } from './claims-declaration.mjs'
-import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
+import { installedStylesRoot } from './css.mjs'
+import { cachePath, packageRoot, takeFixtures } from './fixtures-root.mjs'
 import { modulesFor } from './modules.mjs'
 
 /**
@@ -166,7 +166,7 @@ export function affectedComponents({
   changedPaths,
   baseStyles,
   headStyles,
-  root = fixturesRoot,
+  root,
 }) {
   const full = fullRunReason(changedPaths)
   if (full !== null) return allResult(full)
@@ -225,8 +225,9 @@ export function affectedComponents({
 }
 
 /** Parses the command line; throws on a flag it does not know or a bad mix. */
-export function parseAffectedArgs(argv) {
-  const options = {}
+export function parseAffectedArgs(args) {
+  const { fixtures, rest: argv } = takeFixtures(args)
+  const options = fixtures === undefined ? {} : { fixtures }
   const value = (index, flag, what) => {
     const next = argv[index]
     if (!next) throw new Error(`${flag} needs ${what}`)
@@ -306,15 +307,9 @@ function main(argv) {
       result = affectedComponents({
         pages: readPages(),
         changedPaths,
+        root: options.fixtures,
         baseStyles: resolve(options.baseStyles),
-        headStyles: resolve(
-          options.headStyles ??
-            dirname(
-              createRequire(import.meta.url).resolve(
-                '@pathableai/styles/package.json',
-              ),
-            ),
-        ),
+        headStyles: resolve(options.headStyles ?? installedStylesRoot()),
       })
     }
   }

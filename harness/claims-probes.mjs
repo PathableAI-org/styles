@@ -87,17 +87,20 @@ export function readReport(path) {
 /** Runs the real command against a scratch folder. */
 export function runClaims(scratch, args = [], env = {}) {
   const report = join(scratch, 'report.json')
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GITHUB_STEP_SUMMARY: '',
-      FIXTURES_ROOT: join(scratch, 'fx'),
-      CLAIMS_COMPONENTS_ROOT: join(scratch, 'components', 'pages'),
-      FIXTURES_CLAIMS_REPORT: report,
-      ...env,
+  const result = spawnSync(
+    process.execPath,
+    [SCRIPT, ...args, '--fixtures', join(scratch, 'fx')],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_STEP_SUMMARY: '',
+        CLAIMS_COMPONENTS_ROOT: join(scratch, 'components', 'pages'),
+        FIXTURES_CLAIMS_REPORT: report,
+        ...env,
+      },
     },
-  })
+  )
   return { ...result, report: readReport(report) }
 }
 

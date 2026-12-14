@@ -88,7 +88,7 @@ test('an axe incomplete result fails the run and reaches the summary', async () 
   assert.match(summary, /\| incomplete \| color-contrast/u)
 })
 
-/** Runs a harness command against its own scratch FIXTURES_ROOT. */
+/** Runs a harness command against its own scratch fixtures folder. */
 function runCommand(script, args, files, extraEnv = {}) {
   const scratch = mkdtempSync(join(tmpdir(), 'fixtures-cli-'))
   after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -98,14 +98,13 @@ function runCommand(script, args, files, extraEnv = {}) {
   }
   const result = spawnSync(
     process.execPath,
-    [join(import.meta.dirname, script), ...args],
+    [join(import.meta.dirname, script), ...args, '--fixtures', scratch],
     {
       encoding: 'utf8',
       env: {
         ...process.env,
         GITHUB_STEP_SUMMARY: '',
         ...extraEnv,
-        FIXTURES_ROOT: scratch,
       },
     },
   )

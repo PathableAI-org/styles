@@ -15,7 +15,7 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
  * folder (page slug) to `[{ where, html, source }]`, or `{ problems }` when an
  * example does not compile or render or the React package is not built. It
  * renders exactly the examples it read from `dir` (default: the reader's own
- * fixtures folder), whatever `FIXTURES_ROOT` says, and throws when a rendered
+ * fixtures folder), whatever a harness command's `--fixtures` names, and throws when a rendered
  * example has no source among them.
  */
 export async function buildRenderedExamples(coverage, dir) {

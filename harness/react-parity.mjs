@@ -54,7 +54,11 @@ import {
   uniquifyIds,
 } from './compare.mjs'
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
-import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
+import {
+  fixturesFromArgv,
+  foldersFromArgv,
+  packageRoot,
+} from './fixtures-root.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
@@ -266,7 +270,7 @@ async function compareExample(where, element, fixtureHtml, loadCopy) {
  */
 export async function renderReactExamples(
   folders,
-  { records, root = fixturesRoot, moduleDir, packageBuilt, visit } = {},
+  { records, root, moduleDir, packageBuilt, visit } = {},
 ) {
   const read = records ?? readFixtures(root, { folders })
   const wanted = folders && new Set(folders)
@@ -380,7 +384,7 @@ export async function renderReactExamples(
  */
 export function checkReactParity(
   folders,
-  { root = fixturesRoot, moduleDir, packageBuilt } = {},
+  { root, moduleDir, packageBuilt } = {},
 ) {
   return renderReactExamples(folders, {
     root,
@@ -393,7 +397,13 @@ export function checkReactParity(
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const { checked, errors, cssImports: css } = await checkReactParity(named)
+  const {
+    checked,
+    errors,
+    cssImports: css,
+  } = await checkReactParity(named, {
+    root: fixturesFromArgv(argv),
+  })
   for (const error of errors)
     process.stderr.write(`[fixtures:react-parity] ${error}\n`)
   if (checked === 0 && errors.length === 0) {

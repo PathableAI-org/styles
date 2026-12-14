@@ -19,7 +19,6 @@ import {
 import { readFixtures } from '@pathableai/fixtures'
 import { JSDOM } from 'jsdom'
 
-import { fixturesRoot as defaultFixturesRoot } from './fixtures-root.mjs'
 import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
 
 const isMapping = (value) =>
@@ -271,10 +270,7 @@ function checkFamily(where, id, entry, context, errors) {
  * the rules that read the fixtures. `page` is `{ slug, data }`; fixtures are
  * read from `fixturesRoot` with the fixtures reader.
  */
-export function declarationErrors(
-  page,
-  { fixturesRoot = defaultFixturesRoot } = {},
-) {
+export function declarationErrors(page, { fixturesRoot } = {}) {
   const declaration = page.data?.accessibility
   if (declaration === undefined) return []
   const file = page.file ?? `${page.slug}.md`

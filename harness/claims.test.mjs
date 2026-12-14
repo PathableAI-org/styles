@@ -31,7 +31,6 @@ import {
   runClaims,
   scratchOf,
 } from './claims-probes.mjs'
-import { fixturesRoot } from './fixtures-root.mjs'
 
 const PROBES = {
   good: {
@@ -1021,7 +1020,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 // claims: no missing-declaration error and no not-enrolled row in the plan. It
 // starts no browser.
 test('every static page in the real repository declares its claims', () => {
-  const repoFixtures = fixturesRoot
+  const repoFixtures = undefined
   const pages = readPages()
   const statics = pages.filter((page) => page.data.kind === 'static')
   assert.ok(statics.length > 0)
