@@ -451,7 +451,7 @@ code owners cover every guardrail path:
   `tsconfig*.json`
 - `.github/`, `renovate.json5` and `.changeset/config.json`
 - `scripts/guardrail-write.mjs` and `scripts/guardrail-paths.mjs`
-- the root `package.json`
+- the root `package.json` and the pnpm workspace configuration `pnpm-workspace.yaml`
 - every `AGENTS.md` and `CLAUDE.md`, and `docs/engineering/`
 
 ## Keeping up to date

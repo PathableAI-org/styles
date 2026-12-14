@@ -34,6 +34,7 @@ void describe('guardrail paths', () => {
       'packages/react/tsconfig.json',
       'packages/styles/AGENTS.md',
       'package.json',
+      'pnpm-workspace.yaml',
     ])
       assert.equal(isGuardrailPath(path), true, path)
     for (const path of [

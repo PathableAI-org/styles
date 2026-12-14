@@ -33,6 +33,7 @@ export const guardrailPaths = [
   'scripts/guardrail-write.mjs',
   'scripts/guardrail-paths.mjs',
   'package.json',
+  'pnpm-workspace.yaml',
   '**/AGENTS.md',
   '**/CLAUDE.md',
   'docs/engineering/',

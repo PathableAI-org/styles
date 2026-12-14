@@ -52,10 +52,10 @@ file, tests included:
 
 The declared dependencies form no cycle: no workspace other than the root
 depends on `@pathableai/harness`, and the docs generator, `@pathableai/component-docs`,
-depends only on the component pages and the fixture data. Until the cycle
-check lands ([#1363](https://github.com/PathableAI-org/styles/issues/1363)),
-the root's recursive scripts still pass `--no-sort`, and `pnpm build` lists its
-order explicitly: storybook contracts, styles, React, then the rest.
+depends only on the component pages and the fixture data. pnpm's
+`disallowWorkspaceCycles` setting in `pnpm-workspace.yaml` makes every
+`pnpm install` fail on a cycle and name it. `pnpm build` runs pnpm's recursive
+build, which builds each workspace after its dependencies.
 
 ## Storybooks
 
