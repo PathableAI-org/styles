@@ -54,7 +54,11 @@ import {
   readFixtures,
 } from '@pathableai/fixtures'
 
-import { fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
+import {
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+} from './fixtures-root.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
@@ -152,7 +156,7 @@ export async function checkFolders(folders, root = fixturesRoot, options) {
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const records = readFixtures(fixturesRoot, {
+  const records = readFixtures(fixturesFromArgv(argv), {
     folders: named,
   })
   const errors = checkRecords(records)

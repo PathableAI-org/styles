@@ -32,8 +32,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
-import { stylesCssPath } from './css.mjs'
-import { cachePath, fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
+import { stylesPackageRoot } from './css.mjs'
+import {
+  cachePath,
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+} from './fixtures-root.mjs'
 import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
 
 /** Page-level rules that cannot apply to a fragment; see README.md. */
@@ -165,7 +170,7 @@ const CONTENT_TYPES = {
 }
 
 /** The @pathableai/styles package root, which the harness serves at /. */
-export const stylesPackageDir = () => dirname(dirname(stylesCssPath()))
+export const stylesPackageDir = stylesPackageRoot
 
 /**
  * Serves `state.html` at / and everything else from the styles package root,
@@ -304,7 +309,7 @@ export async function runAxe(named, root = fixturesRoot) {
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const report = await runAxe(named)
+  const report = await runAxe(named, fixturesFromArgv(argv))
   const reportPath = resolve(
     process.env.FIXTURES_AXE_REPORT ?? cachePath('axe-report.json'),
   )

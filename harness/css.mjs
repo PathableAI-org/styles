@@ -1,16 +1,22 @@
 /** Locates the compiled stylesheets through the @pathableai/styles dependency. */
 
 import { existsSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 
-/** The absolute path of @pathableai/styles/dist/<file>; throws if unbuilt. */
-function distPath(file) {
+/**
+ * The absolute path of a compiled stylesheet, resolved through the published
+ * subpath `specifier` (`@pathableai/styles`, `@pathableai/styles/utilities` or
+ * `@pathableai/styles/css/<file>`); `file` names it in the hint. Throws if
+ * unbuilt.
+ */
+function distPath(file, specifier) {
   const hint = `dist/${file} is missing: run \`pnpm --filter @pathableai/styles build\` first`
   let path
   try {
-    path = require.resolve(`@pathableai/styles/dist/${file}`)
+    path = require.resolve(specifier)
   } catch {
     throw new Error(hint)
   }
@@ -18,22 +24,31 @@ function distPath(file) {
   return path
 }
 
-/** The absolute path of @pathableai/styles/dist/styles.css; throws if unbuilt. */
+/** The absolute path of the full stylesheet, @pathableai/styles; throws if unbuilt. */
 export function stylesCssPath() {
-  return distPath('styles.css')
+  return distPath('styles.css', '@pathableai/styles')
 }
 
-/** The absolute path of @pathableai/styles/dist/utilities.css; throws if unbuilt. */
+/** The absolute path of @pathableai/styles/utilities; throws if unbuilt. */
 export function utilitiesCssPath() {
-  return distPath('utilities.css')
+  return distPath('utilities.css', '@pathableai/styles/utilities')
 }
 
-/** The absolute path of @pathableai/styles/dist/css/<file>; throws if unbuilt. */
+/** The absolute path of @pathableai/styles/css/<file>; throws if unbuilt. */
 export function cssModulePath(file) {
-  return distPath(`css/${file}`)
+  return distPath(`css/${file}`, `@pathableai/styles/css/${file}`)
 }
 
-/** The absolute path of @pathableai/styles/dist/css/manifest.json; throws if unbuilt. */
+/** The absolute path of @pathableai/styles/css/manifest.json; throws if unbuilt. */
 export function manifestPath() {
   return cssModulePath('manifest.json')
+}
+
+/**
+ * The installed @pathableai/styles package folder, found through its exported
+ * `./package.json`, for serving it as an application would; throws if unbuilt.
+ */
+export function stylesPackageRoot() {
+  stylesCssPath()
+  return dirname(require.resolve('@pathableai/styles/package.json'))
 }

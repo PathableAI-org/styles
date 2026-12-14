@@ -42,8 +42,11 @@ and React builds. The accessibility claims check (`check:claims`) and its
 tests (`test:claims`) belong to the harness and are separate from these; see
 [Accessibility claims](accessibility-claims.md). The harness `test` runs every
 `harness/*.test.mjs` file except the `claims*` ones, which only `test:claims`
-runs. The harness reads `FIXTURES_ROOT`, when set, as the folder of fixtures to
-check, and passes it to the reader; the reader reads no environment variable.
+runs. Every harness command that reads fixtures takes `--fixtures <dir>`, a
+folder of fixtures to check instead of the fixtures workspace's own, and passes
+it to the reader as `dir`; the reader reads no environment variable. The
+harness tests use it to run the real commands against a scratch folder. See the
+[harness README](../../harness/README.md).
 
 Run locally, axe also checks any folders CI defers (see [In CI](#in-ci)); none
 are deferred now, so any violation or incomplete result is a real failure.

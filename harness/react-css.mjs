@@ -31,7 +31,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFixtures } from '@pathableai/fixtures'
 
 import { recordedImportGraph } from './css-imports.mjs'
-import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
+import {
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+  packageRoot,
+} from './fixtures-root.mjs'
 import { classesIn, classOwners, modulesFor, readManifest } from './modules.mjs'
 import { findBuiltPackageEntry, checkReactParity } from './react-parity.mjs'
 import { exportPath, owningPackageRoot } from './react-server.mjs'
@@ -208,7 +213,9 @@ function isNotBuilt(error) {
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const { checked, errors, examples } = await checkReactCss(named)
+  const { checked, errors, examples } = await checkReactCss(named, {
+    root: fixturesFromArgv(argv),
+  })
   for (const error of errors)
     process.stderr.write(`[fixtures:react-css] ${error}\n`)
   if (examples === 0 && errors.length === 0) {

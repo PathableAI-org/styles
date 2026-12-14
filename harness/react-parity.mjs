@@ -54,7 +54,12 @@ import {
   uniquifyIds,
 } from './compare.mjs'
 import { recordedCssImports, registerCssHooks } from './css-imports.mjs'
-import { fixturesRoot, foldersFromArgv, packageRoot } from './fixtures-root.mjs'
+import {
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+  packageRoot,
+} from './fixtures-root.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
@@ -393,7 +398,13 @@ export function checkReactParity(
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const { checked, errors, cssImports: css } = await checkReactParity(named)
+  const {
+    checked,
+    errors,
+    cssImports: css,
+  } = await checkReactParity(named, {
+    root: fixturesFromArgv(argv),
+  })
   for (const error of errors)
     process.stderr.write(`[fixtures:react-parity] ${error}\n`)
   if (checked === 0 && errors.length === 0) {

@@ -1,25 +1,22 @@
 /**
  * Where the harness reads the fixtures from, and where it keeps its caches.
  *
- * The one place `FIXTURES_ROOT` is read: the harness's own tests set it to
- * run the real commands against a scratch folder; nothing else should. Every
- * read of the fixtures goes through `readFixtures` from `@pathableai/fixtures`
- * with `fixturesRoot` as its `dir`; `undefined` is the reader's own folder.
- * This module lists and reads nothing: `foldersFromArgv` only parses
- * arguments.
+ * Every command that reads fixtures takes `--fixtures <dir>`, a folder of
+ * fixtures to read instead of the fixtures workspace's own: the harness's own
+ * tests use it to run the real commands against a scratch folder. Every read
+ * of the fixtures goes through `readFixtures` from `@pathableai/fixtures`
+ * with `fixturesFromArgv(argv)` as its `dir`; `undefined` is the reader's own
+ * folder. This module lists and reads nothing: it only parses arguments.
  */
 
 import { join, resolve } from 'node:path'
-import process from 'node:process'
 import { parseArgs } from 'node:util'
 
 /** The harness package root: its caches and dependencies live here. */
 export const packageRoot = import.meta.dirname
 
-/** The fixtures folder to read, or undefined for the reader's own. */
-export const fixturesRoot = process.env.FIXTURES_ROOT
-  ? resolve(process.env.FIXTURES_ROOT)
-  : undefined
+/** The default fixtures folder: undefined, the reader's own. */
+export const fixturesRoot = undefined
 
 /** A report or cache file kept in the harness's own `.cache/` folder. */
 export function cachePath(name) {
@@ -32,9 +29,52 @@ export function cachePath(name) {
  * parses; the reader says whether a folder exists.
  */
 export function foldersFromArgv(argv) {
-  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
+  const { positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { fixtures: { type: 'string' } },
+  })
   const named = positionals
     .flatMap((arg) => arg.split(/[\s,]+/u))
     .filter(Boolean)
   return named.length > 0 ? named : undefined
+}
+
+/**
+ * Takes `--fixtures <dir>` out of a command line with `parseArgs`: returns
+ * `{ fixtures, rest }`, the resolved folder (or `undefined` when absent) and
+ * the other arguments untouched, for a command's own parser.
+ */
+export function takeFixtures(argv) {
+  const { tokens } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: false,
+    tokens: true,
+    options: { fixtures: { type: 'string' } },
+  })
+  const drop = new Set()
+  let fixtures
+  for (const token of tokens) {
+    if (token.kind !== 'option' || token.name !== 'fixtures') continue
+    if (token.value === undefined) throw new Error('--fixtures needs a folder')
+    fixtures = resolve(token.value)
+    drop.add(token.index)
+    if (token.inlineValue === false) drop.add(token.index + 1)
+  }
+  return { fixtures, rest: argv.filter((_, index) => !drop.has(index)) }
+}
+
+/**
+ * The folder named by `--fixtures <dir>` on a command line, resolved to an
+ * absolute path, or `undefined` when the option is absent (the reader's own
+ * folder).
+ */
+export function fixturesFromArgv(argv) {
+  const { values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { fixtures: { type: 'string' } },
+  })
+  return values.fixtures === undefined ? undefined : resolve(values.fixtures)
 }

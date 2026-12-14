@@ -32,7 +32,12 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { cachePath, fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
+import {
+  cachePath,
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+} from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 
 /**
@@ -359,9 +364,9 @@ export async function runSweep(named, root = fixturesRoot) {
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const report = await runSweep(named)
+  const report = await runSweep(named, fixturesFromArgv(argv))
   const { folders } = report
-  const all = argv.length === 0
+  const all = named === undefined
   const { unrecorded, stale } = classify(
     report.runs,
     // With a folder filter, an entry for another folder cannot be judged.

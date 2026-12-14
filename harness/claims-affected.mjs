@@ -30,7 +30,12 @@ import { readPages } from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
 
 import { enrolled } from './claims-declaration.mjs'
-import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
+import {
+  cachePath,
+  fixturesRoot,
+  packageRoot,
+  takeFixtures,
+} from './fixtures-root.mjs'
 import { modulesFor } from './modules.mjs'
 
 /**
@@ -225,8 +230,9 @@ export function affectedComponents({
 }
 
 /** Parses the command line; throws on a flag it does not know or a bad mix. */
-export function parseAffectedArgs(argv) {
-  const options = {}
+export function parseAffectedArgs(args) {
+  const { fixtures, rest: argv } = takeFixtures(args)
+  const options = fixtures === undefined ? {} : { fixtures }
   const value = (index, flag, what) => {
     const next = argv[index]
     if (!next) throw new Error(`${flag} needs ${what}`)
@@ -306,6 +312,7 @@ function main(argv) {
       result = affectedComponents({
         pages: readPages(),
         changedPaths,
+        root: options.fixtures,
         baseStyles: resolve(options.baseStyles),
         headStyles: resolve(
           options.headStyles ??

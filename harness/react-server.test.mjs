@@ -330,8 +330,8 @@ test('the CLI says so when there is nothing to check', () => {
   writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
   const result = spawnSync(
     process.execPath,
-    [join(packageRoot, 'react-server.mjs')],
-    { env: { ...process.env, FIXTURES_ROOT: root }, encoding: 'utf8' },
+    [join(packageRoot, 'react-server.mjs'), '--fixtures', root],
+    { encoding: 'utf8' },
   )
   assert.equal(result.status, 0)
   assert.match(result.stdout, /no React examples; nothing to check/u)

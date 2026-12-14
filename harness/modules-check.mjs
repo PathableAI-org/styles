@@ -27,7 +27,11 @@ import {
   serve,
   stylesPackageDir,
 } from './axe.mjs'
-import { fixturesRoot, foldersFromArgv } from './fixtures-root.mjs'
+import {
+  fixturesFromArgv,
+  fixturesRoot,
+  foldersFromArgv,
+} from './fixtures-root.mjs'
 import { readManifest, renderPage } from './modules.mjs'
 
 /** Printed differences per fixture and viewport. */
@@ -212,7 +216,10 @@ export async function runModulesCheck(named, root = fixturesRoot) {
 
 async function main(argv) {
   const named = foldersFromArgv(argv)
-  const { runs, lines, count, folders } = await runModulesCheck(named)
+  const { runs, lines, count, folders } = await runModulesCheck(
+    named,
+    fixturesFromArgv(argv),
+  )
   for (const line of lines) process.stderr.write(`[fixtures:modules] ${line}\n`)
   process.stdout.write(
     `[fixtures:modules] ${runs} run(s) over ${folders} folder(s); ${count} difference(s)\n`,
