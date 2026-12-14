@@ -25,7 +25,7 @@ import {
   renderTarget,
 } from '@pathableai/component-pages'
 
-import { readCoverage, repoRoot } from '@pathableai/component-docs/sources'
+import { coverageOf, repoRoot } from '@pathableai/component-docs/sources'
 import { OUTPUTS, gatherTarget } from '@pathableai/component-docs/write'
 import { extractTarball, packPackage } from './packed-packages.mjs'
 
@@ -319,7 +319,7 @@ function reactPackageRoot() {
  */
 export async function expectedReactGuidance() {
   const pages = readPages()
-  const coverage = await readCoverage()
+  const coverage = await coverageOf()
   const reactRoot = reactPackageRoot()
   const toPackagePath = (path) => relative(reactRoot, path).split(sep).join('/')
 

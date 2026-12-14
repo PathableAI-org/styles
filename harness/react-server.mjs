@@ -36,16 +36,16 @@ import {
 import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-
-import { REACT_PACKAGE, parseReactExample } from '@pathableai/fixtures'
-import ts from 'typescript'
+import { parseArgs } from 'node:util'
 
 import {
-  foldersFromArgs,
-  fixturesRoot,
-  packageRoot,
-  readExamples,
-} from './fixtures-root.mjs'
+  REACT_PACKAGE,
+  parseReactExample,
+  readFixtures,
+} from '@pathableai/fixtures'
+import ts from 'typescript'
+
+import { fixturesRoot, packageRoot } from './fixtures-root.mjs'
 import { compileReactExample, findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -303,7 +303,14 @@ export async function checkReactServer(
   folders,
   { root = fixturesRoot, moduleDir, packageBuilt } = {},
 ) {
-  const examples = readExamples(folders, root)
+  const examples = readFixtures(root, { folders }).flatMap(
+    ({ folder, examples: states }) =>
+      [...states].map(([state, { source }]) => ({
+        folder,
+        file: `${state}.jsx`,
+        source,
+      })),
+  )
   if (examples.length === 0) return { checked: 0, errors: [] }
 
   const base =
@@ -353,8 +360,13 @@ export async function checkReactServer(
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const { checked, errors } = await checkReactServer(folders)
+  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
+  const named = positionals
+    .flatMap((arg) => arg.split(/[\s,]+/u))
+    .filter(Boolean)
+  const { checked, errors } = await checkReactServer(
+    named.length > 0 ? named : undefined,
+  )
   for (const error of errors)
     process.stderr.write(`[fixtures:react-server] ${error}\n`)
   if (checked === 0 && errors.length === 0) {

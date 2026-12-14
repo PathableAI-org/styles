@@ -12,9 +12,10 @@ checks for them.
   reader, `readFixtures`, as
   [`README.md`](README.md#reading-fixtures-from-code) says, never by a path.
 - The rules for a folder's layout, file names, example pairing and description
-  comment are in the reader, [`index.mjs`](index.mjs). The rules for the
-  markup and the React example format are in [`checks/`](checks/). Each rule
-  lives once, in one of them; add a rule there and keep no copy of it.
+  comment are in the reader, [`checks/reader.mjs`](checks/reader.mjs). The
+  rules for the markup and the React example format are in
+  [`checks/`](checks/). Each rule lives once, in one of them; add a rule there
+  and keep no copy of it.
 - The checks that need built packages, a browser or another workspace are in
   the [`harness/`](../harness/) workspace, not here, as
   [Fixture checks](../docs/testing/fixtures.md) says.

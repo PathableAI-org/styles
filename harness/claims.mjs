@@ -27,6 +27,7 @@ import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import AxeBuilder from '@axe-core/playwright'
+import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import {
@@ -49,13 +50,7 @@ import {
   readPagesAt,
 } from '@pathableai/component-pages'
 
-import {
-  cachePath,
-  fixtureFiles,
-  fixturesRoot,
-  packageRoot,
-  readFolder,
-} from './fixtures-root.mjs'
+import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
 import { readManifest } from './modules.mjs'
 import {
   installRecorder,
@@ -363,7 +358,7 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
       continue
     }
     const name = fixture.replace(/\.html$/u, '')
-    if (!fixtureFiles(slug, root).includes(`${name}.html`)) {
+    if (!readFixtures(root, { folders: [slug] })[0].fixtures.has(name)) {
       throw new Error(
         `unknown target "${target}": no fixture ${slug}/${name}.html`,
       )
@@ -378,9 +373,11 @@ export function selectTargets(pages, targets, root = fixturesRoot) {
 
 /** Every case of a page: each fixture, then each declared state. */
 export function casesOf(page, root = fixturesRoot) {
-  const fixtures = fixtureFiles(page.slug, root).map((file) => ({
-    name: file.replace(/\.html$/u, ''),
-    fixture: file.replace(/\.html$/u, ''),
+  const fixtures = [
+    ...readFixtures(root, { folders: [page.slug] })[0].fixtures.keys(),
+  ].map((name) => ({
+    name,
+    fixture: name,
     state: null,
     selector: null,
   }))
@@ -1178,7 +1175,9 @@ function packageVersion(name) {
 /** Loads one fixture into a fresh page of the context under the condition. */
 async function loadFixture(env, condition, slug, name, visual = false) {
   const { page, cdp, state, manifest, root } = env
-  const html = readFolder(slug, root).fixtures.get(name).source
+  const html = readFixtures(root, { folders: [slug] })[0].fixtures.get(
+    name,
+  ).source
   const { names, page: pageHtml } = modulePage(html, manifest)
   state.html = pageHtml
   if (condition.fontSizes) {

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  REACT_EXAMPLE_NAME,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,
@@ -12,13 +11,6 @@ import {
 const exportsOf = new Set(['Alert', 'Button'])
 
 const errorsOf = (source) => parseReactExample(source).errors
-
-test('example file names are kebab-case states ending in .jsx', () => {
-  assert.ok(REACT_EXAMPLE_NAME.test('no-actions.jsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('NoActions.jsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('default.tsx'))
-  assert.ok(!REACT_EXAMPLE_NAME.test('default.html'))
-})
 
 test('imports then one JSX expression pass, with or without the leading semicolon', () => {
   assert.deepEqual(
@@ -177,50 +169,11 @@ test('literals and keywords in expressions are not type syntax', () => {
   )
 })
 
-test('an example needs a matching HTML fixture', () => {
-  const source = `;<p>a</p>`
-  assert.deepEqual(
-    checkReactExample(
-      'thing',
-      'default.jsx',
-      source,
-      ['default.html'],
-      exportsOf,
-    ),
-    [],
-  )
-  assert.match(
-    checkReactExample(
-      'thing',
-      'small.jsx',
-      source,
-      ['default.html'],
-      exportsOf,
-    ).join(),
-    /thing\/small\.jsx: no matching small\.html fixture/u,
-  )
-})
-
-test('an example file name that is not a state name fails', () => {
-  assert.match(
-    checkReactExample(
-      'thing',
-      'Default.jsx',
-      ';<p />',
-      ['Default.html'],
-      exportsOf,
-    )[0],
-    /kebab-case state name/u,
-  )
-})
-
 test('an import that is not a public export fails; an alias checks the original', () => {
-  const html = ['default.html']
   const errors = checkReactExample(
     'thing',
     'default.jsx',
     `import { Alert, Secret } from '@pathableai/react'\n;<Alert><Secret /></Alert>`,
-    html,
     exportsOf,
   )
   assert.deepEqual(errors, [
@@ -231,7 +184,6 @@ test('an import that is not a public export fails; an alias checks the original'
       'thing',
       'default.jsx',
       `import { Alert as A } from '@pathableai/react'\n;<A />`,
-      html,
       exportsOf,
     ),
     [],
@@ -241,7 +193,6 @@ test('an import that is not a public export fails; an alias checks the original'
       'thing',
       'default.jsx',
       `import { Missing as Alert } from '@pathableai/react'\n;<Alert />`,
-      html,
       exportsOf,
     ).length,
     1,

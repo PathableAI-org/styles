@@ -27,17 +27,14 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
+import { parseArgs } from 'node:util'
 
 import AxeBuilder from '@axe-core/playwright'
+import { readFixtures } from '@pathableai/fixtures'
 import { chromium } from 'playwright'
 
 import { stylesCssPath } from './css.mjs'
-import {
-  cachePath,
-  fixturesRoot,
-  foldersFromArgs,
-  readFolder,
-} from './fixtures-root.mjs'
+import { cachePath, fixturesRoot } from './fixtures-root.mjs'
 import { moduleHref, modulesFor, readManifest, renderPage } from './modules.mjs'
 
 /** Page-level rules that cannot apply to a fragment; see README.md. */
@@ -227,7 +224,9 @@ export async function assertStylesheetsLoaded(page, expected, label) {
   }
 }
 
-export async function runAxe(folders, root = fixturesRoot) {
+export async function runAxe(named, root = fixturesRoot) {
+  const records = readFixtures(root, { folders: named })
+  const folders = records.map(({ folder }) => folder)
   const packageDir = stylesPackageDir()
   const manifest = readManifest()
   const missing = new Set()
@@ -243,9 +242,8 @@ export async function runAxe(folders, root = fixturesRoot) {
       await serve(context, packageDir, missing, state)
       const page = await context.newPage()
       const cdp = await context.newCDPSession(page)
-      for (const folder of folders) {
-        for (const [name, { source: html }] of readFolder(folder, root)
-          .fixtures) {
+      for (const { folder, fixtures } of records) {
+        for (const [name, { source: html }] of fixtures) {
           const file = `${name}.html`
           const { names, page: pageHtml } = modulePage(html, manifest)
           state.html = pageHtml
@@ -306,8 +304,11 @@ export async function runAxe(folders, root = fixturesRoot) {
 }
 
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const report = await runAxe(folders)
+  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
+  const named = positionals
+    .flatMap((arg) => arg.split(/[\s,]+/u))
+    .filter(Boolean)
+  const report = await runAxe(named.length > 0 ? named : undefined)
   const reportPath = resolve(
     process.env.FIXTURES_AXE_REPORT ?? cachePath('axe-report.json'),
   )
@@ -331,7 +332,7 @@ async function main(argv) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, renderSummary(report))
   const count = (kind) => problems.filter((p) => p.kind === kind).length
   process.stdout.write(
-    `[fixtures:axe] ${report.results.length} run(s) over ${folders.length} folder(s); ${count('violation')} violation(s), ${count('incomplete')} incomplete result(s); report: ${reportPath}\n`,
+    `[fixtures:axe] ${report.results.length} run(s) over ${report.folders.length} folder(s); ${count('violation')} violation(s), ${count('incomplete')} incomplete result(s); report: ${reportPath}\n`,
   )
   if (problems.length > 0) process.exitCode = 1
 }

@@ -27,23 +27,22 @@ import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import { readPages } from '@pathableai/component-pages'
+import { readFixtures } from '@pathableai/fixtures'
 
 import { enrolled } from './claims-declaration.mjs'
-import {
-  cachePath,
-  fixturesRoot,
-  packageRoot,
-  readFolder,
-} from './fixtures-root.mjs'
+import { cachePath, fixturesRoot, packageRoot } from './fixtures-root.mjs'
 import { modulesFor } from './modules.mjs'
 
 /**
  * Paths whose change can alter any claim, so every enrolled component runs:
- * the harness, the fixtures package and its dependencies, the setup action,
+ * the harness, the fixtures workspace's code (its reader and checks) and
+ * manifest, its dependencies, the setup action,
  * the Node version file it reads and the workflow itself.
  */
 const FULL_RUN_PATHS = [
   (path) => path.startsWith('harness/'),
+  // The fixtures workspace's code: the reader and the data checks.
+  (path) => path.startsWith('fixtures/checks/'),
   (path) => path === 'fixtures/package.json',
   (path) => path === 'pnpm-lock.yaml',
   (path) => path === 'pnpm-workspace.yaml',
@@ -193,8 +192,9 @@ export function affectedComponents({
     const reasons = []
     if (changed.names.size > 0) {
       const loads = new Map()
-      for (const [state, { source: html }] of readFolder(page.slug, root)
-        .fixtures) {
+      for (const [state, { source: html }] of readFixtures(root, {
+        folders: [page.slug],
+      })[0].fixtures) {
         const file = `${state}.html`
         const modules = new Set([
           ...modulesFor(html, changed.base),

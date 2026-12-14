@@ -127,7 +127,7 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import { readCoverage } from '@pathableai/component-docs/sources'
+import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
   pageSources,
@@ -819,7 +819,7 @@ async function main() {
         .filter((problem) => shown.has(problem.file))
         .map((problem) => `${problem.file}: ${problem.message}`),
     )
-    const coverage = await readCoverage()
+    const coverage = await coverageOf()
     const manifest = readManifest()
     for (const page of pages) {
       const rendered = await pageSources(page, coverage, () => manifest).then(

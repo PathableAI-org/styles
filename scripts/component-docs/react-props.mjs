@@ -7,7 +7,7 @@
  *   checkReactProps({ pages, coverage, entry })
  *
  * `pages` are the source pages ({ slug, file, data }), `coverage` is the map
- * readCoverage() returns and `entry` overrides the built types entry (tests).
+ * coverageOf() returns and `entry` overrides the built types entry (tests).
  * A page is checked when it is covered and declares `react`. With no such
  * page the function returns without reading the types entry at all.
  *

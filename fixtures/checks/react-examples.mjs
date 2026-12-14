@@ -18,9 +18,6 @@ import ts from 'typescript'
 /** The package examples import from. */
 export const REACT_PACKAGE = '@pathableai/react'
 
-/** An example file name: a kebab-case state name ending in `.jsx`. */
-export const REACT_EXAMPLE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.jsx$/u
-
 /** Syntax kinds that exist only in TypeScript but parse in a `.jsx` file. */
 const TYPESCRIPT_ONLY = [
   ['an `as` expression', ts.isAsExpression],
@@ -156,29 +153,13 @@ export function analyseReactExample(source) {
 }
 
 /**
- * Errors for one example: its name, its format, its imports against the
- * public exports, and its matching HTML fixture. `htmlFiles` lists the
- * folder's `.html` files.
+ * Errors for one example: its format and its imports against the public
+ * exports. The file name and the pairing with a fixture are the reader's rules
+ * (`readFixtures`), not checked here.
  */
-export function checkReactExample(
-  folder,
-  file,
-  source,
-  htmlFiles,
-  publicExports,
-) {
+export function checkReactExample(folder, file, source, publicExports) {
   const where = `${folder}/${file}`
-  if (!REACT_EXAMPLE_NAME.test(file)) {
-    return [
-      `${where}: a React example file name must be a kebab-case state name, such as no-actions.jsx`,
-    ]
-  }
   const errors = []
-  if (!htmlFiles.includes(file.replace(/\.jsx$/u, '.html'))) {
-    errors.push(
-      `${where}: no matching ${file.replace(/\.jsx$/u, '.html')} fixture beside it`,
-    )
-  }
   const { errors: problems, imports } = parseReactExample(source)
   for (const problem of problems) errors.push(`${where}: ${problem}`)
   for (const name of new Set(imports)) {

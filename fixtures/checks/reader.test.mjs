@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
-import { readFixtures } from './index.mjs'
+import { readFixtures } from './reader.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'fixtures-reader-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -170,5 +170,30 @@ test('example file names must be kebab-case state names', () => {
   assert.throws(
     () => readFixtures(dir),
     /thing\/No_Actions\.jsx: a React example file name must be a kebab-case state name/u,
+  )
+})
+
+test('example file names are kebab-case states ending in .jsx; others are not examples', () => {
+  const read = (name) =>
+    readFixtures(
+      scratchDir(`example-${name}`, {
+        'thing/no-actions.html': '<p>x</p>',
+        [`thing/${name}`]: ';<p />',
+      }),
+    )
+  assert.equal(read('no-actions.jsx')[0].examples.size, 1)
+  for (const name of ['NoActions.jsx', 'default.tsx'])
+    assert.throws(() => read(name), /thing\/[A-Za-z]+\.(jsx|tsx): /u, name)
+})
+
+test('an example needs a matching HTML fixture beside it', () => {
+  const dir = scratchDir('pairing', {
+    'thing/default.html': '<p>x</p>',
+    'thing/default.jsx': ';<p />',
+    'thing/small.jsx': ';<p />',
+  })
+  assert.throws(
+    () => readFixtures(dir),
+    /thing\/small\.jsx: no matching small\.html fixture beside it/u,
   )
 })

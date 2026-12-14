@@ -30,12 +30,7 @@ import {
 import { checkOfficialFolder, checkReactCoverage } from '@pathableai/fixtures'
 import { modulesFor, readManifest } from '@pathableai/harness/modules'
 import { buildRenderedExamples } from './class-name-page.mjs'
-import {
-  readCoverage,
-  readExamples,
-  readFixtures,
-  repoRoot,
-} from './sources.mjs'
+import { coverageOf, examplesOf, fixturesOf, repoRoot } from './sources.mjs'
 
 /** Where the styles build writes the pages and index it ships. */
 export const stylesOutputDir = join(repoRoot, 'packages/styles/components')
@@ -101,8 +96,8 @@ export function reactRuleProblems(page, fixtures, examples) {
  */
 export async function pageSources(page, coverage, getManifest) {
   const covered = coverage.has(page.slug)
-  const fixtures = readFixtures(page.slug)
-  const examples = covered ? readExamples(page.slug) : undefined
+  const fixtures = fixturesOf(page.slug)
+  const examples = covered ? examplesOf(page.slug) : undefined
   return {
     fixtures,
     cssFiles:
@@ -136,7 +131,7 @@ export async function gatherTarget(
   pages ??= readPages()
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.
-  coverage ??= target === 'styles' ? new Map() : await readCoverage()
+  coverage ??= target === 'styles' ? new Map() : coverageOf()
   // Only the styles target, and the React className page built from it, read
   // the manifest, once, and only for a static page.
   let manifest

@@ -39,6 +39,8 @@ describe('classifyPath', () => {
       'fixtures/button/notes.txt',
       'fixtures/package.json',
       'fixtures/checks/html.mjs',
+      'fixtures/checks/reader.mjs',
+      'harness/axe.mjs',
     ]) {
       assert.equal(classifyPath(path).kind, 'none', path)
     }

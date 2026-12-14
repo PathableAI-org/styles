@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-import { readFixtures } from '../index.mjs'
+import { readFixtures } from './reader.mjs'
 import { validateHtml } from './html.mjs'
 import { checkReactCoverage, checkReactExample } from './react-examples.mjs'
 
@@ -25,7 +25,7 @@ export function exampleProblems(records) {
     const exampleFiles = [...examples.keys()].map((state) => `${state}.jsx`)
     return [
       ...[...examples].flatMap(([state, { source }]) =>
-        checkReactExample(folder, `${state}.jsx`, source, htmlFiles),
+        checkReactExample(folder, `${state}.jsx`, source),
       ),
       ...checkReactCoverage(folder, htmlFiles, exampleFiles),
     ]

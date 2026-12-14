@@ -5,11 +5,11 @@
   "description": "Canonical HTML fixtures for @pathableai/styles components, one file per state, the React examples beside them, and the reader and checks for that data.",
   "type": "module",
   "exports": {
-    ".": "./index.mjs"
+    ".": "./checks/reader.mjs"
   },
   "scripts": {
     "check": "node checks/check.mjs",
-    "test": "node --test \"index.test.mjs\" \"checks/*.test.mjs\""
+    "test": "node --test \"checks/*.test.mjs\""
   },
   "devDependencies": {
     "html-validate": "11.27.0",

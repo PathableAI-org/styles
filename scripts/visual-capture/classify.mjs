@@ -39,7 +39,7 @@ export const EXCLUSIONS = [
   { reason: 'A styles test.', match: /^packages\/styles\/test\// },
   {
     reason: 'Fixture reading and checking tooling, not fixture markup.',
-    match: /^fixtures\/(?:checks\/|scripts\/|index[^/]*\.mjs$)/,
+    match: /^fixtures\/(?:checks\/|scripts\/)/,
   },
   {
     reason: 'Fixture harness tooling, not fixture markup.',

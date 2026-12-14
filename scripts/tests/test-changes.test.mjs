@@ -554,7 +554,7 @@ describe('snapshot and fixture', () => {
       ],
     )
   })
-  void it('flags the harness and top-level files under fixtures', () => {
+  void it('flags every file under fixtures, the workspace code and top-level files included, but not the harness', () => {
     assert.deepEqual(kinds([modify('fixtures/checks/a.mjs', 'a', 'b')]), [
       'fixture',
     ])
@@ -564,6 +564,8 @@ describe('snapshot and fixture', () => {
     assert.deepEqual(kinds([change('D', 'fixtures/README.md', 'a', null)]), [
       'fixture',
     ])
+    // The harness is code beside the fixtures, not a fixture change.
+    assert.ok(!kinds([modify('harness/axe.mjs', 'a', 'b')]).includes('fixture'))
   })
   void it('does not flag a new fixture or node_modules', () => {
     assert.deepEqual(

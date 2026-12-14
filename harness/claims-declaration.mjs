@@ -16,12 +16,10 @@ import {
   regionList,
   regionWidths,
 } from '@pathableai/component-pages'
+import { readFixtures } from '@pathableai/fixtures'
 import { JSDOM } from 'jsdom'
 
-import {
-  findFolder,
-  fixturesRoot as defaultFixturesRoot,
-} from './fixtures-root.mjs'
+import { fixturesRoot as defaultFixturesRoot } from './fixtures-root.mjs'
 import { TEXT_ENTRY_FIELD } from './claims-visual.mjs'
 
 const isMapping = (value) =>
@@ -43,7 +41,10 @@ export const enrolled = (page) => page.data?.accessibility !== undefined
 
 /** The fixtures of a component folder by name; empty without the folder. */
 function folderFixtures(root, slug) {
-  return findFolder(slug, root)?.fixtures ?? new Map()
+  return (
+    readFixtures(root).find((record) => record.folder === slug)?.fixtures ??
+    new Map()
+  )
 }
 
 /**

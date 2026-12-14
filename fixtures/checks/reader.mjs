@@ -24,7 +24,7 @@ const DESCRIPTION = /^\s*<!--\s*description:([\s\S]*?)-->[ \t]*\n?/u
 const DESCRIPTION_START = /^\s*<!--\s*description:/u
 const DESCRIPTION_ANYWHERE = /<!--\s*description:/u
 
-const fixturesDir = import.meta.dirname
+const fixturesDir = join(import.meta.dirname, '..')
 
 /** The description and markup of a fixture file, with a problem when malformed. */
 function splitFixture(source) {
@@ -152,11 +152,10 @@ export function readFixtures(dir = fixturesDir, { folders } = {}) {
 }
 
 export {
-  REACT_EXAMPLE_NAME,
   REACT_PACKAGE,
   analyseReactExample,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,
   parseReactExample,
-} from './checks/react-examples.mjs'
+} from './react-examples.mjs'

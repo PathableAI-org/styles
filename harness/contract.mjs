@@ -38,6 +38,7 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
+import { parseArgs } from 'node:util'
 
 import {
   readUtilityClasses,
@@ -54,7 +55,7 @@ import {
   readFixtures,
 } from '@pathableai/fixtures'
 
-import { fixturesRoot, foldersFromArgs } from './fixtures-root.mjs'
+import { fixturesRoot } from './fixtures-root.mjs'
 import { classOwners, classesIn, readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
@@ -115,15 +116,11 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
 }
 
 /**
- * Checks the folders. `options.publicExports` injects the set of public
- * exports of @pathableai/react (tests); by default it is read from the built
- * package, and only when a folder has a React example.
+ * Checks the records `readFixtures` returned. `options.publicExports` injects
+ * the set of public exports of @pathableai/react (tests); by default it is
+ * read from the built package, and only when a folder has a React example.
  */
-export async function checkFolders(
-  folders,
-  root = fixturesRoot,
-  { publicExports } = {},
-) {
+export function checkRecords(records, { publicExports } = {}) {
   const allPages = readPages()
   const pages = new Map(allPages.map((page) => [page.slug, page]))
   const utility = {
@@ -131,18 +128,16 @@ export async function checkFolders(
     patterns: utilityPatterns(allPages),
   }
   const owners = classOwners(readManifest())
-  const records = readFixtures(root, { folders })
   const needsExports = records.some(({ examples }) => examples.size > 0)
   const exportsOf = needsExports ? (publicExports ?? readPublicExports()) : null
   return records.flatMap(({ folder, fixtures: states, examples }) => {
-    const htmlFiles = [...states.keys()].map((state) => `${state}.html`)
     const fixtures = new Map(
       [...states].map(([state, { source }]) => [`${state}.html`, source]),
     )
     return [
       ...checkFolder(folder, fixtures, pages.get(folder), owners, utility),
       ...[...examples].flatMap(([state, { source }]) =>
-        checkReactExample(folder, `${state}.jsx`, source, htmlFiles, exportsOf),
+        checkReactExample(folder, `${state}.jsx`, source, exportsOf),
       ),
       ...checkOfficialFolder(folder, pages.get(folder)?.data.kind, [
         ...examples.keys(),
@@ -151,13 +146,24 @@ export async function checkFolders(
   })
 }
 
+/** Checks the named folders (every folder when none are named). */
+export async function checkFolders(folders, root = fixturesRoot, options) {
+  return checkRecords(readFixtures(root, { folders }), options)
+}
+
 async function main(argv) {
-  const folders = foldersFromArgs(argv)
-  const errors = await checkFolders(folders)
+  const { positionals } = parseArgs({ args: argv, allowPositionals: true })
+  const named = positionals
+    .flatMap((arg) => arg.split(/[\s,]+/u))
+    .filter(Boolean)
+  const records = readFixtures(fixturesRoot, {
+    folders: named.length > 0 ? named : undefined,
+  })
+  const errors = checkRecords(records)
   for (const error of errors)
     process.stderr.write(`[fixtures:contract] ${error}\n`)
   process.stdout.write(
-    `[fixtures:contract] ${folders.length} folder(s) checked; ${errors.length} problem(s)\n`,
+    `[fixtures:contract] ${records.length} folder(s) checked; ${errors.length} problem(s)\n`,
   )
   if (errors.length > 0) process.exitCode = 1
 }

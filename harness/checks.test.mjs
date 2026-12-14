@@ -19,9 +19,10 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
+import { readFixtures } from '@pathableai/fixtures'
+
 import { problemsOf, renderSummary, runAxe } from './axe.mjs'
 import { checkFolders } from './contract.mjs'
-import { fixtureFiles, reactExampleFiles } from './fixtures-root.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'fixtures-test-'))
 after(() => rmSync(root, { recursive: true, force: true }))
@@ -202,8 +203,9 @@ test('the all-official-folders rule fails a static folder without examples', asy
 test('the axe and modules checks ignore React examples', async () => {
   fixture('mixed', 'default.html', '<span>Text</span>\n')
   fixture('mixed', 'default.jsx', EXAMPLE)
-  assert.deepEqual(fixtureFiles('mixed', root), ['default.html'])
-  assert.deepEqual(reactExampleFiles('mixed', root), ['default.jsx'])
+  const [mixed] = readFixtures(root, { folders: ['mixed'] })
+  assert.deepEqual([...mixed.fixtures.keys()], ['default'])
+  assert.deepEqual([...mixed.examples.keys()], ['default'])
 })
 
 test('the axe check ignores React examples beside a valid fixture', async () => {

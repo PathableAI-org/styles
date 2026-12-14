@@ -174,6 +174,8 @@ for (const path of [
   'harness/claims.mjs',
   'harness/page.html',
   'fixtures/package.json',
+  'fixtures/checks/reader.mjs',
+  'fixtures/checks/check.mjs',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'patches/some.patch',

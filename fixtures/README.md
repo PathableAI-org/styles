@@ -61,8 +61,7 @@ fixture ([the parity check](../docs/testing/fixtures.md#the-parity-check)).
 ```text
 fixtures/
   .htmlvalidate.json      html-validate configuration
-  index.mjs               the reader, readFixtures
-  checks/                 the data checks and their tests (the only non-component folder)
+  checks/                 the reader (checks/reader.mjs), the data checks and their tests (the only non-component folder)
   <component-slug>/       one folder per component page
     <state>.html          one fixture per state
     <state>.jsx           optional React example for a state
