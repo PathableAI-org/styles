@@ -86,6 +86,35 @@ test('V-004: each lint rule fails on a planted file', () => {
   )
 })
 
+test('V-001: an undefined step inside a Rule is reported with its line', () => {
+  const text =
+    '@target:synthetic\nFeature: F\n  Rule: R\n    Scenario: S\n      Given the "Basic" example\n      When I juggle\n'
+  const problems = checkFeature(text, 'a.feature', options)
+  assert.match(messages(problems), /undefined step "I juggle"/)
+  assert.equal(problems[0].line, 6)
+})
+
+test('V-004: a Scenario Outline and a data table inside a Rule are reported', () => {
+  const outline =
+    'Feature: A\n  Rule: R\n    Scenario Outline: S\n      Given <x>\n      Examples:\n        | x |\n        | 1 |\n'
+  assert.match(
+    messages(lintFeature(outline, 'p.feature').problems),
+    /Scenario Outline/,
+  )
+  const table =
+    'Feature: A\n  Rule: R\n    Scenario: S\n      Given x\n        | a | b |\n'
+  assert.match(messages(lintFeature(table, 'p.feature').problems), /data table/)
+})
+
+test('V-004: a Scenario Outline or Template without Examples is reported', () => {
+  for (const keyword of ['Scenario Outline', 'Scenario Template']) {
+    const text = `Feature: A\n  ${keyword}: S\n    Given x\n`
+    const problems = lintFeature(text, 'p.feature').problems
+    assert.equal(problems.length, 1, keyword)
+    assert.equal(problems[0].line, 2, keyword)
+  }
+})
+
 test('V-004: a clean feature with a Rule, Background and doc string passes lint', () => {
   const text =
     'Feature: A\n  Background:\n    Given x\n  Rule: R\n    Scenario: S\n      Given y\n        """\n        text\n        """\n'

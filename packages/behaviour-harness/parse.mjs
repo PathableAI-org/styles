@@ -40,6 +40,20 @@ export function parseFeature(text, file) {
 }
 
 /**
+ * Every Background and Scenario of a feature, Rules included, in one walk.
+ *
+ * @param {any[]} children
+ * @returns {Generator<{ background?: any, scenario?: any, holder: any }>}
+ */
+function* walk(children) {
+  for (const child of children) {
+    if (child.rule) yield* walk(child.rule.children)
+    const holder = child.background ?? child.scenario
+    if (holder) yield { ...child, holder }
+  }
+}
+
+/**
  * Every step of a feature, Background included, with its line.
  *
  * @param {any} feature
@@ -47,16 +61,11 @@ export function parseFeature(text, file) {
  */
 export function featureSteps(feature) {
   const steps = []
-  const visit = (children) => {
-    for (const child of children) {
-      if (child.rule) visit(child.rule.children)
-      const holder = child.background ?? child.scenario
-      for (const step of holder?.steps ?? []) {
-        steps.push({ text: step.text, line: step.location.line })
-      }
+  for (const { holder } of walk(feature.children)) {
+    for (const step of holder.steps) {
+      steps.push({ text: step.text, line: step.location.line })
     }
   }
-  visit(feature.children)
   return steps
 }
 
@@ -83,30 +92,28 @@ export function lintDocument(document, file) {
     ]
   }
   const problems = []
-  const visit = (children) => {
-    for (const child of children) {
-      if (child.rule) visit(child.rule.children)
-      const holder = child.background ?? child.scenario
-      if (!holder) continue
-      if (child.scenario && child.scenario.examples.length > 0) {
+  for (const { scenario, holder } of walk(document.feature.children)) {
+    const outline =
+      scenario &&
+      (scenario.examples.length > 0 ||
+        /^Scenario (Outline|Template)$/.test(scenario.keyword.trim()))
+    if (outline) {
+      problems.push({
+        file,
+        line: scenario.location.line,
+        message: `"${scenario.name}" is a Scenario Outline with Examples; write one Scenario per case`,
+      })
+    }
+    for (const step of holder.steps) {
+      if (step.dataTable) {
         problems.push({
           file,
-          line: child.scenario.location.line,
-          message: `"${child.scenario.name}" is a Scenario Outline with Examples; write one Scenario per case`,
+          line: step.dataTable.location.line,
+          message: `the step "${step.text}" holds a data table; data tables are not allowed`,
         })
-      }
-      for (const step of holder.steps) {
-        if (step.dataTable) {
-          problems.push({
-            file,
-            line: step.dataTable.location.line,
-            message: `the step "${step.text}" holds a data table; data tables are not allowed`,
-          })
-        }
       }
     }
   }
-  visit(document.feature.children)
   return problems
 }
 

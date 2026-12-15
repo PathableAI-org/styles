@@ -12,13 +12,8 @@
 
 import assert from 'node:assert/strict'
 
-/** Playwright's name for each `{key}` the registry accepts. */
-const KEYS = {
-  Enter: 'Enter',
-  Space: 'Space',
-  Tab: 'Tab',
-  'Shift+Tab': 'Shift+Tab',
-}
+// Each `{key}` value the registry accepts is already Playwright's name for
+// that key, so definitions pass it to `page.keyboard.press` unchanged.
 
 /** The one button whose accessible name is exactly `name`. */
 async function button(page, name) {
@@ -66,6 +61,15 @@ export const definitions = {
       `the target "${world.target.name}" does not provide the example "${example}"`,
     )
     await render(world.page)
+    const focused = await world.page.evaluate(() => {
+      const active = document.activeElement
+      return active && active !== document.body ? active.outerHTML : null
+    })
+    assert.equal(
+      focused,
+      null,
+      `the example "${example}" of the target "${world.target.name}" must render with nothing focused`,
+    )
     world.example = example
   },
 
@@ -75,11 +79,11 @@ export const definitions = {
 
   'I press {key} on the {string} button': async ({ page }, key, name) => {
     await (await button(page, name)).focus()
-    await page.keyboard.press(KEYS[key])
+    await page.keyboard.press(key)
   },
 
   'I press {key}': async ({ page }, key) => {
-    await page.keyboard.press(KEYS[key])
+    await page.keyboard.press(key)
   },
 
   'focus is on the {string} button': async ({ page }, name) => {
