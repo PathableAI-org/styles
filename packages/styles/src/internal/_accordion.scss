@@ -1,0 +1,10 @@
+// Placeholder internal rule for the interactive accordion page. Compiled to
+// dist/internal/accordion.css; not part of any public entry point. Like every
+// compiled file, it declares the layer order and puts its rule in a layer.
+@forward '../layers';
+
+@layer pathable.components {
+  .pathable-accordion__panel[hidden] {
+    display: none;
+  }
+}
