@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { checkFeature, checkRegistry } from './check.mjs'
+import { lintFeature } from './parse.mjs'
+import { parameterTypes, registry } from './registry.mjs'
+import { defineTarget } from './target.mjs'
+
+const CHECK = fileURLToPath(new URL('./check.mjs', import.meta.url))
+
+const target = defineTarget({
+  name: 'synthetic',
+  examples: { Basic: async () => {} },
+})
+const options = { registry, parameterTypes, targets: [target] }
+
+const feature = (steps, { tag = '@target:synthetic', background = '' } = {}) =>
+  `${tag}\nFeature: F\n${background}  Scenario: S\n${steps
+    .map((s) => `    ${s}\n`)
+    .join('')}`
+
+const messages = (problems) => problems.map((p) => p.message).join('\n')
+
+test('a clean feature passes every check', () => {
+  const text = feature(['Given the "Basic" example', 'When I press Tab'])
+  assert.deepEqual(checkFeature(text, 'a.feature', options), [])
+})
+
+test('V-001: an undefined step fails', () => {
+  const problems = checkFeature(
+    feature(['Given the "Basic" example', 'When I juggle']),
+    'a.feature',
+    options,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /undefined step "I juggle"/)
+  assert.equal(problems[0].line, 5)
+})
+
+test('steps in a Background are checked', () => {
+  const text = feature(['Given the "Basic" example'], {
+    background: '  Background:\n    Given nonsense\n',
+  })
+  assert.match(
+    messages(checkFeature(text, 'a.feature', options)),
+    /undefined step "nonsense"/,
+  )
+})
+
+test('an ambiguous step fails', () => {
+  const ambiguous = [
+    { pattern: 'I press {word}', meaning: 'x' },
+    { pattern: 'I press {key}', meaning: 'y' },
+  ]
+  const problems = checkFeature(feature(['When I press Tab']), 'a.feature', {
+    ...options,
+    registry: ambiguous,
+  })
+  assert.match(messages(problems), /ambiguous step "I press Tab"/)
+})
+
+test('V-004: each lint rule fails on a planted file', () => {
+  const cases = {
+    'two Features': 'Feature: A\n  Scenario: S\n    Given x\nFeature: B\n',
+    'no Feature': '# nothing\n',
+    'a Scenario Outline':
+      'Feature: A\n  Scenario Outline: S\n    Given <x>\n    Examples:\n      | x |\n      | 1 |\n',
+    'a data table': 'Feature: A\n  Scenario: S\n    Given x\n      | a | b |\n',
+    'a parse error':
+      'Feature: A\n  Scenario: S\n    Given x\n"""\nunterminated\n',
+  }
+  for (const [name, text] of Object.entries(cases)) {
+    assert.notEqual(lintFeature(text, 'p.feature').problems.length, 0, name)
+  }
+  assert.match(
+    messages(lintFeature(cases['a Scenario Outline'], 'p.feature').problems),
+    /Scenario Outline/,
+  )
+  assert.match(
+    messages(lintFeature(cases['a data table'], 'p.feature').problems),
+    /data table/,
+  )
+})
+
+test('V-004: a clean feature with a Rule, Background and doc string passes lint', () => {
+  const text =
+    'Feature: A\n  Background:\n    Given x\n  Rule: R\n    Scenario: S\n      Given y\n        """\n        text\n        """\n'
+  assert.deepEqual(lintFeature(text, 'c.feature').problems, [])
+})
+
+test('V-003: an example a target lacks fails the contract check', () => {
+  const problems = checkFeature(
+    feature(['Given the "Missing" example']),
+    'a.feature',
+    options,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(
+    problems[0].message,
+    /"Missing" is not provided by the target "synthetic"/,
+  )
+  assert.equal(problems[0].line, 4)
+})
+
+test('V-003: an unknown target and no target fail', () => {
+  const steps = ['Given the "Basic" example']
+  assert.match(
+    messages(
+      checkFeature(
+        feature(steps, { tag: '@target:nope' }),
+        'a.feature',
+        options,
+      ),
+    ),
+    /names no declared target/,
+  )
+  assert.match(
+    messages(checkFeature(feature(steps, { tag: '' }), 'a.feature', options)),
+    /declares no @target/,
+  )
+})
+
+test('defineTarget rejects a bad shape', () => {
+  assert.throws(() => defineTarget({ name: '', examples: {} }))
+  assert.throws(() => defineTarget({ name: 'x' }))
+  assert.throws(() => defineTarget({ name: 'x', examples: { a: 1 } }))
+})
+
+test('the real registry and definitions pass', () => {
+  assert.deepEqual(checkRegistry(), [])
+})
+
+test('V-002: registry and definitions that disagree fail', () => {
+  const fn = async () => {}
+  const reg = (...entries) =>
+    entries.map(([pattern, meaning]) => ({ pattern, meaning }))
+  assert.match(
+    messages(checkRegistry(reg(['I act', 'm']), {}, [])),
+    /"I act" has no definition/,
+  )
+  assert.match(
+    messages(checkRegistry([], { 'I act': fn }, [])),
+    /definition "I act" has no registry entry/,
+  )
+  assert.match(
+    messages(checkRegistry(reg(['I act', ' ']), { 'I act': fn }, [])),
+    /"I act" has no meaning/,
+  )
+  assert.match(
+    messages(
+      checkRegistry(reg(['I act', 'm'], ['I act', 'm']), { 'I act': fn }, []),
+    ),
+    /"I act" is listed twice/,
+  )
+  assert.match(
+    messages(checkRegistry(reg(['I {nosuch}', 'm']), { 'I {nosuch}': fn }, [])),
+    /"I \{nosuch\}" is not a valid Cucumber expression/,
+  )
+  assert.match(
+    messages(checkRegistry([], {}, [{ name: 't', regexp: /x/, meaning: '' }])),
+    /parameter type "t" has no meaning/,
+  )
+})
+
+test('CLI: a bad feature exits 1 and names file:line', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'bh-')), 'bad.feature')
+  writeFileSync(file, feature(['Given the "Basic" example', 'When I juggle']))
+  const result = spawnSync('node', [CHECK, file], { encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, new RegExp(`${file}:5: undefined step`))
+})
+
+test('CLI: no arguments checks only the registry and exits 0', () => {
+  assert.equal(spawnSync('node', [CHECK]).status, 0)
+})
