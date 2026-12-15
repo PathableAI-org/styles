@@ -4,8 +4,6 @@
  * ships in @pathableai/styles.
  */
 
-import { internalOnly } from './page.mjs'
-
 /** The catalog index's file name, in the styles output folder. */
 export const INDEX_FILE = 'index.md'
 /** The consumer entry point's built name. */
@@ -40,7 +38,7 @@ const indexLine = ({ file, data }) =>
 export function renderIndex(pages) {
   const groups = INDEX_GROUPS.flatMap(({ heading, kinds }) => {
     const lines = pages
-      .filter((page) => !internalOnly(page) && kinds.includes(page.data.kind))
+      .filter((page) => kinds.includes(page.data.kind))
       .sort((a, b) => a.data.name.localeCompare(b.data.name))
       .map(indexLine)
     return lines.length > 0 ? [`## ${heading}`, '', ...lines, ''] : []

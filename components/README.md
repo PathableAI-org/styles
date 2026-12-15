@@ -248,8 +248,9 @@ implemented and verified separately in each package that has an implementation.
   beside the page. The page check fails when it is missing. Its content is not
   checked yet.
 - **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
-  once in the body, under `## Guarantees`, and on no other kind of page. It is
-  an HTML comment, so no rendering shows it.
+  once in the body, inside the `## Guarantees` section (before the next `##`
+  heading), and on no other kind of page. The page check rejects a marker
+  elsewhere. It is an HTML comment, so no rendering shows it.
 - **Exemptions**: an interactive page is exempt from the static-page rules: the
   Example, Variants and Composition sections, `styles-class`, `variants`,
   `guarantees` and `react` front matter, the `<!-- variants -->`,
@@ -278,8 +279,9 @@ an interactive page owns its slug, and there is no orphan rule for React.
 A page whose implementations are all internal is not consumer API, so the
 Storybook, the styles package's component pages and the styles `index.md` leave
 it out. The compiled guidance check also fails when packed styles or React
-guidance names a class defined under `dist/internal/`. Rendering a page with a
-public implementation is later work.
+guidance names a class defined under `dist/internal/`. The styles `index.md`
+lists no interactive page yet. Rendering and indexing an interactive page with
+a public implementation is later work.
 
 ## Settings pages
 

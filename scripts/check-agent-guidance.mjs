@@ -196,28 +196,46 @@ async function manifestProblems(reactRoot) {
   return problems
 }
 
-/**
- * The class names the CSS files in the packed styles package's internal
- * folder (`dist/internal/`) define: every `.name` in a rule's selector (or an
- * at-rule prelude). Empty when the package ships no internal folder.
- */
-export async function internalClasses(stylesRoot) {
-  const files = (await walk(stylesRoot, stylesInternalDir)).filter((name) =>
-    name.endsWith('.css'),
-  )
+/** The class names in the selectors of the rules of `css`, at-rule preludes aside. */
+function selectorClasses(css) {
   const classes = new Set()
-  for (const file of files) {
-    const css = (await readFile(resolve(stylesRoot, file), 'utf8')).replace(
-      /\/\*[\s\S]*?\*\//gu,
-      '',
-    )
-    for (const [, prelude] of css.matchAll(/([^{}]+)\{/gu)) {
-      for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
-        classes.add(name)
-      }
+  const rules = css
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+    .replace(/@[\w-]+[^;{}]*;/gu, '')
+  for (const [, prelude] of rules.matchAll(/([^{}]+)\{/gu)) {
+    if (prelude.trim().startsWith('@')) continue
+    for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
+      classes.add(name)
     }
   }
   return classes
+}
+
+/**
+ * The class names the packed styles package's internal folder
+ * (`dist/internal/`) defines: the classes in the selectors of its CSS rules
+ * (at-rule preludes such as `@import`, `@media` and `@supports` conditions do
+ * not count) that no CSS file outside the internal folder uses in a selector.
+ * A public class the internal CSS only references is not internal. Empty when
+ * the package ships no internal folder.
+ */
+export async function internalClasses(stylesRoot) {
+  const all = (await walk(stylesRoot, '.')).filter((name) =>
+    name.endsWith('.css'),
+  )
+  const inInternal = (name) => name.startsWith(`./${stylesInternalDir}/`)
+  const defined = new Set()
+  for (const file of all.filter(inInternal)) {
+    const css = await readFile(resolve(stylesRoot, file), 'utf8')
+    for (const name of selectorClasses(css)) defined.add(name)
+  }
+  for (const file of all.filter((name) => !inInternal(name))) {
+    if (defined.size === 0) break
+    const css = await readFile(resolve(stylesRoot, file), 'utf8')
+    for (const name of selectorClasses(css)) defined.delete(name)
+  }
+  return defined
 }
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')

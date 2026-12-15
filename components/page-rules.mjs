@@ -259,21 +259,36 @@ const statesRule = () =>
 
 /**
  * The behaviour marker, `<!-- behaviour -->`: an interactive page has exactly
- * one, and no other kind has any. It is an HTML comment, so no rendering shows it.
+ * one, inside its `## Guarantees` section, and no other kind has any. It is an
+ * HTML comment, so no rendering shows it.
  */
 const behaviourRule = (kind) =>
   bodyRule('component-page-behaviour', ({ parsers }) => {
-    const found = [...walk(parsers.micromark.tokens)].filter(
+    const { tokens } = parsers.micromark
+    const markers = [...walk(tokens)].filter(
       (token) =>
         token.type === 'htmlFlow' &&
         /^<!--\s*behaviour\s*-->$/u.test(token.text),
-    ).length
+    )
+    const found = markers.length
     if (kind === 'interactive') {
-      return found === 1
+      if (found !== 1) {
+        return [
+          `an interactive page needs exactly one "<!-- behaviour -->"; found ${found}`,
+        ]
+      }
+      const headings = headingsOf(tokens).filter(
+        (heading) => heading.level === 2,
+      )
+      const index = headings.findIndex(
+        (heading) => heading.text === 'Guarantees',
+      )
+      const from = headings[index]?.token.endLine ?? Infinity
+      const until = headings[index + 1]?.token.startLine ?? Infinity
+      const line = markers[0].startLine
+      return line > from && line < until
         ? []
-        : [
-            `an interactive page needs exactly one "<!-- behaviour -->"; found ${found}`,
-          ]
+        : ['"<!-- behaviour -->" must be inside the "## Guarantees" section']
     }
     return found === 0
       ? []

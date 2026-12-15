@@ -22,6 +22,7 @@ import {
   render,
   renderEntryPoint,
   renderIndex,
+  renderTarget as renderFiles,
   rewritePageLinks,
   rewriteReactLinks,
   segment,
@@ -2099,23 +2100,35 @@ describe('component docs: interactive pages', () => {
   })
   const internal = interactiveWith({ styles: 'internal', react: 'internal' })
 
-  it('writes no page, story or index line for an all-internal page', async () => {
+  // Sources that would make each target write `tabs` without the filter.
+  const options = {
+    pages: [internal, page('# Widget\n')],
+    sources: new Map([['tabs', { fixtures, examples }]]),
+    covered: new Set(['tabs']),
+    reactSources: {
+      'guarantees.md': guarantees,
+      'styles-page.md': stylesPage,
+    },
+    storybookBlocks: '../.storybook/component-docs-blocks',
+  }
+
+  it('tells an all-internal page from any other', () => {
     assert.ok(internalOnly(internal))
     assert.ok(
       !internalOnly(interactiveWith({ styles: 'internal', react: 'public' })),
     )
     assert.ok(!internalOnly(page('Text.\n')))
-    const options = {
-      pages: [internal, page('# Widget\n')],
-      coverage: new Map(),
-    }
-    assert.deepEqual(
-      [...(await renderTarget('styles', options)).keys()],
-      ['widget.md'],
-    )
-    assert.deepEqual([...(await renderTarget('react', options)).keys()], [])
-    assert.deepEqual([...(await renderTarget('storybook', options)).keys()], [])
   })
+
+  for (const [target, expected] of [
+    ['styles', ['widget.md']],
+    ['react', []],
+    ['storybook', []],
+  ]) {
+    it(`writes no ${target} file for an all-internal page`, () => {
+      assert.deepEqual([...renderFiles(target, options).keys()], expected)
+    })
+  }
 
   it('lists no all-internal page in the styles index', () => {
     const token = pageWith('# Colour\n', {

@@ -243,6 +243,28 @@ test('passes when the styles package has an internal folder no guidance names', 
   assert.deepEqual(problems, [])
 })
 
+test('does not treat a public class the internal CSS only references as internal', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/components.css'] =
+      '.usa-sr-only { position: absolute; }\n'
+    input.styles['dist/internal/accordion.css'] =
+      `${internalCss}.pathable-accordion-internal .usa-sr-only { margin: 0; }\n`
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nUse `usa-sr-only`.\n'
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('does not read a file extension in an @import as an internal class', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] =
+      `@import url("../base.css");\n@media (min-width: 40em) { .pathable-accordion-internal { color: red; } }\n`
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nWrite the css file and use `.css` rules.\n'
+  })
+  assert.deepEqual(problems, [])
+})
+
 test('reports an internal class named in a packed styles page', async () => {
   const problems = await run((input) => {
     input.styles['dist/internal/accordion.css'] = internalCss

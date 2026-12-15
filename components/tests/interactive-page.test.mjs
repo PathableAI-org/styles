@@ -20,17 +20,18 @@ summary: A test widget.
 ${extra}---
 `
 
-const sections = INTERACTIVE_SECTIONS.map(
-  (name) => `## ${name}\n\nText.\n`,
-).join('\n')
+const sectionsWith = (marker) =>
+  INTERACTIVE_SECTIONS.map(
+    (name) =>
+      `## ${name}\n\nText.\n${name === 'Guarantees' ? `\n${marker}` : ''}`,
+  ).join('\n')
 
 const bodyWith = (marker = '<!-- behaviour -->\n') => `
 # Widget
 
 A test widget. It does little.
 
-${sections}
-${marker}`
+${sectionsWith(marker)}`
 
 const page = (markdown = front() + bodyWith()) => ({
   file: 'widget.md',
@@ -174,6 +175,24 @@ test('the behaviour marker is required exactly once', () => {
       'found 2',
     ),
   )
+})
+
+test('the behaviour marker must sit inside the Guarantees section', () => {
+  const elsewhere = `${front()}
+# Widget
+
+A test widget. It does little.
+
+${INTERACTIVE_SECTIONS.map((name) => `## ${name}\n\nText.\n`).join('\n')}
+<!-- behaviour -->
+`
+  assert.ok(
+    includes(
+      messages(page(elsewhere)),
+      'must be inside the "## Guarantees" section',
+    ),
+  )
+  assert.deepEqual(messages(page()), [])
 })
 
 test('the behaviour marker is rejected on a page of another kind', () => {
