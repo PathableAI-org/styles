@@ -93,6 +93,15 @@ make React behavior part of the change.
 - Delivery issues and pull requests record the accepted scope, decisions and
   evidence for one change. They are history, not a second current source.
 
+## No workspace dependency cycles
+
+The workspace dependency graph has no cycle, and no workspace other than the
+root may depend on `@pathableai/harness`. pnpm's `disallowWorkspaceCycles`
+setting in `pnpm-workspace.yaml` enforces the first rule: any install that
+adds a cycle fails and names it. Never break a cycle by loosening that setting;
+remove the dependency instead. [Workspaces](README.md#workspaces) gives the
+rules for importing from another workspace.
+
 ## No check suppressions
 
 Agents must never disable or suppress a lint, format or type check. That

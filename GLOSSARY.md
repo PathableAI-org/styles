@@ -67,7 +67,7 @@ The folder that holds one component page's fixtures and React examples,
 named after the page's slug. Token, utility and component pages each have one.
 _Avoid_: Component folder, state folder
 
-**Harness**: the workspace that runs checks needing built packages, a browser or several workspaces together, such as the fixture checks.
+**Harness**: the workspace that runs checks needing built packages, a browser or several workspaces together, such as the fixture checks. No workspace depends on it.
 
 **Variant**:
 One value of a variant axis declared on a component page, such as the flag

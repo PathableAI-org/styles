@@ -5,6 +5,7 @@ packages:
   - 'harness'
   - 'components'
   - 'scripts/component-docs'
+disallowWorkspaceCycles: true
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
