@@ -232,3 +232,68 @@ test('reports a guidance file that differs from the generator output', async () 
   })
   assertReports(problems, /class-name\.md differs from what the generator/u)
 })
+
+const internalCss =
+  '.pathable-accordion-internal { display: block; }\n.pathable-accordion-internal__panel:hover { color: red; }\n'
+
+test('passes when the styles package has an internal folder no guidance names', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('does not treat a public class the internal CSS only references as internal', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/components.css'] =
+      '.usa-sr-only { position: absolute; }\n'
+    input.styles['dist/internal/accordion.css'] =
+      `${internalCss}.pathable-accordion-internal .usa-sr-only { margin: 0; }\n`
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nUse `usa-sr-only`.\n'
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('does not read a file extension in an @import as an internal class', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] =
+      `@import url("../base.css");\n@media (min-width: 40em) { .pathable-accordion-internal { color: red; } }\n`
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nWrite the css file and use `.css` rules.\n'
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('reports an internal class named in a packed styles page', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nUse `pathable-accordion-internal__panel`.\n'
+  })
+  assertReports(
+    problems,
+    /components\/button\.md names the internal class pathable-accordion-internal__panel/u,
+  )
+})
+
+test('reports an internal class named in packed React guidance', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.react[`${base}/references/components/button.md`] =
+      `${button}\nClass pathable-accordion-internal.\n`
+  })
+  assertReports(
+    problems,
+    /references\/components\/button\.md names the internal class pathable-accordion-internal\b/u,
+  )
+})
+
+test('does not report a public class that only starts like an internal one', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.styles['components/button.md'] =
+      '# Button\n[Skill](SKILL.md)\nUse `pathable-accordion-internal-plus`.\n'
+  })
+  assert.deepEqual(problems, [])
+})

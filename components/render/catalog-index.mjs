@@ -38,7 +38,7 @@ const indexLine = ({ file, data }) =>
 export function renderIndex(pages) {
   const groups = INDEX_GROUPS.flatMap(({ heading, kinds }) => {
     const lines = pages
-      .filter(({ data }) => kinds.includes(data.kind))
+      .filter((page) => kinds.includes(page.data.kind))
       .sort((a, b) => a.data.name.localeCompare(b.data.name))
       .map(indexLine)
     return lines.length > 0 ? [`## ${heading}`, '', ...lines, ''] : []

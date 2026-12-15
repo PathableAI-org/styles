@@ -24,6 +24,8 @@ import {
 export {
   FAMILIES,
   FAMILY_IDS,
+  IMPLEMENTATION_PACKAGES,
+  IMPLEMENTATION_VISIBILITIES,
   REGION_WIDTHS,
   accessibilityProblems,
   areaId,
@@ -70,6 +72,7 @@ export {
   render,
   rewritePageLinks,
   rewriteReactLinks,
+  internalOnly,
   shownStates,
   stateTitle,
   storyName,
@@ -90,6 +93,11 @@ export { renderTarget } from './render/target.mjs'
 export { parseFrontMatter, parseFrontMatterDocument }
 export { linkProblems } from './link-rules.mjs'
 export {
+  BEHAVIOUR_EXTENSION,
+  behaviourFileProblems,
+} from './behaviour-file.mjs'
+export {
+  INTERACTIVE_SECTIONS,
   REQUIRED_SECTIONS,
   SETTINGS_SECTIONS,
   SETTINGS_VALUES_SECTION,
@@ -100,7 +108,7 @@ export {
 } from './page-rules.mjs'
 
 const componentsRoot = import.meta.dirname
-const pagesDir = join(componentsRoot, 'pages')
+export const pagesDir = join(componentsRoot, 'pages')
 const reactDir = join(componentsRoot, 'react')
 
 /** Builds the records of `entries` ([file, markdown]); one error names every malformed page. */

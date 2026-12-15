@@ -35,6 +35,7 @@ const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
 const componentPagesRelativePath =
   'agent-guidance/pathable-react/references/components'
 const stylesGuidanceDir = 'components'
+const stylesInternalDir = 'dist/internal'
 const maxEntryPointBytes = 8 * 1024
 const generatedFolders = [
   'packages/react/agent-guidance/',
@@ -195,6 +196,71 @@ async function manifestProblems(reactRoot) {
   return problems
 }
 
+/** The class names in the selectors of the rules of `css`, at-rule preludes aside. */
+function selectorClasses(css) {
+  const classes = new Set()
+  const rules = css
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+    .replace(/@[\w-]+[^;{}]*;/gu, '')
+  for (const [, prelude] of rules.matchAll(/([^{}]+)\{/gu)) {
+    if (prelude.trim().startsWith('@')) continue
+    for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
+      classes.add(name)
+    }
+  }
+  return classes
+}
+
+/**
+ * The class names the packed styles package's internal folder
+ * (`dist/internal/`) defines: the classes in the selectors of its CSS rules
+ * (at-rule preludes such as `@import`, `@media` and `@supports` conditions do
+ * not count) that no CSS file outside the internal folder uses in a selector.
+ * A public class the internal CSS only references is not internal. Empty when
+ * the package ships no internal folder.
+ */
+export async function internalClasses(stylesRoot) {
+  const all = (await walk(stylesRoot, '.')).filter((name) =>
+    name.endsWith('.css'),
+  )
+  const inInternal = (name) => name.startsWith(`./${stylesInternalDir}/`)
+  const defined = new Set()
+  for (const file of all.filter(inInternal)) {
+    const css = await readFile(resolve(stylesRoot, file), 'utf8')
+    for (const name of selectorClasses(css)) defined.add(name)
+  }
+  for (const file of all.filter((name) => !inInternal(name))) {
+    if (defined.size === 0) break
+    const css = await readFile(resolve(stylesRoot, file), 'utf8')
+    for (const name of selectorClasses(css)) defined.delete(name)
+  }
+  return defined
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+
+/** One problem for each internal class `files` of `root` name. */
+async function internalClassProblems(root, files, classes) {
+  if (classes.size === 0) return []
+  const problems = []
+  for (const file of files.filter((name) => name.endsWith('.md'))) {
+    const markdown = await readFile(resolve(root, file), 'utf8')
+    for (const name of [...classes].sort()) {
+      if (
+        new RegExp(`(?<![\\w-])${escapeRegExp(name)}(?![\\w-])`, 'u').test(
+          markdown,
+        )
+      ) {
+        problems.push(
+          `${file} names the internal class ${name}, which is not public API: internal classes stay out of guidance`,
+        )
+      }
+    }
+  }
+  return problems
+}
+
 /**
  * Checks the extracted packages and returns every problem found.
  *
@@ -240,6 +306,14 @@ export async function checkPackedGuidance({
       )
     }
   }
+
+  const internal = await internalClasses(stylesRoot)
+  problems.push(
+    ...(await internalClassProblems(reactRoot, reactFiles, internal)),
+  )
+  problems.push(
+    ...(await internalClassProblems(stylesRoot, stylesFiles, internal)),
+  )
 
   problems.push(...(await linkProblems(reactRoot, reactFiles)))
   problems.push(...(await linkProblems(stylesRoot, stylesFiles)))

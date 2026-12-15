@@ -105,6 +105,33 @@ A component whose defining behaviour needs no design-system JavaScript.
 Native HTML controls count as static.
 _Avoid_: JS-free component
 
+**Interactive component**:
+A component whose defining behaviour needs JavaScript. Its component page has
+`kind: interactive`; its behaviour is specified once and implemented and
+verified separately in each package that has an implementation. A package's
+implementation is public or internal.
+_Avoid_: Dynamic component, JS component
+
+**Behaviour specification**:
+The `<slug>.feature` file beside an interactive component's page, which states
+its behaviour in a form every implementation is checked against.
+_Avoid_: Test file, feature test
+
+**Implementation visibility**:
+Whether a package's implementation of an interactive component is public, which
+makes it consumer API, or internal, which makes it a building block that
+consumers never name. A page declares it per package in `implementations`, and
+an internal implementation lives in a folder named `internal`.
+_Avoid_: Private, hidden
+
+**Conformance target**:
+An implementation of an interactive component, in one package, that its
+behaviour specification is run against.
+
+**Step vocabulary**:
+The fixed set of steps a behaviour specification may use, each of which every
+conformance target binds to its own test driver.
+
 **Catalog**:
 The exact set of static components the styles package supports. Every
 catalog component is static, but not every static component is in the
@@ -156,9 +183,12 @@ The ordering rule that new visual behaviour lands in the styles package before
 any React adapter or guidance describes it.
 
 **Retained but deferred**:
-Kept in the repository for compatibility but not a refactor target unless a
-delivery explicitly puts it in scope. Applies to the React package and its
-consumer guidance.
+Kept in the repository but not changed by a delivery unless it explicitly puts
+it in scope. The React package is not retained but deferred: styling belongs
+to the styles classes, and behaviour is implemented and verified separately in
+each package, as an interactive component's page says. A delivery still
+changes the React public API or its consumer guidance only when it puts one in
+scope.
 _Avoid_: Legacy, deprecated
 
 **Workspace**:

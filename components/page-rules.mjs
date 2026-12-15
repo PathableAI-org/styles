@@ -62,6 +62,13 @@ export const TOKEN_SECTIONS = [
   'The consumer owns',
 ]
 
+/** The sections of an interactive page. Its examples and variants are not page content. */
+export const INTERACTIVE_SECTIONS = [
+  'When to use',
+  'Guarantees',
+  'The consumer owns',
+]
+
 /** The sections of every settings page; the first must come first on the page. */
 export const SETTINGS_SECTIONS = ['Not public API']
 /** The extra section of a `settings-<name>` page, which lists the values. */
@@ -78,8 +85,11 @@ const sectionsOf = ({ kind, slug }) =>
     ? slug === 'settings'
       ? SETTINGS_SECTIONS
       : [...SETTINGS_SECTIONS, SETTINGS_VALUES_SECTION]
-    : ({ utility: UTILITY_SECTIONS, token: TOKEN_SECTIONS }[kind] ??
-      REQUIRED_SECTIONS)
+    : ({
+        utility: UTILITY_SECTIONS,
+        token: TOKEN_SECTIONS,
+        interactive: INTERACTIVE_SECTIONS,
+      }[kind] ?? REQUIRED_SECTIONS)
 
 const flat = (text) => text.replace(/\s+/gu, ' ').trim()
 
@@ -248,6 +258,44 @@ const statesRule = () =>
   })
 
 /**
+ * The behaviour marker, `<!-- behaviour -->`: an interactive page has exactly
+ * one, inside its `## Guarantees` section, and no other kind has any. It is an
+ * HTML comment, so no rendering shows it.
+ */
+const behaviourRule = (kind) =>
+  bodyRule('component-page-behaviour', ({ parsers }) => {
+    const { tokens } = parsers.micromark
+    const markers = [...walk(tokens)].filter(
+      (token) =>
+        token.type === 'htmlFlow' &&
+        /^<!--\s*behaviour\s*-->$/u.test(token.text),
+    )
+    const found = markers.length
+    if (kind === 'interactive') {
+      if (found !== 1) {
+        return [
+          `an interactive page needs exactly one "<!-- behaviour -->"; found ${found}`,
+        ]
+      }
+      const headings = headingsOf(tokens).filter(
+        (heading) => heading.level === 2,
+      )
+      const index = headings.findIndex(
+        (heading) => heading.text === 'Guarantees',
+      )
+      const from = headings[index]?.token.endLine ?? Infinity
+      const until = headings[index + 1]?.token.startLine ?? Infinity
+      const line = markers[0].startLine
+      return line > from && line < until
+        ? []
+        : ['"<!-- behaviour -->" must be inside the "## Guarantees" section']
+    }
+    return found === 0
+      ? []
+      : [`"<!-- behaviour -->" is only for kind: interactive pages`]
+  })
+
+/**
  * A page has one minimal example: a literal html block, or a placeholder that
  * the build replaces with a fixture. `<!-- examples -->` lists the states and
  * is not the minimal example. `placeholders` counts the example placeholders
@@ -335,14 +383,23 @@ function bodyMessages(page) {
       ? [
           titleRule(page, text),
           sectionsRule(page),
+          behaviourRule(kind),
           settingsBodyRule(findPlaceholders(page.markdown).placeholders.length),
         ]
-      : [
-          titleRule(page, text),
-          sectionsRule(page),
-          exampleCountRule(examples),
-          customPropertyRule(),
-        ]
+      : kind === 'interactive'
+        ? [
+            titleRule(page, text),
+            sectionsRule(page),
+            behaviourRule(kind),
+            customPropertyRule(),
+          ]
+        : [
+            titleRule(page, text),
+            sectionsRule(page),
+            behaviourRule(kind),
+            exampleCountRule(examples),
+            customPropertyRule(),
+          ]
   const run = (text, which) =>
     which.length === 0
       ? []
@@ -444,7 +501,9 @@ export function pageProblems(pages) {
     const { kind } = page.data
     return withFile(page, [
       ...bodyMessages(page),
-      ...(kind === 'settings' ? [] : claimPropertyMessages(page)),
+      ...(kind === 'settings' || kind === 'interactive'
+        ? []
+        : claimPropertyMessages(page)),
       ...(kind === 'static'
         ? variantProblems(page).map((problem) => problem.message)
         : []),

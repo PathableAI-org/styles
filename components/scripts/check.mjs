@@ -6,10 +6,20 @@
  *   pnpm --filter @pathableai/component-pages check
  */
 
-import { linkProblems, pageProblems, readPages } from '../index.mjs'
+import {
+  behaviourFileProblems,
+  linkProblems,
+  pageProblems,
+  pagesDir,
+  readPages,
+} from '../index.mjs'
 
 const pages = readPages()
-const problems = [...pageProblems(pages), ...(await linkProblems(pages))]
+const problems = [
+  ...pageProblems(pages),
+  ...behaviourFileProblems(pages, pagesDir),
+  ...(await linkProblems(pages)),
+]
 
 for (const { file, message } of problems) console.error(`${file}: ${message}`)
 console.log(

@@ -77,18 +77,20 @@ runs the instruction that resolves the styles guidance.
 
 Edit only the source pages here. Never edit built output.
 
-## Four kinds of page
+## Five kinds of page
 
 The `kind` front matter field decides what a page documents, its front matter
 and its sections. Each kind has its own Storybook section, in this order. All
-kinds but `settings` have their own heading in the styles `index.md`.
+kinds but `settings` and `interactive` have their own heading in the styles
+`index.md`.
 
-| `kind`     | Documents                                                  | Slug                                                                    | Storybook section   |
-| ---------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
-| `token`    | A group of USWDS design tokens, as the CSS outputs them    | `tokens-<uswds path>`, the path under `/design-tokens/` with `/` as `-` | **Design tokens**   |
-| `utility`  | A family of unprefixed USWDS utility classes               | `utilities-<uswds slug>`, the segment under `/utilities/`               | **Utilities**       |
-| `settings` | How the build configures USWDS (information only)          | `settings`, or `settings-<name>` for one USWDS settings file            | **Settings**        |
-| `static`   | One component, with a `pathable-*` class and its modifiers | The component name, such as `button`                                    | **Component pages** |
+| `kind`        | Documents                                                  | Slug                                                                    | Storybook section   |
+| ------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
+| `token`       | A group of USWDS design tokens, as the CSS outputs them    | `tokens-<uswds path>`, the path under `/design-tokens/` with `/` as `-` | **Design tokens**   |
+| `utility`     | A family of unprefixed USWDS utility classes               | `utilities-<uswds slug>`, the segment under `/utilities/`               | **Utilities**       |
+| `settings`    | How the build configures USWDS (information only)          | `settings`, or `settings-<name>` for one USWDS settings file            | **Settings**        |
+| `static`      | One component, with a `pathable-*` class and its modifiers | The component name, such as `button`                                    | **Component pages** |
+| `interactive` | A component whose defining behaviour needs JavaScript      | The component name, such as `accordion`                                 | **Component pages** |
 
 Utility and token pages describe names that USWDS does not prefix, which
 `@pathableai/styles` keeps unchanged (`margin-x-2`, `tablet:padding-3`). They
@@ -228,6 +230,58 @@ compiled CSS.
 Links to another component page are plain relative links (`utilities-border.md`
 or `tokens-color.md#anchor`). They resolve as files in the styles package; the
 Storybook render rewrites each into the docs route of that page.
+
+## Interactive pages
+
+A page with `kind: interactive` documents an interactive component: one whose
+defining behaviour needs JavaScript. Its behaviour is specified once and
+implemented and verified separately in each package that has an implementation.
+
+- **Front matter**: `name`, `slug`, `kind`, `summary` and `implementations`,
+  and nothing else. `implementations` is a mapping whose keys are the packages
+  `styles` and `react`, each with the value `public` or `internal`. It has at
+  least one entry, and a package with no implementation is left out. It is
+  required on an interactive page and rejected on every other kind.
+- **Sections**: `## When to use`, `## Guarantees` and `## The consumer owns`,
+  in any order, after the title and a paragraph that starts with the summary.
+- **Behaviour specification**: the file `<slug>.feature` in the pages folder,
+  beside the page. The page check fails when it is missing. Its content is not
+  checked yet.
+- **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
+  once in the body, inside the `## Guarantees` section (before the next `##`
+  heading), and on no other kind of page. The page check rejects a marker
+  elsewhere. It is an HTML comment, so no rendering shows it.
+- **Exemptions**: an interactive page is exempt from the static-page rules: the
+  Example, Variants and Composition sections, `styles-class`, `variants`,
+  `guarantees` and `react` front matter, the `<!-- variants -->`,
+  `<!-- accessibility -->` and `<!-- css-files -->` placeholders, the single
+  html example, the React coverage rule, the `accessibility` declaration, the
+  official fixture folder and every check against the compiled CSS.
+
+An implementation is **internal** when it is a building block that consumers
+never name. A folder named `internal` marks it:
+
+- styles source `packages/styles/src/internal/` and compiled output
+  `packages/styles/dist/internal/`;
+- React source `packages/react/src/internal/`.
+
+An entry in an internal folder (a file such as `_accordion.scss` or
+`accordion.css`, or a folder such as `accordion/`) belongs to the page whose
+slug is the entry's base name without a leading `_` and without its extension.
+The styles check `check:component-pages` requires the folders and the page to
+agree: `implementations.<package>: internal` needs an entry for the slug in
+that package's internal folder (styles: source or compiled output); `public`,
+or no entry for the package, allows none; and a styles entry no interactive
+page declares internal is an error. `packages/react/src/internal/` already holds
+shared helpers of public components, so a React entry is constrained only when
+an interactive page owns its slug, and there is no orphan rule for React.
+
+A page whose implementations are all internal is not consumer API, so the
+Storybook, the styles package's component pages and the styles `index.md` leave
+it out. The compiled guidance check also fails when packed styles or React
+guidance names a class defined under `dist/internal/`. The styles `index.md`
+lists no interactive page yet. Rendering and indexing an interactive page with
+a public implementation is later work.
 
 ## Settings pages
 
@@ -682,12 +736,22 @@ the summary paragraph under it, the sections of the kind and their order, the
 first section of a settings page, the `## States` placeholder of a utility or
 token page, exactly one html example, no custom property named in prose and
 the example, fixture and custom property rules of a settings page. A page
-cannot switch them off with a markdownlint comment. When a page's placeholders
+cannot switch them off with a markdownlint comment. An interactive page has the
+sections `INTERACTIVE_SECTIONS` lists and exactly one `<!-- behaviour -->`, and
+no other kind may have one; the example and variant rules do not apply to it.
+The front matter rules reject `implementations` on a page that is not
+interactive and require a well-formed one on an interactive page. When a page's placeholders
 or package blocks are malformed, each malformed block is reported as a problem
 and the body rules are skipped. The claim
 rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 `UTILITY_SECTIONS`, `TOKEN_SECTIONS`, `SETTINGS_SECTIONS` and
 `SETTINGS_VALUES_SECTION` are the section lists the rules use.
+
+`behaviourFileProblems(pages, dir)` is the one rule here that reads the file
+system: an interactive page needs `<slug>.feature` beside it. It is exported
+beside the page-only rules and run by the same check. The agreement of
+`implementations` with the `internal` folders reads source folders, so it stays
+in the styles component page check.
 
 These rules stay with their owners, not here: the CSS and rendered-output
 rules, the utility citations, the entry point check and the executed-records

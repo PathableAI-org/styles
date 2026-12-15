@@ -14,7 +14,7 @@
  *
  * There are two stages, because they need different inputs.
  *
- * A page has one of four kinds, which decide its front matter and sections:
+ * A page has one of five kinds, which decide its front matter and sections:
  *   - `static`, a component: `styles-class` and `variants`, and the sections
  *     When to use, Example, Variants, Composition, Guarantees and The consumer
  *     owns. Everything below that is not marked otherwise applies to it.
@@ -37,6 +37,13 @@
  *     fixture, example, html block, `styles-class`, `variants`, `classes` or
  *     `guarantees`: nothing on it is a consumer contract, so there is nothing
  *     to cite from a test. It renders to the Storybook only.
+ *   - `interactive`, a component whose defining behaviour needs JavaScript:
+ *     `name`, `slug`, `kind`, `summary` and `implementations`, and the sections
+ *     When to use, Guarantees and The consumer owns, with one `<!-- behaviour
+ *     -->` marker. It is exempt from every rule below that reads CSS, fixtures
+ *     or React; stage 1 checks its page-only rules and that its
+ *     `implementations` agree with the `internal` folders
+ *     (`internalFolderProblems`). components/README.md has the rules.
  * `utility` and `token` pages have no `styles-class` and no `variants` (both
  * are rejected), because they describe unprefixed USWDS names rather than one
  * `pathable-*` component with modifiers. The class of a variant, the variant
@@ -425,6 +432,13 @@ export function checkPage(page, facts) {
   checkClaimsDeclaration(page, errors, facts)
   if (errors.length) return errors
 
+  if (page.data.kind === 'interactive') {
+    // An interactive page is exempt from the static-page rules: it has no
+    // class, variants, example or fixture to compare with the compiled CSS.
+    // Its folder agreement is checked across pages (internalFolderProblems).
+    return pageOnly()
+  }
+
   if (isSettingsPage(page)) {
     // Nothing on a settings page is checked against the CSS: it is not API.
     errors.push(...pageOnly())
@@ -443,6 +457,124 @@ export function checkPage(page, facts) {
   checkUtilityCitations(page, facts, errors)
 
   return errors
+}
+
+// ---------------------------------------------------------------------------
+// Stage 1: the internal folders
+// ---------------------------------------------------------------------------
+
+/**
+ * The internal folders, by package, relative to the repository root. A folder
+ * named `internal` marks the implementation of a page as internal
+ * (components/README.md, "Internal implementations").
+ */
+export const INTERNAL_FOLDERS = {
+  styles: ['packages/styles/src/internal', 'packages/styles/dist/internal'],
+  react: ['packages/react/src/internal'],
+}
+
+/**
+ * The packages whose internal folder already held other code before the
+ * convention: packages/react/src/internal/ holds shared helpers of public
+ * components (alert, form-field, resolvers). There an entry is constrained
+ * only when an interactive page has its slug.
+ */
+const SHARED_FOLDERS = new Set(['react'])
+
+/**
+ * The page slug an entry of an internal folder belongs to: its base name
+ * without a leading `_` and, for a file, without its extension. Undefined for
+ * a file that is not a source or a build output (a source map, a dotfile).
+ */
+export function internalSlugOf(name, isDirectory) {
+  if (name.startsWith('.') || name.endsWith('.map')) return undefined
+  const base = isDirectory ? name : name.replace(/(?:\.d)?\.[a-z]+$/u, '')
+  return base.replace(/^_/u, '') || undefined
+}
+
+/**
+ * The entries of each package's internal folders under `root`, as
+ * `{ styles, react }`: a Map of slug to the path of an entry, relative to
+ * `root`. A package with no internal folder has an empty Map.
+ */
+export function readInternalEntries(root = repoRoot) {
+  return Object.fromEntries(
+    Object.entries(INTERNAL_FOLDERS).map(([name, folders]) => {
+      const entries = new Map()
+      for (const folder of folders) {
+        const dir = join(root, folder)
+        if (!existsSync(dir)) continue
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const slug = internalSlugOf(entry.name, entry.isDirectory())
+          if (slug && !entries.has(slug)) {
+            entries.set(slug, `${folder}/${entry.name}`)
+          }
+        }
+      }
+      return [name, entries]
+    }),
+  )
+}
+
+/**
+ * The disagreements between the pages' `implementations` and the internal
+ * folders, as `{ file, message }`. `entries` is what readInternalEntries
+ * returns. A package declared `internal` needs an entry for the page's slug;
+ * a package declared `public` or not declared (or a page of another kind)
+ * must have none; an entry no interactive page declares internal is an orphan.
+ */
+export function internalFolderProblems(pages, entries) {
+  const problems = []
+  const declared = (page, name) =>
+    page.data?.kind === 'interactive'
+      ? page.data.implementations?.[name]
+      : undefined
+  for (const [name, folders] of Object.entries(INTERNAL_FOLDERS)) {
+    const where = folders.join(' or ')
+    const found = entries[name] ?? new Map()
+    const constrained = (slug) =>
+      !SHARED_FOLDERS.has(name) ||
+      pages.some(
+        (page) => page.slug === slug && page.data?.kind === 'interactive',
+      )
+    for (const page of pages) {
+      const visibility = declared(page, name)
+      const file = page.file ?? `${page.slug}.md`
+      if (visibility === 'internal' && !found.has(page.slug)) {
+        problems.push({
+          file,
+          message: `implementations.${name} is internal, but ${where} has no entry for "${page.slug}"`,
+        })
+      } else if (
+        visibility !== 'internal' &&
+        found.has(page.slug) &&
+        constrained(page.slug)
+      ) {
+        const entry = found.get(page.slug)
+        problems.push({
+          file,
+          message:
+            page.data?.kind === 'interactive'
+              ? `${entry} is an internal ${name} implementation, but the page ${
+                  visibility === undefined
+                    ? `does not declare ${name} in "implementations"`
+                    : `declares implementations.${name} as ${visibility}`
+                }: declare it internal, or move the entry out of the internal folder`
+              : `${entry} is an internal ${name} implementation, but only an interactive page may have an internal implementation: make the page interactive and declare implementations.${name} as internal, or move the entry out of the internal folder`,
+        })
+      }
+    }
+    for (const [slug, path] of found) {
+      const owner = pages.find((page) => page.slug === slug)
+      if (!owner && !SHARED_FOLDERS.has(name)) {
+        problems.push({
+          file: path,
+          message: `an internal ${name} entry with no component page "${slug}.md": add an interactive page that declares implementations.${name} as internal, or remove the entry`,
+        })
+      }
+    }
+  }
+  return problems
 }
 
 /** Looks a cited id up; returns the guarantee, or a message saying what is wrong. */
@@ -821,7 +953,21 @@ async function main() {
     )
     const coverage = await coverageOf()
     const manifest = readStylesManifest(packageRoot)
+    errors.push(
+      ...internalFolderProblems(allPages, readInternalEntries()).map(
+        (problem) => `${problem.file}: ${problem.message}`,
+      ),
+    )
     for (const page of pages) {
+      if (page.data.kind === 'interactive') {
+        // Nothing of an interactive page renders or reads fixtures yet.
+        errors.push(
+          ...checkPage(page, { css, utilities, utilityPatterns: patterns }).map(
+            (error) => `${page.file}: ${error}`,
+          ),
+        )
+        continue
+      }
       const rendered = await pageSources(page, coverage, () => manifest).then(
         (sources) => renderForCheck(page, sources),
         (error) => {

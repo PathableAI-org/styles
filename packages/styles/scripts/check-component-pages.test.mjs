@@ -21,9 +21,12 @@ import {
   checkExecuted,
   checkPage,
   currentRecords,
+  internalFolderProblems,
+  internalSlugOf,
   modifiersOf,
   packageSpecifiers,
   readCss,
+  readInternalEntries,
   renderForCheck,
   renderTrace,
   resolveExport,
@@ -34,7 +37,10 @@ import {
   undeclaredUtilityClasses,
   utilityPatterns,
 } from '@pathableai/component-docs/utilities'
-import { parseFrontMatter as parsePage } from '@pathableai/component-pages'
+import {
+  parseFrontMatter as parsePage,
+  readPages,
+} from '@pathableai/component-pages'
 
 const STORY = 'widgets-widget--all-variants'
 
@@ -1187,4 +1193,150 @@ guarantees:
   const errors = checkPage(tokens, { css: utilityCss() })
   assert.ok(includes(errors, 'only a static page may declare accessibility'))
   assert.ok(!includes(errors, 'unknown front matter field'))
+})
+
+// --- Interactive pages ----------------------------------------------------
+
+const interactive = (implementations = 'styles: internal') =>
+  page(`---
+name: Widget
+slug: widget
+kind: interactive
+summary: A test widget.
+implementations:
+  ${implementations.replace(/\n/gu, '\n  ')}
+---
+
+# Widget
+
+A test widget. It does little.
+
+## When to use
+
+Text.
+
+## Guarantees
+
+Text.
+
+<!-- behaviour -->
+
+## The consumer owns
+
+Text.
+`)
+
+test('an interactive page is not failed by the static-page rules', () => {
+  // No styles-class, variants, example, fixture or accessibility declaration,
+  // and no matching class in the compiled CSS.
+  assert.deepEqual(checkPage(interactive(), facts()), [])
+  assert.deepEqual(checkPage(interactive('react: public'), facts()), [])
+})
+
+test('an interactive page still fails its own page-only rules', () => {
+  const broken = interactive()
+  const errors = checkPage(
+    { ...broken, markdown: broken.markdown.replace('<!-- behaviour -->', '') },
+    facts(),
+  )
+  assert.ok(includes(errors, 'exactly one "<!-- behaviour -->"'))
+})
+
+const entries = (styles = [], react = []) => ({
+  styles: new Map(
+    styles.map((slug) => [slug, `packages/styles/src/internal/_${slug}.scss`]),
+  ),
+  react: new Map(
+    react.map((slug) => [slug, `packages/react/src/internal/${slug}`]),
+  ),
+})
+const folderMessages = (pages, found) =>
+  internalFolderProblems(pages, found).map((problem) => problem.message)
+
+test('an internal declaration agrees with an entry in the internal folder', () => {
+  assert.deepEqual(folderMessages([interactive()], entries(['widget'])), [])
+  assert.deepEqual(
+    folderMessages(
+      [interactive('styles: public\nreact: internal')],
+      entries([], ['widget']),
+    ),
+    [],
+  )
+})
+
+test('a package declared internal with no entry is a problem', () => {
+  const messages = folderMessages([interactive()], entries())
+  assert.equal(messages.length, 1)
+  assert.match(
+    messages[0],
+    /implementations\.styles is internal.*no entry for "widget"/u,
+  )
+})
+
+test('an entry for a package declared public or absent is a problem', () => {
+  assert.match(
+    folderMessages([interactive('styles: public')], entries(['widget']))[0],
+    /declares implementations\.styles as public/u,
+  )
+  assert.match(
+    folderMessages(
+      [interactive('react: internal')],
+      entries(['widget'], ['widget']),
+    )[0],
+    /does not declare styles/u,
+  )
+  assert.match(
+    folderMessages([page()], entries(['widget']))[0],
+    /only an interactive page may have an internal implementation/u,
+  )
+})
+
+test('an internal entry with no page is an orphan', () => {
+  const messages = folderMessages([interactive()], entries(['widget', 'ghost']))
+  assert.equal(messages.length, 1)
+  assert.match(messages[0], /no component page "ghost\.md"/u)
+})
+
+test('the React internal folder keeps its shared helpers', () => {
+  // packages/react/src/internal/ already holds helpers of public components;
+  // only a slug an interactive page owns is constrained there.
+  assert.deepEqual(
+    folderMessages([page()], entries([], ['widget', 'resolvers'])),
+    [],
+  )
+  assert.match(
+    folderMessages(
+      [interactive('styles: internal')],
+      entries(['widget'], ['widget']),
+    )[0],
+    /does not declare react/u,
+  )
+})
+
+test('the current tree agrees with the pages', () => {
+  assert.deepEqual(
+    internalFolderProblems(readPages(), readInternalEntries()),
+    [],
+  )
+})
+
+test('an entry belongs to the slug of its base name', () => {
+  assert.equal(internalSlugOf('_accordion.scss', false), 'accordion')
+  assert.equal(internalSlugOf('accordion.css', false), 'accordion')
+  assert.equal(internalSlugOf('accordion', true), 'accordion')
+  assert.equal(internalSlugOf('accordion.d.ts', false), 'accordion')
+  assert.equal(internalSlugOf('accordion.css.map', false), undefined)
+})
+
+test('reads the entries of the internal folders of each package', () => {
+  const root = mkdtempSync(join(tmpdir(), 'internal-'))
+  after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'packages/styles/src/internal'), { recursive: true })
+  mkdirSync(join(root, 'packages/styles/dist/internal'), { recursive: true })
+  mkdirSync(join(root, 'packages/react/src/internal/tabs'), { recursive: true })
+  writeFileSync(join(root, 'packages/styles/src/internal/_accordion.scss'), '')
+  writeFileSync(join(root, 'packages/styles/dist/internal/accordion.css'), '')
+  const found = readInternalEntries(root)
+  assert.deepEqual([...found.styles.keys()], ['accordion'])
+  assert.deepEqual([...found.react.keys()], ['tabs'])
 })

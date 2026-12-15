@@ -16,10 +16,13 @@ import {
   ComponentDocsError,
   fence,
   findPlaceholders,
+  internalOnly,
   readEntryPoint,
   readPages,
   render,
   renderEntryPoint,
+  renderIndex,
+  renderTarget as renderFiles,
   rewritePageLinks,
   rewriteReactLinks,
   segment,
@@ -2062,5 +2065,91 @@ other: kept
       problems(() => segment('<!-- accessibility: all -->\n')).join('\n'),
       /takes no argument/u,
     )
+  })
+})
+
+describe('component docs: interactive pages', () => {
+  const interactiveBody = [
+    '# Tabs',
+    '',
+    'Tabs show one panel at a time.',
+    '',
+    '## When to use',
+    '',
+    'Text.',
+    '',
+    '## Guarantees',
+    '',
+    '<!-- behaviour -->',
+    '',
+    '## The consumer owns',
+    '',
+    'Text.',
+    '',
+  ].join('\n')
+  const interactiveWith = (implementations) => ({
+    ...pageWith(interactiveBody, {
+      name: 'Tabs',
+      slug: 'tabs',
+      kind: 'interactive',
+      summary: 'Tabs show one panel at a time.',
+      implementations,
+    }),
+    slug: 'tabs',
+    file: 'tabs.md',
+  })
+  const internal = interactiveWith({ styles: 'internal', react: 'internal' })
+
+  // Sources that would make each target write `tabs` without the filter.
+  const options = {
+    pages: [internal, page('# Widget\n')],
+    sources: new Map([['tabs', { fixtures, examples }]]),
+    covered: new Set(['tabs']),
+    reactSources: {
+      'guarantees.md': guarantees,
+      'styles-page.md': stylesPage,
+    },
+    storybookBlocks: '../.storybook/component-docs-blocks',
+  }
+
+  it('tells an all-internal page from any other', () => {
+    assert.ok(internalOnly(internal))
+    assert.ok(
+      !internalOnly(interactiveWith({ styles: 'internal', react: 'public' })),
+    )
+    assert.ok(!internalOnly(page('Text.\n')))
+  })
+
+  for (const [target, expected] of [
+    ['styles', ['widget.md']],
+    ['react', []],
+    ['storybook', []],
+  ]) {
+    it(`writes no ${target} file for an all-internal page`, () => {
+      assert.deepEqual([...renderFiles(target, options).keys()], expected)
+    })
+  }
+
+  it('lists no all-internal page in the styles index', () => {
+    const token = pageWith('# Colour\n', {
+      name: 'Colour',
+      slug: 'tokens-color',
+      kind: 'token',
+      summary: 'Colour tokens.',
+    })
+    const index = renderIndex([token, internal])
+    assert.ok(index.includes('[Colour]'))
+    assert.ok(!index.includes('Tabs'))
+    assert.equal(renderIndex([token]), index)
+  })
+
+  it('writes the styles index without the page when the entry point is rendered', async () => {
+    const files = await renderTarget('styles', {
+      pages: [internal],
+      entryPoint: readEntryPoint(),
+      packageDir: join(import.meta.dirname, '../../packages/styles'),
+    })
+    assert.ok(!files.has('tabs.md'))
+    assert.ok(!files.get('index.md').includes('Tabs'))
   })
 })

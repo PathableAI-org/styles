@@ -120,6 +120,14 @@ Work is **High** when any of these holds:
 | Changes a [guardrail path](#guardrail-paths)                                                                                                                                  | The changed paths, against `guardrailPaths` in `scripts/guardrail-paths.mjs`                                                                                                                                                                                                                                                                                                            |
 | Changes how a check runs or what it accepts: a `check*`, `lint*` or `test*` script in a `package.json`, or what such a script runs other than the tests                       | Scripts, harnesses and configuration such as `scripts/check-agent-guidance.mjs`, `packages/styles/scripts/lint-tokens.mjs`, `packages/styles/scripts/check-component-pages.mjs`, `packages/styles/scripts/check-packed-css.mjs`, `harness/axe.mjs`, the Storybook `test-runner.js` files or `packages/react/vitest.config.ts`                                                           |
 
+One exception: removing or renaming a class defined in the styles internal
+folder (`packages/styles/src/internal/`, built to `dist/internal/`) is not
+High, because an
+[internal implementation](../components/README.md#interactive-pages) is not
+part of the package's versioned contract. Promoting a class out of that
+folder into the public contract is a deliberate release: it carries a
+changeset recording the new public class, and the tier that change earns.
+
 Otherwise, work is **Standard** when it changes the public contract additively
 or changes what a consumer sees:
 

@@ -216,7 +216,12 @@ const fileOf = (page) => page.file ?? `${page.slug}.md`
 // ---------------------------------------------------------------------------
 // Fields by kind, USWDS fields and guarantees
 
-const KINDS = ['static', 'utility', 'token', 'settings']
+const KINDS = ['static', 'utility', 'token', 'settings', 'interactive']
+
+/** The packages a page's `implementations` may name. */
+export const IMPLEMENTATION_PACKAGES = Object.freeze(['styles', 'react'])
+/** The visibility values of an implementation. */
+export const IMPLEMENTATION_VISIBILITIES = Object.freeze(['public', 'internal'])
 const USWDS_KINDS = {
   utility: {
     prefix: 'https://designsystem.digital.gov/utilities/',
@@ -275,23 +280,60 @@ const classPatterns = z
     when: (payload) => Array.isArray(payload.value),
   })
 
+const isPlainMapping = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * The `implementations` field of an interactive page: a non-empty mapping of
+ * package (`styles`, `react`) to `public` or `internal`.
+ */
+const implementationsField = z.unknown().check(
+  eachProblem((value, add) => {
+    if (value === undefined) return add(missing('implementations'))
+    if (!isPlainMapping(value)) {
+      return add(
+        '"implementations" must be a mapping of package (styles, react) to public or internal',
+      )
+    }
+    const entries = Object.entries(value)
+    if (entries.length === 0) {
+      return add(
+        '"implementations" must name at least one package (styles, react)',
+      )
+    }
+    for (const [name, visibility] of entries) {
+      if (!IMPLEMENTATION_PACKAGES.includes(name)) {
+        add(
+          `"implementations" names the unknown package "${name}"; the packages are ${IMPLEMENTATION_PACKAGES.join(', ')}`,
+        )
+      } else if (!IMPLEMENTATION_VISIBILITIES.includes(visibility)) {
+        add(
+          `"implementations.${name}" must be public or internal; received "${String(visibility)}"`,
+        )
+      }
+    }
+  }),
+)
+
 /** The fields every kind but a settings page requires, by kind. */
 const requiredFields = (kind) =>
-  kind === 'utility'
-    ? {
-        uswds: uswdsField('utility'),
-        classes: classPatterns,
-        guarantees: listField('guarantees'),
-      }
-    : kind === 'token'
-      ? { uswds: uswdsField('token'), guarantees: listField('guarantees') }
-      : kind === 'settings'
-        ? {}
-        : {
-            'styles-class': defined('styles-class'),
-            variants: listField('variants'),
-            guarantees: listField('guarantees'),
-          }
+  kind === 'interactive'
+    ? { implementations: implementationsField }
+    : kind === 'utility'
+      ? {
+          uswds: uswdsField('utility'),
+          classes: classPatterns,
+          guarantees: listField('guarantees'),
+        }
+      : kind === 'token'
+        ? { uswds: uswdsField('token'), guarantees: listField('guarantees') }
+        : kind === 'settings'
+          ? {}
+          : {
+              'styles-class': defined('styles-class'),
+              variants: listField('variants'),
+              guarantees: listField('guarantees'),
+            }
 
 /** The optional fields of a kind (`accessibility` is the accessibility part's). */
 const optionalFields = (kind) =>
@@ -311,12 +353,19 @@ function settingsUswdsMessage(issue) {
 }
 
 const unknownFieldMessage = (kind) => (field) =>
-  kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
-    ? `a ${kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
-    : kind === 'settings' &&
-        ['styles-class', 'variants', 'classes', 'guarantees'].includes(field)
-      ? `a settings page has no "${field}": it is information only and states no consumer contract`
-      : `unknown front matter field "${field}"`
+  field === 'implementations'
+    ? `a ${kind ?? 'this'} page has no "implementations": only an interactive page declares them`
+    : kind === 'interactive' &&
+        ['styles-class', 'variants', 'guarantees', 'react'].includes(field)
+      ? `an interactive page has no "${field}": its behaviour is specified in its .feature file, not declared here`
+      : kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
+        ? `a ${kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
+        : kind === 'settings' &&
+            ['styles-class', 'variants', 'classes', 'guarantees'].includes(
+              field,
+            )
+          ? `a settings page has no "${field}": it is information only and states no consumer contract`
+          : `unknown front matter field "${field}"`
 
 /** The fields, USWDS fields and slug rules of a page of `kind` (not a part of its own). */
 function fieldsSchema(kind, slug) {
