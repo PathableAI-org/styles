@@ -102,6 +102,14 @@ component's own classes.
 pnpm build
 ```
 
+### Internal classes
+
+A class that belongs to an internal implementation is not public API and is not
+written in this package's consumer guidance. The component page for the
+component says whether the React implementation is public or internal, and what
+the `internal` folder convention is
+([components/README.md](../../components/README.md#interactive-pages)).
+
 ### Component inventory
 
 This table is generated from the React source and the component pages' front

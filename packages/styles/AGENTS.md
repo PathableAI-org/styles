@@ -20,7 +20,9 @@ Use these rules when creating or editing PathAble UI, documentation, prototypes,
 > explicitly says otherwise. The package ships no JavaScript and only the
 > components that have a page in `components/` and a folder in `fixtures/`; do
 > not add a component without both, and do not make a component depend on
-> package JavaScript. `packages/react/` is retained but deferred. Existing
+> package JavaScript. Styling belongs to these classes; behaviour is implemented
+> and verified separately in each package. The `packages/react/` public API and
+> its consumer guidance are not changed unless the task puts one in scope. Existing
 > generated-output checks may still require a mechanical React-guidance update;
 > stop and ask if that would require a semantic React decision.
 >

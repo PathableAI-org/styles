@@ -35,6 +35,7 @@ const skillRelativePath = 'agent-guidance/pathable-react/SKILL.md'
 const componentPagesRelativePath =
   'agent-guidance/pathable-react/references/components'
 const stylesGuidanceDir = 'components'
+const stylesInternalDir = 'dist/internal'
 const maxEntryPointBytes = 8 * 1024
 const generatedFolders = [
   'packages/react/agent-guidance/',
@@ -196,6 +197,53 @@ async function manifestProblems(reactRoot) {
 }
 
 /**
+ * The class names the CSS files in the packed styles package's internal
+ * folder (`dist/internal/`) define: every `.name` in a rule's selector (or an
+ * at-rule prelude). Empty when the package ships no internal folder.
+ */
+export async function internalClasses(stylesRoot) {
+  const files = (await walk(stylesRoot, stylesInternalDir)).filter((name) =>
+    name.endsWith('.css'),
+  )
+  const classes = new Set()
+  for (const file of files) {
+    const css = (await readFile(resolve(stylesRoot, file), 'utf8')).replace(
+      /\/\*[\s\S]*?\*\//gu,
+      '',
+    )
+    for (const [, prelude] of css.matchAll(/([^{}]+)\{/gu)) {
+      for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
+        classes.add(name)
+      }
+    }
+  }
+  return classes
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+
+/** One problem for each internal class `files` of `root` name. */
+async function internalClassProblems(root, files, classes) {
+  if (classes.size === 0) return []
+  const problems = []
+  for (const file of files.filter((name) => name.endsWith('.md'))) {
+    const markdown = await readFile(resolve(root, file), 'utf8')
+    for (const name of [...classes].sort()) {
+      if (
+        new RegExp(`(?<![\\w-])${escapeRegExp(name)}(?![\\w-])`, 'u').test(
+          markdown,
+        )
+      ) {
+        problems.push(
+          `${file} names the internal class ${name}, which is not public API: internal classes stay out of guidance`,
+        )
+      }
+    }
+  }
+  return problems
+}
+
+/**
  * Checks the extracted packages and returns every problem found.
  *
  * @param {object} input
@@ -240,6 +288,14 @@ export async function checkPackedGuidance({
       )
     }
   }
+
+  const internal = await internalClasses(stylesRoot)
+  problems.push(
+    ...(await internalClassProblems(reactRoot, reactFiles, internal)),
+  )
+  problems.push(
+    ...(await internalClassProblems(stylesRoot, stylesFiles, internal)),
+  )
 
   problems.push(...(await linkProblems(reactRoot, reactFiles)))
   problems.push(...(await linkProblems(stylesRoot, stylesFiles)))

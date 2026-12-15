@@ -12,7 +12,7 @@ import {
 } from './catalog-index.mjs'
 import { CLASS_NAME_PAGE, renderClassNamePage } from './class-name-page.mjs'
 import { renderEntryPoint } from './entry-point.mjs'
-import { render, storybookOnly, storybookTitle } from './page.mjs'
+import { internalOnly, render, storybookOnly, storybookTitle } from './page.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
 /** How a problem with the entry point source is named in an error. */
@@ -44,7 +44,9 @@ function collect(problems, prefix, step) {
  * by `fileOf`; `problems` takes each page's problems prefixed with its file.
  */
 function renderPages(target, inputs, files, problems) {
-  const { pages, sources = new Map(), covered = new Set() } = inputs
+  const { sources = new Map(), covered = new Set() } = inputs
+  // An all-internal interactive page is nobody's documentation yet.
+  const pages = inputs.pages.filter((page) => !internalOnly(page))
   const coverage = target === 'styles' ? new Set() : new Set(covered)
   const sourcesOf = (page) => sources.get(page.slug) ?? NO_SOURCES
   const titles =

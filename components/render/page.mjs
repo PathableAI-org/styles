@@ -106,6 +106,22 @@ export const TARGETS = ['styles', 'react', 'storybook']
  */
 export const storybookOnly = (page) => page.data?.kind === 'settings'
 
+/**
+ * Whether a page is an interactive page whose implementations are all
+ * internal. Nothing of it is consumer API, so no styles page, Storybook page
+ * or catalog index line is written for it.
+ */
+export const internalOnly = (page) => {
+  const implementations = page.data?.implementations
+  return (
+    page.data?.kind === 'interactive' &&
+    implementations !== null &&
+    typeof implementations === 'object' &&
+    Object.values(implementations).length > 0 &&
+    Object.values(implementations).every((value) => value === 'internal')
+  )
+}
+
 /** `no-actions` to `No actions`, for a state's heading. */
 export const stateTitle = (state) =>
   state.charAt(0).toUpperCase() + state.slice(1).replace(/-/gu, ' ')

@@ -16,10 +16,12 @@ import {
   ComponentDocsError,
   fence,
   findPlaceholders,
+  internalOnly,
   readEntryPoint,
   readPages,
   render,
   renderEntryPoint,
+  renderIndex,
   rewritePageLinks,
   rewriteReactLinks,
   segment,
@@ -33,6 +35,7 @@ import { main as runCli } from './cli.mjs'
 import { coverageOf, examplesOf } from './sources.mjs'
 import {
   cssFilesFor,
+  gatherTarget,
   reactRuleProblems,
   renderTarget,
   writeFiles,
@@ -2062,5 +2065,78 @@ other: kept
       problems(() => segment('<!-- accessibility: all -->\n')).join('\n'),
       /takes no argument/u,
     )
+  })
+})
+
+describe('component docs: interactive pages', () => {
+  const interactiveBody = [
+    '# Tabs',
+    '',
+    'Tabs show one panel at a time.',
+    '',
+    '## When to use',
+    '',
+    'Text.',
+    '',
+    '## Guarantees',
+    '',
+    '<!-- behaviour -->',
+    '',
+    '## The consumer owns',
+    '',
+    'Text.',
+    '',
+  ].join('\n')
+  const interactiveWith = (implementations) =>
+    pageWith(interactiveBody, {
+      name: 'Tabs',
+      slug: 'tabs',
+      kind: 'interactive',
+      summary: 'Tabs show one panel at a time.',
+      implementations,
+    })
+  const internal = interactiveWith({ styles: 'internal', react: 'internal' })
+
+  it('writes no page, story or index line for an all-internal page', async () => {
+    assert.ok(internalOnly(internal))
+    assert.ok(
+      !internalOnly(interactiveWith({ styles: 'internal', react: 'public' })),
+    )
+    assert.ok(!internalOnly(page('Text.\n')))
+    const options = {
+      pages: [internal, page('# Widget\n')],
+      coverage: new Map(),
+    }
+    assert.deepEqual(
+      [...(await renderTarget('styles', options)).keys()],
+      ['widget.md'],
+    )
+    assert.deepEqual([...(await renderTarget('react', options)).keys()], [])
+    assert.deepEqual([...(await renderTarget('storybook', options)).keys()], [])
+    const inputs = await gatherTarget('storybook', options)
+    assert.ok(!inputs.sources.has('tabs'))
+  })
+
+  it('lists no all-internal page in the styles index', () => {
+    const token = pageWith('# Colour\n', {
+      name: 'Colour',
+      slug: 'tokens-color',
+      kind: 'token',
+      summary: 'Colour tokens.',
+    })
+    const index = renderIndex([token, internal])
+    assert.ok(index.includes('[Colour]'))
+    assert.ok(!index.includes('Tabs'))
+    assert.equal(renderIndex([token]), index)
+  })
+
+  it('writes the styles index without the page when the entry point is rendered', async () => {
+    const files = await renderTarget('styles', {
+      pages: [internal],
+      entryPoint: readEntryPoint(),
+      packageDir: join(import.meta.dirname, '../../packages/styles'),
+    })
+    assert.ok(!files.has('tabs.md'))
+    assert.ok(!files.get('index.md').includes('Tabs'))
   })
 })

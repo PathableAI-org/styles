@@ -40,10 +40,12 @@ to match legacy SCSS.
 
 The current catalog is limited to components whose defining behavior needs no
 design-system JavaScript, and `@pathableai/styles` ships no JavaScript.
-`packages/react/` and consumer guidance are **retained
-but deferred**. Unless a task explicitly puts one in scope, do not modernize,
-expand or remove it, and do not use its current behavior to redefine the
-styles target. A shared-source change may still require a mechanical
+Styling belongs to the styles classes; behaviour is implemented and verified
+separately in each package, as an
+[interactive component's page](components/README.md#interactive-pages)
+says. Unless a task explicitly puts the `packages/react/` public API or its
+consumer guidance in scope, do not modernize, expand or remove it, and do not
+use its current behavior to redefine the styles target. A shared-source change may still require a mechanical
 generated React-guidance update or an existing check to pass; that does not
 make React behavior part of the change.
 

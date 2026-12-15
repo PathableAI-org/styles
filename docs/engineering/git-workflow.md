@@ -24,8 +24,9 @@ PathAble repositories.
    links) and [#264](https://github.com/PathableAI-org/styles/issues/264)
    (blocking modal) are examples.
 2. **Land it source-first.** Visual behaviour, classes, tokens and assets land
-   in `packages/styles` first. React is deferred during the current refactor and
-   changes only when an issue puts it in scope.
+   in `packages/styles` first. Styling belongs to the styles classes, and the
+   React public API and consumer guidance change only when an issue puts them
+   in scope.
 3. **Record the release.** A pull request that changes anything a published
    package ships carries a changeset, written with the
    [`changeset` skill](../../.agents/skills/changeset/SKILL.md).
@@ -88,6 +89,11 @@ focus and ARIA behaviour, so it is High, while
 [#262](https://github.com/PathableAI-org/styles/issues/262) is Standard if the
 existing props and link semantics are untouched and High if the design changes
 them.
+
+A class in the styles internal folder is the exception: it belongs to an
+internal implementation, which consumers never name, so removing or renaming
+it is not High. Moving one out of that folder makes it public, so it is
+released on purpose, with a changeset.
 
 [Risk tiers](../../.agents/git-workflow.md#risk-tiers) and
 [Process by tier](../../.agents/git-workflow.md#process-by-tier) hold the
@@ -236,8 +242,10 @@ records-cache steps in `docs-deploy.yml`, and the folders in
 `AXE_DEFERRED_FOLDERS` that `fixtures-axe` skips, each with a maintainer's
 acceptance and a tracking issue.
 
-The `@pathableai/react` package is retained but deferred (see
-[GLOSSARY.md](../../GLOSSARY.md)). CI still runs its checks in `ci-full.yml`:
+The `@pathableai/react` public API and consumer guidance are not changed unless
+an issue puts them in scope (see "Retained but deferred" in
+[GLOSSARY.md](../../GLOSSARY.md), which says why React is no longer
+deferred). CI still runs its checks in `ci-full.yml`:
 `agent-guidance`, `bundler-smoke`, `react-inventory`, `react-unit` (including
 the [supported React versions tests](../testing/README.md#react-unit-tests))
 and `react-parity` ([the parity check](../testing/fixtures.md#the-parity-check),
