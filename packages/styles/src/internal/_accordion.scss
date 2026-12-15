@@ -1,0 +1,5 @@
+// Placeholder internal rule for the interactive accordion page. Compiled to
+// dist/internal/accordion.css; not part of any public entry point.
+.pathable-accordion__panel[hidden] {
+  display: none;
+}
