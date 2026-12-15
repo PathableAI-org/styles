@@ -1,0 +1,16 @@
+{
+  "name": "@pathableai/behaviour-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The behaviour harness: parses, lints and checks behaviour specifications (Gherkin feature files) against the step registry and the conformance targets.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"*.test.mjs\"",
+    "check": "node check.mjs"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber-expressions": "^20.2.0",
+    "@cucumber/gherkin": "^43.1.1",
+    "@cucumber/messages": "^35.0.0"
+  }
+}

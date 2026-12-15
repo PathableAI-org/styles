@@ -1,0 +1,111 @@
+/**
+ * The behaviour harness check. It always checks the step registry against its
+ * definitions; given feature file paths, it also lints them, checks their
+ * steps and runs the target contract check.
+ */
+
+import { readFileSync } from 'node:fs'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { definitions as realDefinitions } from './definitions.mjs'
+import { lintFeature } from './parse.mjs'
+import {
+  parameterTypes as realParameterTypes,
+  registry as realRegistry,
+} from './registry.mjs'
+import { checkSteps, compilePatterns } from './steps.mjs'
+import { checkTargetContract } from './target.mjs'
+import { targets as realTargets } from './targets.mjs'
+
+/**
+ * Checks a registry against its definitions.
+ *
+ * @returns {import('./parse.mjs').Problem[]}
+ */
+export function checkRegistry(
+  registry = realRegistry,
+  definitions = realDefinitions,
+  parameterTypes = realParameterTypes,
+) {
+  const problems = []
+  for (const type of parameterTypes) {
+    if (!type.meaning?.trim()) {
+      problems.push({
+        message: `the parameter type "${type.name}" has no meaning`,
+      })
+    }
+  }
+  const seen = new Set()
+  for (const { pattern, meaning } of registry) {
+    if (seen.has(pattern)) {
+      problems.push({ message: `the pattern "${pattern}" is listed twice` })
+    }
+    seen.add(pattern)
+    if (!meaning?.trim()) {
+      problems.push({ message: `the pattern "${pattern}" has no meaning` })
+    }
+    if (typeof definitions[pattern] !== 'function') {
+      problems.push({ message: `the pattern "${pattern}" has no definition` })
+    }
+  }
+  problems.push(...compilePatterns([...seen], parameterTypes).problems)
+  for (const key of Object.keys(definitions)) {
+    if (!seen.has(key)) {
+      problems.push({
+        message: `the definition "${key}" has no registry entry`,
+      })
+    }
+  }
+  return problems
+}
+
+/**
+ * Lints one feature's text, checks its steps and its target contract.
+ *
+ * @returns {import('./parse.mjs').Problem[]}
+ */
+export function checkFeature(
+  text,
+  file,
+  {
+    registry = realRegistry,
+    parameterTypes = realParameterTypes,
+    targets = realTargets,
+  } = {},
+) {
+  const linted = lintFeature(text, file)
+  if (!linted.document?.feature) return linted.problems
+  const { feature } = linted.document
+  const { problems, examples } = checkSteps(
+    feature,
+    file,
+    registry,
+    parameterTypes,
+  )
+  return [
+    ...linted.problems,
+    ...problems,
+    ...checkTargetContract(feature, file, examples, targets),
+  ]
+}
+
+/** Formats a problem as `file:line: message`, or just the message. */
+export function formatProblem({ file, line, message }) {
+  if (!file) return message
+  return `${file}${line ? `:${line}` : ''}: ${message}`
+}
+
+function main(paths) {
+  const problems = checkRegistry()
+  for (const path of paths) {
+    problems.push(...checkFeature(readFileSync(path, 'utf8'), path))
+  }
+  for (const problem of problems) {
+    process.stderr.write(`${formatProblem(problem)}\n`)
+  }
+  process.exitCode = problems.length > 0 ? 1 : 0
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2))
+}

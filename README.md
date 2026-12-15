@@ -29,6 +29,7 @@ Each folder in `pnpm-workspace.yaml` is a workspace with its own
 | `@pathableai/fixtures`          | `fixtures`                     | The reader, `readFixtures` ([Reading fixtures from code](fixtures/README.md#reading-fixtures-from-code)) |
 | `@pathableai/harness`           | `harness`                      | `./axe` and `./modules`; only the root depends on it                                                     |
 | `@pathableai/component-docs`    | `scripts/component-docs`       | Its `component-docs` bin and one subpath per shared module ([README](scripts/component-docs/README.md))  |
+| `@pathableai/behaviour-harness` | `packages/behaviour-harness`   | None; only root scripts call it ([README](packages/behaviour-harness/README.md))                         |
 | `@pathable/root`                | the repository root            | `./packed-packages`                                                                                      |
 | `@pathable/storybook`           | `apps/storybook`               | Its package scripts                                                                                      |
 | `@pathable/bundler-smoke`       | `apps/bundler-smoke`           | Its package scripts                                                                                      |
