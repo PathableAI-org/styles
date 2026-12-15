@@ -550,13 +550,17 @@ export function internalFolderProblems(pages, entries) {
         found.has(page.slug) &&
         constrained(page.slug)
       ) {
+        const entry = found.get(page.slug)
         problems.push({
           file,
-          message: `${found.get(page.slug)} is an internal ${name} implementation, but the page ${
-            visibility === undefined
-              ? `does not declare ${name} in "implementations"`
-              : `declares implementations.${name} as ${visibility}`
-          }: declare it internal, or move the entry out of the internal folder`,
+          message:
+            page.data?.kind === 'interactive'
+              ? `${entry} is an internal ${name} implementation, but the page ${
+                  visibility === undefined
+                    ? `does not declare ${name} in "implementations"`
+                    : `declares implementations.${name} as ${visibility}`
+                }: declare it internal, or move the entry out of the internal folder`
+              : `${entry} is an internal ${name} implementation, but only an interactive page may have an internal implementation: make the page interactive and declare implementations.${name} as internal, or move the entry out of the internal folder`,
         })
       }
     }

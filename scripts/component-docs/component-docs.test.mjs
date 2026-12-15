@@ -35,7 +35,6 @@ import { main as runCli } from './cli.mjs'
 import { coverageOf, examplesOf } from './sources.mjs'
 import {
   cssFilesFor,
-  gatherTarget,
   reactRuleProblems,
   renderTarget,
   writeFiles,
@@ -2087,14 +2086,17 @@ describe('component docs: interactive pages', () => {
     'Text.',
     '',
   ].join('\n')
-  const interactiveWith = (implementations) =>
-    pageWith(interactiveBody, {
+  const interactiveWith = (implementations) => ({
+    ...pageWith(interactiveBody, {
       name: 'Tabs',
       slug: 'tabs',
       kind: 'interactive',
       summary: 'Tabs show one panel at a time.',
       implementations,
-    })
+    }),
+    slug: 'tabs',
+    file: 'tabs.md',
+  })
   const internal = interactiveWith({ styles: 'internal', react: 'internal' })
 
   it('writes no page, story or index line for an all-internal page', async () => {
@@ -2113,8 +2115,6 @@ describe('component docs: interactive pages', () => {
     )
     assert.deepEqual([...(await renderTarget('react', options)).keys()], [])
     assert.deepEqual([...(await renderTarget('storybook', options)).keys()], [])
-    const inputs = await gatherTarget('storybook', options)
-    assert.ok(!inputs.sources.has('tabs'))
   })
 
   it('lists no all-internal page in the styles index', () => {

@@ -15,9 +15,10 @@ the same pull request.
 
 During the current static styles refactor, scheduled selection skips the areas
 marked `Scheduled: no`. Review one only when the maintainer explicitly asks
-for that deferred area. This keeps existing code visible without turning drift
-review into modernization work; the boundary is owned by
-[GLOSSARY.md](../GLOSSARY.md).
+for that area. This keeps existing code visible without turning drift review
+into modernization work of the React public API or its consumer guidance,
+which change only when a task puts them in scope, as
+[AGENTS.md](../AGENTS.md) says.
 
 ### `tokens`
 
@@ -104,8 +105,8 @@ entry point, `packages/styles/components/SKILL.md`, generated from
 ### `react-agent-guidance`
 
 The retained consumer guidance shipped with `@pathableai/react` and the checks
-that keep it synchronized. Scheduled review of this area is deferred unless
-the maintainer explicitly requests it.
+that keep it synchronized. It is not reviewed on a schedule; review it only
+when the maintainer explicitly requests it.
 
 - Scheduled: no
 - Owners: [GLOSSARY.md](../GLOSSARY.md) and

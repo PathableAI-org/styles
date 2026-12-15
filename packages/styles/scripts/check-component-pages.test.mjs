@@ -1287,7 +1287,7 @@ test('an entry for a package declared public or absent is a problem', () => {
   )
   assert.match(
     folderMessages([page()], entries(['widget']))[0],
-    /does not declare styles/u,
+    /only an interactive page may have an internal implementation/u,
   )
 })
 
