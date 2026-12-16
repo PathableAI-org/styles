@@ -40,7 +40,9 @@ plugin in it, to one reviewed commit:
   session also uses that copy when the plugin is not installed from the
   marketplace for this repository. To install it, open this repository in
   Claude Code and trust it, so that the marketplace is added, then run
-  `claude plugin install pathable-engineering@pathable` once.
+  `claude plugin install pathable-engineering@pathable --scope local` once in
+  it. Project scope rewrites `.claude/settings.json`, and user scope installs
+  the plugin for every repository.
 - Nothing updates the pin automatically. Update it by hand, in one pull
   request that changes the pinned commit, the version named above, the links
   to the plugin in `.agents/git-workflow.md` (they name the same commit) and
