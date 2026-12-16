@@ -7,8 +7,14 @@ import { featureTags } from './parse.mjs'
 /**
  * @typedef {{
  *   name: string,
- *   examples: Record<string, (page: any) => Promise<void>>,
+ *   examples: Record<string, (page: any, options?: { panels?: number, open?: number[] }) => Promise<void>>,
+ *   maxOpen?: Record<string, number>,
  * }} Target
+ *
+ * An example renders its default configuration when it gets no options; an
+ * invariant walk may pass a panel count and the 1-based panels that start
+ * open. `maxOpen` names the examples that start with at most that many panels
+ * open, such as a single-open accordion, so a walk draws no larger set.
  */
 
 /**
@@ -29,6 +35,19 @@ export function defineTarget(target) {
     if (typeof render !== 'function') {
       throw new Error(
         `the example "${name}" of the target "${target.name}" must be a function`,
+      )
+    }
+  }
+  const { maxOpen = {} } = target
+  for (const [name, limit] of Object.entries(maxOpen)) {
+    if (!Object.hasOwn(examples, name)) {
+      throw new Error(
+        `maxOpen names "${name}", which is not an example of the target "${target.name}"`,
+      )
+    }
+    if (!Number.isInteger(limit) || limit < 0) {
+      throw new Error(
+        `maxOpen for "${name}" of the target "${target.name}" must be a whole number`,
       )
     }
   }

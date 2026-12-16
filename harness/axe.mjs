@@ -30,6 +30,7 @@ import process from 'node:process'
 
 import AxeBuilder from '@axe-core/playwright'
 import { readFixtures } from '@pathableai/fixtures'
+import { DISABLED_RULES } from '@pathableai/behaviour-harness/axe-rules'
 import { chromium } from 'playwright'
 
 import { stylesPackageRoot } from './css.mjs'
@@ -41,12 +42,7 @@ import {
 import { modulesFor } from '@pathableai/component-docs/css-modules'
 import { moduleHref, readManifest, renderPage } from './modules.mjs'
 
-/** Page-level rules that cannot apply to a fragment; see README.md. */
-export const DISABLED_RULES = [
-  'region',
-  'landmark-one-main',
-  'page-has-heading-one',
-]
+export { DISABLED_RULES }
 
 export const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },

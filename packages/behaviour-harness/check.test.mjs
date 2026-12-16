@@ -206,3 +206,60 @@ test('CLI: a bad feature exits 1 and names file:line', () => {
 test('CLI: no arguments checks only the registry and exits 0', () => {
   assert.equal(spawnSync('node', [CHECK]).status, 0)
 })
+
+const invariant = (steps) =>
+  `@target:synthetic\nFeature: F\n  @invariant\n  Scenario: I\n${steps
+    .map((s) => `    ${s}\n`)
+    .join('')}`
+
+test('an @invariant scenario of assertions, after a first Given, passes', () => {
+  const text = invariant([
+    'Given the "Basic" example',
+    'Then at most one panel is expanded',
+    'And every panel is visible exactly when its button is expanded',
+  ])
+  assert.deepEqual(checkFeature(text, 'a.feature', options), [])
+})
+
+test('an @invariant scenario that acts fails', () => {
+  const problems = checkFeature(
+    invariant(['When I press Tab', 'Then at most one panel is expanded']),
+    'a.feature',
+    options,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /uses the action step "I press Tab"/)
+  assert.equal(problems[0].line, 5)
+})
+
+test('an @invariant scenario that names its example after its first step fails', () => {
+  const problems = checkFeature(
+    invariant([
+      'Then at most one panel is expanded',
+      'Given the "Basic" example',
+    ]),
+    'a.feature',
+    options,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(
+    problems[0].message,
+    /may name its example only in its first step/,
+  )
+})
+
+test('a registry entry with no kind fails', () => {
+  const problems = checkRegistry(
+    [{ pattern: 'I press {key}', meaning: 'Presses.' }],
+    { 'I press {key}': async () => {} },
+    parameterTypes,
+  )
+  assert.match(messages(problems), /"I press \{key\}" has no kind/)
+})
+
+test('an @invariant scenario under a Background with steps fails', () => {
+  const text = `@target:synthetic\nFeature: F\n  Background:\n    Given the "Basic" example\n  @invariant\n  Scenario: I\n    Then at most one panel is expanded\n`
+  const problems = checkFeature(text, 'a.feature', options)
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /sits under a Background with steps/)
+})

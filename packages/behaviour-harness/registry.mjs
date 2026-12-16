@@ -1,8 +1,9 @@
 /**
  * The step registry: the one place that declares the step vocabulary a
  * behaviour specification may use. Each entry gives a step's pattern, as a
- * Cucumber expression over the parameter types below, and its meaning, in one
- * or two sentences that a person approves. `definitions.mjs` holds each step's
+ * Cucumber expression over the parameter types below, its kind (`given`
+ * names an example, `action` changes the page, `assertion` only observes it)
+ * and its meaning, in one or two sentences that a person approves. `definitions.mjs` holds each step's
  * implementing definition, keyed by the same pattern; `checkRegistry` in
  * `check.mjs` fails when the two disagree.
  *
@@ -33,46 +34,66 @@ export const parameterTypes = [
 export const registry = [
   {
     pattern: 'the {example} example',
+    kind: 'given',
     meaning:
       'The page shows the named example, as the conformance target under test renders it. Nothing is focused.',
   },
   {
     pattern: 'I press the {string} button',
+    kind: 'action',
     meaning:
       'The user presses the button whose accessible name is exactly the given text with a pointer.',
   },
   {
     pattern: 'I press {key} on the {string} button',
+    kind: 'action',
     meaning:
       'The user moves focus to the button whose accessible name is exactly the given text, then presses the key.',
   },
   {
     pattern: 'I press {key}',
+    kind: 'action',
     meaning: 'The user presses the key, wherever focus is.',
   },
   {
     pattern: 'focus is on the {string} button',
+    kind: 'assertion',
     meaning:
       'The focused element is the button whose accessible name is exactly the given text.',
   },
   {
     pattern: 'the {string} panel is expanded',
+    kind: 'assertion',
     meaning:
       'The button whose accessible name is exactly the given text has aria-expanded="true". That button names the panel it controls.',
   },
   {
     pattern: 'the {string} panel is collapsed',
+    kind: 'assertion',
     meaning:
       'The button whose accessible name is exactly the given text has aria-expanded="false".',
   },
   {
     pattern: 'the {string} panel is visible',
+    kind: 'assertion',
     meaning:
       'The element that the button with exactly the given accessible name names in aria-controls is visible.',
   },
   {
     pattern: 'the {string} panel is hidden',
+    kind: 'assertion',
     meaning:
       'The element that the button with exactly the given accessible name names in aria-controls is not visible.',
+  },
+  {
+    pattern: 'every panel is visible exactly when its button is expanded',
+    kind: 'assertion',
+    meaning:
+      'For every button with an aria-expanded attribute, the element it names in aria-controls is visible when aria-expanded is "true" and not visible otherwise.',
+  },
+  {
+    pattern: 'at most one panel is expanded',
+    kind: 'assertion',
+    meaning: 'At most one button on the page has aria-expanded="true".',
   },
 ]

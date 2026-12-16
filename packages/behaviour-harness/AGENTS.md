@@ -8,4 +8,10 @@ there.
   merges.
 - Keep `registry.mjs` and `definitions.mjs` in step; `pnpm check` fails when
   they disagree.
-- Tests are synthetic and launch no browser.
+- The `node:test` unit tests (`pnpm test`) are synthetic and launch no
+  browser. The browser tests in `browser/` run under `pnpm test:browser`
+  (Playwright). Plant a fault in a test's own target, never as a branch in
+  `reference/` or the harness code.
+- Axe's disabled rules live only in `axe-rules.mjs`; the fixture check
+  (`harness/axe.mjs`) and the walks both import them from there. Nothing else
+  here is exported.

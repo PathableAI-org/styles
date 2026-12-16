@@ -3,8 +3,10 @@
 `@pathableai/behaviour-harness` is a private workspace package. It parses,
 lints and checks [behaviour specifications](../../GLOSSARY.md) (the Gherkin
 `<slug>.feature` files beside interactive component pages) against the step
-registry and the declared conformance targets. It runs no browser. No
-workspace depends on it; root scripts and CI call it.
+registry and the declared conformance targets. Its checks run no
+browser; its runner and walks drive one through Playwright. Root scripts
+and CI call it. The only workspace that imports it is `@pathableai/harness`,
+for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`).
 
 Terms: [Behaviour specification](../../GLOSSARY.md),
 [Conformance target](../../GLOSSARY.md) and
@@ -22,16 +24,20 @@ The lint fails a file that:
 Doc strings, `Rule` and `Background` are allowed. Every step, `Background`
 included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
-ambiguous.
+ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
+optional first `given` step: a walk runs its steps after every action, so an
+action there would change the state it observes. It may not sit under a
+`Background` with steps, which a walk does not run.
 
 ## The step registry
 
 [`registry.mjs`](registry.mjs) is the one place a step's meaning is documented:
-each entry gives a Cucumber-expression pattern and its meaning, and the
-parameter types the patterns use. [`definitions.mjs`](definitions.mjs) holds
+each entry gives a Cucumber-expression pattern, its kind and its meaning, and
+the parameter types the patterns use. The kind is `given` (names an example),
+`action` (changes the page) or `assertion` (only observes it). [`definitions.mjs`](definitions.mjs) holds
 each step's implementing definition, keyed by pattern. `pnpm check` fails when
-an entry has no definition, a definition has no entry, a meaning is empty, a
-pattern repeats or is not a valid expression.
+an entry has no definition, a definition has no entry, a meaning or kind is
+missing, a pattern repeats or is not a valid expression.
 
 To add or change a step, change the entry in `registry.mjs` and its definition
 in `definitions.mjs` together. A person approves every new or changed step, in
@@ -39,8 +45,14 @@ the pull request, before it merges.
 
 ## Targets
 
-A conformance target is `{ name, examples }`, where `examples` maps an example
-name to a function that renders it in a page. `defineTarget` in
+A conformance target is `{ name, examples, maxOpen? }`, where `examples` maps
+an example name to a function that renders it in a page. With no options a
+renderer draws its default configuration; a walk may pass `{ panels, open }`.
+`maxOpen` names the examples that start with at most that many panels open,
+such as a single-open accordion. The reference target
+([`reference/accordion.mjs`](reference/accordion.mjs)) is the harness's own
+minimal accordion markup with the built accordion CSS and a reference toggle
+script; it ships in no package and stays as a self-test of the harness. `defineTarget` in
 [`target.mjs`](target.mjs) validates the shape; [`targets.mjs`](targets.mjs)
 lists the declared targets.
 
@@ -54,10 +66,63 @@ target, when a feature declares no target, or when a step names an example
 From the repository root, or with `--filter @pathableai/behaviour-harness`:
 
 - `pnpm --filter @pathableai/behaviour-harness test` runs the package's tests.
+- `pnpm --filter @pathableai/behaviour-harness test:browser` runs the browser
+  tests (Playwright; the styles build must exist). `pnpm test` launches no
+  browser.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions. Pass feature file paths after `--` (or run
   `node check.mjs <file>...` here) to also lint them, check their steps and run
   the contract check. It exits 1 and prints `file:line: message` for each
   problem.
 
-Both run in `pnpm test:tooling`.
+`test` and `check` run in `pnpm test:tooling`; `test:browser` does not yet run
+in CI.
+
+## Running a feature
+
+`loadFeature` ([`feature.mjs`](feature.mjs)) checks a feature as `check`
+does and loads it. `runFeature` ([`run.mjs`](run.mjs)) takes a Playwright page
+and the loaded feature and returns the failures; an empty list is a pass.
+Steps run through the registry's definitions, with the world
+`{ page, target, example }`.
+
+- **Scenarios.** Each non-`@invariant` scenario runs against each `@target:`
+  target: the Background steps, then its own. A failing step fails the
+  scenario and names `file:line`, the step and the target.
+- **Invariants.** An `@invariant` scenario's steps (after an optional
+  `Given the "X" example`, which limits it to that example) are assertions
+  that must hold in every state a walk reaches. A walk renders the example,
+  then checks every applicable invariant, and axe, in the initial state and
+  after every step of every sequence.
+- **Action alphabet.** From the rendered page: `I press the "<name>" button`
+  for each button with `aria-expanded`, plus `I press Enter`, `I press Space`,
+  `I press Tab` and `I press Shift+Tab`.
+- **Exhaustive walk.** Every sequence up to the length bound on each example's
+  default rendering, shortest first, each from a fresh render. It stops at the
+  first failure, so the sequence reported is the shortest.
+- **Random runs.** A seeded generator (mulberry32) draws only the
+  configuration (example, panel count, initially open panels) and each run
+  walks that configuration up to the run length. A failure prints the seed, the
+  configuration and the shortest failing sequence.
+- **Axe.** `@axe-core/playwright` with its default rules less the page-level
+  rules in [`axe-rules.mjs`](axe-rules.mjs), the set the fixture check uses.
+  Any violation or incomplete result fails. It runs once per distinct DOM
+  state (the serialized document and the focused element) across the whole
+  run.
+
+### Bounds
+
+[`walk-config.mjs`](walk-config.mjs) holds every bound, with environment
+overrides. The defaults are provisional until real targets are timed.
+
+| Variable                    | Default | Bound                                    |
+| --------------------------- | ------- | ---------------------------------------- |
+| `BEHAVIOUR_WALK_LENGTH`     | 3       | Longest sequence of the exhaustive walk  |
+| `BEHAVIOUR_WALK_SEED`       | 1       | Seed of the random runs                  |
+| `BEHAVIOUR_WALK_RUNS`       | 5       | Random configurations per target         |
+| `BEHAVIOUR_WALK_RUN_LENGTH` | 3       | Longest sequence in each random run      |
+| `BEHAVIOUR_WALK_MAX_PANELS` | 5       | Most panels a random configuration draws |
+
+A value that is not a whole number in range is an error. Cost grows with the
+alphabet to the power of the length: on the reference accordion (seven
+actions) length 3 takes about 36 seconds and length 4 more than 5 minutes.

@@ -123,4 +123,46 @@ export const definitions = {
       `expected the panel of the button named "${name}" to be hidden`,
     )
   },
+
+  'every panel is visible exactly when its button is expanded': async ({
+    page,
+  }) => {
+    const controls = page.locator('button[aria-expanded]')
+    const count = await controls.count()
+    for (let index = 0; index < count; index += 1) {
+      const control = controls.nth(index)
+      const state = await control.getAttribute('aria-expanded')
+      const ids = ((await control.getAttribute('aria-controls')) ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+      const label = `the button ${index + 1} with aria-expanded ("${(
+        await control.textContent()
+      ).trim()}")`
+      assert.equal(
+        ids.length,
+        1,
+        `expected ${label} to name exactly one panel in aria-controls, found ${ids.length}`,
+      )
+      const found = page.locator(`id=${ids[0]}`)
+      assert.equal(
+        await found.count(),
+        1,
+        `expected exactly one element with id "${ids[0]}", the panel of ${label}`,
+      )
+      const visible = await found.isVisible()
+      assert.equal(
+        visible,
+        state === 'true',
+        `the panel of ${label} is ${visible ? 'visible' : 'hidden'} while aria-expanded is "${state}"`,
+      )
+    }
+  },
+
+  'at most one panel is expanded': async ({ page }) => {
+    const count = await page.getByRole('button', { expanded: true }).count()
+    assert.ok(
+      count <= 1,
+      `expected at most one button with aria-expanded="true", found ${count}`,
+    )
+  },
 }
