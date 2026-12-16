@@ -762,6 +762,9 @@ Every enrolled component runs (`all`) when:
 - the comparison of the two builds cannot be made: the base or head
   `dist/css/manifest.json` is missing or unreadable, a module was added or
   removed, or a module's compiled CSS file is missing from a build;
+- an internal stylesheet `dist/internal/<slug>.css` differs between the
+  builds and no enrolled interactive page owns it (the slug is the file's base
+  name);
 - a served asset differs between the builds: the harness also serves `fonts/`
   and `img/` from the styles package root, and any fixture may load them, so
   a file added, removed or differing in bytes under either folder selects
@@ -775,16 +778,14 @@ base and a build of the head
 (`affected:claims --base <ref> --base-styles <dir> [--head-styles <dir>]`; the
 head defaults to `packages/styles`). Otherwise a module has changed when its
 compiled CSS file differs in bytes between the two (`shared-*` modules are
-ordinary modules). An enrolled static component is affected when:
+ordinary modules). An enrolled component is affected when:
 
 - a fixture of it loads a changed module, taking the modules each fixture
   needs (`modulesFor`: the owners of its classes, what they require, `base` and
   `utilities`) from both manifests;
 - its page, `components/pages/<slug>.md`, changed;
 - for an interactive page, its internal stylesheet `dist/internal/<slug>.css`
-  differs between the two builds (the slug is the file's base name); a changed
-  internal stylesheet that no enrolled interactive page owns runs every
-  enrolled component; or
+  differs between the two builds; or
 - a path under `fixtures/<slug>/` changed.
 
 A component lists every reason that applied, such as
@@ -793,7 +794,8 @@ or `fixture folder changed`. When none applies, the mode is `none`. The
 declarations run still checks every declaration and removed declaration.
 
 `check:claims --affected <file>` reads that file. Mode `some` targets its
-components, `all` targets every static page, and `none` is accepted only with
+components, `all` targets every static page and every interactive page that
+declares claims, and `none` is accepted only with
 `--declarations-only`; combining `--affected` with explicit targets is an
 error. The report's `affected` field holds the set, and the summary names the
 affected components and their reasons, or why every component ran.

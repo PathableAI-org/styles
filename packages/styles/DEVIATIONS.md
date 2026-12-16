@@ -1304,8 +1304,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Component:** accordion
 - **Claim family:** text-contrast
 - **Override:** packages/styles/src/internal/accordion/_wrapper.scss
-- **USWDS does:** Sets the accordion's font family on the list (`typeset`) but not on the button, which keeps the browser's default button font. It relies on the button inheriting the heading's font size and line height through its normalize, which this package does not ship.
-- **PathAble changes:** The button's `font-family` is the PathAble body font, `var(--pathable-font-body)`, as the error message and the site alert set it, and its `font-size` and `line-height` are `inherit`, so the label takes the heading's size. The bold weight USWDS sets is kept.
+- **USWDS does:** Sets the accordion's font family on the list (`typeset`) but not on the button, which keeps the browser's default button font. It relies on its normalize, which this package does not ship, to give the button `font-size: 100%` (the heading's size) and `line-height: 1.15`.
+- **PathAble changes:** The button's `font-family` is the PathAble body font, `var(--pathable-font-body)`, as the error message and the site alert set it, and its `font-size` is `100%` and its `line-height` `1.15`, the values USWDS's normalize sets, so the label takes the heading's size. The bold weight USWDS sets is kept.
 - **Reason:** An approved PathAble brand choice that USWDS settings cannot express: the button text renders in the fallback font, not the brand body font. Text contrast measures the text as rendered, so the font decides large text and weight. Without the inherited size the label renders at the browser's default button size (about 13.3 px), smaller than the panel text and not following the root font size, against the BRAND_RULES typography hierarchy.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-accordion/src/styles/_usa-accordion.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

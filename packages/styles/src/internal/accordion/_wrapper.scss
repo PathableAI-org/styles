@@ -71,13 +71,13 @@ $accordion-icon-ink: (
 }
 
 .pathable-accordion__button {
-  // USWDS deviation DEV-122: the button takes the brand body font and
-  // inherits the heading's font size and line height, so the label is typeset
-  // at the accordion's body size and follows the root font size. The bold
-  // weight USWDS sets is kept.
+  // USWDS deviation DEV-122: the button takes the brand body font, and the
+  // font size and line height USWDS's normalize gives a button (100 % of the
+  // heading's size, 1.15), so the label is typeset at the accordion's body
+  // size and follows the root font size. The bold weight USWDS sets is kept.
   font-family: var(--pathable-font-body);
-  font-size: inherit;
-  line-height: inherit;
+  font-size: 100%;
+  line-height: 1.15;
   position: relative;
 
   &::after {
