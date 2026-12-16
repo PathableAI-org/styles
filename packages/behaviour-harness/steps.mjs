@@ -8,7 +8,7 @@ import {
   ParameterType,
   ParameterTypeRegistry,
 } from '@cucumber/cucumber-expressions'
-import { featureSteps } from './parse.mjs'
+import { featureSteps, invariantScenarios } from './parse.mjs'
 
 /** The parameter type registry for `parameterTypes`, plus Cucumber's own. */
 export function buildParameterRegistry(parameterTypes) {
@@ -94,4 +94,41 @@ export function checkSteps(feature, file, registry, parameterTypes) {
     }
   }
   return { problems, examples }
+}
+
+/**
+ * Checks that each `@invariant` scenario only observes: an optional first
+ * step of kind `given`, which names the example, then steps of kind
+ * `assertion`. A walk runs an invariant's steps after every action, so an
+ * action or a second render there would change the state it observes.
+ *
+ * @returns {any[]} The problems.
+ */
+export function checkInvariantSteps(feature, file, registry, parameterTypes) {
+  const { expressions } = compilePatterns(
+    registry.map((entry) => entry.pattern),
+    parameterTypes,
+  )
+  const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
+  const problems = []
+  for (const invariant of invariantScenarios(feature)) {
+    for (const [index, step] of invariant.steps.entries()) {
+      const matches = expressions.filter(({ expression }) =>
+        expression.match(step.text),
+      )
+      // Undefined and ambiguous steps are reported by checkSteps.
+      if (matches.length !== 1) continue
+      const kind = kinds.get(matches[0].pattern)
+      if (kind === 'assertion' || (kind === 'given' && index === 0)) continue
+      problems.push({
+        file,
+        line: step.line,
+        message:
+          kind === 'given'
+            ? `the @invariant scenario "${invariant.name}" may name its example only in its first step`
+            : `the @invariant scenario "${invariant.name}" uses the ${kind} step "${step.text}"; an invariant may only assert`,
+      })
+    }
+  }
+  return problems
 }

@@ -13,9 +13,12 @@ import {
   parameterTypes as realParameterTypes,
   registry as realRegistry,
 } from './registry.mjs'
-import { checkSteps, compilePatterns } from './steps.mjs'
+import { checkInvariantSteps, checkSteps, compilePatterns } from './steps.mjs'
 import { checkTargetContract } from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
+
+/** The kinds of step: naming an example, acting, or asserting. */
+export const STEP_KINDS = ['given', 'action', 'assertion']
 
 /**
  * Checks a registry against its definitions.
@@ -36,13 +39,18 @@ export function checkRegistry(
     }
   }
   const seen = new Set()
-  for (const { pattern, meaning } of registry) {
+  for (const { pattern, meaning, kind } of registry) {
     if (seen.has(pattern)) {
       problems.push({ message: `the pattern "${pattern}" is listed twice` })
     }
     seen.add(pattern)
     if (!meaning?.trim()) {
       problems.push({ message: `the pattern "${pattern}" has no meaning` })
+    }
+    if (!STEP_KINDS.includes(kind)) {
+      problems.push({
+        message: `the pattern "${pattern}" has no kind: one of ${STEP_KINDS.join(', ')}`,
+      })
     }
     if (typeof definitions[pattern] !== 'function') {
       problems.push({ message: `the pattern "${pattern}" has no definition` })
@@ -85,6 +93,7 @@ export function checkFeature(
   return [
     ...linted.problems,
     ...problems,
+    ...checkInvariantSteps(feature, file, registry, parameterTypes),
     ...checkTargetContract(feature, file, examples, targets),
   ]
 }

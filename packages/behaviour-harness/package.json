@@ -4,13 +4,15 @@
   "private": true,
   "description": "The behaviour harness: parses, lints and checks behaviour specifications (Gherkin feature files) against the step registry and the conformance targets.",
   "type": "module",
+  "exports": {
+    "./axe-rules": "./axe-rules.mjs"
+  },
   "scripts": {
     "test": "node --test \"*.test.mjs\"",
     "test:browser": "playwright test",
     "check": "node check.mjs"
   },
   "dependencies": {
-    "@pathableai/fixtures": "workspace:*",
     "@pathableai/styles": "workspace:*"
   },
   "devDependencies": {

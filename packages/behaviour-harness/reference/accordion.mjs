@@ -10,16 +10,14 @@
 
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
 
 const require = createRequire(import.meta.url)
 
 /** The accordion's built CSS, read from the @pathableai/styles build. */
 export function accordionCss() {
-  const root = dirname(require.resolve('@pathableai/styles/package.json'))
-  const file = join(root, 'dist', 'internal', 'accordion.css')
+  const file = '@pathableai/styles/dist/internal/accordion.css'
   try {
-    return readFileSync(file, 'utf8')
+    return readFileSync(require.resolve(file), 'utf8')
   } catch (error) {
     throw new Error(
       `the reference accordion needs the built CSS at ${file}; run pnpm --filter @pathableai/styles build first`,

@@ -12,5 +12,6 @@ there.
   browser. The browser tests in `browser/` run under `pnpm test:browser`
   (Playwright). Plant a fault in a test's own target, never as a branch in
   `reference/` or the harness code.
-- Axe's disabled rules live only in `fixtures/checks/axe-rules.mjs`; the
-  fixture check and the walks both import them from there.
+- Axe's disabled rules live only in `axe-rules.mjs`; the fixture check
+  (`harness/axe.mjs`) and the walks both import them from there. Nothing else
+  here is exported.

@@ -30,7 +30,7 @@ import process from 'node:process'
 
 import AxeBuilder from '@axe-core/playwright'
 import { readFixtures } from '@pathableai/fixtures'
-import { DISABLED_RULES } from '@pathableai/fixtures/axe-rules'
+import { DISABLED_RULES } from '@pathableai/behaviour-harness/axe-rules'
 import { chromium } from 'playwright'
 
 import { stylesPackageRoot } from './css.mjs'

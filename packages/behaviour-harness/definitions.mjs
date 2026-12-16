@@ -128,16 +128,32 @@ export const definitions = {
     page,
   }) => {
     const controls = page.locator('button[aria-expanded]')
-    const names = await controls.evaluateAll((buttons) =>
-      buttons.map((button) => button.textContent.trim()),
-    )
-    for (const [index, name] of names.entries()) {
-      const state = await controls.nth(index).getAttribute('aria-expanded')
-      const visible = await (await panel(page, name)).isVisible()
+    const count = await controls.count()
+    for (let index = 0; index < count; index += 1) {
+      const control = controls.nth(index)
+      const state = await control.getAttribute('aria-expanded')
+      const ids = ((await control.getAttribute('aria-controls')) ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+      const label = `the button ${index + 1} with aria-expanded ("${(
+        await control.textContent()
+      ).trim()}")`
+      assert.equal(
+        ids.length,
+        1,
+        `expected ${label} to name exactly one panel in aria-controls, found ${ids.length}`,
+      )
+      const found = page.locator(`id=${ids[0]}`)
+      assert.equal(
+        await found.count(),
+        1,
+        `expected exactly one element with id "${ids[0]}", the panel of ${label}`,
+      )
+      const visible = await found.isVisible()
       assert.equal(
         visible,
         state === 'true',
-        `the panel of the button named "${name}" is ${visible ? 'visible' : 'hidden'} while aria-expanded is "${state}"`,
+        `the panel of ${label} is ${visible ? 'visible' : 'hidden'} while aria-expanded is "${state}"`,
       )
     }
   },

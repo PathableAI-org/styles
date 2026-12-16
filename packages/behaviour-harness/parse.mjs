@@ -69,6 +69,28 @@ export function featureSteps(feature) {
   return steps
 }
 
+/**
+ * Every `@invariant` scenario of a feature, Rules included, with its steps.
+ *
+ * @param {any} feature
+ * @returns {{ name: string, line: number, steps: { text: string, line: number }[] }[]}
+ */
+export function invariantScenarios(feature) {
+  const found = []
+  for (const { scenario } of walk(feature.children)) {
+    if (!scenario?.tags.some((tag) => tag.name === '@invariant')) continue
+    found.push({
+      name: scenario.name,
+      line: scenario.location.line,
+      steps: scenario.steps.map((step) => ({
+        text: step.text,
+        line: step.location.line,
+      })),
+    })
+  }
+  return found
+}
+
 /** The feature-level tags, as `{ name, line }`. */
 export function featureTags(feature) {
   return feature.tags.map((tag) => ({

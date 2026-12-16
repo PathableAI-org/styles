@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createAxeChecker } from '../a11y.mjs'
 import { loadFeature } from '../feature.mjs'
-import { renderReferenceAccordion } from '../reference/accordion.mjs'
 import { createRunner } from '../runner.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { defineTarget } from '../target.mjs'
@@ -190,7 +189,8 @@ test('V-005: the invariants are checked after every step, not only at the end', 
     ],
     context,
   )
-  // The state after step 1 is bad; steps 2 and 3 would have hidden it.
+  // The state after step 1 is bad. Only a check after every step reports
+  // step 1: a check at the end would report step 3.
   expect(failure.step).toBe(1)
   expect(failure.sequence).toHaveLength(1)
 })
@@ -209,7 +209,14 @@ test('V-006: an axe violation that appears only after interaction fails the run'
 
 test('axe runs once per distinct DOM state', async ({ page }) => {
   const model = load(FEATURE)
-  const axe = createAxeChecker()
+  const checker = createAxeChecker()
+  let checks = 0
+  const axe = {
+    check: (each) => {
+      checks += 1
+      return checker.check(each)
+    },
+  }
   const bounds = { ...BOUNDS, length: 2, runs: 0 }
   expect(await runFeature(page, model, { bounds, axe })).toEqual([])
 
@@ -221,7 +228,11 @@ test('axe runs once per distinct DOM state', async ({ page }) => {
     await reference.examples[example](page)
     const alphabet = await actionAlphabet(page)
     const world = { page, target: reference, example }
-    const html = () => page.evaluate(() => document.documentElement.outerHTML)
+    const html = () =>
+      page.evaluate(() => {
+        const all = [...document.querySelectorAll('*')]
+        return `${all.indexOf(document.activeElement)}\n${document.documentElement.outerHTML}`
+      })
     for (const sequence of sequences(alphabet, bounds.length)) {
       await reference.examples[example](page)
       states.add(await html())
@@ -231,10 +242,8 @@ test('axe runs once per distinct DOM state', async ({ page }) => {
       }
     }
   }
-  expect(axe.runs).toBe(states.size)
-  expect(axe.runs).toBeGreaterThan(1)
-})
-
-test('the renderer export stays available to targets', () => {
-  expect(typeof renderReferenceAccordion).toBe('function')
+  // axe analyzed each distinct state once, though states repeat across steps.
+  expect(checker.runs).toBe(states.size)
+  expect(checker.runs).toBeGreaterThan(1)
+  expect(checks).toBeGreaterThan(checker.runs)
 })

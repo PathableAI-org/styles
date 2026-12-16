@@ -390,6 +390,9 @@ importers:
 
   harness:
     dependencies:
+      '@pathableai/behaviour-harness':
+        specifier: workspace:*
+        version: link:../packages/behaviour-harness
       '@pathableai/component-docs':
         specifier: workspace:*
         version: link:../scripts/component-docs
@@ -445,9 +448,6 @@ importers:
 
   packages/behaviour-harness:
     dependencies:
-      '@pathableai/fixtures':
-        specifier: workspace:*
-        version: link:../../fixtures
       '@pathableai/styles':
         specifier: workspace:*
         version: link:../styles
