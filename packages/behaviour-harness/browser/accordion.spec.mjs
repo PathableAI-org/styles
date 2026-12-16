@@ -9,6 +9,7 @@ import { runFeature, runScenarios } from '../run.mjs'
 import { walkFeature } from '../walk.mjs'
 import { defineTarget } from '../target.mjs'
 import { reference as declared } from '../targets.mjs'
+import { withFault } from './plant-fault.mjs'
 import { selfTest as reference } from './self-test-target.mjs'
 import { walkBounds } from '../walk-config.mjs'
 
@@ -23,22 +24,8 @@ Feature: Planted focus
 
 const BOUNDS = { length: 2, seed: 1, runs: 0, runLength: 2, maxPanels: 3 }
 
-/** A target whose examples run `fault` in the page after the reference render. */
-function faulty(fault) {
-  return defineTarget({
-    name: 'reference',
-    examples: Object.fromEntries(
-      Object.entries(reference.examples).map(([name, render]) => [
-        name,
-        async (page, options) => {
-          await render(page, options)
-          await page.evaluate(fault)
-        },
-      ]),
-    ),
-    maxOpen: reference.maxOpen,
-  })
-}
+/** The self-test target with `fault` planted. */
+const faulty = (fault) => withFault(reference, fault)
 
 const load = (target) => loadFeature(FOCUS, 'planted.feature', [target])
 
@@ -144,25 +131,8 @@ test('V-001: the seeded random runs pass with default bounds', async ({
   ).toEqual([])
 })
 
-/**
- * The declared reference target with `fault` run in the page after each
- * example renders, so the fault lives in this test's own target.
- */
-function declaredWith(fault) {
-  return defineTarget({
-    name: 'reference',
-    examples: Object.fromEntries(
-      Object.entries(declared.examples).map(([name, render]) => [
-        name,
-        async (page, options) => {
-          await render(page, options)
-          await page.evaluate(fault)
-        },
-      ]),
-    ),
-    maxOpen: declared.maxOpen,
-  })
-}
+/** The declared reference target with `fault` planted. */
+const declaredWith = (fault) => withFault(declared, fault)
 
 // Planted after the reference behaviour: in a single-open accordion, every
 // other section goes back to the state it had before the press.
