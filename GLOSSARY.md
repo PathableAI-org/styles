@@ -222,7 +222,7 @@ _Avoid_: Person, human reviewer, reviewer (for this role)
 
 **Milestone**:
 A GitHub milestone used as a planned release, whose description holds its
-settled requirements: its goal, outcomes, guarantees and boundaries. Agents act on it only when asked.
+settled goal, outcomes, guarantees and boundaries. Agents act on it only when asked.
 
 **Epic**:
 A GitHub issue stating one outcome, its scope, contract impact, risk tier and

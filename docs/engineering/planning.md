@@ -28,7 +28,7 @@ session and its sub-issues may be kept, moved, closed or split. A comment on a d
 outranks its body, so people correct a draft with a comment instead of editing
 it. No delivery runs on a draft; nothing yet stops a delivery command from
 running on one, so check the title first. The milestone description holds the
-settled requirements every epic must respect, and epics that are no longer
+settled goal, outcomes, guarantees and boundaries every epic must respect, and epics that are no longer
 drafts are settled too.
 
 ## Why the flow has three steps

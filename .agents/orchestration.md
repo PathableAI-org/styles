@@ -21,9 +21,11 @@ with the version your session loaded: the `version` in
 `.claude-plugin/plugin.json`, two folders above the base directory the skill
 names when it loads.
 
-- **Different major version, or a version you cannot read:** stop for the
-  person before you do anything else. Name both versions, and say that the
-  guidance was written for another one.
+- **Different major version:** stop for the person before you do anything
+  else. Name both versions, and say that the guidance was written for another
+  one.
+- **A version you cannot read:** stop for the person in the same way. Name the
+  version this guidance is written for and the path you could not read.
 - **Different minor or patch version:** note both versions in the round
   summary and the Evidence section, and continue.
 - **Same version:** continue.
@@ -34,11 +36,14 @@ plugin in it, to one reviewed commit:
 - The pin needs Claude Code 2.1.324 or later. An older version cannot load the
   marketplace at all.
 - Anthropic-hosted cloud sessions do not follow the pin. They use the copy of
-  the plugin synced from claude.ai, which a maintainer updates there.
+  the plugin synced from claude.ai, which a maintainer updates there. A local
+  session also uses that copy when the plugin is not installed from the
+  marketplace for this repository.
 - Nothing updates the pin automatically. Update it by hand, in one pull
   request that changes the pinned commit, the version named above, the links
   to the plugin in `.agents/git-workflow.md` (they name the same commit) and
-  any guidance the new version affects.
+  any guidance the new version affects. Ask a maintainer to update the
+  claude.ai copy to the same version just before it merges.
 
 ## Subagents per tier
 
