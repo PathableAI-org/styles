@@ -15,7 +15,9 @@ Read [README.md](README.md) first. These rules apply to code in `harness/`.
   serves it, as an application serving the installed package would, because
   the package's fonts have no export. The affected-components step compares
   it with the base build. The React CSS check reads the manifest of the
-  package folder a React stylesheet import resolved to. Nothing else reads
+  package folder a React stylesheet import resolved to. `internalCssPath`
+  reads `dist/internal/<slug>.css` through the package root, the documented
+  exception for internal stylesheets, which have no export. Nothing else reads
   files from it.
 - A check that moves keeps its messages.
 - The harness is a leaf: no workspace depends on it; only root scripts and CI

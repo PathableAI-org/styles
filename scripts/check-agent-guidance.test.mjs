@@ -70,6 +70,7 @@ async function run(mutate) {
       coverage: input.coverage,
       generated,
       tracked: input.tracked,
+      sources: input.sources,
     })
   } finally {
     await rm(root, { recursive: true, force: true })
@@ -296,4 +297,94 @@ test('does not report a public class that only starts like an internal one', asy
       '# Button\n[Skill](SKILL.md)\nUse `pathable-accordion-internal-plus`.\n'
   })
   assert.deepEqual(problems, [])
+})
+
+const accordionPage = {
+  slug: 'accordion',
+  data: { kind: 'interactive', implementations: { styles: 'internal' } },
+  markdown: '# Accordion\n',
+}
+const buttonPage = {
+  slug: 'button',
+  data: { kind: 'static' },
+  markdown: '# Button\n',
+}
+const fixtureOf = (folder, source) => ({
+  folder,
+  fixtures: new Map([['default', { source }]]),
+})
+
+test('passes when only the component that declares the internal implementation uses its class', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = {
+      pages: [accordionPage, buttonPage],
+      fixtures: [
+        fixtureOf(
+          'accordion',
+          '<div class="pathable-accordion-internal"></div>',
+        ),
+        fixtureOf('button', '<button class="pathable-button"></button>'),
+      ],
+    }
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('reports an internal class planted in another component fixture', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = {
+      pages: [accordionPage, buttonPage],
+      fixtures: [
+        fixtureOf(
+          'button',
+          '<button class="pathable-button pathable-accordion-internal__panel"></button>',
+        ),
+      ],
+    }
+  })
+  assertReports(
+    problems,
+    /fixtures\/button\/default\.html names the internal class pathable-accordion-internal__panel/u,
+  )
+})
+
+test('reports an internal class planted in another component page', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = {
+      pages: [
+        accordionPage,
+        {
+          ...buttonPage,
+          markdown: '# Button\nUse `pathable-accordion-internal`.\n',
+        },
+      ],
+      fixtures: [],
+    }
+  })
+  assertReports(
+    problems,
+    /components\/pages\/button\.md names the internal class pathable-accordion-internal\b/u,
+  )
+})
+
+test('reports an internal class in a component whose page does not declare the internal implementation', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = {
+      pages: [{ ...accordionPage, data: { kind: 'static' } }],
+      fixtures: [
+        fixtureOf(
+          'accordion',
+          '<div class="pathable-accordion-internal"></div>',
+        ),
+      ],
+    }
+  })
+  assertReports(
+    problems,
+    /fixtures\/accordion\/default\.html names the internal class pathable-accordion-internal\b/u,
+  )
 })

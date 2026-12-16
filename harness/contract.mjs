@@ -47,7 +47,7 @@ import {
 } from '@pathableai/component-docs/utilities'
 import { readPages } from '@pathableai/component-pages'
 
-import { utilitiesCssPath } from './css.mjs'
+import { internalCssPath, utilitiesCssPath } from './css.mjs'
 import {
   checkOfficialFolder,
   checkReactExample,
@@ -66,9 +66,18 @@ export { classesIn }
  * component page (or undefined) and `owners` is classOwners() of the manifest. `utility` is
  * `{ classes, patterns }`: the utility classes of dist/utilities.css and the
  * patterns every page declares (omitted: utility citations are not checked).
+ * `internal` is the set of `pathable-` classes the page's internal stylesheet
+ * defines (see internalClassesOf); such a class has no module in the manifest.
  * Returns errors.
  */
-export function checkFolder(folder, fixtures, page, owners, utility) {
+export function checkFolder(
+  folder,
+  fixtures,
+  page,
+  owners,
+  utility,
+  internal = new Set(),
+) {
   if (!page) {
     return [
       `${folder}/: no component page components/pages/${folder}.md; a fixture folder must be named after a page slug`,
@@ -91,7 +100,11 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
     }
     for (const name of classes) {
       used.add(name)
-      if (name.startsWith('pathable-') && !owners.has(name)) {
+      if (
+        name.startsWith('pathable-') &&
+        !owners.has(name) &&
+        !internal.has(name)
+      ) {
         errors.push(
           `${folder}/${file}: .${name} is not defined by any module in dist/css/manifest.json`,
         )
@@ -116,6 +129,21 @@ export function checkFolder(folder, fixtures, page, owners, utility) {
 }
 
 /**
+ * The `pathable-` classes in the selectors of the internal stylesheet of the
+ * page `slug` (`dist/internal/<slug>.css`); empty when the page has none.
+ */
+export function internalClassesOf(slug) {
+  const path = internalCssPath(slug)
+  if (path === undefined) return new Set()
+  const css = readFileSync(path, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+  return new Set(
+    [...css.matchAll(/\.(pathable-[\w-]*)/gu)].map((match) => match[1]),
+  )
+}
+
+/**
  * Checks the records `readFixtures` returned. `options.publicExports` injects
  * the set of public exports of @pathableai/react (tests); by default it is
  * read from the built package, and only when a folder has a React example.
@@ -135,7 +163,14 @@ export function checkRecords(records, { publicExports } = {}) {
       [...states].map(([state, { source }]) => [`${state}.html`, source]),
     )
     return [
-      ...checkFolder(folder, fixtures, pages.get(folder), owners, utility),
+      ...checkFolder(
+        folder,
+        fixtures,
+        pages.get(folder),
+        owners,
+        utility,
+        internalClassesOf(folder),
+      ),
       ...[...examples].flatMap(([state, { source }]) =>
         checkReactExample(folder, `${state}.jsx`, source, exportsOf),
       ),

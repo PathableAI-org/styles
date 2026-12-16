@@ -267,15 +267,23 @@ for (const [label, head, path] of [
   })
 }
 
-test('only static enrolled pages are candidates', () => {
-  const result = affectedComponents({
-    pages: [page('alert', true, 'interactive')],
-    changedPaths: ['components/pages/alert.md'],
-    baseStyles: build(),
-    headStyles: build(),
-    root: ROOT,
-  })
-  assert.equal(result.mode, 'none')
+test('only enrolled static and interactive pages are candidates', () => {
+  const affected = (pages) =>
+    affectedComponents({
+      pages,
+      changedPaths: ['components/pages/alert.md'],
+      baseStyles: build(),
+      headStyles: build(),
+      root: ROOT,
+    })
+  const enrolledInteractive = affected([page('alert', true, 'interactive')])
+  assert.equal(enrolledInteractive.mode, 'some')
+  assert.deepEqual(
+    enrolledInteractive.components.map(({ slug }) => slug),
+    ['alert'],
+  )
+  assert.equal(affected([page('alert', false, 'interactive')]).mode, 'none')
+  assert.equal(affected([page('alert', true, 'utility')]).mode, 'none')
 })
 
 test('the command line names --all or --base with its build folders', () => {

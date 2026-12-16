@@ -40,7 +40,12 @@ import {
   foldersFromArgv,
 } from './fixtures-root.mjs'
 import { modulesFor } from '@pathableai/component-docs/css-modules'
-import { moduleHref, readManifest, renderPage } from './modules.mjs'
+import {
+  internalHref,
+  moduleHref,
+  readManifest,
+  renderPage,
+} from './modules.mjs'
 
 export { DISABLED_RULES }
 
@@ -201,10 +206,21 @@ export async function serve(context, packageDir, missing, state) {
   })
 }
 
-/** The page for a fixture that links the modules it needs, and that list. */
-export function modulePage(html, manifest) {
+/**
+ * The page for a fixture that links the modules it needs, and that list. With
+ * `slug`, the component folder of a fixture whose page has an internal styles
+ * implementation, the page also links that internal stylesheet after the
+ * modules, and the list names it `internal/<slug>`, so every linked stylesheet
+ * is counted.
+ */
+export function modulePage(html, manifest, slug) {
   const names = modulesFor(html, manifest)
   const hrefs = names.map((name) => moduleHref(manifest, name))
+  const internal = slug === undefined ? undefined : internalHref(slug)
+  if (internal !== undefined) {
+    names.push(`internal/${slug}`)
+    hrefs.push(internal)
+  }
   return { names, page: renderPage(hrefs) }
 }
 
@@ -245,7 +261,7 @@ export async function runAxe(named, root) {
       for (const { folder, fixtures } of records) {
         for (const [name, { source: html }] of fixtures) {
           const file = `${name}.html`
-          const { names, page: pageHtml } = modulePage(html, manifest)
+          const { names, page: pageHtml } = modulePage(html, manifest, folder)
           state.html = pageHtml
           await page.goto(`${ORIGIN}/`)
           await assertStylesheetsLoaded(

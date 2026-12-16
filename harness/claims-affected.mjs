@@ -187,7 +187,10 @@ export function affectedComponents({
 
   const components = []
   for (const page of pages.filter(
-    (candidate) => candidate.data.kind === 'static' && enrolled(candidate),
+    (candidate) =>
+      (candidate.data.kind === 'static' ||
+        candidate.data.kind === 'interactive') &&
+      enrolled(candidate),
   )) {
     const reasons = []
     if (changed.names.size > 0) {

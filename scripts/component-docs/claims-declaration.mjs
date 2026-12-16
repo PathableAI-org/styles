@@ -1,6 +1,8 @@
 /**
  * The accessibility claim declaration: the `accessibility` front matter field
- * every static component page declares. Declaring it enrolls the component.
+ * every static component page declares and an interactive page may declare.
+ * Declaring it enrolls the component; an interactive page's claims are checked
+ * on its canonical HTML fixtures.
  * The shape rules and the closed list of families are the page declaration
  * schema's, in `@pathableai/component-pages`. This module keeps the rules that
  * read the fixtures and the comparison of two revisions of the pages, so the
@@ -280,7 +282,12 @@ export function declarationErrors(page, { fixturesRoot } = {}) {
   const errors = accessibilityProblems(page, { isSelector }).map(
     (problem) => `${problem.file}: ${problem.message}`,
   )
-  if (page.data.kind !== 'static' || !isMapping(declaration)) return errors
+  if (
+    (page.data.kind !== 'static' && page.data.kind !== 'interactive') ||
+    !isMapping(declaration)
+  ) {
+    return errors
+  }
   const fixtures = folderFixtures(fixturesRoot, page.slug)
   const names = [...fixtures.keys()]
   const documents = new Map()

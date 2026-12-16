@@ -1,16 +1,59 @@
-<!-- description: An accordion section with its panel open. -->
-<div>
-  <h3>
+<!-- description: An accordion of three sections where the first is expanded and the other two are collapsed. Only one section is open at a time. -->
+<div class="pathable-accordion">
+  <h3 class="pathable-accordion__heading">
     <button
       type="button"
-      class="font-body-md"
+      class="pathable-accordion__button"
       aria-expanded="true"
-      aria-controls="accordion-panel-1"
+      aria-controls="accordion-default-eligibility"
     >
       Eligibility
     </button>
   </h3>
-  <div id="accordion-panel-1" class="font-body-md">
-    <p>You can apply if you live in the service area.</p>
+  <div id="accordion-default-eligibility" class="pathable-accordion__content">
+    <p>
+      You can apply if you live in the service area and your household income is
+      below the program limit.
+    </p>
+  </div>
+  <h3 class="pathable-accordion__heading">
+    <button
+      type="button"
+      class="pathable-accordion__button"
+      aria-expanded="false"
+      aria-controls="accordion-default-documents"
+    >
+      Documents to bring
+    </button>
+  </h3>
+  <div
+    id="accordion-default-documents"
+    class="pathable-accordion__content"
+    hidden
+  >
+    <p>
+      Bring photo identification, proof of address and your most recent benefits
+      letter.
+    </p>
+  </div>
+  <h3 class="pathable-accordion__heading">
+    <button
+      type="button"
+      class="pathable-accordion__button"
+      aria-expanded="false"
+      aria-controls="accordion-default-appeals"
+    >
+      How to appeal a decision
+    </button>
+  </h3>
+  <div
+    id="accordion-default-appeals"
+    class="pathable-accordion__content"
+    hidden
+  >
+    <p>
+      You have 30 days from the date on your decision letter to ask for a
+      review.
+    </p>
   </div>
 </div>

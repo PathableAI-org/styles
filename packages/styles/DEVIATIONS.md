@@ -1287,3 +1287,25 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** A demonstrated text-contrast defect: text and links on a light surface inside the dark container were white or pale on white, and every component needed its own patch (<https://github.com/PathableAI-org/styles/issues/1344>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-dark-background/src/styles/_usa-dark-background.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-121: Accordion icon drawn on the button's pseudo-element
+
+- **Component:** accordion
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/accordion/_wrapper.scss
+- **USWDS does:** Draws the accordion's plus and minus icon as a background image of the button, with the button text over it.
+- **PathAble changes:** The button has no background image. The icon is drawn on its `::after` as the USWDS mask icon (`remove` while expanded, `add` while collapsed) in the ink colour, at the size and place USWDS gives it, and not drawn in forced colours, where USWDS draws its own on `::before`.
+- **Reason:** The text-contrast check cannot decide the contrast of text on an element that has a background image, so the button text was indeterminate and never measured. Text contrast of the button text is an acceptance criterion of the accordion (<https://github.com/PathableAI-org/styles/issues/1160>).
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-accordion/src/styles/_usa-accordion.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-122: Accordion button brand font
+
+- **Component:** accordion
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/accordion/_wrapper.scss
+- **USWDS does:** Sets the accordion's font family on the list (`typeset`) but not on the button, which keeps the browser's default button font.
+- **PathAble changes:** The button's `font-family` is the PathAble body font, `var(--pathable-font-body)`, as the error message and the site alert set it.
+- **Reason:** An approved PathAble brand choice that USWDS settings cannot express: the button text renders in the fallback font, not the brand body font. Text contrast measures the text as rendered, so the font decides large text and weight.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-accordion/src/styles/_usa-accordion.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

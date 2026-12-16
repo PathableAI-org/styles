@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { readFixtures } from '@pathableai/fixtures'
 import {
   readEntryPoint,
   readPages,
@@ -213,27 +214,47 @@ function selectorClasses(css) {
 }
 
 /**
- * The class names the packed styles package's internal folder
- * (`dist/internal/`) defines: the classes in the selectors of its CSS rules
- * (at-rule preludes such as `@import`, `@media` and `@supports` conditions do
- * not count) that no CSS file outside the internal folder uses in a selector.
- * A public class the internal CSS only references is not internal. Empty when
- * the package ships no internal folder.
+ * The class names each internal stylesheet of the packed styles package
+ * (`dist/internal/<slug>.css`) defines, by page slug: the classes in the
+ * selectors of its CSS rules (at-rule preludes such as `@import`, `@media` and
+ * `@supports` conditions do not count) that no CSS file outside the internal
+ * folder uses in a selector. A public class the internal CSS only references
+ * is not internal. Empty when the package ships no internal folder.
  */
-export async function internalClasses(stylesRoot) {
+export async function internalClassesBySlug(stylesRoot) {
   const all = (await walk(stylesRoot, '.')).filter((name) =>
     name.endsWith('.css'),
   )
   const inInternal = (name) => name.startsWith(`./${stylesInternalDir}/`)
-  const defined = new Set()
+  const bySlug = new Map()
   for (const file of all.filter(inInternal)) {
     const css = await readFile(resolve(stylesRoot, file), 'utf8')
+    const slug = file
+      .slice(`./${stylesInternalDir}/`.length)
+      .replace(/\.css$/u, '')
+    const defined = bySlug.get(slug) ?? new Set()
     for (const name of selectorClasses(css)) defined.add(name)
+    bySlug.set(slug, defined)
   }
   for (const file of all.filter((name) => !inInternal(name))) {
-    if (defined.size === 0) break
+    if ([...bySlug.values()].every((defined) => defined.size === 0)) break
     const css = await readFile(resolve(stylesRoot, file), 'utf8')
-    for (const name of selectorClasses(css)) defined.delete(name)
+    for (const name of selectorClasses(css)) {
+      for (const defined of bySlug.values()) defined.delete(name)
+    }
+  }
+  return bySlug
+}
+
+/**
+ * The class names the packed styles package's internal folder
+ * (`dist/internal/`) defines, over every internal stylesheet
+ * (internalClassesBySlug).
+ */
+export async function internalClasses(stylesRoot) {
+  const defined = new Set()
+  for (const classes of (await internalClassesBySlug(stylesRoot)).values()) {
+    for (const name of classes) defined.add(name)
   }
   return defined
 }
@@ -262,6 +283,61 @@ async function internalClassProblems(root, files, classes) {
 }
 
 /**
+ * The problems of the source fixtures and source pages that name an internal
+ * class they may not. An internal class belongs to the component whose slug
+ * names the internal stylesheet that defines it, and only when that
+ * component's page is interactive and declares `implementations.styles:
+ * internal`. A fixture or a page of any other component, or of that component
+ * without the declaration, must not name it.
+ *
+ * @param {object} input
+ * @param {Map<string, Set<string>>} input.bySlug Internal classes by page slug
+ *   (internalClassesBySlug).
+ * @param {{ slug: string, file?: string, data?: object, markdown?: string }[]} input.pages
+ *   The source component pages.
+ * @param {{ folder: string, fixtures: Map<string, { source: string }> }[]} input.fixtures
+ *   The source fixtures, by component folder.
+ * @returns {string[]}
+ */
+export function sourceInternalClassProblems({ bySlug, pages, fixtures }) {
+  const declares = new Set(
+    pages
+      .filter(
+        (page) =>
+          page.data?.kind === 'interactive' &&
+          page.data.implementations?.styles === 'internal',
+      )
+      .map((page) => page.slug),
+  )
+  const problems = []
+  const scan = (label, owner, text) => {
+    for (const [slug, classes] of bySlug) {
+      if (owner === slug && declares.has(slug)) continue
+      for (const name of [...classes].sort()) {
+        if (
+          new RegExp(`(?<![\\w-])${escapeRegExp(name)}(?![\\w-])`, 'u').test(
+            text,
+          )
+        ) {
+          problems.push(
+            `${label} names the internal class ${name}, which the internal styles of "${slug}" define: only the "${slug}" component may use it, and only when its page declares implementations.styles: internal`,
+          )
+        }
+      }
+    }
+  }
+  for (const page of pages) {
+    scan(`components/pages/${page.slug}.md`, page.slug, page.markdown ?? '')
+  }
+  for (const { folder, fixtures: states } of fixtures) {
+    for (const [state, { source }] of states) {
+      scan(`fixtures/${folder}/${state}.html`, folder, source)
+    }
+  }
+  return problems
+}
+
+/**
  * Checks the extracted packages and returns every problem found.
  *
  * @param {object} input
@@ -271,6 +347,9 @@ async function internalClassProblems(root, files, classes) {
  * @param {Map<string, string>} input.generated What the generator writes for
  *   the React guidance: package-relative path to contents.
  * @param {string[]} input.tracked Paths git tracks under the generated folders.
+ * @param {{ pages: object[], fixtures: object[] }} [input.sources] The source
+ *   pages and fixtures; when given, they are checked for internal classes too
+ *   (sourceInternalClassProblems).
  * @returns {Promise<string[]>}
  */
 export async function checkPackedGuidance({
@@ -279,6 +358,7 @@ export async function checkPackedGuidance({
   coverage,
   generated,
   tracked = [],
+  sources,
 }) {
   const problems = []
   for (const path of tracked) {
@@ -307,6 +387,15 @@ export async function checkPackedGuidance({
     }
   }
 
+  if (sources) {
+    problems.push(
+      ...sourceInternalClassProblems({
+        bySlug: await internalClassesBySlug(stylesRoot),
+        pages: sources.pages,
+        fixtures: sources.fixtures,
+      }),
+    )
+  }
   const internal = await internalClasses(stylesRoot)
   problems.push(
     ...(await internalClassProblems(reactRoot, reactFiles, internal)),
@@ -453,6 +542,7 @@ async function main() {
       coverage,
       generated,
       tracked: trackedGeneratedPaths(),
+      sources: { pages: readPages(), fixtures: readFixtures() },
     })
     if (problems.length > 0) {
       for (const problem of problems)
