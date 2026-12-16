@@ -23,7 +23,7 @@ a person or a task asks.
 ## How a consumer need becomes a release
 
 1. A consumer files an issue here for something the released packages cannot
-   do. A maintainer runs `/pathable-engineering:to-spec` on it; the spec states the outcome, links
+   do. A maintainer runs `/pathable-engineering:to-epic` on it; the epic states the outcome, links
    the consumer's issue or pull request and proposes a [risk tier](#risk-tiers).
    Open delivery issues are the backlog; an organization-level GitHub Project
    orders them.
@@ -59,9 +59,9 @@ and only a change that adds React ergonomics over that contract may land in
   reader of `git log`; it becomes the squash commit subject.
 - Write cross-repository references as full issue or pull request URLs, never
   `owner/repo#123`.
-- A child issue's pull request (an issue whose parent is a spec) says
+- A child issue's pull request (an issue whose parent is an epic) says
   `Closes #<n>`, never `Contributes to`.
-- For any other issue, including a spec and a consumer need, write
+- For any other issue, including an epic and a consumer need, write
   `Closes <url-or-#n>` only when merging the pull request satisfies the issue;
   otherwise `Contributes to <url-or-#n>`. A consumer need is done only when a
   published version contains it, so its pull request normally says
@@ -310,7 +310,7 @@ Every pull request is approved for the head it enqueues, before it enqueues:
   person or sends a second notification for the same head, at a check-in or
   otherwise. Ask again only for a new head that needs a new approval, and
   then once.
-- **Routine.** The coordinating session approves: the spec session that
+- **Routine.** The coordinating session approves: the epic session that
   started the lead, or the milestone session for a standalone issue. With no
   coordinating session, the lead approves its own. Before approving, the
   approver confirms all of these, and otherwise does not approve:
@@ -338,13 +338,13 @@ sets; otherwise ask again.
 ### Plan approval
 
 The profile uses the plugin's
-[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/main/plugins/pathable-engineering/skills/orchestrate/merging.md#plan-approval)
+[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/cd2763050831165918f86c2bc6de53752c34e97e/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
 in shadow mode. A routine (Standard or Light) pull request keeps the
 [routine approval](#approval) above, unchanged. High (needs a person) is not
 named a person-only class: in shadow mode a High pull request still needs the
 person's approval as [Approval](#approval) sets, and is scored on the plugin's
 six items. The plugin's
-[person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/main/plugins/pathable-engineering/skills/orchestrate/merging.md#person-only-classes)
+[person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/cd2763050831165918f86c2bc6de53752c34e97e/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes)
 all apply by default, among them guardrail, CI, hook and permission files,
 release pull requests, new runtime dependencies and contract changes the issue
 did not accept. Switching `plan-approval.mode` to `on`

@@ -222,32 +222,32 @@ _Avoid_: Person, human reviewer, reviewer (for this role)
 
 **Milestone**:
 A GitHub milestone used as a planned release, whose description holds its
-settled requirements: its goal, outcomes, guarantees and boundaries. Agents act on it only when asked.
+settled goal, outcomes, guarantees and boundaries. Agents act on it only when asked.
 
-**Spec**:
+**Epic**:
 A GitHub issue stating one outcome, its scope, contract impact, risk tier and
-how it is verified. An issue is a spec when it has no parent, its title does
+how it is verified. An issue is an epic when it has no parent, its title does
 not start with `draft:`, and its body has the `## Outcome` and
-`## Verification` headings. A spec that fits one pull request is itself the
+`## Verification` headings. An epic that fits one pull request is itself the
 delivery issue; a larger one is split into child issues.
-_Avoid_: Specification stack, plan
+_Avoid_: Spec, specification stack, plan
 
-**Draft spec**:
+**Draft epic**:
 An issue with no parent whose title starts with `draft:`, filed by
 `to-milestone`. Its body only seeds a grilling session, and its sub-issues are earlier thinking, not decisions. Comments on a
 draft outrank its body, and no delivery runs on a draft. It stops being a draft
-when `to-spec` retitles it without the prefix.
-_Avoid_: Stub, placeholder spec
+when `to-epic` retitles it without the prefix.
+_Avoid_: Draft spec, stub, placeholder epic
 
 **Child issue**:
-A sub-issue of a spec that delivers exactly one pull request, ordered against
+A sub-issue of an epic that delivers exactly one pull request, ordered against
 its siblings by native blocked-by links.
 _Avoid_: Ticket, slice
 
 **Delivery issue**:
-The issue one lead session runs to a single pull request: a child issue, or a
-spec with no children.
-_Avoid_: Task
+The issue one lead session runs to a single pull request: a child issue, or an
+epic with no children.
+_Avoid_: Spec, task
 
 **Outcome**:
 What a consumer can do once the work is released.

@@ -47,7 +47,7 @@ For each bundler:
   `shared-form-control-box.css`, `shared-input.css`, `input.css`,
   `input-prefix-suffix.css`, `textarea.css`, `label.css`, `hint.css`,
   `error-message.css` and `form-group.css`. These are the seven files the
-  parent specification (#915, V-004 and V-007) lists, the two shared
+  parent epic (#915, V-004 and V-007) lists, the two shared
   form-control files, and the Input prefix and suffix file that `TextInput`
   imports for its `prefix` and `suffix` props (#811).
 - The application importing nothing ships no component module file. The base

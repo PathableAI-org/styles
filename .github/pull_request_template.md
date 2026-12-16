@@ -11,7 +11,7 @@
 - Risk tier: High / Standard / Light <!-- and add the matching risk:high, risk:standard or risk:light label -->
 - Triggers that matched, or why none applies:
 - Merge: routine / needs a person (High), and who approved at which head SHA <!-- See "Merge timing" in .agents/git-workflow.md. -->
-- Issue: <!-- A child issue of a spec: Closes #<n>. Any other issue, including a spec or a consumer need: Closes <url-or-#n> only if merging satisfies the issue (a consumer need is closed by hand once released), otherwise Contributes to <url-or-#n>. When the issue has a milestone, set it on the pull request in the request right after the one that opens it, before pushing again or reading any review or CI result. -->
+- Issue: <!-- A child issue of an epic: Closes #<n>. Any other issue, including an epic or a consumer need: Closes <url-or-#n> only if merging satisfies the issue (a consumer need is closed by hand once released), otherwise Contributes to <url-or-#n>. When the issue has a milestone, set it on the pull request in the request right after the one that opens it, before pushing again or reading any review or CI result. -->
 
 ## Change
 

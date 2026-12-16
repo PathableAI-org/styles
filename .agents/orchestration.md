@@ -13,6 +13,42 @@ reasons behind these rules are explained for people in
 `docs/engineering/orchestration.md`; read it only when a person or a task
 asks.
 
+## Plugin version
+
+This guidance is written for `pathable-engineering` **1.0.0**. At the start of
+every task, right after you load the shared `orchestrate` skill, compare that
+with the version your session loaded: the `version` in
+`.claude-plugin/plugin.json`, two folders above the base directory the skill
+names when it loads.
+
+- **Different major version:** stop for the person before you do anything
+  else. Name both versions, and say that the guidance was written for another
+  one.
+- **A version you cannot read:** stop for the person in the same way. Name the
+  version this guidance is written for and the path you could not read.
+- **Different minor or patch version:** note both versions in the round
+  summary and the Evidence section, and continue.
+- **Same version:** continue.
+
+`.claude/settings.json` pins the whole `pathable` marketplace, and so every
+plugin in it, to one reviewed commit:
+
+- The pin needs Claude Code 2.1.324 or later. An older version cannot load the
+  marketplace at all.
+- Anthropic-hosted cloud sessions do not follow the pin. They use the copy of
+  the plugin synced from claude.ai, which a maintainer updates there. A local
+  session also uses that copy when the plugin is not installed from the
+  marketplace for this repository. To install it, open this repository in
+  Claude Code and trust it, so that the marketplace is added, then run
+  `claude plugin install pathable-engineering@pathable --scope local` once in
+  it. Project scope rewrites `.claude/settings.json`, and user scope installs
+  the plugin for every repository.
+- Nothing updates the pin automatically. Update it by hand, in one pull
+  request that changes the pinned commit, the version named above, the links
+  to the plugin in `.agents/git-workflow.md` (they name the same commit) and
+  any guidance the new version affects. Ask a maintainer to update the
+  claude.ai copy to the same version just before it merges.
+
 ## Subagents per tier
 
 | Work            | Subagents per review round                                                              |
@@ -49,6 +85,9 @@ line between asking and deciding (its "Decided without asking"). Styles adds
 only the stop points below, which the profile's `stop-points` name, and says
 how the shared ones apply here. Stop for the person when:
 
+- The loaded `pathable-engineering` plugin has a different major version from
+  the one this guidance names, or its version cannot be read
+  ([Plugin version](#plugin-version)).
 - A pull request that needs a person (High,
   `.agents/git-workflow.md#merge-timing`) is ready for review: the person's
   approval of the named head SHA, including the Evidence section's
@@ -163,7 +202,7 @@ commits and pushes, and no polling. Styles adds:
 
 ## Parallel delivery
 
-The `pathable-engineering:orchestrate-spec` and
+The `pathable-engineering:orchestrate-epic` and
 `pathable-engineering:orchestrate-milestone` skills deliver several issues at
 once within a session budget, and the shared skill's `parallel-delivery.md`
 owns the rules both follow: the budget, when to parallelise, approving a
@@ -171,7 +210,7 @@ lead's routine pull request, leading under a coordinating session, trivial
 conflicts, archiving and waiting. Styles adds only what the profile sets:
 `merge-route: queue` (each lead enqueues its own pull request, as
 [Merging](git-workflow.md#merging) sets), the `parallel.hot-spots` two issues
-delivered at once must not both change, and the `parallel.audit-checks` a spec
+delivered at once must not both change, and the `parallel.audit-checks` an epic
 audit or milestone review runs.
 
 ## Other agents and Copilot
