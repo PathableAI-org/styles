@@ -124,8 +124,10 @@ them. The sections, in order:
   binding is still `none`.
 
   Every static page declares the accessibility claims it makes in the
-  `accessibility` field; no other kind may. A new static page enrolls when it
-  is added, and a static page without the field fails the claims check. See
+  `accessibility` field; only an interactive page may too (see
+  [Interactive pages](#interactive-pages)), no other kind. A new static page
+  enrolls when it is added, and a static page without the field fails the
+  claims check. See
   [Accessibility claims](../docs/testing/accessibility-claims.md) for its
   format and rules.
 
@@ -256,8 +258,19 @@ implemented and verified separately in each package that has an implementation.
   Example, Variants and Composition sections, `styles-class`, `variants`,
   `guarantees` and `react` front matter, the `<!-- variants -->`,
   `<!-- accessibility -->` and `<!-- css-files -->` placeholders, the single
-  html example, the React coverage rule, the `accessibility` declaration, the
-  official fixture folder and every check against the compiled CSS.
+  html example, the React coverage rule, the required `accessibility`
+  declaration, the official fixture folder and every check against the compiled
+  CSS.
+- **Accessibility claims**: an interactive page may declare `accessibility`,
+  in the format of
+  [Accessibility claims](../docs/testing/accessibility-claims.md#declaration),
+  and does not have to. When it does, the claims check evaluates the claims on
+  the page's canonical HTML fixtures, in `fixtures/<slug>/`, like a static
+  page's, and the declaration cannot be taken back. The claims cover what the
+  fixtures show, which is the styling; the behaviour that changes a state is
+  verified by the page's `.feature` file. The page puts the
+  `<!-- accessibility -->` placeholder as the last block of `## Guarantees`,
+  after the behaviour marker.
 
 An implementation is **internal** when it is a building block that consumers
 never name. A folder named `internal` marks it:
@@ -280,7 +293,13 @@ an interactive page owns its slug, and there is no orphan rule for React.
 A page whose implementations are all internal is not consumer API, so the
 Storybook, the styles package's component pages and the styles `index.md` leave
 it out. The compiled guidance check also fails when packed styles or React
-guidance names a class defined under `dist/internal/`. The styles `index.md`
+guidance names a class defined under `dist/internal/`, and when a source
+fixture or source page of any other component, or of the owning component
+without the internal declaration, names one.
+The harness renders the fixtures of a page whose styles implementation is
+internal with that page's `dist/internal/<slug>.css`, beside the CSS modules the
+fixture needs, in the fixture, claims and visual checks. The internal file is in
+no CSS module, bundle or entry point. The styles `index.md`
 lists no interactive page yet. Rendering and indexing an interactive page with
 a public implementation is later work.
 
@@ -369,7 +388,7 @@ it; its row says so.
 
 | USWDS component     | Scope                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |
-| Accordion           | Excluded: defining behaviour needs JavaScript                             |
+| Accordion           | Interactive, with an internal styles implementation (`accordion`)         |
 | Alert               | Included (`alert`)                                                        |
 | Banner              | Excluded: defining behaviour needs JavaScript                             |
 | Breadcrumb          | Included (`breadcrumb`)                                                   |
@@ -474,8 +493,9 @@ Rules:
   section (the notes on how modifiers combine) by hand.
 - `<!-- accessibility -->` takes no argument and goes at the top level, never
   inside a package block, as the last block of the `## Guarantees` section. A
-  `kind: static` page with an `accessibility` declaration has it exactly once;
-  any other page must not have it. The section lists the claimed families with
+  `kind: static` page with an `accessibility` declaration has it exactly once, and
+  so does an interactive page that declares one, after its `<!-- behaviour -->`
+  marker; any other page must not have it. The section lists the claimed families with
   their criteria, the non-colour cues and the families not claimed. The
   `accessibility` declaration itself is removed from the front matter of the
   styles and React pages.

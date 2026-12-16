@@ -153,6 +153,36 @@ function changedAsset(baseRoot, headRoot) {
 }
 
 /**
+ * The slugs of the pages whose internal stylesheet (`dist/internal/<slug>.css`,
+ * the slug being the file's base name) was added, removed or changed between
+ * two styles package roots, sorted.
+ */
+function changedInternalSlugs(baseRoot, headRoot) {
+  const list = (root) => {
+    try {
+      return readdirSync(join(root, 'dist/internal')).filter((file) =>
+        file.endsWith('.css'),
+      )
+    } catch {
+      return []
+    }
+  }
+  const base = new Set(list(baseRoot))
+  const head = new Set(list(headRoot))
+  return [...new Set([...base, ...head])]
+    .filter(
+      (file) =>
+        !base.has(file) ||
+        !head.has(file) ||
+        !readFileSync(join(baseRoot, 'dist/internal', file)).equals(
+          readFileSync(join(headRoot, 'dist/internal', file)),
+        ),
+    )
+    .map((file) => file.slice(0, -'.css'.length))
+    .sort()
+}
+
+/**
  * Chooses the components to run.
  *
  * `pages` are the head component pages, `changedPaths` the repository paths
@@ -185,9 +215,28 @@ export function affectedComponents({
     )
   }
 
+  const internal = changedInternalSlugs(baseStyles, headStyles)
+  const owners = new Set(
+    pages
+      .filter(
+        (candidate) =>
+          candidate.data.kind === 'interactive' && enrolled(candidate),
+      )
+      .map((candidate) => candidate.slug),
+  )
+  const orphan = internal.find((slug) => !owners.has(slug))
+  if (orphan !== undefined) {
+    return allResult(
+      `dist/internal/${orphan}.css changed and no enrolled interactive page owns it`,
+    )
+  }
+
   const components = []
   for (const page of pages.filter(
-    (candidate) => candidate.data.kind === 'static' && enrolled(candidate),
+    (candidate) =>
+      (candidate.data.kind === 'static' ||
+        candidate.data.kind === 'interactive') &&
+      enrolled(candidate),
   )) {
     const reasons = []
     if (changed.names.size > 0) {
@@ -210,6 +259,9 @@ export function affectedComponents({
           `module ${name} changed (loaded by ${loads.get(name).join(', ')})`,
         )
       }
+    }
+    if (internal.includes(page.slug)) {
+      reasons.push(`internal CSS dist/internal/${page.slug}.css changed`)
     }
     if (changedPaths.includes(`components/pages/${page.slug}.md`))
       reasons.push('component page changed')

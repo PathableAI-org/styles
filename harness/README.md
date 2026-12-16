@@ -23,7 +23,11 @@ and `@pathableai/react`, and their tests.
 
 Build the styles package with `pnpm --filter @pathableai/styles build` and
 React with `pnpm --filter @pathableai/react build`. A check that finds the
-styles build missing says so and names that command.
+styles build missing says so and names that command. `internalCssPath` in
+`css.mjs` reads `dist/internal/<slug>.css` through the package root, the
+documented exception for internal stylesheets, which have no export; the
+fixture checks link it beside the CSS modules of a page with an internal
+styles implementation.
 
 ## Exports
 

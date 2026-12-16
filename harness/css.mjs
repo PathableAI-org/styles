@@ -1,7 +1,7 @@
 /** Locates the compiled stylesheets through the @pathableai/styles dependency. */
 
 import { existsSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -59,4 +59,17 @@ export function installedStylesRoot() {
 export function stylesPackageRoot() {
   stylesCssPath()
   return installedStylesRoot()
+}
+
+/**
+ * The absolute path of the internal stylesheet of the component page `slug`
+ * (`dist/internal/<slug>.css` in the installed styles package), or undefined
+ * when the package has none. An internal stylesheet has no export and is in no
+ * manifest module: only a page whose styles implementation is internal has
+ * one, and the harness links it beside the modules when it renders that
+ * page's fixtures.
+ */
+export function internalCssPath(slug) {
+  const path = join(installedStylesRoot(), 'dist', 'internal', `${slug}.css`)
+  return existsSync(path) ? path : undefined
 }

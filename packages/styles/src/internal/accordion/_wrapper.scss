@@ -1,0 +1,122 @@
+// packages/styles/src/internal/accordion/_wrapper.scss
+//
+// Wraps usa-accordion as pathable-accordion, for the internal accordion
+// implementation. Loaded by ../_accordion.scss inside the pathable.components
+// layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `aria-expanded` and `hidden` only)
+// Requires .usa-* on DOM: No
+
+@use 'sass:map';
+@use 'uswds-core' as *;
+
+@use 'usa-accordion/src/styles';
+
+// The accordion and its bordered modifier. Single-open and multiple-open
+// accordions look the same: `data-allow-multiple` on the wrapper is read only
+// by behaviour, never by CSS.
+.pathable-accordion {
+  @extend .usa-accordion;
+}
+
+.pathable-accordion--bordered {
+  @extend .usa-accordion--bordered;
+}
+
+.pathable-accordion__heading {
+  @extend .usa-accordion__heading;
+}
+
+.pathable-accordion__button {
+  @extend .usa-accordion__button;
+}
+
+.pathable-accordion__content {
+  @extend .usa-accordion__content;
+}
+
+// The icon sits at the end of the button, in the inline direction. The
+// PathAble theme keeps the USWDS default start position, which USWDS changes
+// per accordion with its end modifier, so the wrapper takes the end modifier's
+// rules for every accordion. Extending the modifier gives
+// `.pathable-accordion .pathable-accordion__button`, which sets the padding,
+// the icon position and, in forced colours, the position of the icon drawn
+// there. The right-to-left rules USWDS writes with them are the document's own
+// direction, not script state.
+.pathable-accordion {
+  @extend .usa-accordion--icon-end;
+}
+
+// USWDS draws the plus and minus icon as a background image of the button, and
+// the text-contrast check cannot decide the contrast of text on an element that
+// has a background image, so the button's own text was never measured. The
+// icon is drawn on the button's `::after` instead, as the same USWDS mask icon
+// the forced colours rule draws on `::before`, in the ink colour at the same
+// size and place, and the button has no background image. The minus shows
+// while the section is expanded and the plus while it is collapsed. In forced
+// colours USWDS draws its own icon, so this one is not drawn.
+// USWDS deviation DEV-121.
+$accordion-icon-ink: (
+  svg-height: 20,
+  svg-width: 20,
+  height: 3,
+  color: 'ink',
+);
+
+.pathable-accordion__button,
+.pathable-accordion__button:hover,
+.pathable-accordion__button[aria-expanded='false'],
+.pathable-accordion__button[aria-expanded='false']:hover {
+  background-image: none;
+}
+
+.pathable-accordion__button {
+  // USWDS deviation DEV-122: the button takes the brand body font, and the
+  // font size and line height USWDS's normalize gives a button (100 % of the
+  // heading's size, 1.15), so the label is typeset at the accordion's body
+  // size and follows the root font size. The bold weight USWDS sets is kept.
+  font-family: var(--pathable-font-body);
+  font-size: 100%;
+  line-height: 1.15;
+  position: relative;
+
+  &::after {
+    @include add-color-icon(
+      map.merge(
+        $accordion-icon-ink,
+        (
+          'name': 'remove',
+        )
+      )
+    );
+    content: '';
+    inset-block-start: calc(50% - #{units(1.5)} - 1px);
+    inset-inline-end: units(2.5);
+    pointer-events: none;
+    position: absolute;
+  }
+
+  &[aria-expanded='false']::after {
+    @include add-color-icon(
+      map.merge(
+        $accordion-icon-ink,
+        (
+          'name': 'add',
+        )
+      )
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  .pathable-accordion__button::after,
+  .pathable-accordion__button[aria-expanded='false']::after {
+    display: none;
+  }
+}
+
+// A collapsed panel is hidden. The user agent already hides `hidden`; this
+// keeps it hidden if a consumer's rule sets `display` on the panel.
+.pathable-accordion__content[hidden] {
+  display: none;
+}

@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { manifestPath } from './css.mjs'
+import { internalCssPath, manifestPath } from './css.mjs'
 
 /** The parsed dist/css/manifest.json; throws if the styles package is unbuilt. */
 export function readManifest() {
@@ -17,6 +17,13 @@ export function readManifest() {
 /** The href of a module's stylesheet as the harness serves it. */
 export const moduleHref = (manifest, name) =>
   `/dist/css/${manifest.modules.find((module) => module.name === name).file}`
+
+/**
+ * The href of the internal stylesheet of the page `slug`, as the harness serves
+ * it, or undefined when the styles package has none for it.
+ */
+export const internalHref = (slug) =>
+  internalCssPath(slug) === undefined ? undefined : `/dist/internal/${slug}.css`
 
 /** page.html with `hrefs` linked as stylesheets, in order. */
 export function renderPage(hrefs) {

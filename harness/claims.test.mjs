@@ -940,6 +940,74 @@ test('a run covers one fixture, one component or every page', () => {
   assert.deepEqual([...new Set(pairs(idle, 'pass'))], ['beta/default'])
 })
 
+test('an interactive page declares claims that are evaluated on its HTML fixtures', () => {
+  const scratch = scratchOf({
+    'panel-ok': {
+      kind: 'interactive',
+      fixtures: {
+        default:
+          '<button type="button" aria-expanded="false" aria-controls="p">Details</button><div id="p" hidden>More</div>',
+      },
+      claims: { 'name-role-state': cases('default') },
+    },
+    'panel-bad': {
+      kind: 'interactive',
+      fixtures: {
+        default:
+          '<button type="button" aria-expanded="false" aria-controls="p"></button><div id="p" hidden>More</div>',
+      },
+      claims: { 'name-role-state': cases('default') },
+    },
+  })
+  const run = runClaims(scratch)
+  assert.equal(run.status, 1, run.stderr)
+  assert.equal(run.report.declarationErrors.length, 0)
+  const passed = rowsOf(run, {
+    component: 'panel-ok',
+    family: 'name-role-state',
+  })
+  assert.ok(passed.length > 0)
+  for (const row of passed) assert.equal(row.result, 'pass', row.detail)
+  const failed = rowsOf(run, {
+    component: 'panel-bad',
+    family: 'name-role-state',
+    checker: 'name-role-state/axe',
+  })
+  assert.ok(failed.length > 0)
+  for (const row of failed) assert.equal(row.result, 'violation', row.detail)
+
+  // The page is a target by its slug, as a static page is.
+  const only = runClaims(scratch, ['panel-ok'])
+  assert.equal(only.status, 0, only.stderr)
+})
+
+test('an interactive page declaration is validated like a static one', () => {
+  const scratch = scratchOf({
+    panel: {
+      kind: 'interactive',
+      fixtures: { default: '<p>Text</p>' },
+      claims: {},
+    },
+  })
+  writeFileSync(
+    join(scratch, 'components', 'pages', 'panel.md'),
+    pageMarkdown(
+      'panel',
+      { families: { nonsense: { cases: ['default'] } } },
+      'interactive',
+    ),
+  )
+  const run = runClaims(scratch)
+  assert.equal(run.status, 1)
+  assert.ok(
+    run.report.declarationErrors.some((error) =>
+      /panel\.md: accessibility: unknown family "nonsense"/u.test(error),
+    ),
+    JSON.stringify(run.report.declarationErrors),
+  )
+  assert.deepEqual(run.report.results, [])
+})
+
 test('an unknown component or fixture target is an error', () => {
   const scratch = scratchOf({
     alpha: { fixtures: { one: '<p>One</p>' }, claims: {} },

@@ -141,7 +141,7 @@ test('a page without a declaration is not enrolled and has no declaration errors
 test('rejects a declaration on a page that is not static', () => {
   only(
     declarationErrors(page(declaration(), 'token'), { fixturesRoot }),
-    'only a static page',
+    'only a static or an interactive page may declare accessibility claims',
   )
 })
 

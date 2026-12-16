@@ -1185,16 +1185,19 @@ const presenceRule = z.refine(
   },
 )
 
-/** The full rules: presence, a static page only, then the declaration. */
+/** The full rules: presence, a static or interactive page only, then the declaration. */
 const fullAccessibility = (slug, isSelector) =>
   z
     .looseObject({})
     .check(presenceRule)
     .refine(
-      (data) => data.accessibility === undefined || data.kind === 'static',
+      (data) =>
+        data.accessibility === undefined ||
+        data.kind === 'static' ||
+        data.kind === 'interactive',
       {
         error: ({ input }) =>
-          `accessibility: only a static page may declare accessibility claims; this page is "${input.kind}"`,
+          `accessibility: only a static or an interactive page may declare accessibility claims; this page is "${input.kind}"`,
       },
     )
     .pipe(

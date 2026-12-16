@@ -32,16 +32,27 @@ export function families(claims) {
   return map
 }
 
-/** A component page of kind static, with a declaration unless it is null. */
-export function pageMarkdown(slug, declaration) {
-  const data = { name: slug, slug, kind: 'static' }
+/**
+ * A component page of the given kind (static, or interactive with a public
+ * styles implementation), with a declaration unless it is null.
+ */
+export function pageMarkdown(slug, declaration, kind = 'static') {
+  const data = {
+    name: slug,
+    slug,
+    kind,
+    ...(kind === 'interactive'
+      ? { implementations: { styles: 'public' } }
+      : {}),
+  }
   if (declaration) data.accessibility = declaration
   return `---\n${stringify(data)}---\n\n# ${slug}\n`
 }
 
 /**
  * A scratch repository folder with `components/pages/` and `fx/` (the fixtures).
- * `probes` maps a slug to `{ fixtures, claims, states, regions }`; `claims`
+ * `probes` maps a slug to `{ fixtures, claims, states, regions, kind }`
+ * (`kind` is static unless it is `interactive`); `claims`
  * maps a family to its entry. Reflow, which cannot be not applicable,
  * defaults to every fixture.
  */
@@ -69,7 +80,7 @@ export function scratchOf(probes) {
       : null
     writeFileSync(
       join(scratch, 'components', 'pages', `${slug}.md`),
-      pageMarkdown(slug, declaration),
+      pageMarkdown(slug, declaration, probe.kind),
     )
   }
   return scratch

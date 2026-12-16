@@ -267,15 +267,60 @@ for (const [label, head, path] of [
   })
 }
 
-test('only static enrolled pages are candidates', () => {
-  const result = affectedComponents({
-    pages: [page('alert', true, 'interactive')],
-    changedPaths: ['components/pages/alert.md'],
-    baseStyles: build(),
-    headStyles: build(),
-    root: ROOT,
-  })
-  assert.equal(result.mode, 'none')
+test('only enrolled static and interactive pages are candidates', () => {
+  const affected = (pages) =>
+    affectedComponents({
+      pages,
+      changedPaths: ['components/pages/alert.md'],
+      baseStyles: build(),
+      headStyles: build(),
+      root: ROOT,
+    })
+  const enrolledInteractive = affected([page('alert', true, 'interactive')])
+  assert.equal(enrolledInteractive.mode, 'some')
+  assert.deepEqual(
+    enrolledInteractive.components.map(({ slug }) => slug),
+    ['alert'],
+  )
+  assert.equal(affected([page('alert', false, 'interactive')]).mode, 'none')
+  assert.equal(affected([page('alert', true, 'utility')]).mode, 'none')
+})
+
+test('a changed internal stylesheet selects the enrolled interactive page that owns it', () => {
+  const affected = (
+    baseCss,
+    headCss,
+    pages = [page('accordion', true, 'interactive')],
+  ) =>
+    affectedComponents({
+      pages,
+      changedPaths: [],
+      baseStyles: build(
+        MODULES,
+        {},
+        { 'dist/internal/accordion.css': baseCss },
+      ),
+      headStyles: build(
+        MODULES,
+        {},
+        { 'dist/internal/accordion.css': headCss },
+      ),
+      root: ROOT,
+    })
+  const changed = affected('.a { color: red }', '.a { color: blue }')
+  assert.equal(changed.mode, 'some')
+  assert.deepEqual(changed.components, [
+    {
+      slug: 'accordion',
+      reasons: ['internal CSS dist/internal/accordion.css changed'],
+    },
+  ])
+  assert.equal(affected('.a { color: red }', '.a { color: red }').mode, 'none')
+  const orphan = affected('.a {}', '.a { color: blue }', [
+    page('accordion', false, 'interactive'),
+  ])
+  assert.equal(orphan.mode, 'all')
+  assert.match(orphan.reason, /dist\/internal\/accordion\.css changed/u)
 })
 
 test('the command line names --all or --base with its build folders', () => {

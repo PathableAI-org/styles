@@ -14,15 +14,22 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
 import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 
+import { relativeUrls } from './build-css-modules.mjs'
 import { isUsaNode } from './strip-usa-selectors.mjs'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -46,6 +53,71 @@ export function usaSelectors(css) {
   return found
 }
 
+const INTERNAL_PREFIX = 'dist/internal/'
+
+/** The classes in the selectors of `css` that belong to the page `slug`: `pathable-<slug>` and its elements and modifiers. */
+function classesOfPage(css, slug) {
+  const own = new RegExp(`^pathable-${slug}(?:__|--|$)`, 'u')
+  const classes = new Set()
+  postcss.parse(css).walkRules((rule) => {
+    selectorParser((selectors) => {
+      selectors.walkClasses((node) => {
+        if (own.test(node.value)) classes.add(node.value)
+      })
+    }).processSync(rule.selector)
+  })
+  return classes
+}
+
+/**
+ * The problems of the internal stylesheets of a packed package. `files` maps a
+ * package-relative path to its text, for every CSS file and
+ * `dist/css/manifest.json`; `sources` lists the page slugs that have a source
+ * `src/internal/` entry. Each slug needs `dist/internal/<slug>.css`, and the
+ * classes it defines for its page (`pathable-<slug>` and its elements and
+ * modifiers) may appear in no CSS file outside `dist/internal/` and not in the
+ * CSS file manifest, so an internal file stays out of every public bundle,
+ * module and entry point.
+ */
+export function internalCssProblems(
+  files,
+  sources,
+  packedPaths = files.keys(),
+) {
+  const problems = []
+  for (const slug of sources) {
+    const path = `${INTERNAL_PREFIX}${slug}.css`
+    if (!files.has(path)) {
+      problems.push(`the packed package lacks ${path}`)
+      continue
+    }
+    const packed = new Set(packedPaths)
+    for (const url of relativeUrls(files.get(path))) {
+      if (!packed.has(posix.join(INTERNAL_PREFIX, url))) {
+        problems.push(
+          `${path} names ${url}, which is not a file of the packed package: inline the asset as a data URI`,
+        )
+      }
+    }
+    const classes = classesOfPage(files.get(path), slug)
+    if (classes.size === 0) {
+      problems.push(`${path} defines no pathable-${slug} class`)
+    }
+    for (const [other, text] of files) {
+      if (other.startsWith(INTERNAL_PREFIX)) continue
+      const found = other.endsWith('.css')
+        ? classesOfPage(text, slug)
+        : new Set([...classes].filter((name) => text.includes(name)))
+      for (const name of [...found].sort()) {
+        problems.push(
+          `${other} holds .${name}, an internal class of ${path}: the internal file stays out of every public CSS file and the CSS file manifest`,
+        )
+      }
+    }
+  }
+  return problems
+}
+
 function cssFiles(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
@@ -66,7 +138,30 @@ export function checkPackedCss() {
     const unpacked = join(work, 'package')
     const files = cssFiles(unpacked)
     if (files.length === 0) throw new Error('the packed package has no CSS')
+    const texts = new Map(
+      [...files, join(unpacked, 'dist/css/manifest.json')].map((file) => [
+        relative(unpacked, file),
+        readFileSync(file, 'utf8'),
+      ]),
+    )
+    const internalDir = join(packageRoot, 'src/internal')
+    const sources = existsSync(internalDir)
+      ? readdirSync(internalDir, { withFileTypes: true })
+          .map((entry) =>
+            entry.isDirectory()
+              ? undefined
+              : entry.name.replace(/^_/u, '').replace(/\.scss$/u, ''),
+          )
+          .filter(Boolean)
+      : []
     return {
+      internal: internalCssProblems(
+        texts,
+        sources,
+        readdirSync(unpacked, { recursive: true }).map((path) =>
+          path.split(sep).join('/'),
+        ),
+      ),
       checked: files.length,
       failures: files
         .map((file) => ({
@@ -81,7 +176,12 @@ export function checkPackedCss() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { checked, failures } = checkPackedCss()
+  const { checked, failures, internal } = checkPackedCss()
+  if (internal.length > 0) {
+    for (const problem of internal)
+      console.error(`[check-packed-css] ${problem}`)
+    process.exit(1)
+  }
   if (failures.length > 0) {
     for (const { file, selectors } of failures) {
       console.error(

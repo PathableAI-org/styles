@@ -756,8 +756,16 @@ async function openFixture({ side, fixture, viewport, condition }) {
     const missing = new Set()
     // The markup is in the served page, so networkidle awaits its images and
     // sprite requests and a late 404 reaches `missing`.
+    // A page whose styles implementation is internal has a stylesheet that
+    // the bundle does not hold: render its fixtures with that file too.
+    const slug = fixture.split('/')[0]
+    const internal = existsSync(
+      join(WORKTREES[side], 'packages/styles/dist/internal', `${slug}.css`),
+    )
+      ? `<link rel="stylesheet" href="/dist/internal/${slug}.css" />\n  </head>`
+      : '</head>'
     const state = {
-      html: BUNDLE_PAGE.replace(
+      html: BUNDLE_PAGE.replace('</head>', () => internal).replace(
         '<main id="fixture"></main>',
         () => `<main id="fixture">${htmlOf[side].get(fixture)}</main>`,
       ),

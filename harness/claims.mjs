@@ -1,12 +1,13 @@
 /**
- * Verifies the accessibility claims a static component page declares in its
+ * Verifies the accessibility claims a static or an interactive component page declares in its
  * `accessibility` front matter (claims-declaration.mjs): the structural
  * families here and the visual ones (claims-visual.mjs).
  *
  *   node harness/claims.mjs [--base <git ref>] [--shard <id> | --declarations-only]
  *     [<slug> | <slug>/<fixture> …]
  *
- * With no target, every static page runs. A static page with no declaration
+ * With no target, every static page and every interactive page that declares
+ * claims runs. A static page with no declaration
  * is a declaration error, which stops the run before anything is checked.
  * Each fixture is built into a page exactly
  * as axe.mjs builds it, then checked under the conditions its families need:
@@ -341,7 +342,14 @@ function readAffected(file) {
  * Throws for a slug or fixture that does not exist.
  */
 export function selectTargets(pages, targets, root) {
-  const statics = pages.filter((page) => page.data.kind === 'static')
+  // A static page, and an interactive page that declares accessibility claims,
+  // which are checked on its HTML fixtures.
+  const statics = pages.filter(
+    (page) =>
+      page.data.kind === 'static' ||
+      (page.data.kind === 'interactive' &&
+        page.data.accessibility !== undefined),
+  )
   if (targets.length === 0)
     return statics.map((page) => ({ page, fixtures: null }))
   const selected = new Map()
@@ -350,7 +358,7 @@ export function selectTargets(pages, targets, root) {
     const page = statics.find((candidate) => candidate.slug === slug)
     if (!page || extra.length > 0) {
       throw new Error(
-        `unknown target "${target}": no static component "${slug}"`,
+        `unknown target "${target}": no static component or enrolled interactive component "${slug}"`,
       )
     }
     const entry = selected.get(slug) ?? { page, whole: false, names: new Set() }
@@ -1180,7 +1188,7 @@ async function loadFixture(env, condition, slug, name, visual = false) {
   const html = readFixtures(root, { folders: [slug] })[0].fixtures.get(
     name,
   ).source
-  const { names, page: pageHtml } = modulePage(html, manifest)
+  const { names, page: pageHtml } = modulePage(html, manifest, slug)
   state.html = pageHtml
   if (condition.fontSizes) {
     await cdp.send('Page.setFontSizes', { fontSizes: DEFAULT_FONT_SIZES })

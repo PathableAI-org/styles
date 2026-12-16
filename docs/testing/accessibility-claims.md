@@ -1,7 +1,8 @@
 # Accessibility claims
 
 A static component page can declare the accessibility claims it makes, and the
-claims runner decides each one in a browser. This document owns the list of
+claims runner decides each one in a browser. An interactive page may declare
+them too, and they are decided on its canonical HTML fixtures the same way. This document owns the list of
 claim families, the declaration format, the checks and the commands.
 An enrolled page shows its claims, their criteria, its non-colour cues and the
 families it does not claim in an Accessibility section, generated from the
@@ -518,7 +519,15 @@ that only exists under `prefers-reduced-motion: no-preference` passes.
 ## Declaration
 
 Every static page declares its claims in a required `accessibility` front
-matter field. No other kind of page may. The example below is one page's
+matter field. An interactive page may declare it too; it is optional there, and
+once declared it is validated and evaluated like a static page's, on the
+fixtures in `fixtures/<slug>/`. No other kind of page may. The claims of an
+interactive page cover what its fixtures show, the styling of each state the
+fixtures hold; the behaviour that moves between states is verified by the
+page's `.feature` file. A fixture of a page whose styles implementation is
+internal is rendered with the page's internal stylesheet,
+`dist/internal/<slug>.css`, linked after the CSS modules the fixture needs, so
+every family measures the styled component. The example below is one page's
 declaration.
 
 ```yaml
@@ -685,8 +694,8 @@ targets before or after `--base`:
 | The enrolled set | `pnpm --filter @pathableai/harness check:claims`                      |
 | Base comparison  | add `--base origin/main` (CI uses `origin/<the pull request's base>`) |
 
-Without a target it covers every static page; a static page that declares
-nothing is a declaration error. Without `--base`, no declaration is compared and
+Without a target it covers every static page and every interactive page that
+declares claims; a static page that declares nothing is a declaration error. Without `--base`, no declaration is compared and
 the output says so; a full history (not a shallow clone) is needed for it. The base
 pages are read with `readPagesAt` of `@pathableai/component-pages` (the same error
 policy as the head read); a malformed base page, or a base ref with no
@@ -753,6 +762,9 @@ Every enrolled component runs (`all`) when:
 - the comparison of the two builds cannot be made: the base or head
   `dist/css/manifest.json` is missing or unreadable, a module was added or
   removed, or a module's compiled CSS file is missing from a build;
+- an internal stylesheet `dist/internal/<slug>.css` differs between the
+  builds and no enrolled interactive page owns it (the slug is the file's base
+  name);
 - a served asset differs between the builds: the harness also serves `fonts/`
   and `img/` from the styles package root, and any fixture may load them, so
   a file added, removed or differing in bytes under either folder selects
@@ -766,12 +778,14 @@ base and a build of the head
 (`affected:claims --base <ref> --base-styles <dir> [--head-styles <dir>]`; the
 head defaults to `packages/styles`). Otherwise a module has changed when its
 compiled CSS file differs in bytes between the two (`shared-*` modules are
-ordinary modules). An enrolled static component is affected when:
+ordinary modules). An enrolled component is affected when:
 
 - a fixture of it loads a changed module, taking the modules each fixture
   needs (`modulesFor`: the owners of its classes, what they require, `base` and
   `utilities`) from both manifests;
-- its page, `components/pages/<slug>.md`, changed; or
+- its page, `components/pages/<slug>.md`, changed;
+- for an interactive page, its internal stylesheet `dist/internal/<slug>.css`
+  differs between the two builds; or
 - a path under `fixtures/<slug>/` changed.
 
 A component lists every reason that applied, such as
@@ -780,7 +794,8 @@ or `fixture folder changed`. When none applies, the mode is `none`. The
 declarations run still checks every declaration and removed declaration.
 
 `check:claims --affected <file>` reads that file. Mode `some` targets its
-components, `all` targets every static page, and `none` is accepted only with
+components, `all` targets every static page and every interactive page that
+declares claims, and `none` is accepted only with
 `--declarations-only`; combining `--affected` with explicit targets is an
 error. The report's `affected` field holds the set, and the summary names the
 affected components and their reasons, or why every component ran.
@@ -840,7 +855,9 @@ it never publishes.
 
 ## Enrolling a component
 
-A new static page enrolls when it is added, in the same pull request.
+A new static page enrolls when it is added, in the same pull request. An
+interactive page enrolls by declaring `accessibility` and, from then on, cannot
+take it back.
 
 1. Add the `accessibility` field to the static page's front matter, with every
    family claimed or marked not applicable, and any `states` the claims need.

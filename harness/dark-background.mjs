@@ -326,7 +326,7 @@ export async function runSweep(named, root) {
         for (const [name, { source }] of fixtures) {
           const file = `${name}.html`
           const html = wrapInDarkBackground(source)
-          const { names, page: pageHtml } = modulePage(html, manifest)
+          const { names, page: pageHtml } = modulePage(html, manifest, folder)
           state.html = pageHtml
           await page.goto(`${ORIGIN}/`)
           await assertStylesheetsLoaded(
