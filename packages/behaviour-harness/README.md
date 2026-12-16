@@ -3,7 +3,8 @@
 `@pathableai/behaviour-harness` is a private workspace package. It parses,
 lints and checks [behaviour specifications](../../GLOSSARY.md) (the Gherkin
 `<slug>.feature` files beside interactive component pages) against the step
-registry and the declared conformance targets. It runs no browser. No
+registry and the declared conformance targets. Its checks run no
+browser; its runner and walks drive one through Playwright. No
 workspace depends on it; root scripts and CI call it.
 
 Terms: [Behaviour specification](../../GLOSSARY.md),
@@ -54,10 +55,62 @@ target, when a feature declares no target, or when a step names an example
 From the repository root, or with `--filter @pathableai/behaviour-harness`:
 
 - `pnpm --filter @pathableai/behaviour-harness test` runs the package's tests.
+- `pnpm --filter @pathableai/behaviour-harness test:browser` runs the browser
+  tests (Playwright; the styles build must exist). `pnpm test` launches no
+  browser.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions. Pass feature file paths after `--` (or run
   `node check.mjs <file>...` here) to also lint them, check their steps and run
   the contract check. It exits 1 and prints `file:line: message` for each
   problem.
 
-Both run in `pnpm test:tooling`.
+`test` and `check` run in `pnpm test:tooling`; `test:browser` does not yet run
+in CI.
+
+## Running a feature
+
+`loadFeature` ([`feature.mjs`](feature.mjs)) checks a feature as `check`
+does and loads it. `runFeature` ([`run.mjs`](run.mjs)) takes a Playwright page
+and the loaded feature and returns the failures; an empty list is a pass.
+Steps run through the registry's definitions, with the world
+`{ page, target, example }`.
+
+- **Scenarios.** Each non-`@invariant` scenario runs against each `@target:`
+  target: the Background steps, then its own. A failing step fails the
+  scenario and names `file:line`, the step and the target.
+- **Invariants.** An `@invariant` scenario's steps (after an optional
+  `Given the "X" example`, which limits it to that example) are assertions
+  that must hold in every state a walk reaches. A walk renders the example,
+  then checks every applicable invariant, and axe, in the initial state and
+  after every step of every sequence.
+- **Action alphabet.** From the rendered page: `I press the "<name>" button`
+  for each button with `aria-expanded`, plus `I press Enter`, `I press Space`,
+  `I press Tab` and `I press Shift+Tab`.
+- **Exhaustive walk.** Every sequence up to the length bound on each example's
+  default rendering, shortest first, each from a fresh render. It stops at the
+  first failure, so the sequence reported is the shortest.
+- **Random runs.** A seeded generator (mulberry32) draws only the
+  configuration (example, panel count, initially open panels) and each run
+  walks that configuration up to the run length. A failure prints the seed, the
+  configuration and the shortest failing sequence.
+- **Axe.** `@axe-core/playwright` with its default rules less the page-level
+  rules in `fixtures/checks/axe-rules.mjs`, the set the fixture check uses. Any
+  violation or incomplete result fails. It runs once per distinct DOM state
+  (keyed by the serialized document) across the whole run.
+
+### Bounds
+
+[`walk-config.mjs`](walk-config.mjs) holds every bound, with environment
+overrides. The defaults are provisional until real targets are timed.
+
+| Variable                    | Default | Bound                                    |
+| --------------------------- | ------- | ---------------------------------------- |
+| `BEHAVIOUR_WALK_LENGTH`     | 3       | Longest sequence of the exhaustive walk  |
+| `BEHAVIOUR_WALK_SEED`       | 1       | Seed of the random runs                  |
+| `BEHAVIOUR_WALK_RUNS`       | 5       | Random configurations per target         |
+| `BEHAVIOUR_WALK_RUN_LENGTH` | 3       | Longest sequence in each random run      |
+| `BEHAVIOUR_WALK_MAX_PANELS` | 5       | Most panels a random configuration draws |
+
+A value that is not a whole number in range is an error. Cost grows with the
+alphabet to the power of the length: on the reference accordion (seven
+actions) length 3 takes about 36 seconds and length 4 more than 5 minutes.

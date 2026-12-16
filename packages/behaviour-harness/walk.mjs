@@ -1,0 +1,223 @@
+/**
+ * Invariant walks: action sequences against a rendered example, checking
+ * every invariant scenario and axe after every step.
+ *
+ * - The exhaustive walk tries every sequence over the page's actions up to
+ *   the configured length on the example's default rendering.
+ * - Seeded random runs draw configurations (example, panel count, initial
+ *   open set) and walk each one up to the random-run length.
+ *
+ * Each sequence starts from a fresh render. Lengths are tried in increasing
+ * order and a configuration stops at its first failure, so the failing
+ * sequence reported is the shortest, and the first in the action alphabet's
+ * order among those of that length.
+ */
+
+import { drawConfiguration, mulberry32, sequences } from './walk-plan.mjs'
+
+/** The key steps every walk may use, besides one press per expandable button. */
+const KEY_STEPS = [
+  'I press Enter',
+  'I press Space',
+  'I press Tab',
+  'I press Shift+Tab',
+]
+
+/**
+ * The action alphabet of the rendered page: a press step for each button with
+ * aria-expanded (by accessible name, as the browser computes it), then the key
+ * steps.
+ */
+export async function actionAlphabet(page) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+    const names = nodes
+      .filter(
+        (node) =>
+          !node.ignored &&
+          node.role?.value === 'button' &&
+          node.properties?.some((property) => property.name === 'expanded'),
+      )
+      .map((node) => node.name?.value ?? '')
+    return [
+      ...names.map((name) => `I press the "${name}" button`),
+      ...KEY_STEPS,
+    ]
+  } finally {
+    await cdp.detach()
+  }
+}
+
+/** Renders `example` of `target` in `page` and returns the world. */
+async function render(page, target, example, options) {
+  const world = { page, target, example: undefined }
+  await target.examples[example](page, options)
+  world.example = example
+  return world
+}
+
+/**
+ * Checks the current state: every applicable invariant scenario, then axe.
+ * Throws an Error naming what failed.
+ */
+async function checkState(world, { invariants, runner, axe }) {
+  for (const invariant of invariants) {
+    for (const step of invariant.steps) {
+      try {
+        await runner.run(world, step.text)
+      } catch (error) {
+        throw new Error(
+          `the invariant "${invariant.name}" failed at the step "${step.text}" (line ${step.line}): ${error.message}`,
+          { cause: error },
+        )
+      }
+    }
+  }
+  await axe.check(world.page)
+}
+
+/**
+ * Runs `sequence` on a rendered world, checking the state after each step.
+ * Returns the failure, with the 1-based step it came after, or null.
+ *
+ * @returns {Promise<{ sequence: string[], step: number, message: string } | null>}
+ */
+export async function runSequence(world, sequence, context) {
+  for (const [index, text] of sequence.entries()) {
+    try {
+      await context.runner.run(world, text)
+    } catch (error) {
+      return {
+        sequence: sequence.slice(0, index + 1),
+        step: index + 1,
+        message: `the step "${text}" failed: ${error.message}`,
+      }
+    }
+    try {
+      await checkState(world, context)
+    } catch (error) {
+      return {
+        sequence: sequence.slice(0, index + 1),
+        step: index + 1,
+        message: error.message,
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Walks one configuration: checks the initial state, then every sequence up
+ * to `length`, shortest first. Returns the first failure, or null.
+ *
+ * @returns {Promise<{ sequence: string[], step: number, message: string } | null>}
+ */
+export async function walkConfiguration({
+  page,
+  target,
+  example,
+  options,
+  invariants,
+  runner,
+  axe,
+  length,
+}) {
+  const applicable = invariants.filter(
+    (invariant) => invariant.example === null || invariant.example === example,
+  )
+  const context = { invariants: applicable, runner, axe }
+  let world = await render(page, target, example, options)
+  try {
+    await checkState(world, context)
+  } catch (error) {
+    return { sequence: [], step: 0, message: error.message }
+  }
+  const alphabet = await actionAlphabet(page)
+  for (const sequence of sequences(alphabet, length)) {
+    world = await render(page, target, example, options)
+    const failure = await runSequence(world, sequence, context)
+    if (failure) return failure
+  }
+  return null
+}
+
+/** Formats a failure so the run can be reproduced from the output alone. */
+function formatFailure({ target, example, header, configuration, failure }) {
+  const steps =
+    failure.sequence.length > 0
+      ? failure.sequence.map((text, index) => `  ${index + 1}. ${text}`)
+      : ['  (none: the initial state fails)']
+  return [
+    `walk failed on the target "${target.name}", example "${example}" (${header})`,
+    `configuration: ${JSON.stringify(configuration)}`,
+    `shortest failing sequence (${failure.sequence.length} step(s)):`,
+    ...steps,
+    `after step ${failure.step}: ${failure.message}`,
+  ].join('\n')
+}
+
+/**
+ * Walks every target of a feature: the exhaustive walk of each example, then
+ * the seeded random runs. Returns one formatted failure per failing walk.
+ *
+ * @param {any} page A Playwright page.
+ * @param {ReturnType<import('./feature.mjs').loadFeature>} model
+ * @param {ReturnType<import('./walk-config.mjs').walkBounds>} bounds
+ * @param {{ runner: any, axe: any }} services
+ * @returns {Promise<string[]>}
+ */
+export async function walkFeature(page, model, bounds, { runner, axe }) {
+  const failures = []
+  for (const target of model.targets) {
+    const examples = Object.keys(target.examples)
+    const shared = { page, target, invariants: model.invariants, runner, axe }
+    for (const example of examples) {
+      const failure = await walkConfiguration({
+        ...shared,
+        example,
+        options: undefined,
+        length: bounds.length,
+      })
+      if (failure) {
+        failures.push(
+          formatFailure({
+            target,
+            example,
+            header: `exhaustive walk up to ${bounds.length} step(s) on the default rendering`,
+            configuration: {},
+            failure,
+          }),
+        )
+      }
+    }
+    const random = mulberry32(bounds.seed)
+    for (let run = 1; run <= bounds.runs; run += 1) {
+      const drawn = drawConfiguration(random, {
+        examples,
+        maxPanels: bounds.maxPanels,
+        maxOpen: target.maxOpen,
+      })
+      const configuration = drawn
+      const options = { panels: drawn.panels, open: drawn.open }
+      const failure = await walkConfiguration({
+        ...shared,
+        example: drawn.example,
+        options,
+        length: bounds.runLength,
+      })
+      if (failure) {
+        failures.push(
+          formatFailure({
+            target,
+            example: drawn.example,
+            header: `random run ${run} of ${bounds.runs}, seed ${bounds.seed}, up to ${bounds.runLength} step(s); reproduce with BEHAVIOUR_WALK_SEED=${bounds.seed} BEHAVIOUR_WALK_RUNS=${bounds.runs} BEHAVIOUR_WALK_RUN_LENGTH=${bounds.runLength} BEHAVIOUR_WALK_MAX_PANELS=${bounds.maxPanels}`,
+            configuration,
+            failure,
+          }),
+        )
+      }
+    }
+  }
+  return failures
+}

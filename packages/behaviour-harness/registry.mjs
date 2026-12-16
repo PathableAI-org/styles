@@ -75,4 +75,13 @@ export const registry = [
     meaning:
       'The element that the button with exactly the given accessible name names in aria-controls is not visible.',
   },
+  {
+    pattern: 'every panel is visible exactly when its button is expanded',
+    meaning:
+      'For every button with an aria-expanded attribute, the element it names in aria-controls is visible when aria-expanded is "true" and not visible otherwise.',
+  },
+  {
+    pattern: 'at most one panel is expanded',
+    meaning: 'At most one button on the page has aria-expanded="true".',
+  },
 ]

@@ -1,0 +1,86 @@
+/**
+ * Loads a feature file for running: its targets, background, scenarios and
+ * invariants.
+ */
+
+import { checkFeature, formatProblem } from './check.mjs'
+import { parseFeature, featureTags } from './parse.mjs'
+import { createRunner } from './runner.mjs'
+import { targets as declaredTargets } from './targets.mjs'
+
+const GIVEN_EXAMPLE = 'the {example} example'
+
+/**
+ * Every Background and Scenario of a feature, Rules included. A Rule's
+ * Background steps follow the feature's.
+ */
+function collect(children, inherited, out) {
+  let background = inherited
+  for (const child of children) {
+    if (child.background) {
+      background = [...background, ...child.background.steps]
+    }
+  }
+  for (const child of children) {
+    if (child.rule) collect(child.rule.children, background, out)
+    if (child.scenario) out.push({ scenario: child.scenario, background })
+  }
+}
+
+/**
+ * Parses, checks and loads a feature. Throws, listing every problem, when the
+ * feature fails the lint, the step check or the target contract.
+ *
+ * @param {string} text
+ * @param {string} file
+ * @param {import('./target.mjs').Target[]} [targets]
+ */
+export function loadFeature(text, file, targets = declaredTargets) {
+  const problems = checkFeature(text, file, { targets })
+  if (problems.length > 0) {
+    throw new Error(
+      `the feature ${file} cannot run:\n${problems.map(formatProblem).join('\n')}`,
+    )
+  }
+  const { feature } = parseFeature(text, file).document
+  const runner = createRunner()
+  const named = featureTags(feature)
+    .filter((tag) => tag.name.startsWith('@target:'))
+    .map((tag) => tag.name.slice('@target:'.length))
+  const found = []
+  collect(feature.children, [], found)
+  const toStep = (step) => ({ text: step.text, line: step.location.line })
+  const scenarios = []
+  const invariants = []
+  for (const { scenario, background } of found) {
+    const isInvariant = scenario.tags.some((tag) => tag.name === '@invariant')
+    const steps = scenario.steps.map(toStep)
+    if (!isInvariant) {
+      scenarios.push({
+        name: scenario.name,
+        line: scenario.location.line,
+        background: background.map(toStep),
+        steps,
+      })
+      continue
+    }
+    // An optional leading Given names the example the invariant holds for.
+    const first = steps[0] && runner.match(steps[0].text)
+    const given = first?.pattern === GIVEN_EXAMPLE
+    invariants.push({
+      name: scenario.name,
+      line: scenario.location.line,
+      example: given ? first.args[0].getValue(null) : null,
+      steps: given ? steps.slice(1) : steps,
+    })
+  }
+  return {
+    file,
+    name: feature.name,
+    targets: named.map((name) =>
+      targets.find((target) => target.name === name),
+    ),
+    scenarios,
+    invariants,
+  }
+}

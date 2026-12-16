@@ -123,4 +123,30 @@ export const definitions = {
       `expected the panel of the button named "${name}" to be hidden`,
     )
   },
+
+  'every panel is visible exactly when its button is expanded': async ({
+    page,
+  }) => {
+    const controls = page.locator('button[aria-expanded]')
+    const names = await controls.evaluateAll((buttons) =>
+      buttons.map((button) => button.textContent.trim()),
+    )
+    for (const [index, name] of names.entries()) {
+      const state = await controls.nth(index).getAttribute('aria-expanded')
+      const visible = await (await panel(page, name)).isVisible()
+      assert.equal(
+        visible,
+        state === 'true',
+        `the panel of the button named "${name}" is ${visible ? 'visible' : 'hidden'} while aria-expanded is "${state}"`,
+      )
+    }
+  },
+
+  'at most one panel is expanded': async ({ page }) => {
+    const count = await page.getByRole('button', { expanded: true }).count()
+    assert.ok(
+      count <= 1,
+      `expected at most one button with aria-expanded="true", found ${count}`,
+    )
+  },
 }
