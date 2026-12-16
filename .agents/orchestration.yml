@@ -115,7 +115,7 @@ plan-approval:
 merge-rules: .agents/git-workflow.md#merge-timing
 merge-route: queue
 
-# Read by the shared parallel-delivery rules that orchestrate-spec and
+# Read by the shared parallel-delivery rules that orchestrate-epic and
 # orchestrate-milestone follow.
 parallel:
   hot-spots:

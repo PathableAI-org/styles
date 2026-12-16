@@ -24,11 +24,13 @@ additions to those, and how to file defects.
 ## Start
 
 From the person, take the delivery issue number. This is the profile's
-`intake`.
+`intake`. First compare the loaded plugin's version with the one this
+repository's guidance names, and stop or continue as
+[Plugin version](../../orchestration.md#plugin-version) says.
 
 1. Read the issue and its risk tier. When it is a child issue (it has a
    `parent` in `gh api repos/PathableAI-org/styles/issues/<n>`, or a "##
-   Parent" link), read the parent spec too: its Outcome, Out of scope and
+   Parent" link), read the parent epic too: its Outcome, Out of scope and
    Contract impact are accepted scope context, and the child's "What to build",
    Contract impact subset and Acceptance criteria define what this pull request
    must deliver; a parent item assigned to another child is not owed here.

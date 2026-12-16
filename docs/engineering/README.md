@@ -9,8 +9,8 @@ page first; each step below links to the page that gives the reasons.
 
 1. **A consumer need becomes an issue.** A consumer that cannot do something
    with the released packages files an issue here. A maintainer plans it by
-   interview, and `/pathable-engineering:to-spec` turns it into a delivery issue that states the
-   outcome and proposes a risk tier. Larger plans are split into draft specs
+   interview, and `/pathable-engineering:to-epic` turns it into an epic that states the
+   outcome and proposes a risk tier. Larger plans are split into draft epics
    first. See [Planning](planning.md) and
    [Git workflow](git-workflow.md#how-a-consumer-need-flows).
 2. **The risk tier sets the weight.** High work can break a consumer or change
