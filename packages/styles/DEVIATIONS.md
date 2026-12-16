@@ -1295,7 +1295,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/internal/accordion/_wrapper.scss
 - **USWDS does:** Draws the accordion's plus and minus icon as a background image of the button, with the button text over it.
 - **PathAble changes:** The button has no background image. The icon is drawn on its `::after` as the USWDS mask icon (`remove` while expanded, `add` while collapsed) in the ink colour, at the size and place USWDS gives it, and not drawn in forced colours, where USWDS draws its own on `::before`.
-- **Reason:** The text-contrast check cannot decide the contrast of text on an element that has a background image, so the button text was indeterminate and never measured. Text contrast of the button text is an acceptance criterion of the accordion (<https://github.com/PathableAI-org/styles/issues/1160>).
+- **Reason:** A background image under the button text makes axe's colour-contrast result incomplete, so the contrast of the button text cannot be decided, which the accessibility rule "an indeterminate result is never a pass" (`docs/testing/accessibility-claims.md`) treats as unverified; a mask on the pseudo-element does not (see <https://github.com/PathableAI-org/styles/issues/736> for the same defect on the select). Text contrast of the button text is an acceptance criterion of the accordion (<https://github.com/PathableAI-org/styles/issues/1160>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-accordion/src/styles/_usa-accordion.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 

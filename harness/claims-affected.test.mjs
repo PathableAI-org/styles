@@ -286,6 +286,43 @@ test('only enrolled static and interactive pages are candidates', () => {
   assert.equal(affected([page('alert', true, 'utility')]).mode, 'none')
 })
 
+test('a changed internal stylesheet selects the enrolled interactive page that owns it', () => {
+  const affected = (
+    baseCss,
+    headCss,
+    pages = [page('accordion', true, 'interactive')],
+  ) =>
+    affectedComponents({
+      pages,
+      changedPaths: [],
+      baseStyles: build(
+        MODULES,
+        {},
+        { 'dist/internal/accordion.css': baseCss },
+      ),
+      headStyles: build(
+        MODULES,
+        {},
+        { 'dist/internal/accordion.css': headCss },
+      ),
+      root: ROOT,
+    })
+  const changed = affected('.a { color: red }', '.a { color: blue }')
+  assert.equal(changed.mode, 'some')
+  assert.deepEqual(changed.components, [
+    {
+      slug: 'accordion',
+      reasons: ['internal CSS dist/internal/accordion.css changed'],
+    },
+  ])
+  assert.equal(affected('.a { color: red }', '.a { color: red }').mode, 'none')
+  const orphan = affected('.a {}', '.a { color: blue }', [
+    page('accordion', false, 'interactive'),
+  ])
+  assert.equal(orphan.mode, 'all')
+  assert.match(orphan.reason, /dist\/internal\/accordion\.css changed/u)
+})
+
 test('the command line names --all or --base with its build folders', () => {
   assert.deepEqual(parseAffectedArgs(['--all', 'a push']), { all: 'a push' })
   assert.deepEqual(

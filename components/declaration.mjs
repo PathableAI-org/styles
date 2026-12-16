@@ -1197,7 +1197,7 @@ const fullAccessibility = (slug, isSelector) =>
         data.kind === 'interactive',
       {
         error: ({ input }) =>
-          `accessibility: only a static page may declare accessibility claims, and an interactive page; this page is "${input.kind}"`,
+          `accessibility: only a static or an interactive page may declare accessibility claims; this page is "${input.kind}"`,
       },
     )
     .pipe(

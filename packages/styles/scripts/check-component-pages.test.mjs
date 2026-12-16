@@ -1191,7 +1191,12 @@ guarantees:
     slug: 'tokens-color',
   }
   const errors = checkPage(tokens, { css: utilityCss() })
-  assert.ok(includes(errors, 'only a static page may declare accessibility'))
+  assert.ok(
+    includes(
+      errors,
+      'only a static or an interactive page may declare accessibility claims',
+    ),
+  )
   assert.ok(!includes(errors, 'unknown front matter field'))
 })
 

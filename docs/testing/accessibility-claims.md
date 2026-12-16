@@ -780,7 +780,11 @@ ordinary modules). An enrolled static component is affected when:
 - a fixture of it loads a changed module, taking the modules each fixture
   needs (`modulesFor`: the owners of its classes, what they require, `base` and
   `utilities`) from both manifests;
-- its page, `components/pages/<slug>.md`, changed; or
+- its page, `components/pages/<slug>.md`, changed;
+- for an interactive page, its internal stylesheet `dist/internal/<slug>.css`
+  differs between the two builds (the slug is the file's base name); a changed
+  internal stylesheet that no enrolled interactive page owns runs every
+  enrolled component; or
 - a path under `fixtures/<slug>/` changed.
 
 A component lists every reason that applied, such as
