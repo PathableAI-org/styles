@@ -240,11 +240,13 @@ jobs:
               - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The behaviour harness, the behaviour specifications and the
-            # component pages it finds them through, and the styles source
-            # whose built CSS the reference accordion renders with.
+            # component pages it finds them through, the canonical fixtures
+            # its examples render, and the styles source whose built CSS the
+            # reference accordion renders with.
             behaviour_harness:
               - 'packages/behaviour-harness/**'
               - 'components/**'
+              - 'fixtures/**'
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
               - 'packages/styles/scripts/**'

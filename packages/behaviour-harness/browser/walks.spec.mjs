@@ -3,8 +3,8 @@ import { createAxeChecker } from '../a11y.mjs'
 import { loadFeature } from '../feature.mjs'
 import { createRunner } from '../runner.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
-import { defineTarget } from '../target.mjs'
-import { reference } from '../targets.mjs'
+import { withFault } from './plant-fault.mjs'
+import { selfTest as reference } from './self-test-target.mjs'
 import { actionAlphabet, runSequence } from '../walk.mjs'
 import { sequences } from '../walk-plan.mjs'
 
@@ -41,22 +41,8 @@ Feature: Planted accordion
 
 const BOUNDS = { length: 2, seed: 1, runs: 2, runLength: 2, maxPanels: 3 }
 
-/** A target whose examples run `fault` in the page after the reference render. */
-function faulty(fault) {
-  return defineTarget({
-    name: 'reference',
-    examples: Object.fromEntries(
-      Object.entries(reference.examples).map(([name, render]) => [
-        name,
-        async (page, options) => {
-          await render(page, options)
-          await page.evaluate(fault)
-        },
-      ]),
-    ),
-    maxOpen: reference.maxOpen,
-  })
-}
+/** The self-test target with `fault` planted. */
+const faulty = (fault) => withFault(reference, fault)
 
 const load = (text, target = reference) =>
   loadFeature(text, 'planted.feature', [target])

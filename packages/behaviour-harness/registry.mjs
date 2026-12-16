@@ -92,6 +92,18 @@ export const registry = [
       'For every button with an aria-expanded attribute, the element it names in aria-controls is visible when aria-expanded is "true" and not visible otherwise.',
   },
   {
+    pattern: 'every button names an existing panel',
+    kind: 'assertion',
+    meaning:
+      'Every button with an aria-expanded attribute names exactly one id in aria-controls, and exactly one element on the page has that id.',
+  },
+  {
+    pattern: 'every panel has hidden exactly when its button is collapsed',
+    kind: 'assertion',
+    meaning:
+      'For every button with an aria-expanded attribute, the element it names in aria-controls has the hidden attribute when aria-expanded is not "true", and does not have it when aria-expanded is "true".',
+  },
+  {
     pattern: 'at most one panel is expanded',
     kind: 'assertion',
     meaning: 'At most one button on the page has aria-expanded="true".',

@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@pathableai/component-pages": "workspace:*",
+    "@pathableai/fixtures": "workspace:*",
     "@pathableai/styles": "workspace:*"
   },
   "devDependencies": {
