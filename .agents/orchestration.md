@@ -38,7 +38,9 @@ plugin in it, to one reviewed commit:
 - Anthropic-hosted cloud sessions do not follow the pin. They use the copy of
   the plugin synced from claude.ai, which a maintainer updates there. A local
   session also uses that copy when the plugin is not installed from the
-  marketplace for this repository.
+  marketplace for this repository. To install it, open this repository in
+  Claude Code and trust it, so that the marketplace is added, then run
+  `claude plugin install pathable-engineering@pathable` once.
 - Nothing updates the pin automatically. Update it by hand, in one pull
   request that changes the pinned commit, the version named above, the links
   to the plugin in `.agents/git-workflow.md` (they name the same commit) and

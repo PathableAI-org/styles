@@ -185,9 +185,10 @@ guidance, and checks.
 ### No requirements
 
 This repository keeps no requirements and no operations expectations, so
-Delivery and Milestone grilling never park a decision for either. This
-replaces what the grilling skill's kind files say about parking those
-decisions:
+Delivery and Milestone grilling never park a decision for either. This section
+wins over the grilling skill's kind files, which park those decisions, and over
+its planning-file reference, which says a repository cannot change what a kind
+parks:
 
 - Put a decision that changes a published contract, such as a visible CSS
   change, to the person in the session, and record the answer under
