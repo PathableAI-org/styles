@@ -3,14 +3,23 @@
  * step's pattern. A definition receives the world and the step's arguments,
  * in pattern order, and throws when its outcome does not hold.
  *
- * The world is `{ page, target, example }`: a Playwright page, the
- * conformance target under test (see `target.mjs`) and, once a Given step has
- * named one, the current example's name. Definitions work at the DOM and ARIA
+ * The world is `{ page, target, example, lastAction }`: a Playwright page, the
+ * conformance target under test (see `target.mjs`), once a Given step has
+ * named one the current example's name, and, once an action step has run, its
+ * `lastAction`, which the runner sets before each action step:
+ * `{ text, pattern, args, focusedBefore, firstTabbable, lastTabbable }`, the
+ * step's text, matched pattern and arguments, whether an element other than
+ * the body had focus just before the step acted, and whether that element was
+ * the first or the last tabbable element of the page. For
+ * `I press {key} on the {string} button` the step acts when it presses the
+ * key, after it has focused the named button, so the definition refreshes
+ * those facts then and they describe that button. Definitions work at the DOM and ARIA
  * level only: they find controls by role and accessible name and never by an
  * implementation's classes or structure.
  */
 
 import assert from 'node:assert/strict'
+import { focusFacts } from './focus-facts.mjs'
 
 // Each `{key}` value the registry accepts is already Playwright's name for
 // that key, so definitions pass it to `page.keyboard.press` unchanged.
@@ -77,8 +86,15 @@ export const definitions = {
     await (await button(page, name)).click()
   },
 
-  'I press {key} on the {string} button': async ({ page }, key, name) => {
+  'I press {key} on the {string} button': async (world, key, name) => {
+    const { page } = world
     await (await button(page, name)).focus()
+    // The key is pressed on the named button, so the facts describe it.
+    assert.ok(
+      world.lastAction,
+      'the runner records the last action before it runs an action step',
+    )
+    Object.assign(world.lastAction, await page.evaluate(focusFacts))
     await page.keyboard.press(key)
   },
 
@@ -163,6 +179,23 @@ export const definitions = {
     assert.ok(
       count <= 1,
       `expected at most one button with aria-expanded="true", found ${count}`,
+    )
+  },
+  'focus is not lost': async ({ page, lastAction }) => {
+    if (!lastAction?.focusedBefore) return
+    const [key] = lastAction.args
+    const pressedKey =
+      lastAction.pattern === 'I press {key}' ||
+      lastAction.pattern === 'I press {key} on the {string} button'
+    if (pressedKey && key === 'Tab' && lastAction.lastTabbable) return
+    if (pressedKey && key === 'Shift+Tab' && lastAction.firstTabbable) return
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement
+      return Boolean(active) && active !== document.body
+    })
+    assert.ok(
+      focused,
+      `focus was on an element before the action "${lastAction.text}" and is on none now`,
     )
   },
 }

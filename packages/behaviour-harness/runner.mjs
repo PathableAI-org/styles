@@ -3,12 +3,14 @@
  * scenarios and walks use.
  */
 
+import { focusFacts } from './focus-facts.mjs'
 import { definitions } from './definitions.mjs'
 import { parameterTypes, registry } from './registry.mjs'
-import { compilePatterns } from './steps.mjs'
+import { compilePatterns, patternKinds } from './steps.mjs'
 
 /** A step runner over the registry and its definitions. */
 export function createRunner() {
+  const kinds = patternKinds(registry)
   const { expressions } = compilePatterns(
     registry.map((entry) => entry.pattern),
     parameterTypes,
@@ -35,10 +37,12 @@ export function createRunner() {
     /** Runs one step against `world`; throws when its outcome does not hold. */
     async run(world, text) {
       const { pattern, args } = match(text)
-      await definitions[pattern](
-        world,
-        ...args.map((arg) => arg.getValue(null)),
-      )
+      const values = args.map((arg) => arg.getValue(null))
+      if (kinds.get(pattern) === 'action') {
+        const facts = await world.page.evaluate(focusFacts)
+        world.lastAction = { text, pattern, args: values, ...facts }
+      }
+      await definitions[pattern](world, ...values)
     },
   }
 }

@@ -70,13 +70,16 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   tests (Playwright; the styles build must exist). `pnpm test` launches no
   browser.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
-  against its definitions. Pass feature file paths after `--` (or run
-  `node check.mjs <file>...` here) to also lint them, check their steps and run
-  the contract check. It exits 1 and prints `file:line: message` for each
-  problem.
+  against its definitions and every repository behaviour specification: the
+  `<slug>.feature` of each interactive page, found through
+  `@pathableai/component-pages`. Pass feature file paths after `--` (or run
+  `node check.mjs <file>...` here) to check only those, plus the registry. It
+  lints each file, checks its steps and runs the contract check. It exits 1 and
+  prints `file:line: message` for each problem.
 
-`test` and `check` run in `pnpm test:tooling`; `test:browser` does not yet run
-in CI.
+`test` and `check` run in `pnpm test:tooling`; `test:browser` runs in CI in
+the "Behaviour harness" job, which `CI result` requires. Contributor guide:
+[Behaviour specifications](../../docs/testing/behaviour-specifications.md).
 
 ## Running a feature
 
@@ -120,9 +123,13 @@ overrides. The defaults are provisional until real targets are timed.
 | `BEHAVIOUR_WALK_LENGTH`     | 3       | Longest sequence of the exhaustive walk  |
 | `BEHAVIOUR_WALK_SEED`       | 1       | Seed of the random runs                  |
 | `BEHAVIOUR_WALK_RUNS`       | 5       | Random configurations per target         |
-| `BEHAVIOUR_WALK_RUN_LENGTH` | 3       | Longest sequence in each random run      |
+| `BEHAVIOUR_WALK_RUN_LENGTH` | 2       | Longest sequence in each random run      |
 | `BEHAVIOUR_WALK_MAX_PANELS` | 5       | Most panels a random configuration draws |
 
 A value that is not a whole number in range is an error. Cost grows with the
 alphabet to the power of the length: on the reference accordion (seven
 actions) length 3 takes about 36 seconds and length 4 more than 5 minutes.
+A random run draws up to five panels, so its alphabet holds up to nine
+actions: at run length 3 one such run took more than 8 minutes, so the run
+length defaults to 2. With these defaults the accordion specification
+(`components/pages/accordion.feature`) runs in about 7 minutes.

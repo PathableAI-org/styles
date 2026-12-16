@@ -245,8 +245,9 @@ implemented and verified separately in each package that has an implementation.
 - **Sections**: `## When to use`, `## Guarantees` and `## The consumer owns`,
   in any order, after the title and a paragraph that starts with the summary.
 - **Behaviour specification**: the file `<slug>.feature` in the pages folder,
-  beside the page. The page check fails when it is missing. Its content is not
-  checked yet.
+  beside the page. The page check fails when it is missing. The behaviour
+  harness check lints it and checks its steps and targets
+  ([Behaviour specifications](../docs/testing/behaviour-specifications.md)).
 - **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
   once in the body, inside the `## Guarantees` section (before the next `##`
   heading), and on no other kind of page. The page check rejects a marker
@@ -749,7 +750,10 @@ rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 
 `behaviourFileProblems(pages, dir)` is the one rule here that reads the file
 system: an interactive page needs `<slug>.feature` beside it. It is exported
-beside the page-only rules and run by the same check. The agreement of
+beside the page-only rules and run by the same check.
+`behaviourSpecificationPaths(pages, dir)` is the one place the path rule is
+written: it returns `{ page, path }` for each interactive page, and the
+behaviour harness reads the specifications through it. The agreement of
 `implementations` with the `internal` folders reads source folders, so it stays
 in the styles component page check.
 

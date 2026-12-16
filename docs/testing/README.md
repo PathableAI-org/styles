@@ -12,6 +12,9 @@ This documentation describes how this project tests components.
 - [Accessibility claims](accessibility-claims.md) describes the claims a static
   component page declares, the families they fall into, how each is decided
   and how to run the check.
+- [Behaviour specifications](behaviour-specifications.md) describes how to
+  write a feature file for an interactive component, declare a target, add a
+  step and run the behaviour harness.
 - [Bundler smoke builds](bundler-smoke.md) describes the Vite and webpack
   builds of the packed packages and the CSS they must emit.
 
