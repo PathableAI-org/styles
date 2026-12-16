@@ -16,6 +16,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { focusFacts } from './focus-facts.mjs'
 
 // Each `{key}` value the registry accepts is already Playwright's name for
 // that key, so definitions pass it to `page.keyboard.press` unchanged.
@@ -82,8 +83,13 @@ export const definitions = {
     await (await button(page, name)).click()
   },
 
-  'I press {key} on the {string} button': async ({ page }, key, name) => {
+  'I press {key} on the {string} button': async (world, key, name) => {
+    const { page } = world
     await (await button(page, name)).focus()
+    // The key is pressed on the named button, so the facts describe it.
+    if (world.lastAction) {
+      Object.assign(world.lastAction, await page.evaluate(focusFacts))
+    }
     await page.keyboard.press(key)
   },
 

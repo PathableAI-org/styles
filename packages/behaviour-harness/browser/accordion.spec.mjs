@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { repositoryFeaturePaths } from '../check.mjs'
+import { focusFacts } from '../focus-facts.mjs'
 import { loadFeature } from '../feature.mjs'
 import { createRunner } from '../runner.mjs'
 import { runFeature } from '../run.mjs'
@@ -131,4 +132,63 @@ test('Tab out of the last button on the reference passes the focus invariant', a
   await page.getByRole('button').last().focus()
   await runner.run(world, 'I press Tab')
   await runner.run(world, 'focus is not lost')
+})
+
+const THREE = '<button>A</button><button>B</button><button>C</button>'
+
+test('Shift+Tab on the first named button passes although focus was on the last', async ({
+  page,
+}) => {
+  await page.setContent(THREE)
+  await page.getByRole('button', { name: 'C' }).focus()
+  const world = { page }
+  const runner = createRunner()
+  await runner.run(world, 'I press Shift+Tab on the "A" button')
+  expect(world.lastAction).toMatchObject({
+    focusedBefore: true,
+    firstTabbable: true,
+    lastTabbable: false,
+  })
+  await runner.run(world, 'focus is not lost')
+})
+
+test('the facts of a named button describe it, with nothing focused before', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<button>Section 1</button><button id="m">Section 2</button><button>Section 3</button>',
+  )
+  await page.evaluate(() => {
+    document.getElementById('m').addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        event.target.blur()
+      }
+    })
+  })
+  const world = { page }
+  const runner = createRunner()
+  await runner.run(world, 'I press Tab on the "Section 2" button')
+  expect(world.lastAction).toMatchObject({
+    focusedBefore: true,
+    firstTabbable: false,
+    lastTabbable: false,
+  })
+  await expect(runner.run(world, 'focus is not lost')).rejects.toThrow(
+    /focus is not lost|focus was on an element/u,
+  )
+})
+
+test('links without href, disabled and inert elements are not tabbable', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<button id=a>A</button><a id=x>no href</a><fieldset disabled><button id=f>F</button></fieldset><div inert><button id=i>I</button></div>',
+  )
+  await page.locator('#a').focus()
+  expect(await page.evaluate(focusFacts)).toEqual({
+    focusedBefore: true,
+    firstTabbable: true,
+    lastTabbable: true,
+  })
 })

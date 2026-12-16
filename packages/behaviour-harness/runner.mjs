@@ -3,6 +3,7 @@
  * scenarios and walks use.
  */
 
+import { focusFacts } from './focus-facts.mjs'
 import { definitions } from './definitions.mjs'
 import { parameterTypes, registry } from './registry.mjs'
 import { compilePatterns, patternKinds } from './steps.mjs'
@@ -38,22 +39,7 @@ export function createRunner() {
       const { pattern, args } = match(text)
       const values = args.map((arg) => arg.getValue(null))
       if (kinds.get(pattern) === 'action') {
-        const facts = await world.page.evaluate(() => {
-          const active = document.activeElement
-          const focusedBefore = Boolean(active) && active !== document.body
-          const tabbable = [...document.querySelectorAll('*')].filter(
-            (element) =>
-              element.tabIndex >= 0 &&
-              !element.disabled &&
-              element.getClientRects().length > 0 &&
-              getComputedStyle(element).visibility !== 'hidden',
-          )
-          return {
-            focusedBefore,
-            firstTabbable: focusedBefore && tabbable[0] === active,
-            lastTabbable: focusedBefore && tabbable.at(-1) === active,
-          }
-        })
+        const facts = await world.page.evaluate(focusFacts)
         world.lastAction = { text, pattern, args: values, ...facts }
       }
       await definitions[pattern](world, ...values)

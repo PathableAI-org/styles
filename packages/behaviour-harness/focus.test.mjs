@@ -5,7 +5,9 @@ import { createRunner } from './runner.mjs'
 
 const tabbable = () => ({
   tabIndex: 0,
-  disabled: false,
+  matches: () => false,
+  closest: () => null,
+  hasAttribute: () => false,
   getClientRects: () => [1],
 })
 
@@ -108,17 +110,6 @@ const cases = [
     press('Shift+Tab', { lastTabbable: true }),
     false,
     false,
-  ],
-  [
-    'Shift+Tab out of the first named button is allowed',
-    {
-      pattern: 'I press {key} on the {string} button',
-      args: ['Shift+Tab', 'A'],
-      focusedBefore: true,
-      firstTabbable: true,
-    },
-    false,
-    true,
   ],
   [
     'a button named Tab is not the Tab key',
