@@ -70,24 +70,33 @@ export function featureSteps(feature) {
 }
 
 /**
- * Every `@invariant` scenario of a feature, Rules included, with its steps.
+ * Every `@invariant` scenario of a feature, Rules included, with its steps
+ * and whether a Background with steps applies to it.
  *
  * @param {any} feature
- * @returns {{ name: string, line: number, steps: { text: string, line: number }[] }[]}
+ * @returns {{ name: string, line: number, background: boolean, steps: { text: string, line: number }[] }[]}
  */
 export function invariantScenarios(feature) {
   const found = []
-  for (const { scenario } of walk(feature.children)) {
-    if (!scenario?.tags.some((tag) => tag.name === '@invariant')) continue
-    found.push({
-      name: scenario.name,
-      line: scenario.location.line,
-      steps: scenario.steps.map((step) => ({
-        text: step.text,
-        line: step.location.line,
-      })),
-    })
+  const visit = (children, background) => {
+    const own = children.some((child) => child.background?.steps.length > 0)
+    const inherited = background || own
+    for (const child of children) {
+      if (child.rule) visit(child.rule.children, inherited)
+      const { scenario } = child
+      if (!scenario?.tags.some((tag) => tag.name === '@invariant')) continue
+      found.push({
+        name: scenario.name,
+        line: scenario.location.line,
+        background: inherited,
+        steps: scenario.steps.map((step) => ({
+          text: step.text,
+          line: step.location.line,
+        })),
+      })
+    }
   }
+  visit(feature.children, false)
   return found
 }
 

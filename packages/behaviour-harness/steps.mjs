@@ -99,7 +99,7 @@ export function checkSteps(feature, file, registry, parameterTypes) {
 /**
  * Checks that each `@invariant` scenario only observes: an optional first
  * step of kind `given`, which names the example, then steps of kind
- * `assertion`. A walk runs an invariant's steps after every action, so an
+ * `assertion`, and no Background with steps above it. A walk runs an invariant's steps after every action, so an
  * action or a second render there would change the state it observes.
  *
  * @returns {any[]} The problems.
@@ -112,6 +112,13 @@ export function checkInvariantSteps(feature, file, registry, parameterTypes) {
   const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
   const problems = []
   for (const invariant of invariantScenarios(feature)) {
+    if (invariant.background) {
+      problems.push({
+        file,
+        line: invariant.line,
+        message: `the @invariant scenario "${invariant.name}" sits under a Background with steps; a walk does not run a Background, so name the example in the invariant's first step instead`,
+      })
+    }
     for (const [index, step] of invariant.steps.entries()) {
       const matches = expressions.filter(({ expression }) =>
         expression.match(step.text),

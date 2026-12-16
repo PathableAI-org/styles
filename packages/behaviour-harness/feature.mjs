@@ -6,9 +6,10 @@
 import { checkFeature, formatProblem } from './check.mjs'
 import { parseFeature, featureTags } from './parse.mjs'
 import { createRunner } from './runner.mjs'
+import { registry } from './registry.mjs'
 import { targets as declaredTargets } from './targets.mjs'
 
-const GIVEN_EXAMPLE = 'the {example} example'
+const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
 
 /**
  * Every Background and Scenario of a feature, Rules included. A Rule's
@@ -64,13 +65,17 @@ export function loadFeature(text, file, targets = declaredTargets) {
       })
       continue
     }
-    // An optional leading Given names the example the invariant holds for.
+    // An optional first step of kind given names the example the invariant
+    // holds for; checkFeature has already rejected any other non-assertion.
     const first = steps[0] && runner.match(steps[0].text)
-    const given = first?.pattern === GIVEN_EXAMPLE
+    const given = first && kinds.get(first.pattern) === 'given'
+    const example = given
+      ? first.args.find((arg) => arg.parameterType.name === 'example')
+      : undefined
     invariants.push({
       name: scenario.name,
       line: scenario.location.line,
-      example: given ? first.args[0].getValue(null) : null,
+      example: example ? example.getValue(null) : null,
       steps: given ? steps.slice(1) : steps,
     })
   }

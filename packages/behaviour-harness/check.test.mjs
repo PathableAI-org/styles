@@ -256,3 +256,10 @@ test('a registry entry with no kind fails', () => {
   )
   assert.match(messages(problems), /"I press \{key\}" has no kind/)
 })
+
+test('an @invariant scenario under a Background with steps fails', () => {
+  const text = `@target:synthetic\nFeature: F\n  Background:\n    Given the "Basic" example\n  @invariant\n  Scenario: I\n    Then at most one panel is expanded\n`
+  const problems = checkFeature(text, 'a.feature', options)
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /sits under a Background with steps/)
+})

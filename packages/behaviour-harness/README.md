@@ -26,7 +26,8 @@ included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
 ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
 optional first `given` step: a walk runs its steps after every action, so an
-action there would change the state it observes.
+action there would change the state it observes. It may not sit under a
+`Background` with steps, which a walk does not run.
 
 ## The step registry
 
