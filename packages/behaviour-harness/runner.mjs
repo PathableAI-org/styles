@@ -9,6 +9,7 @@ import { compilePatterns } from './steps.mjs'
 
 /** A step runner over the registry and its definitions. */
 export function createRunner() {
+  const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
   const { expressions } = compilePatterns(
     registry.map((entry) => entry.pattern),
     parameterTypes,
@@ -35,10 +36,15 @@ export function createRunner() {
     /** Runs one step against `world`; throws when its outcome does not hold. */
     async run(world, text) {
       const { pattern, args } = match(text)
-      await definitions[pattern](
-        world,
-        ...args.map((arg) => arg.getValue(null)),
-      )
+      const values = args.map((arg) => arg.getValue(null))
+      if (kinds.get(pattern) === 'action') {
+        const focusedBefore = await world.page.evaluate(() => {
+          const active = document.activeElement
+          return Boolean(active) && active !== document.body
+        })
+        world.lastAction = { text, pattern, args: values, focusedBefore }
+      }
+      await definitions[pattern](world, ...values)
     },
   }
 }

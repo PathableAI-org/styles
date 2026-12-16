@@ -1,0 +1,86 @@
+# Behaviour specifications
+
+A behaviour specification is the Gherkin file `<slug>.feature` that sits beside
+an interactive component page in `components/pages/`. It states the
+component's behaviour once, in the shared step vocabulary, so that every
+implementation can be run against it. The harness that checks and runs these
+files is the private `@pathableai/behaviour-harness` workspace
+([README](../../packages/behaviour-harness/README.md)). This page is for
+contributors who write or change a specification, a target or a step.
+
+## Writing a feature file
+
+- Put the file in `components/pages/`, named after the page: `accordion.md`
+  has `accordion.feature`. The component page check fails an interactive page
+  without it.
+- Tag the feature with one `@target:<name>` for each conformance target it
+  governs. The check fails a feature with no target tag or one that names an
+  undeclared target.
+- Use `Scenario`, `Background` and `Rule`. Do not use `Scenario Outline`,
+  `Examples` or data tables; the lint fails them.
+- Write each step in the registry's vocabulary. A step that matches no
+  registry pattern, or more than one, fails the check.
+- A plain scenario is an example: it runs once against each target, with its
+  own steps, and names the state it expects. Name the example with
+  `Given the "<name>" example`.
+- A scenario tagged `@invariant` is a rule that must hold in every state: the
+  harness checks it after every step of every walk. It may use only
+  `assertion` steps, after an optional first `Given the "<name>" example` that
+  limits it to that example.
+- Cite references in the feature description, for behaviour and not for code.
+
+[`components/pages/accordion.feature`](../../components/pages/accordion.feature)
+is the worked example.
+
+## Declaring a target
+
+A conformance target renders the examples a feature names. Define one with
+`defineTarget` in
+[`target.mjs`](../../packages/behaviour-harness/target.mjs) as
+`{ name, examples, maxOpen? }`, where `examples` maps an example name to a
+function that renders it in a Playwright page, and add it to
+[`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
+opts in with `@target:<name>`. The `reference` target is the harness's own
+accordion; a test that needs a faulty target builds one with `defineTarget` in
+the test itself and never changes the reference target or harness code.
+
+## Adding or changing a step
+
+Change the entry in
+[`registry.mjs`](../../packages/behaviour-harness/registry.mjs) and its
+definition in
+[`definitions.mjs`](../../packages/behaviour-harness/definitions.mjs)
+together. An entry has a pattern (a Cucumber expression), a meaning and a
+kind: `given` names an example, `action` changes the page and `assertion` only
+observes it. The runner records every `action` step on the world as
+`lastAction`, so an assertion can reason about the action before it. `pnpm
+--filter @pathableai/behaviour-harness check` fails an entry with no
+definition, a definition with no entry, or a missing meaning or kind.
+
+## Who approves
+
+A person approves every behaviour specification and every new or changed step
+before it merges. Code owners enforce this on `components/pages/*.feature`,
+[`registry.mjs`](../../packages/behaviour-harness/registry.mjs) and
+[`definitions.mjs`](../../packages/behaviour-harness/definitions.mjs).
+
+## Bounds of the invariant walks
+
+The walks have bounds on sequence length, random runs and panel count, set
+with environment variables. The defaults and the cost of raising them are in
+the [harness README](../../packages/behaviour-harness/README.md#bounds).
+
+## Running the checks
+
+From the repository root:
+
+- `pnpm --filter @pathableai/behaviour-harness check` checks the step registry
+  and every repository behaviour specification, found through the component
+  pages' reader. Pass feature file paths after `--` to check only those.
+- `pnpm --filter @pathableai/behaviour-harness test` runs the unit tests,
+  which launch no browser.
+- `pnpm --filter @pathableai/behaviour-harness test:browser` runs the
+  specifications on their targets in a real browser, after
+  `pnpm --filter @pathableai/styles build`.
+
+CI runs them in the "Behaviour harness" job, which `CI result` requires.

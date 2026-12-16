@@ -46,6 +46,7 @@ jobs:
       react_unit: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_unit == 'true' }}
       component_pages: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.component_pages == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
+      behaviour_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.behaviour_harness == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
@@ -232,6 +233,22 @@ jobs:
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
               - 'packages/styles/scripts/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'patches/**'
+              - '.github/actions/setup/**'
+              - '.node-version'
+              - '.github/workflows/ci-full.yml'
+            # The behaviour harness, the behaviour specifications and the
+            # component pages it finds them through, and the styles source
+            # whose built CSS the reference accordion renders with.
+            behaviour_harness:
+              - 'packages/behaviour-harness/**'
+              - 'components/**'
+              - 'packages/styles/src/**'
+              - 'packages/styles/package.json'
+              - 'packages/styles/scripts/**'
+              - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'patches/**'
@@ -839,6 +856,29 @@ jobs:
       - name: Modules
         run: pnpm --filter @pathableai/harness check:modules
 
+  # Checks the step registry and every behaviour specification, runs the
+  # behaviour harness's own tests, then runs the specifications and the
+  # harness's browser tests against the reference accordion, which renders
+  # with the built styles CSS. CI result requires it.
+  behaviour-harness:
+    needs: changes
+    if: needs.changes.outputs.behaviour_harness == 'true'
+    name: Behaviour harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Behaviour specifications and registry check
+        run: pnpm --filter @pathableai/behaviour-harness check
+      - name: Behaviour harness tests
+        run: pnpm --filter @pathableai/behaviour-harness test
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Behaviour harness browser tests
+        run: pnpm --filter @pathableai/behaviour-harness test:browser
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -864,6 +904,7 @@ jobs:
       - fixtures-harness
       - fixtures-axe
       - fixtures-modules
+      - behaviour-harness
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

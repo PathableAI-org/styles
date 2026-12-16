@@ -448,6 +448,9 @@ importers:
 
   packages/behaviour-harness:
     dependencies:
+      '@pathableai/component-pages':
+        specifier: workspace:*
+        version: link:../../components
       '@pathableai/styles':
         specifier: workspace:*
         version: link:../styles

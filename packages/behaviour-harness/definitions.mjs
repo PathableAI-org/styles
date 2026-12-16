@@ -165,4 +165,20 @@ export const definitions = {
       `expected at most one button with aria-expanded="true", found ${count}`,
     )
   },
+  'focus is not lost': async ({ page, lastAction }) => {
+    if (!lastAction?.focusedBefore) return
+    const [key] = lastAction.args
+    const pressedKey =
+      lastAction.pattern === 'I press {key}' ||
+      lastAction.pattern === 'I press {key} on the {string} button'
+    if (pressedKey && (key === 'Tab' || key === 'Shift+Tab')) return
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement
+      return Boolean(active) && active !== document.body
+    })
+    assert.ok(
+      focused,
+      `focus was on an element before the action "${lastAction.text}" and is on none now`,
+    )
+  },
 }

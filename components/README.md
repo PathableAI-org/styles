@@ -245,8 +245,9 @@ implemented and verified separately in each package that has an implementation.
 - **Sections**: `## When to use`, `## Guarantees` and `## The consumer owns`,
   in any order, after the title and a paragraph that starts with the summary.
 - **Behaviour specification**: the file `<slug>.feature` in the pages folder,
-  beside the page. The page check fails when it is missing. Its content is not
-  checked yet.
+  beside the page. The page check fails when it is missing. The behaviour
+  harness check lints it and checks its steps and targets
+  ([Behaviour specifications](../docs/testing/behaviour-specifications.md)).
 - **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
   once in the body, inside the `## Guarantees` section (before the next `##`
   heading), and on no other kind of page. The page check rejects a marker

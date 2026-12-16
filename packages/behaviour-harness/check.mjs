@@ -1,12 +1,19 @@
 /**
  * The behaviour harness check. It always checks the step registry against its
- * definitions; given feature file paths, it also lints them, checks their
- * steps and runs the target contract check.
+ * definitions; it also lints the feature files, checks their steps and runs
+ * the target contract check: those given as paths, or with none the
+ * repository's own behaviour specifications.
  */
 
 import { readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import {
+  BEHAVIOUR_EXTENSION,
+  pagesDir,
+  readPages,
+} from '@pathableai/component-pages'
 import { definitions as realDefinitions } from './definitions.mjs'
 import { lintFeature } from './parse.mjs'
 import {
@@ -104,10 +111,24 @@ export function formatProblem({ file, line, message }) {
   return `${file}${line ? `:${line}` : ''}: ${message}`
 }
 
-function main(paths) {
+/**
+ * The repository's behaviour specifications: the `<slug>.feature` beside each
+ * interactive component page, found through the pages' reader.
+ *
+ * @returns {string[]} Absolute paths.
+ */
+export function repositoryFeaturePaths(pages = readPages(), dir = pagesDir) {
+  return pages
+    .filter((page) => page.data?.kind === 'interactive')
+    .map((page) => join(dir, `${page.slug}${BEHAVIOUR_EXTENSION}`))
+}
+
+function main(args) {
+  const paths = args.length > 0 ? args : repositoryFeaturePaths()
   const problems = checkRegistry()
   for (const path of paths) {
-    problems.push(...checkFeature(readFileSync(path, 'utf8'), path))
+    const shown = args.length > 0 ? path : relative(process.cwd(), path)
+    problems.push(...checkFeature(readFileSync(path, 'utf8'), shown))
   }
   for (const problem of problems) {
     process.stderr.write(`${formatProblem(problem)}\n`)

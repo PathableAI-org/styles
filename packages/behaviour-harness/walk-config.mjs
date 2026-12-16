@@ -37,7 +37,7 @@ const BOUNDS = [
     key: 'runLength',
     variable: 'BEHAVIOUR_WALK_RUN_LENGTH',
     min: 1,
-    default: 3,
+    default: 2,
     meaning: 'The longest action sequence walked in each random run.',
   },
   {

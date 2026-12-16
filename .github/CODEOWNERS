@@ -34,3 +34,14 @@
 **/AGENTS.md @j-shilling
 **/CLAUDE.md @j-shilling
 /docs/engineering/ @j-shilling
+
+# Code owners for the behaviour oracle.
+#
+# The behaviour specifications and the step registry with its definitions
+# define what every interactive implementation is judged against, so a person
+# approves every change to them. See docs/testing/behaviour-specifications.md.
+# These are not guardrail paths and are not in `guardrailPaths`.
+
+/components/pages/*.feature @j-shilling
+/packages/behaviour-harness/registry.mjs @j-shilling
+/packages/behaviour-harness/definitions.mjs @j-shilling

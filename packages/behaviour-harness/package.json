@@ -13,6 +13,7 @@
     "check": "node check.mjs"
   },
   "dependencies": {
+    "@pathableai/component-pages": "workspace:*",
     "@pathableai/styles": "workspace:*"
   },
   "devDependencies": {

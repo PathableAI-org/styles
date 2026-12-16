@@ -96,4 +96,10 @@ export const registry = [
     kind: 'assertion',
     meaning: 'At most one button on the page has aria-expanded="true".',
   },
+  {
+    pattern: 'focus is not lost',
+    kind: 'assertion',
+    meaning:
+      'If an element other than the body had focus just before the last action, an element other than the body still has focus, unless that action pressed Tab or Shift+Tab. Before any action it holds.',
+  },
 ]
