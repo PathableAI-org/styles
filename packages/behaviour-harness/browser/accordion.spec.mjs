@@ -175,7 +175,7 @@ test('the facts of a named button describe it, with nothing focused before', asy
     lastTabbable: false,
   })
   await expect(runner.run(world, 'focus is not lost')).rejects.toThrow(
-    /focus is not lost|focus was on an element/u,
+    /focus was on an element/u,
   )
 })
 

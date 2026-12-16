@@ -9,8 +9,11 @@
  * `lastAction`, which the runner sets before each action step:
  * `{ text, pattern, args, focusedBefore, firstTabbable, lastTabbable }`, the
  * step's text, matched pattern and arguments, whether an element other than
- * the body had focus before it, and whether that element was the first or the
- * last tabbable element of the page. Definitions work at the DOM and ARIA
+ * the body had focus just before the step acted, and whether that element was
+ * the first or the last tabbable element of the page. For
+ * `I press {key} on the {string} button` the step acts when it presses the
+ * key, after it has focused the named button, so the definition refreshes
+ * those facts then and they describe that button. Definitions work at the DOM and ARIA
  * level only: they find controls by role and accessible name and never by an
  * implementation's classes or structure.
  */
@@ -87,9 +90,11 @@ export const definitions = {
     const { page } = world
     await (await button(page, name)).focus()
     // The key is pressed on the named button, so the facts describe it.
-    if (world.lastAction) {
-      Object.assign(world.lastAction, await page.evaluate(focusFacts))
-    }
+    assert.ok(
+      world.lastAction,
+      'the runner records the last action before it runs an action step',
+    )
+    Object.assign(world.lastAction, await page.evaluate(focusFacts))
     await page.keyboard.press(key)
   },
 
