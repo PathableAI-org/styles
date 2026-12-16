@@ -2,10 +2,14 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { checkFeature, checkRegistry } from './check.mjs'
+import {
+  checkFeature,
+  checkRegistry,
+  repositoryFeaturePaths,
+} from './check.mjs'
 import { lintFeature } from './parse.mjs'
 import { parameterTypes, registry } from './registry.mjs'
 import { defineTarget } from './target.mjs'
@@ -262,4 +266,9 @@ test('an @invariant scenario under a Background with steps fails', () => {
   const problems = checkFeature(text, 'a.feature', options)
   assert.equal(problems.length, 1)
   assert.match(problems[0].message, /sits under a Background with steps/)
+})
+
+test('check discovery finds the accordion behaviour specification', () => {
+  const names = repositoryFeaturePaths().map((path) => basename(path))
+  assert.ok(names.includes('accordion.feature'))
 })

@@ -750,7 +750,10 @@ rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 
 `behaviourFileProblems(pages, dir)` is the one rule here that reads the file
 system: an interactive page needs `<slug>.feature` beside it. It is exported
-beside the page-only rules and run by the same check. The agreement of
+beside the page-only rules and run by the same check.
+`behaviourSpecificationPaths(pages, dir)` is the one place the path rule is
+written: it returns `{ page, path }` for each interactive page, and the
+behaviour harness reads the specifications through it. The agreement of
 `implementations` with the `internal` folders reads source folders, so it stays
 in the styles component page check.
 

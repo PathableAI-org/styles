@@ -7,6 +7,7 @@ import test, { after } from 'node:test'
 import {
   INTERACTIVE_SECTIONS,
   behaviourFileProblems,
+  behaviourSpecificationPaths,
   pageProblems,
   parseFrontMatter,
 } from '../index.mjs'
@@ -265,4 +266,19 @@ test('a page of another kind needs no behaviour specification file', () => {
     ) + bodyWith(''),
   )
   assert.deepEqual(behaviourFileProblems([stat], folder()), [])
+})
+
+test('behaviourSpecificationPaths names <slug>.feature for interactive pages only', () => {
+  const dir = folder()
+  const stat = page(
+    front(
+      'styles-class: pathable-widget\nvariants: []\nguarantees: []\n',
+      'static',
+    ) + bodyWith(''),
+  )
+  const found = behaviourSpecificationPaths([page(), stat], dir)
+  assert.deepEqual(
+    found.map((each) => each.path),
+    [join(dir, 'widget.feature')],
+  )
 })

@@ -6,11 +6,11 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { relative } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import {
-  BEHAVIOUR_EXTENSION,
+  behaviourSpecificationPaths,
   pagesDir,
   readPages,
 } from '@pathableai/component-pages'
@@ -118,9 +118,7 @@ export function formatProblem({ file, line, message }) {
  * @returns {string[]} Absolute paths.
  */
 export function repositoryFeaturePaths(pages = readPages(), dir = pagesDir) {
-  return pages
-    .filter((page) => page.data?.kind === 'interactive')
-    .map((page) => join(dir, `${page.slug}${BEHAVIOUR_EXTENSION}`))
+  return behaviourSpecificationPaths(pages, dir).map(({ path }) => path)
 }
 
 function main(args) {

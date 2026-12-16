@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { repositoryFeaturePaths } from '../check.mjs'
 import { loadFeature } from '../feature.mjs'
+import { createRunner } from '../runner.mjs'
 import { runFeature } from '../run.mjs'
 import { defineTarget } from '../target.mjs'
 import { reference } from '../targets.mjs'
@@ -47,8 +48,13 @@ function replacesFocusedButton() {
   }
 }
 
-// Pressing a button moves focus to the main region, not to the body.
+// Pressing a button moves focus to the main region, not to the body. A link
+// before it keeps Shift+Tab from main on the page.
 function movesFocusElsewhere() {
+  const link = document.createElement('a')
+  link.href = '#'
+  link.textContent = 'Top'
+  document.body.prepend(link)
   const main = document.querySelector('main')
   main.tabIndex = -1
   for (const button of document.querySelectorAll('button[aria-controls]')) {
@@ -56,10 +62,10 @@ function movesFocusElsewhere() {
   }
 }
 
-// Tab out of the last button, with nothing after it, may leave the page.
-function nothingFocusableAfterTheLastButton() {
+// Tab on a middle button blurs it and stays on the page: focus drops to the body.
+function tabDropsFocusFromMiddleButton() {
   const buttons = document.querySelectorAll('button[aria-controls]')
-  buttons[buttons.length - 1].addEventListener('keydown', (event) => {
+  buttons[1].addEventListener('keydown', (event) => {
     if (event.key === 'Tab' && !event.shiftKey) {
       event.preventDefault()
       event.target.blur()
@@ -103,10 +109,26 @@ test('a target that keeps focus passes the focus invariant', async ({
   )
 })
 
-test('Tab out of the last button is allowed', async ({ page }) => {
-  expect(
-    await runFeature(page, load(faulty(nothingFocusableAfterTheLastButton)), {
-      bounds: BOUNDS,
-    }),
-  ).toEqual([])
+test('a target where Tab on a middle button drops focus to the body fails the focus invariant', async ({
+  page,
+}) => {
+  const failures = await runFeature(
+    page,
+    load(faulty(tabDropsFocusFromMiddleButton)),
+    { bounds: BOUNDS },
+  )
+  expect(failures.length).toBeGreaterThan(0)
+  expect(failures[0]).toContain('focus is not lost')
+  expect(failures[0]).toContain('Tab')
+})
+
+test('Tab out of the last button on the reference passes the focus invariant', async ({
+  page,
+}) => {
+  const world = { page, target: reference }
+  const runner = createRunner()
+  await reference.examples.Accordion(page, { panels: 3 })
+  await page.getByRole('button').last().focus()
+  await runner.run(world, 'I press Tab')
+  await runner.run(world, 'focus is not lost')
 })

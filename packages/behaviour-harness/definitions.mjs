@@ -3,9 +3,14 @@
  * step's pattern. A definition receives the world and the step's arguments,
  * in pattern order, and throws when its outcome does not hold.
  *
- * The world is `{ page, target, example }`: a Playwright page, the
- * conformance target under test (see `target.mjs`) and, once a Given step has
- * named one, the current example's name. Definitions work at the DOM and ARIA
+ * The world is `{ page, target, example, lastAction }`: a Playwright page, the
+ * conformance target under test (see `target.mjs`), once a Given step has
+ * named one the current example's name, and, once an action step has run, its
+ * `lastAction`, which the runner sets before each action step:
+ * `{ text, pattern, args, focusedBefore, firstTabbable, lastTabbable }`, the
+ * step's text, matched pattern and arguments, whether an element other than
+ * the body had focus before it, and whether that element was the first or the
+ * last tabbable element of the page. Definitions work at the DOM and ARIA
  * level only: they find controls by role and accessible name and never by an
  * implementation's classes or structure.
  */
@@ -171,7 +176,8 @@ export const definitions = {
     const pressedKey =
       lastAction.pattern === 'I press {key}' ||
       lastAction.pattern === 'I press {key} on the {string} button'
-    if (pressedKey && (key === 'Tab' || key === 'Shift+Tab')) return
+    if (pressedKey && key === 'Tab' && lastAction.lastTabbable) return
+    if (pressedKey && key === 'Shift+Tab' && lastAction.firstTabbable) return
     const focused = await page.evaluate(() => {
       const active = document.activeElement
       return Boolean(active) && active !== document.body

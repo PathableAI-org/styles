@@ -1,10 +1,12 @@
-# Code owners for the agent guardrail paths.
+# Code owners, in two blocks: the agent guardrail paths, then the behaviour
+# oracle. There is deliberately no catch-all owner.
 #
-# These paths change the rules agents work under, so a person must review
-# them. See docs/engineering/git-workflow.md#guardrail-changes.
+# The guardrail paths change the rules agents work under, so a person must
+# review them. See docs/engineering/git-workflow.md#guardrail-changes.
 #
-# Keep this list in step with `guardrailPaths` in scripts/guardrail-paths.mjs.
-# There is deliberately no catch-all owner.
+# Keep this first block in step with `guardrailPaths` in
+# scripts/guardrail-paths.mjs. The behaviour oracle block below is not part
+# of that list.
 
 /.claude/ @j-shilling
 /scripts/claude/ @j-shilling

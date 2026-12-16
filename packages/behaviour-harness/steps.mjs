@@ -28,6 +28,11 @@ export function buildParameterRegistry(parameterTypes) {
   return registry
 }
 
+/** The kind of each registry pattern, keyed by pattern. */
+export function patternKinds(registry) {
+  return new Map(registry.map((entry) => [entry.pattern, entry.kind]))
+}
+
 /**
  * Compiles each registry pattern. Returns the expressions and a problem for
  * each pattern that does not compile.
@@ -109,7 +114,7 @@ export function checkInvariantSteps(feature, file, registry, parameterTypes) {
     registry.map((entry) => entry.pattern),
     parameterTypes,
   )
-  const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
+  const kinds = patternKinds(registry)
   const problems = []
   for (const invariant of invariantScenarios(feature)) {
     if (invariant.background) {

@@ -7,9 +7,10 @@ import { checkFeature, formatProblem } from './check.mjs'
 import { parseFeature, featureTags } from './parse.mjs'
 import { createRunner } from './runner.mjs'
 import { registry } from './registry.mjs'
+import { patternKinds } from './steps.mjs'
 import { targets as declaredTargets } from './targets.mjs'
 
-const kinds = new Map(registry.map((entry) => [entry.pattern, entry.kind]))
+const kinds = patternKinds(registry)
 
 /**
  * Every Background and Scenario of a feature, Rules included. A Rule's

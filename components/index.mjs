@@ -95,6 +95,7 @@ export { linkProblems } from './link-rules.mjs'
 export {
   BEHAVIOUR_EXTENSION,
   behaviourFileProblems,
+  behaviourSpecificationPaths,
 } from './behaviour-file.mjs'
 export {
   INTERACTIVE_SECTIONS,

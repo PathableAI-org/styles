@@ -100,6 +100,6 @@ export const registry = [
     pattern: 'focus is not lost',
     kind: 'assertion',
     meaning:
-      'If an element other than the body had focus just before the last action, an element other than the body still has focus, unless that action pressed Tab or Shift+Tab. Before any action it holds.',
+      'If an element other than the body had focus just before the last action, an element other than the body still has focus, unless that action pressed Tab on the last tabbable element of the page or Shift+Tab on the first, which leaves the page. Tabbable elements are those, in document order, that are rendered, not disabled and focusable with a tab index of 0 or more. Before any action it holds.',
   },
 ]
