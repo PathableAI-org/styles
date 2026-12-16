@@ -50,9 +50,17 @@ an example name to a function that renders it in a page. With no options a
 renderer draws its default configuration; a walk may pass `{ panels, open }`.
 `maxOpen` names the examples that start with at most that many panels open,
 such as a single-open accordion. The reference target
-([`reference/accordion.mjs`](reference/accordion.mjs)) is the harness's own
-minimal accordion markup with the built accordion CSS and a reference toggle
-script; it ships in no package and stays as a self-test of the harness. `defineTarget` in
+([`reference/accordion.mjs`](reference/accordion.mjs)) is a reference toggle
+script with the built accordion CSS; it ships in no package. Its examples are
+named after the canonical accordion fixtures (`default`, `all-collapsed`,
+`multiple-open` and `bordered`), read through `@pathableai/fixtures`, and each
+renders its fixture by default. The harness's generated accordion markup has
+two uses only: the seeded random walk configurations, whose panel counts no
+fixture supplies, and the harness's own browser self-tests
+([`browser/self-test-target.mjs`](browser/self-test-target.mjs)). It has the
+same structure, classes and attributes as the fixtures, and
+[`reference.test.mjs`](reference.test.mjs) compares it with each fixture for
+that fixture's configuration. `defineTarget` in
 [`target.mjs`](target.mjs) validates the shape; [`targets.mjs`](targets.mjs)
 lists the declared targets.
 
@@ -132,4 +140,8 @@ actions) length 3 takes about 36 seconds and length 4 more than 5 minutes.
 A random run draws up to five panels, so its alphabet holds up to nine
 actions: at run length 3 one such run took more than 8 minutes, so the run
 length defaults to 2. With these defaults the accordion specification
-(`components/pages/accordion.feature`) runs in about 7 minutes.
+(`components/pages/accordion.feature`), with its four examples, runs in
+about 9 minutes outside the test runner. Under the Playwright test runner
+each page call costs a little more than the one before it in the same test,
+so the browser tests run it as one test per part: the scenarios, each
+example's exhaustive walk (about 4 minutes each) and the random runs.

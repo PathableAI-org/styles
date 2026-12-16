@@ -57,6 +57,40 @@ async function panel(page, name) {
   return found
 }
 
+/**
+ * Each button with aria-expanded, with its state, a label for messages and the
+ * one element it names in aria-controls. Throws when a button names no id,
+ * several ids, or an id that no element, or more than one, has.
+ */
+async function controlledPanels(page) {
+  const controls = page.locator('button[aria-expanded]')
+  const count = await controls.count()
+  const found = []
+  for (let index = 0; index < count; index += 1) {
+    const control = controls.nth(index)
+    const state = await control.getAttribute('aria-expanded')
+    const ids = ((await control.getAttribute('aria-controls')) ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+    const label = `the button ${index + 1} with aria-expanded ("${(
+      await control.textContent()
+    ).trim()}")`
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${label} to name exactly one panel in aria-controls, found ${ids.length}`,
+    )
+    const panel = page.locator(`id=${ids[0]}`)
+    assert.equal(
+      await panel.count(),
+      1,
+      `expected exactly one element with id "${ids[0]}", the panel of ${label}`,
+    )
+    found.push({ state, label, panel })
+  }
+  return found
+}
+
 async function expanded(page, name) {
   const control = await button(page, name)
   return control.getAttribute('aria-expanded')
@@ -143,33 +177,31 @@ export const definitions = {
   'every panel is visible exactly when its button is expanded': async ({
     page,
   }) => {
-    const controls = page.locator('button[aria-expanded]')
-    const count = await controls.count()
-    for (let index = 0; index < count; index += 1) {
-      const control = controls.nth(index)
-      const state = await control.getAttribute('aria-expanded')
-      const ids = ((await control.getAttribute('aria-controls')) ?? '')
-        .split(/\s+/)
-        .filter(Boolean)
-      const label = `the button ${index + 1} with aria-expanded ("${(
-        await control.textContent()
-      ).trim()}")`
-      assert.equal(
-        ids.length,
-        1,
-        `expected ${label} to name exactly one panel in aria-controls, found ${ids.length}`,
-      )
-      const found = page.locator(`id=${ids[0]}`)
-      assert.equal(
-        await found.count(),
-        1,
-        `expected exactly one element with id "${ids[0]}", the panel of ${label}`,
-      )
-      const visible = await found.isVisible()
+    for (const { state, label, panel } of await controlledPanels(page)) {
+      const visible = await panel.isVisible()
       assert.equal(
         visible,
         state === 'true',
         `the panel of ${label} is ${visible ? 'visible' : 'hidden'} while aria-expanded is "${state}"`,
+      )
+    }
+  },
+
+  'every button names an existing panel': async ({ page }) => {
+    await controlledPanels(page)
+  },
+
+  'every panel has hidden exactly when its button is collapsed': async ({
+    page,
+  }) => {
+    for (const { state, label, panel } of await controlledPanels(page)) {
+      const hidden = await panel.evaluate((element) =>
+        element.hasAttribute('hidden'),
+      )
+      assert.equal(
+        hidden,
+        state !== 'true',
+        `the panel of ${label} ${hidden ? 'has' : 'does not have'} the hidden attribute while aria-expanded is "${state}"`,
       )
     }
   },

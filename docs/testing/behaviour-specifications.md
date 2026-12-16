@@ -40,9 +40,11 @@ A conformance target renders the examples a feature names. Define one with
 `{ name, examples, maxOpen? }`, where `examples` maps an example name to a
 function that renders it in a Playwright page, and add it to
 [`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
-opts in with `@target:<name>`. The `reference` target is the harness's own
-accordion; a test that needs a faulty target builds one with `defineTarget` in
-the test itself and never changes the reference target or harness code.
+opts in with `@target:<name>`. The `reference` target is the harness's
+reference accordion behaviour; its examples are named after the canonical
+accordion fixtures and render them. A test that needs a faulty target builds
+one with `defineTarget` in the test itself and never changes the reference
+target or harness code.
 
 ## Adding or changing a step
 

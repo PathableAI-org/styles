@@ -451,6 +451,9 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
+      '@pathableai/fixtures':
+        specifier: workspace:*
+        version: link:../../fixtures
       '@pathableai/styles':
         specifier: workspace:*
         version: link:../styles

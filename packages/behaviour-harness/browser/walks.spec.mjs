@@ -4,7 +4,7 @@ import { loadFeature } from '../feature.mjs'
 import { createRunner } from '../runner.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { defineTarget } from '../target.mjs'
-import { reference } from '../targets.mjs'
+import { selfTest as reference } from './self-test-target.mjs'
 import { actionAlphabet, runSequence } from '../walk.mjs'
 import { sequences } from '../walk-plan.mjs'
 
