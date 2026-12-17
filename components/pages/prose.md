@@ -1,7 +1,14 @@
 ---
 name: Prose
 slug: prose
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A container that styles the plain headings, paragraphs, lists and tables inside it, for long-form text that carries no classes of its own.
 styles-class: pathable-prose
 variants: []

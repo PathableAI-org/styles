@@ -68,10 +68,15 @@ function fixtures(layout) {
   return root
 }
 
-const page = (slug, enrol = true, kind = 'static') => ({
+/** A component page whose public styles implementation has `behaviour`. */
+const page = (slug, enrol = true, behaviour = 'static') => ({
   slug,
   file: `${slug}.md`,
-  data: { kind, ...(enrol ? { accessibility: {} } : {}) },
+  data: {
+    kind: 'component',
+    implementations: { styles: { behaviour, visibility: 'public' } },
+    ...(enrol ? { accessibility: {} } : {}),
+  },
 })
 const PAGES = [
   page('alert'),
@@ -283,7 +288,12 @@ test('only enrolled static and interactive pages are candidates', () => {
     ['alert'],
   )
   assert.equal(affected([page('alert', false, 'interactive')]).mode, 'none')
-  assert.equal(affected([page('alert', true, 'utility')]).mode, 'none')
+  const utility = {
+    slug: 'alert',
+    file: 'alert.md',
+    data: { kind: 'utility', accessibility: {} },
+  }
+  assert.equal(affected([utility]).mode, 'none')
 })
 
 test('a changed internal stylesheet selects the enrolled interactive page that owns it', () => {

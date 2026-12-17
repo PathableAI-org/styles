@@ -171,7 +171,7 @@ parses each example with the TypeScript compiler; the reader fails a missing
 matching fixture, and the checks fail a file that is not imports followed by one JSX expression, an import that is not
 a named public value export of `@pathableai/react`, and a folder with some
 examples where an HTML fixture has none. A folder with no example is not
-checked, except an official component folder (a page with `kind: static`),
+checked, except an official component folder (a page static and public in styles with a public React implementation),
 which needs React examples.
 
 The public exports are read from the built types entry of

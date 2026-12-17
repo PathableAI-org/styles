@@ -21,6 +21,7 @@ import { pathToFileURL } from 'node:url'
 
 import { readFixtures } from '@pathableai/fixtures'
 import {
+  implementationOf,
   readEntryPoint,
   readPages,
   renderTarget,
@@ -286,7 +287,7 @@ async function internalClassProblems(root, files, classes) {
  * The problems of the source fixtures and source pages that name an internal
  * class they may not. An internal class belongs to the component whose slug
  * names the internal stylesheet that defines it, and only when that
- * component's page is interactive and declares `implementations.styles:
+ * component's page declares `implementations.styles.visibility:
  * internal`. A fixture or a page of any other component, or of that component
  * without the declaration, must not name it.
  *
@@ -303,9 +304,7 @@ export function sourceInternalClassProblems({ bySlug, pages, fixtures }) {
   const declares = new Set(
     pages
       .filter(
-        (page) =>
-          page.data?.kind === 'interactive' &&
-          page.data.implementations?.styles === 'internal',
+        (page) => implementationOf(page, 'styles')?.visibility === 'internal',
       )
       .map((page) => page.slug),
   )

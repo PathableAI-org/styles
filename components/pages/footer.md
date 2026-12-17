@@ -1,7 +1,14 @@
 ---
 name: Footer
 slug: footer
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: The footer at the end of every page, with a return-to-top link, primary links, and the logo, social links and contact details of the organization.
 styles-class: pathable-footer
 variants:

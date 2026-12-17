@@ -1,7 +1,14 @@
 ---
 name: List
 slug: list
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: Vertical spacing, indent and line length for a plain bulleted or numbered list of text.
 styles-class: pathable-list
 variants:

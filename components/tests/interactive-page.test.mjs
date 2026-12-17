@@ -12,11 +12,21 @@ import {
   parseFrontMatter,
 } from '../index.mjs'
 
-const front = (extra = 'implementations:\n  styles: internal\n', kind) =>
+const INTERNAL_STYLES =
+  'implementations:\n  styles:\n    behaviour: interactive\n    visibility: internal\n'
+const implementations = (...entries) =>
+  `implementations:\n${entries
+    .map(
+      ([name, behaviour, visibility]) =>
+        `  ${name}:\n    behaviour: ${behaviour}\n    visibility: ${visibility}\n`,
+    )
+    .join('')}`
+
+const front = (extra = INTERNAL_STYLES, kind) =>
   `---
 name: Widget
 slug: widget
-kind: ${kind ?? 'interactive'}
+kind: ${kind ?? 'component'}
 summary: A test widget.
 ${extra}---
 `
@@ -44,13 +54,17 @@ const page = (markdown = front() + bodyWith()) => ({
 const messages = (record) => pageProblems([record]).map((p) => p.message)
 const includes = (list, text) => list.some((message) => message.includes(text))
 
-test('a well-formed interactive page has no page-only problem', () => {
+test('a well-formed page interactive in styles has no page-only problem', () => {
   assert.deepEqual(messages(page()), [])
   assert.deepEqual(
     messages(
       page(
-        front('implementations:\n  styles: public\n  react: internal\n') +
-          bodyWith(),
+        front(
+          implementations(
+            ['styles', 'interactive', 'public'],
+            ['react', 'interactive', 'internal'],
+          ),
+        ) + bodyWith(),
       ),
     ),
     [],
@@ -66,50 +80,55 @@ test('an unknown kind is rejected', () => {
   )
 })
 
-test('implementations is required and well formed on an interactive page', () => {
-  assert.ok(
-    includes(
-      messages(page(front('') + bodyWith())),
-      'missing front matter field "implementations"',
-    ),
-  )
-  assert.ok(
-    includes(
-      messages(page(front('implementations: {}\n') + bodyWith())),
-      'at least one package',
-    ),
-  )
-  assert.ok(
-    includes(
-      messages(page(front('implementations: internal\n') + bodyWith())),
-      'must be a mapping',
-    ),
-  )
-  assert.ok(
-    includes(
-      messages(page(front('implementations:\n  - styles\n') + bodyWith())),
-      'must be a mapping',
-    ),
-  )
-  assert.ok(
-    includes(
-      messages(page(front('implementations:\n  vue: internal\n') + bodyWith())),
-      'unknown package "vue"',
-    ),
-  )
-  assert.ok(
-    includes(
-      messages(
-        page(front('implementations:\n  styles: private\n') + bodyWith()),
+test('kind: static and kind: interactive are rejected, naming kind: component', () => {
+  for (const retired of ['static', 'interactive']) {
+    assert.ok(
+      includes(
+        messages(page(front(INTERNAL_STYLES, retired) + bodyWith())),
+        'use kind: component',
       ),
-      'must be public or internal',
-    ),
+      retired,
+    )
+  }
+})
+
+test('implementations is required and well formed on a component page', () => {
+  const failsWith = (extra, text) =>
+    assert.ok(
+      includes(messages(page(front(extra) + bodyWith())), text),
+      `${extra} -> ${text}`,
+    )
+  failsWith('', 'missing front matter field "implementations"')
+  failsWith('implementations: {}\n', 'at least one package')
+  failsWith('implementations: internal\n', 'must be a mapping')
+  failsWith('implementations:\n  - styles\n', 'must be a mapping')
+  failsWith(
+    'implementations:\n  vue:\n    behaviour: static\n    visibility: public\n',
+    'unknown package "vue"',
   )
-  assert.ok(
-    includes(
-      messages(page(front('implementations:\n  styles: true\n') + bodyWith())),
-      'must be public or internal',
-    ),
+  failsWith(
+    'implementations:\n  styles: internal\n',
+    '"implementations.styles" must be a mapping with "behaviour" and "visibility"',
+  )
+  failsWith(
+    'implementations:\n  styles:\n    visibility: public\n',
+    '"implementations.styles" is missing "behaviour"',
+  )
+  failsWith(
+    'implementations:\n  styles:\n    behaviour: dynamic\n    visibility: public\n',
+    '"implementations.styles".behaviour must be static or interactive',
+  )
+  failsWith(
+    'implementations:\n  styles:\n    behaviour: static\n',
+    '"implementations.styles" is missing "visibility"',
+  )
+  failsWith(
+    'implementations:\n  styles:\n    behaviour: static\n    visibility: private\n',
+    '"implementations.styles".visibility must be public or internal',
+  )
+  failsWith(
+    'implementations:\n  styles:\n    behaviour: static\n    visibility: public\n    note: x\n',
+    'unknown key "note"',
   )
 })
 
@@ -127,7 +146,7 @@ Text.
 Text.
 `
   const record = page(
-    front('implementations:\n  styles: internal\n', 'settings').replace(
+    front(INTERNAL_STYLES, 'settings').replace(
       'slug: widget',
       'slug: settings-widget',
     ) + settings,
@@ -135,27 +154,27 @@ Text.
   assert.ok(
     includes(
       messages({ ...record, slug: 'settings-widget' }),
-      'only an interactive page declares them',
+      'only a component page declares them',
     ),
   )
-  const stat = page(
-    front(
-      'implementations:\n  styles: internal\nstyles-class: pathable-widget\nvariants: []\nguarantees: []\n',
-      'static',
+  const utility = page(
+    front(INTERNAL_STYLES, 'utility').replace(
+      'slug: widget',
+      'slug: utilities-widget',
     ) + bodyWith(''),
   )
-  assert.ok(includes(messages(stat), 'only an interactive page declares them'))
-})
-
-test('an interactive page has no static-page field', () => {
   assert.ok(
     includes(
-      messages(
-        page(
-          front('implementations:\n  styles: internal\nvariants: []\n') +
-            bodyWith(),
-        ),
-      ),
+      messages({ ...utility, slug: 'utilities-widget' }),
+      'only a component page declares them',
+    ),
+  )
+})
+
+test('a component page that is not static and public in styles has no static-page field', () => {
+  assert.ok(
+    includes(
+      messages(page(front(`${INTERNAL_STYLES}variants: []\n`) + bodyWith())),
       'has no "variants"',
     ),
   )
@@ -220,7 +239,12 @@ Text.
     markdown,
     ...parseFrontMatter(markdown),
   }
-  assert.ok(includes(messages(settings), 'only for kind: interactive'))
+  assert.ok(
+    includes(
+      messages(settings),
+      'only for a page with an interactive implementation',
+    ),
+  )
   assert.deepEqual(
     messages({
       ...settings,
@@ -258,24 +282,21 @@ test('the behaviour specification file must exist beside an interactive page', (
   assert.deepEqual(behaviourFileProblems([page()], dir), [])
 })
 
-test('a page of another kind needs no behaviour specification file', () => {
-  const stat = page(
-    front(
-      'styles-class: pathable-widget\nvariants: []\nguarantees: []\n',
-      'static',
-    ) + bodyWith(''),
-  )
+const STATIC_ALL = implementations(
+  ['styles', 'static', 'public'],
+  ['react', 'static', 'public'],
+)
+const STATIC_FIELDS =
+  'styles-class: pathable-widget\nvariants: []\nguarantees: []\n'
+
+test('a page with no interactive implementation needs no behaviour specification file', () => {
+  const stat = page(front(STATIC_ALL + STATIC_FIELDS) + bodyWith(''))
   assert.deepEqual(behaviourFileProblems([stat], folder()), [])
 })
 
-test('behaviourSpecificationPaths names <slug>.feature for interactive pages only', () => {
+test('behaviourSpecificationPaths names <slug>.feature for pages interactive anywhere only', () => {
   const dir = folder()
-  const stat = page(
-    front(
-      'styles-class: pathable-widget\nvariants: []\nguarantees: []\n',
-      'static',
-    ) + bodyWith(''),
-  )
+  const stat = page(front(STATIC_ALL + STATIC_FIELDS) + bodyWith(''))
   const found = behaviourSpecificationPaths([page(), stat], dir)
   assert.deepEqual(
     found.map((each) => each.path),

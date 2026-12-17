@@ -16,7 +16,7 @@ const setup = () => {
   for (const slug of ['alpha', 'beta']) {
     writeFileSync(
       join(componentsDir, `${slug}.md`),
-      '---\nname: X\nkind: static\n---\n# X\n',
+      `---\nname: X\nkind: component\nimplementations:\n  styles:\n    behaviour: static\n    visibility: public\n---\n# X\n`,
     )
   }
   writeFileSync(join(componentsDir, 'tokens.md'), '---\nkind: tokens\n---\n')
@@ -171,11 +171,11 @@ describe('release: static pages', () => {
     const { componentsDir } = setup()
     writeFileSync(
       join(componentsDir, 'crlf.md'),
-      '---\r\nname: X\r\nkind: static\r\n---\r\n# X\r\n',
+      '---\r\nname: X\r\nkind: component\r\nimplementations:\r\n  styles:\r\n    behaviour: static\r\n    visibility: public\r\n---\r\n# X\r\n',
     )
     writeFileSync(
       join(componentsDir, 'quoted.md'),
-      "---\nname: X\nkind: 'static'\n---\n# X\n",
+      "---\nname: X\nkind: 'component'\nimplementations:\n  styles:\n    behaviour: 'static'\n    visibility: 'public'\n---\n# X\n",
     )
     assert.deepEqual(staticSlugs(componentsDir), [
       'alpha',
@@ -183,6 +183,29 @@ describe('release: static pages', () => {
       'crlf',
       'quoted',
     ])
+  })
+
+  it('is the pages that are static and public in styles (V-006)', () => {
+    const { componentsDir } = setup()
+    const page = (name, implementations) =>
+      writeFileSync(
+        join(componentsDir, `${name}.md`),
+        `---\nname: X\nkind: component\nimplementations:\n${implementations}---\n# X\n`,
+      )
+    const entry = (pkg, behaviour, visibility) =>
+      `  ${pkg}:\n    behaviour: ${behaviour}\n    visibility: ${visibility}\n`
+    // Static and public in styles, interactive in React: in the gate.
+    page(
+      'mixed',
+      entry('styles', 'static', 'public') +
+        entry('react', 'interactive', 'public'),
+    )
+    // Interactive in styles, and internal in styles: not in the gate.
+    page('dynamic', entry('styles', 'interactive', 'public'))
+    page('hidden', entry('styles', 'static', 'internal'))
+    // Static in React only: not in the gate.
+    page('reactonly', entry('react', 'static', 'public'))
+    assert.deepEqual(staticSlugs(componentsDir), ['alpha', 'beta', 'mixed'])
   })
 })
 

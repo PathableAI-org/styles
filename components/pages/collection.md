@@ -1,7 +1,14 @@
 ---
 name: Collection
 slug: collection
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A list of items, each with an optional thumbnail, a heading, a description and a line of metadata, separated by rules.
 styles-class: pathable-collection
 variants:

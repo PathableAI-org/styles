@@ -45,7 +45,7 @@ import {
   undeclaredUtilityMessage,
   utilityPatterns,
 } from '@pathableai/component-docs/utilities'
-import { readPages } from '@pathableai/component-pages'
+import { needsReactExamples, readPages } from '@pathableai/component-pages'
 
 import { internalCssPath, utilitiesCssPath } from './css.mjs'
 import {
@@ -174,9 +174,11 @@ export function checkRecords(records, { publicExports } = {}) {
       ...[...examples].flatMap(([state, { source }]) =>
         checkReactExample(folder, `${state}.jsx`, source, exportsOf),
       ),
-      ...checkOfficialFolder(folder, pages.get(folder)?.data.kind, [
-        ...examples.keys(),
-      ]),
+      ...checkOfficialFolder(
+        folder,
+        needsReactExamples(pages.get(folder) ?? {}),
+        [...examples.keys()],
+      ),
     ]
   })
 }

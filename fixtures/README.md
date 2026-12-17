@@ -52,7 +52,7 @@ checks fail when:
   that is not an official component folder and has no React example is not
   checked.
 
-Every official component folder (a page with `kind: static`) needs React
+Every official component folder (a page static and public in styles with a public React implementation) needs React
 examples. The parity check renders each example and compares it with the
 fixture ([the parity check](../docs/testing/fixtures.md#the-parity-check)).
 

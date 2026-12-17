@@ -1,7 +1,14 @@
 ---
 name: Breadcrumb
 slug: breadcrumb
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A secondary navigation trail that shows the path from the top of the site to the current page, as a row of links ending in the current page's name.
 styles-class: pathable-breadcrumb
 variants:

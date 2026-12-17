@@ -18,6 +18,8 @@
 
 import { z } from 'zod'
 
+import { implementationOf, isStaticPublic } from './implementations.mjs'
+
 /** The closed family list: id, name and the criteria each traces to. */
 export const FAMILIES = Object.freeze(
   [
@@ -216,12 +218,19 @@ const fileOf = (page) => page.file ?? `${page.slug}.md`
 // ---------------------------------------------------------------------------
 // Fields by kind, USWDS fields and guarantees
 
-const KINDS = ['static', 'utility', 'token', 'settings', 'interactive']
+const KINDS = ['component', 'utility', 'token', 'settings']
+/** The kinds that were page-wide behaviours before `implementations` declared them per package. */
+const RETIRED_KINDS = ['static', 'interactive']
 
 /** The packages a page's `implementations` may name. */
 export const IMPLEMENTATION_PACKAGES = Object.freeze(['styles', 'react'])
 /** The visibility values of an implementation. */
 export const IMPLEMENTATION_VISIBILITIES = Object.freeze(['public', 'internal'])
+/** The behaviour values of an implementation. */
+export const IMPLEMENTATION_BEHAVIOURS = Object.freeze([
+  'static',
+  'interactive',
+])
 const USWDS_KINDS = {
   utility: {
     prefix: 'https://designsystem.digital.gov/utilities/',
@@ -284,15 +293,15 @@ const isPlainMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /**
- * The `implementations` field of an interactive page: a non-empty mapping of
- * package (`styles`, `react`) to `public` or `internal`.
+ * The `implementations` field of a component page: a non-empty mapping of
+ * package (`styles`, `react`) to `{ behaviour, visibility }`.
  */
 const implementationsField = z.unknown().check(
   eachProblem((value, add) => {
     if (value === undefined) return add(missing('implementations'))
     if (!isPlainMapping(value)) {
       return add(
-        '"implementations" must be a mapping of package (styles, react) to public or internal',
+        '"implementations" must be a mapping of package (styles, react) to { behaviour, visibility }',
       )
     }
     const entries = Object.entries(value)
@@ -301,24 +310,54 @@ const implementationsField = z.unknown().check(
         '"implementations" must name at least one package (styles, react)',
       )
     }
-    for (const [name, visibility] of entries) {
+    for (const [name, entry] of entries) {
+      const at = `"implementations.${name}"`
       if (!IMPLEMENTATION_PACKAGES.includes(name)) {
         add(
           `"implementations" names the unknown package "${name}"; the packages are ${IMPLEMENTATION_PACKAGES.join(', ')}`,
         )
-      } else if (!IMPLEMENTATION_VISIBILITIES.includes(visibility)) {
-        add(
-          `"implementations.${name}" must be public or internal; received "${String(visibility)}"`,
-        )
+        continue
+      }
+      if (!isPlainMapping(entry)) {
+        add(`${at} must be a mapping with "behaviour" and "visibility"`)
+        continue
+      }
+      for (const [field, allowed] of [
+        ['behaviour', IMPLEMENTATION_BEHAVIOURS],
+        ['visibility', IMPLEMENTATION_VISIBILITIES],
+      ]) {
+        if (entry[field] === undefined) {
+          add(`${at} is missing "${field}"`)
+        } else if (!allowed.includes(entry[field])) {
+          add(
+            `${at}.${field} must be ${allowed.join(' or ')}; received "${String(entry[field])}"`,
+          )
+        }
+      }
+      for (const key of Object.keys(entry)) {
+        if (!['behaviour', 'visibility'].includes(key)) {
+          add(
+            `${at} has the unknown key "${key}"; it takes "behaviour" and "visibility"`,
+          )
+        }
       }
     }
   }),
 )
 
 /** The fields every kind but a settings page requires, by kind. */
-const requiredFields = (kind) =>
-  kind === 'interactive'
-    ? { implementations: implementationsField }
+const requiredFields = (kind, data) =>
+  kind === 'component'
+    ? {
+        implementations: implementationsField,
+        ...(isStaticPublic({ data }, 'styles')
+          ? {
+              'styles-class': defined('styles-class'),
+              variants: listField('variants'),
+              guarantees: listField('guarantees'),
+            }
+          : {}),
+      }
     : kind === 'utility'
       ? {
           uswds: uswdsField('utility'),
@@ -336,7 +375,7 @@ const requiredFields = (kind) =>
             }
 
 /** The optional fields of a kind (`accessibility` is the accessibility part's). */
-const optionalFields = (kind) =>
+const optionalFields = (kind, data) =>
   kind === 'settings'
     ? {
         uswds: z
@@ -344,9 +383,17 @@ const optionalFields = (kind) =>
           .startsWith(SETTINGS_URL, { error: settingsUswdsMessage })
           .optional(),
       }
-    : kind === 'static' || kind === undefined
-      ? { react: z.unknown().optional() }
-      : {}
+    : kind === 'component'
+      ? implementationOf({ data }, 'react') === undefined
+        ? {}
+        : { react: z.unknown().optional() }
+      : kind in USWDS_KINDS
+        ? {}
+        : // An unknown kind is reported on its own: its other fields stay unjudged.
+          {
+            react: z.unknown().optional(),
+            implementations: z.unknown().optional(),
+          }
 
 function settingsUswdsMessage(issue) {
   return `"uswds" must be a ${SETTINGS_URL}… URL for a settings page; received "${issue.input}"`
@@ -354,21 +401,23 @@ function settingsUswdsMessage(issue) {
 
 const unknownFieldMessage = (kind) => (field) =>
   field === 'implementations'
-    ? `a ${kind ?? 'this'} page has no "implementations": only an interactive page declares them`
-    : kind === 'interactive' &&
-        ['styles-class', 'variants', 'guarantees', 'react'].includes(field)
-      ? `an interactive page has no "${field}": its behaviour is specified in its .feature file, not declared here`
-      : kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
-        ? `a ${kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
-        : kind === 'settings' &&
-            ['styles-class', 'variants', 'classes', 'guarantees'].includes(
-              field,
-            )
-          ? `a settings page has no "${field}": it is information only and states no consumer contract`
-          : `unknown front matter field "${field}"`
+    ? `a ${kind ?? 'this'} page has no "implementations": only a component page declares them`
+    : kind === 'component' &&
+        ['styles-class', 'variants', 'guarantees'].includes(field)
+      ? `a component page whose styles implementation is not static and public has no "${field}": its behaviour is specified in its .feature file, not declared here`
+      : kind === 'component' && field === 'react'
+        ? 'a component page with no React implementation has no "react": declare implementations.react or remove the field'
+        : kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
+          ? `a ${kind} page has no "${field}": it documents unprefixed USWDS names, not one component with modifiers`
+          : kind === 'settings' &&
+              ['styles-class', 'variants', 'classes', 'guarantees'].includes(
+                field,
+              )
+            ? `a settings page has no "${field}": it is information only and states no consumer contract`
+            : `unknown front matter field "${field}"`
 
 /** The fields, USWDS fields and slug rules of a page of `kind` (not a part of its own). */
-function fieldsSchema(kind, slug) {
+function fieldsSchema(kind, slug, data) {
   const shape = {
     name: defined('name'),
     slug: z.literal(slug, {
@@ -381,11 +430,13 @@ function fieldsSchema(kind, slug) {
       error: (issue) =>
         issue.input === undefined
           ? missing('kind')
-          : `kind must be one of ${KINDS.join(', ')}; received "${issue.input}"`,
+          : RETIRED_KINDS.includes(issue.input)
+            ? `kind "${issue.input}" is no longer a kind: use kind: component and declare each package's behaviour and visibility in "implementations"`
+            : `kind must be one of ${KINDS.join(', ')}; received "${issue.input}"`,
     }),
     summary: defined('summary'),
-    ...requiredFields(kind),
-    ...optionalFields(kind),
+    ...requiredFields(kind, data),
+    ...optionalFields(kind, data),
     accessibility: z.unknown().optional(),
   }
   let schema = z
@@ -1176,9 +1227,10 @@ function declarationSchema(slug, isSelector) {
   })
 }
 
-/** A static page must declare its accessibility claims. */
+/** A static component (static and public in styles) must declare its accessibility claims. */
 const presenceRule = z.refine(
-  (data) => data.kind !== 'static' || data.accessibility !== undefined,
+  (data) =>
+    !isStaticPublic({ data }, 'styles') || data.accessibility !== undefined,
   {
     error:
       'a static page must declare its accessibility claims in an "accessibility" field; a new static page enrolls when it is added',
@@ -1191,13 +1243,10 @@ const fullAccessibility = (slug, isSelector) =>
     .looseObject({})
     .check(presenceRule)
     .refine(
-      (data) =>
-        data.accessibility === undefined ||
-        data.kind === 'static' ||
-        data.kind === 'interactive',
+      (data) => data.accessibility === undefined || data.kind === 'component',
       {
         error: ({ input }) =>
-          `accessibility: only a static or an interactive page may declare accessibility claims; this page is "${input.kind}"`,
+          `accessibility: only a component page may declare accessibility claims; this page is "${input.kind}"`,
       },
     )
     .pipe(
@@ -1299,7 +1348,11 @@ export const variantProblems = (page, { depth = 'full' } = {}) =>
  * kind, the slug and the USWDS fields.
  */
 export const fieldsProblems = (page) =>
-  problemsOf(fieldsSchema(page.data?.kind, page.slug), page.data, fileOf(page))
+  problemsOf(
+    fieldsSchema(page.data?.kind, page.slug, page.data),
+    page.data,
+    fileOf(page),
+  )
 
 /** The problems of the guarantees part: their shape, ids and at least one. */
 export const guaranteesProblems = (page) =>
@@ -1339,7 +1392,7 @@ export const accessibilityProblems = (
 export function declarationProblems(page) {
   return [
     ...fieldsProblems(page),
-    ...(page.data?.kind === 'static' ? reactProblems(page) : []),
+    ...(implementationOf(page, 'react') ? reactProblems(page) : []),
     ...accessibilityProblems(page),
     ...guaranteesProblems(page),
     ...variantProblems(page),

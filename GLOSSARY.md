@@ -101,26 +101,29 @@ _Avoid_: Target state (for the contract itself)
 ## Package scope
 
 **Static component**:
-A component whose defining behaviour needs no design-system JavaScript.
-Native HTML controls count as static.
+A component whose defining behaviour needs no design-system JavaScript in a
+package. Native HTML controls count as static. It is a property of one package,
+declared in the page's `implementations` (`behaviour: static`); a component can
+be static in one package and interactive in another.
 _Avoid_: JS-free component
 
 **Interactive component**:
-A component whose defining behaviour needs JavaScript. Its component page has
-`kind: interactive`; its behaviour is specified once and implemented and
+A component whose defining behaviour needs JavaScript in a package
+(`behaviour: interactive` in the page's `implementations`). Its component page
+is `kind: component`; its behaviour is specified once and implemented and
 verified separately in each package that has an implementation. A package's
 implementation is public or internal.
 _Avoid_: Dynamic component, JS component
 
 **Behaviour specification**:
-The `<slug>.feature` file beside an interactive component's page, which states
+The `<slug>.feature` file beside the page of a component that is interactive in any package, which states
 its behaviour in a form every implementation is checked against.
 _Avoid_: Test file, feature test
 
 **Implementation visibility**:
-Whether a package's implementation of an interactive component is public, which
+Whether a package's implementation of a component is public, which
 makes it consumer API, or internal, which makes it a building block that
-consumers never name. A page declares it per package in `implementations`, and
+consumers never name. A page declares it per package in `implementations` (with the package's behaviour), and
 an internal implementation lives in a folder named `internal`.
 _Avoid_: Private, hidden
 
@@ -133,9 +136,9 @@ The fixed set of steps a behaviour specification may use, each of which every
 conformance target binds to its own test driver.
 
 **Catalog**:
-The exact set of static components the styles package supports. Every
-catalog component is static, but not every static component is in the
-catalog: one may be excluded for product fit, with the reason recorded in the
+The exact set of components the styles package supports: each is static and
+public in styles (its page's `implementations.styles`), but not every such
+component is in the catalog: one may be excluded for product fit, with the reason recorded in the
 [catalog scope table](components/README.md#catalog-scope).
 _Avoid_: Supported contract, component list
 

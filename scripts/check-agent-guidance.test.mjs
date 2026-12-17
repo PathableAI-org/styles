@@ -301,12 +301,22 @@ test('does not report a public class that only starts like an internal one', asy
 
 const accordionPage = {
   slug: 'accordion',
-  data: { kind: 'interactive', implementations: { styles: 'internal' } },
+  data: {
+    kind: 'component',
+    implementations: {
+      styles: { behaviour: 'interactive', visibility: 'internal' },
+    },
+  },
   markdown: '# Accordion\n',
 }
 const buttonPage = {
   slug: 'button',
-  data: { kind: 'static' },
+  data: {
+    kind: 'component',
+    implementations: {
+      styles: { behaviour: 'static', visibility: 'public' },
+    },
+  },
   markdown: '# Button\n',
 }
 const fixtureOf = (folder, source) => ({
@@ -374,7 +384,7 @@ test('reports an internal class in a component whose page does not declare the i
   const problems = await run((input) => {
     input.styles['dist/internal/accordion.css'] = internalCss
     input.sources = {
-      pages: [{ ...accordionPage, data: { kind: 'static' } }],
+      pages: [{ ...accordionPage, data: buttonPage.data }],
       fixtures: [
         fixtureOf(
           'accordion',

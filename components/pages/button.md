@@ -1,7 +1,14 @@
 ---
 name: Button
 slug: button
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A control that starts an action, such as saving a form or moving to the next step, drawn as a filled or outlined button in one of several colours.
 styles-class: pathable-button
 variants:

@@ -1,7 +1,14 @@
 ---
 name: Search
 slug: search
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A site or section search form that joins a text field and a submit button in one row, in a default, big or small size.
 styles-class: pathable-search
 accessibility:

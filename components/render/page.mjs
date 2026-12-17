@@ -27,12 +27,12 @@
  * `cssFiles` (styles target) lists the CSS module file names the page needs,
  * in manifest order, for `<!-- css-files -->`: the styles page shows them as
  * `@import` lines, and the react and storybook targets render nothing for it.
- * A `kind: static` page must have exactly one `<!-- css-files -->`; no other
- * kind may have one.
+ * A page static and public in styles must have exactly one
+ * `<!-- css-files -->`; no other page may have one.
  * `<!-- variants -->` renders the page's Variants table on every target from
  * the `variants` front matter: one row per value with its axis, its styles
- * binding (`none` or a modifier class) and its description. A `kind: static`
- * page with variants must have exactly one, and no other page may have one.
+ * binding (`none` or a modifier class) and its description. A page static and public in styles
+ * with variants must have exactly one, and no other page may have one.
  * Every value must be an object with a non-empty `description` and a `styles`
  * binding; otherwise the render throws ComponentDocsError naming the page,
  * axis and value, so the styles build, the React build and Storybook all fail.
@@ -55,7 +55,7 @@
  * top-level `accessibility` key from the front matter it writes
  * (stripDeclarations).
  *
- * A covered `kind: static` page declares its React side in the `react` front
+ * A covered page static and public in styles declares its React side in the `react` front
  * matter (`export`, and `props`: a list of { name, description }), and every
  * variant value binds a React prop and value. The React target throws
  * ComponentDocsError for a missing or malformed declaration (see
@@ -95,6 +95,11 @@ import {
   reactProblems,
   variantProblems,
 } from '../declaration.mjs'
+import {
+  isInternalOnly,
+  isPublicIn,
+  isStaticPublic,
+} from '../implementations.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
 export const TARGETS = ['styles', 'react', 'storybook']
@@ -107,20 +112,11 @@ export const TARGETS = ['styles', 'react', 'storybook']
 export const storybookOnly = (page) => page.data?.kind === 'settings'
 
 /**
- * Whether a page is an interactive page whose implementations are all
+ * Whether a page is a component page whose implementations are all
  * internal. Nothing of it is consumer API, so no styles page, Storybook page
  * or catalog index line is written for it.
  */
-export const internalOnly = (page) => {
-  const implementations = page.data?.implementations
-  return (
-    page.data?.kind === 'interactive' &&
-    implementations !== null &&
-    typeof implementations === 'object' &&
-    Object.values(implementations).length > 0 &&
-    Object.values(implementations).every((value) => value === 'internal')
-  )
-}
+export const internalOnly = isInternalOnly
 
 /** `no-actions` to `No actions`, for a state's heading. */
 export const stateTitle = (state) =>
@@ -288,16 +284,16 @@ const cssFilesBlock = (cssFiles) =>
 /** Problems with the page's `<!-- css-files -->` placeholders (styles only). */
 function cssFilesProblems(page, segments, sources) {
   const found = segments.filter((item) => item.type === 'css-files')
-  const isStatic = page.data?.kind === 'static'
+  const isStatic = isStaticPublic(page, 'styles')
   const problems = []
   if (isStatic && found.length !== 1) {
     problems.push(
-      `a kind: static page needs exactly one "<!-- css-files -->"; found ${found.length}`,
+      `a static page needs exactly one "<!-- css-files -->"; found ${found.length}`,
     )
   }
   if (!isStatic && found.length > 0) {
     problems.push(
-      `line ${found[0].line}: "<!-- css-files -->" is only for kind: static pages`,
+      `line ${found[0].line}: "<!-- css-files -->" is only for static pages`,
     )
   }
   if (found.length > 0 && !(sources.cssFiles?.length > 0)) {
@@ -329,17 +325,17 @@ function placeholdersOutsideVariants(markdown) {
 /** Problems with the page's variant values and `<!-- variants -->` placeholders. */
 function variantsProblems(page, segments) {
   const found = segments.filter((item) => item.type === 'variants')
-  const isStatic = page.data?.kind === 'static'
+  const isStatic = isStaticPublic(page, 'styles')
   const axes = variantAxes(page)
   const problems = []
   if (isStatic && axes.length > 0 && found.length !== 1) {
     problems.push(
-      `a kind: static page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
+      `a static page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
     )
   }
   if (!isStatic && found.length > 0) {
     problems.push(
-      `line ${found[0].line}: "<!-- variants -->" is only for kind: static pages`,
+      `line ${found[0].line}: "<!-- variants -->" is only for static pages`,
     )
   }
   for (const line of placeholdersOutsideVariants(page.markdown)) {
@@ -552,9 +548,9 @@ function withoutReactDeclarations(data) {
   }
 }
 
-/** The page's data without the `accessibility` declaration. */
+/** The page's data without the `accessibility` and `implementations` declarations. */
 function withoutAccessibility(data) {
-  const { accessibility: _declared, ...rest } = data
+  const { accessibility: _declared, implementations: _packages, ...rest } = data
   return rest
 }
 
@@ -568,13 +564,17 @@ function withoutAccessibility(data) {
  * collection (flow style, or a scalar) or that is not first on its line (first
  * in a list item) is left, so the caller's parse-and-compare guard rejects it.
  */
-function declarationRanges(text, { dropReact, dropAccessibility }) {
+function declarationRanges(
+  text,
+  { dropReact, dropAccessibility, dropImplementations },
+) {
   const root = parseDocument(text).contents
   if (!isMap(root)) return []
   const pairs = []
   const find = (map, key) => map.items.find((pair) => pair.key?.value === key)
   if (dropReact) pairs.push(find(root, 'react'))
   if (dropAccessibility) pairs.push(find(root, 'accessibility'))
+  if (dropImplementations) pairs.push(find(root, 'implementations'))
   if (dropReact) {
     const axes = root.get('variants', true)
     for (const axis of isSeq(axes) ? axes.items : []) {
@@ -646,10 +646,14 @@ function stripDeclarations(
 ) {
   const dropReact = react && hasReactDeclaration(page.data)
   const dropAccessibility = page.data?.accessibility !== undefined
-  if (!dropReact && !dropAccessibility) return markdown
+  const dropImplementations = page.data?.implementations !== undefined
+  if (!dropReact && !dropAccessibility && !dropImplementations) {
+    return markdown
+  }
   const names = [
     ...(dropReact ? ['"react"'] : []),
     ...(dropAccessibility ? ['"accessibility"'] : []),
+    ...(dropImplementations ? ['"implementations"'] : []),
   ].join(' and ')
   const front = frontMatterOf(markdown)
   const fail = (why) =>
@@ -659,7 +663,11 @@ function stripDeclarations(
   if (!front) throw fail('no front matter')
   const stripped = withoutRanges(
     front.value,
-    declarationRanges(front.value, { dropReact, dropAccessibility }),
+    declarationRanges(front.value, {
+      dropReact,
+      dropAccessibility,
+      dropImplementations,
+    }),
   )
   let parsed
   try {
@@ -686,7 +694,7 @@ function renderMarkdown(source, target, sources) {
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
-    ...(target === 'react' && sources.examples && page.data?.kind === 'static'
+    ...(target === 'react' && sources.examples && isPublicIn(page, 'react')
       ? reactDeclarationProblems(page, true)
       : []),
   ]
@@ -794,7 +802,7 @@ function insertProps(output, block) {
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
   const withProps =
-    page.data?.kind === 'static' && page.data.react
+    isPublicIn(page, 'react') && page.data.react
       ? insertProps(output, propsSection(page))
       : output
   const withGuarantees = insertGuarantees(

@@ -1,7 +1,14 @@
 ---
 name: Radio buttons
 slug: radio
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A native radio button with a styled label, for one choice among several that exclude each other.
 styles-class: pathable-radio
 variants:

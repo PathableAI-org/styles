@@ -1,7 +1,14 @@
 ---
 name: Icon list
 slug: icon-list
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A list whose items each start with an icon and are followed by a block of text, for short lists where every item has a status or category.
 styles-class: pathable-icon-list
 variants:

@@ -20,6 +20,8 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 import {
+  isStaticPublic,
+  needsReactExamples,
   readEntryPoint,
   readPages,
   readReactSources,
@@ -98,10 +100,12 @@ export const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
  * The problems the gathering rules find on one page, to join that page's
  * render problems: the React coverage rule (a folder with any React example
  * needs one for every fixture) and, for a page with no example, the
- * official-folder rule (a `kind: static` page needs one).
+ * official-folder rule (a page static and public in styles with a public
+ * React implementation needs one).
  */
 export function reactRuleProblems(page, fixtures, examples) {
-  if (!examples) return checkOfficialFolder(page.slug, page.data?.kind, [])
+  if (!examples)
+    return checkOfficialFolder(page.slug, needsReactExamples(page), [])
   return checkReactCoverage(
     `fixtures/${page.slug}`,
     [...fixtures.keys()].map((state) => `${state}.html`),
@@ -111,7 +115,7 @@ export function reactRuleProblems(page, fixtures, examples) {
 
 /**
  * The sources one page renders from, for every target. `getManifest` returns
- * the CSS module manifest; it is called only for a `kind: static` page, so a
+ * the CSS module manifest; it is called only for a page static and public in styles, so a
  * run over other pages needs no styles build.
  */
 export async function pageSources(page, coverage, getManifest) {
@@ -121,7 +125,7 @@ export async function pageSources(page, coverage, getManifest) {
   return {
     fixtures,
     cssFiles:
-      getManifest && page.data?.kind === 'static'
+      getManifest && isStaticPublic(page, 'styles')
         ? cssFilesFor(fixtures, getManifest())
         : undefined,
     examples,

@@ -25,6 +25,12 @@ import {
 } from './declaration.mjs'
 import { parseFrontMatterDocument } from './front-matter.mjs'
 import {
+  implementationOf,
+  isComponentPage,
+  isInteractiveAnywhere,
+  isStaticPublic,
+} from './implementations.mjs'
+import {
   ComponentDocsError,
   exampleSegments,
   findPlaceholders,
@@ -62,7 +68,7 @@ export const TOKEN_SECTIONS = [
   'The consumer owns',
 ]
 
-/** The sections of an interactive page. Its examples and variants are not page content. */
+/** The sections of a component page that is not static and public in styles. Its examples and variants are not page content. */
 export const INTERACTIVE_SECTIONS = [
   'When to use',
   'Guarantees',
@@ -80,16 +86,21 @@ const list = (value) => (Array.isArray(value) ? value : [])
  * The sections a page has (static when the kind is unknown). Only the
  * overview, slug `settings`, has no `## Values`.
  */
-const sectionsOf = ({ kind, slug }) =>
-  kind === 'settings'
+const sectionsOf = (page) => {
+  const { kind } = page.data
+  const { slug } = page
+  return kind === 'settings'
     ? slug === 'settings'
       ? SETTINGS_SECTIONS
       : [...SETTINGS_SECTIONS, SETTINGS_VALUES_SECTION]
     : ({
         utility: UTILITY_SECTIONS,
         token: TOKEN_SECTIONS,
-        interactive: INTERACTIVE_SECTIONS,
+        component: isStaticPublic(page, 'styles')
+          ? REQUIRED_SECTIONS
+          : INTERACTIVE_SECTIONS,
       }[kind] ?? REQUIRED_SECTIONS)
+}
 
 const flat = (text) => text.replace(/\s+/gu, ' ').trim()
 
@@ -201,10 +212,11 @@ const titleRule = ({ data }, text) =>
   })
 
 /** The sections the kind needs, and for most kinds their order. */
-const sectionsRule = ({ data, slug }) =>
+const sectionsRule = (page) =>
   bodyRule('component-page-sections', ({ parsers }) => {
     const headings = headingsOf(parsers.micromark.tokens)
-    const required = sectionsOf({ kind: data.kind, slug })
+    const { data } = page
+    const required = sectionsOf(page)
     const messages = []
     const present = new Set(headings.map((heading) => heading.text))
     for (const heading of required) {
@@ -258,11 +270,12 @@ const statesRule = () =>
   })
 
 /**
- * The behaviour marker, `<!-- behaviour -->`: an interactive page has exactly
- * one, inside its `## Guarantees` section, and no other kind has any. It is an
+ * The behaviour marker, `<!-- behaviour -->`: a page interactive in any
+ * package has exactly one, inside its `## Guarantees` section, and no other
+ * page has any. It is an
  * HTML comment, so no rendering shows it.
  */
-const behaviourRule = (kind) =>
+const behaviourRule = (interactive) =>
   bodyRule('component-page-behaviour', ({ parsers }) => {
     const { tokens } = parsers.micromark
     const markers = [...walk(tokens)].filter(
@@ -271,10 +284,10 @@ const behaviourRule = (kind) =>
         /^<!--\s*behaviour\s*-->$/u.test(token.text),
     )
     const found = markers.length
-    if (kind === 'interactive') {
+    if (interactive) {
       if (found !== 1) {
         return [
-          `an interactive page needs exactly one "<!-- behaviour -->"; found ${found}`,
+          `a page with an interactive implementation needs exactly one "<!-- behaviour -->"; found ${found}`,
         ]
       }
       const headings = headingsOf(tokens).filter(
@@ -292,7 +305,9 @@ const behaviourRule = (kind) =>
     }
     return found === 0
       ? []
-      : [`"<!-- behaviour -->" is only for kind: interactive pages`]
+      : [
+          `"<!-- behaviour -->" is only for a page with an interactive implementation`,
+        ]
   })
 
 /**
@@ -378,25 +393,27 @@ function bodyMessages(page) {
   // The body rules read the text the styles page shows, which a malformed
   // block leaves undecided: report the blocks alone.
   if (problems) return problems
+  const interactive = isInteractiveAnywhere(page)
+  const staticStyles = isStaticPublic(page, 'styles')
   const rules =
     kind === 'settings'
       ? [
           titleRule(page, text),
           sectionsRule(page),
-          behaviourRule(kind),
+          behaviourRule(interactive),
           settingsBodyRule(findPlaceholders(page.markdown).placeholders.length),
         ]
-      : kind === 'interactive'
+      : isComponentPage(page) && !staticStyles
         ? [
             titleRule(page, text),
             sectionsRule(page),
-            behaviourRule(kind),
+            behaviourRule(interactive),
             customPropertyRule(),
           ]
         : [
             titleRule(page, text),
             sectionsRule(page),
-            behaviourRule(kind),
+            behaviourRule(interactive),
             exampleCountRule(examples),
             customPropertyRule(),
           ]
@@ -481,7 +498,7 @@ const withFile = (page, messages) =>
 export function frontMatterProblems(page) {
   return withFile(page, [
     ...fieldsProblems(page).map((problem) => problem.message),
-    ...(page.data.kind === 'static' ? reactProblems(page) : []).map(
+    ...(implementationOf(page, 'react') ? reactProblems(page) : []).map(
       (problem) => `${page.slug}: ${problem.message}`,
     ),
     ...guaranteesProblems(page).map((problem) => problem.message),
@@ -501,10 +518,11 @@ export function pageProblems(pages) {
     const { kind } = page.data
     return withFile(page, [
       ...bodyMessages(page),
-      ...(kind === 'settings' || kind === 'interactive'
+      ...(kind === 'settings' ||
+      (isComponentPage(page) && !isStaticPublic(page, 'styles'))
         ? []
         : claimPropertyMessages(page)),
-      ...(kind === 'static'
+      ...(isStaticPublic(page, 'styles')
         ? variantProblems(page).map((problem) => problem.message)
         : []),
     ])

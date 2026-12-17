@@ -41,6 +41,11 @@ import {
   writeFiles,
 } from './write.mjs'
 
+const STATIC_PUBLIC = {
+  styles: { behaviour: 'static', visibility: 'public' },
+  react: { behaviour: 'static', visibility: 'public' },
+}
+
 const frontMatter = '---\nname: Widget\nslug: widget\n---\n\n'
 const page = (body) => ({
   slug: 'widget',
@@ -58,6 +63,9 @@ const pageWith = (body, data) => ({
   markdown: `${matterOf(data)}${body}`,
   data,
 })
+
+/** `data` without `implementations`: no target ships it. */
+const withoutImplementations = ({ implementations: _declared, ...data }) => data
 
 /** `data` without the React declarations: the front matter of the styles page. */
 const withoutReact = ({ react: _declared, ...data }) => ({
@@ -695,7 +703,8 @@ describe('component docs: variants placeholder', () => {
   const staticPage = (body, overrides = variants, react = declaration) =>
     pageWith(body, {
       name: 'Widget',
-      kind: 'static',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
       variants: overrides,
       react,
     })
@@ -716,7 +725,7 @@ describe('component docs: variants placeholder', () => {
       stylesPage: '',
       cssFiles: [],
     }
-    const expected = `${matterOf(withoutReact(staticPage(body).data))}# Widget\n\n## Variants\n\n${table}\n\n`
+    const expected = `${matterOf(withoutImplementations(withoutReact(staticPage(body).data)))}# Widget\n\n## Variants\n\n${table}\n\n`
     assert.ok(
       render(staticPage(body), 'styles', {
         ...stylesOnly,
@@ -725,7 +734,7 @@ describe('component docs: variants placeholder', () => {
     )
     assert.equal(
       render(staticPage(`${body}\n## Guarantees\n`), 'react', sources),
-      `${matterOf(staticPage(body).data)}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
+      `${matterOf(withoutImplementations(staticPage(body).data))}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
     )
     const { mdx } = render(staticPage(body), 'storybook', stylesOnly)
     assert.match(mdx, /\| tone \| `plain` \| none \| Most places\. \|/u)
@@ -813,7 +822,7 @@ describe('component docs: variants placeholder', () => {
           stylesOnly,
         ),
       ).join('\n'),
-      /only for kind: static pages/u,
+      /only for static pages/u,
     )
   })
 
@@ -861,16 +870,14 @@ describe('component docs: react declarations', () => {
   const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n'
   const renderReact = (data, text = body) =>
     render(
-      {
-        ...page(text),
-        data: {
-          name: 'Widget',
-          kind: 'static',
-          variants,
-          react: declaration,
-          ...data,
-        },
-      },
+      pageWith(text, {
+        name: 'Widget',
+        kind: 'component',
+        implementations: STATIC_PUBLIC,
+        variants,
+        react: declaration,
+        ...data,
+      }),
       'react',
       covered,
     )
@@ -1077,7 +1084,8 @@ describe('component docs: react declarations', () => {
   it('leaves the styles and storybook tables without the React column', () => {
     const source = pageWith(`${body}\n<!-- css-files -->\n`, {
       name: 'Widget',
-      kind: 'static',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
       variants,
       react: declaration,
     })
@@ -1095,7 +1103,8 @@ describe('component docs: react declarations', () => {
 describe('component docs: the styles page drops the react declarations', () => {
   const data = {
     name: 'Widget',
-    kind: 'static',
+    kind: 'component',
+    implementations: STATIC_PUBLIC,
     variants: [
       {
         axis: 'tone',
@@ -1120,7 +1129,14 @@ describe('component docs: the styles page drops the react declarations', () => {
   }
   const text = `---
 name: Widget
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 # A comment stays.
 react:
   export: Widget
@@ -1147,7 +1163,14 @@ variants:
 `
   const plainText = `---
 name: Widget
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 # A comment stays.
 variants:
   - axis: tone
@@ -1184,7 +1207,10 @@ variants:
   it('keeps the rest byte for byte, with a placeholder and without', () => {
     const plain = 'No placeholder.\n\n\n'
     const utility = (markdown) =>
-      markdown.replace('kind: static', 'kind: utility')
+      markdown.replace(
+        /kind: component\nimplementations:\n(?: {2}.*\n)+/u,
+        'kind: utility\n',
+      )
     assert.equal(
       render(
         source(plain, utility(text), { kind: 'utility' }),
@@ -1210,8 +1236,14 @@ variants:
 
   it('leaves a page without react unchanged and the react page whole', () => {
     const none = {
-      ...source('Body.\n', plainText.replace('static', 'utility')),
-      data: { ...withoutReact(data), kind: 'utility' },
+      ...source(
+        'Body.\n',
+        plainText.replace(
+          /kind: component\nimplementations:\n(?: {2}.*\n)+/u,
+          'kind: utility\n',
+        ),
+      ),
+      data: { ...withoutImplementations(withoutReact(data)), kind: 'utility' },
     }
     assert.equal(render(none, 'styles', stylesOnly), none.markdown)
     const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n'
@@ -1219,7 +1251,10 @@ variants:
       ...covered,
       guarantees: 'G.\n',
     })
-    assert.ok(react.startsWith(text))
+    // Every target drops `implementations` and keeps the rest of the front matter.
+    assert.ok(
+      react.startsWith(text.replace(/implementations:\n(?: {2}.*\n)+/u, '')),
+    )
   })
 
   it('fails a flow-style or list-first react key', () => {
@@ -1244,7 +1279,7 @@ variants:
             withFiles,
           ),
         ).join('\n'),
-        /write "react" in block form/u,
+        /write "react" and "implementations" in block form/u,
       )
     }
   })
@@ -1253,7 +1288,8 @@ variants:
 describe('component docs: css-files placeholder', () => {
   const data = {
     name: 'Widget',
-    kind: 'static',
+    kind: 'component',
+    implementations: STATIC_PUBLIC,
     react: { export: 'Widget', props: [] },
   }
   const staticPage = (body) => pageWith(body, data)
@@ -1263,7 +1299,7 @@ describe('component docs: css-files placeholder', () => {
   it('lists one @import per file on the styles page', () => {
     assert.equal(
       render(staticPage(body), 'styles', { ...stylesOnly, cssFiles }),
-      `${matterOf(withoutReact(data))}# Widget\n\nIntro.\n\nTo load only the CSS this component needs instead of the whole bundle, import these files in this order:\n\n\`\`\`css\n@import '@pathableai/styles/css/base.css';\n@import '@pathableai/styles/css/tag.css';\n@import '@pathableai/styles/css/utilities.css';\n\`\`\`\n\n## End\n`,
+      `${matterOf(withoutImplementations(withoutReact(data)))}# Widget\n\nIntro.\n\nTo load only the CSS this component needs instead of the whole bundle, import these files in this order:\n\n\`\`\`css\n@import '@pathableai/styles/css/base.css';\n@import '@pathableai/styles/css/tag.css';\n@import '@pathableai/styles/css/utilities.css';\n\`\`\`\n\n## End\n`,
     )
   })
 
@@ -1274,7 +1310,7 @@ describe('component docs: css-files placeholder', () => {
         'react',
         { ...covered, guarantees: 'G.', stylesPage: '', cssFiles },
       ),
-      `${matterOf(data)}# Widget\n\nIntro.\n\n## End\n\n## Props\n\n\`Widget\` from \`@pathableai/react\`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n\n## Variants\n\nHand.\n\n## Guarantees\n\nG.\n`,
+      `${matterOf(withoutImplementations(data))}# Widget\n\nIntro.\n\n## End\n\n## Props\n\n\`Widget\` from \`@pathableai/react\`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n\n## Variants\n\nHand.\n\n## Guarantees\n\nG.\n`,
     )
   })
 
@@ -1314,7 +1350,7 @@ describe('component docs: css-files placeholder', () => {
       problems(() =>
         render(page(body), 'styles', { ...stylesOnly, cssFiles }),
       ).join('\n'),
-      /only for kind: static/u,
+      /only for static/u,
     )
   })
 
@@ -1734,7 +1770,7 @@ describe('component docs: links on the React page', () => {
 describe('component docs: every official component has a React page', () => {
   const staticPage = {
     ...page('# Widget\n\n<!-- examples -->\n\n<!-- css-files -->\n'),
-    data: { name: 'Widget', kind: 'static' },
+    data: { name: 'Widget', kind: 'component', implementations: STATIC_PUBLIC },
   }
 
   it('fails for an uncovered static page', async () => {
@@ -2091,9 +2127,14 @@ describe('component docs: interactive pages', () => {
     ...pageWith(interactiveBody, {
       name: 'Tabs',
       slug: 'tabs',
-      kind: 'interactive',
+      kind: 'component',
       summary: 'Tabs show one panel at a time.',
-      implementations,
+      implementations: Object.fromEntries(
+        Object.entries(implementations).map(([name, visibility]) => [
+          name,
+          { behaviour: 'interactive', visibility },
+        ]),
+      ),
     }),
     slug: 'tabs',
     file: 'tabs.md',

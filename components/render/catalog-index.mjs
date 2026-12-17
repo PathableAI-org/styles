@@ -4,20 +4,22 @@
  * ships in @pathableai/styles.
  */
 
+import { isStaticPublic } from '../implementations.mjs'
+
 /** The catalog index's file name, in the styles output folder. */
 export const INDEX_FILE = 'index.md'
 /** The consumer entry point's built name. */
 export const ENTRY_POINT_OUTPUT = 'SKILL.md'
 
 /**
- * The index sections, in order: the page kinds each lists and its heading. A
+ * The index sections, in order: the pages each lists and its heading. A
  * settings page is in none of them: it is for the Storybook only, and the
  * styles build does not write it (components/render/target.mjs).
  */
 const INDEX_GROUPS = [
-  { heading: 'Design tokens', kinds: ['token'] },
-  { heading: 'Utilities', kinds: ['utility'] },
-  { heading: 'Components', kinds: ['static'] },
+  { heading: 'Design tokens', has: (page) => page.data.kind === 'token' },
+  { heading: 'Utilities', has: (page) => page.data.kind === 'utility' },
+  { heading: 'Components', has: (page) => isStaticPublic(page, 'styles') },
 ]
 
 /**
@@ -36,9 +38,9 @@ const indexLine = ({ file, data }) =>
  * is left out).
  */
 export function renderIndex(pages) {
-  const groups = INDEX_GROUPS.flatMap(({ heading, kinds }) => {
+  const groups = INDEX_GROUPS.flatMap(({ heading, has }) => {
     const lines = pages
-      .filter((page) => kinds.includes(page.data.kind))
+      .filter(has)
       .sort((a, b) => a.data.name.localeCompare(b.data.name))
       .map(indexLine)
     return lines.length > 0 ? [`## ${heading}`, '', ...lines, ''] : []

@@ -1,7 +1,14 @@
 ---
 name: Side navigation
 slug: side-navigation
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A vertical list of links to the pages in a section, with the current page marked and sub-pages nested below their parent.
 styles-class: pathable-sidenav
 variants: []

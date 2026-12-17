@@ -1,7 +1,14 @@
 ---
 name: Icon
 slug: icon
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: An inline SVG icon that references a named icon in the PathAble sprite, sized to the current font size and painted in the current text colour.
 styles-class: pathable-icon
 variants:

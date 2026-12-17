@@ -1,7 +1,14 @@
 ---
 name: Select
 slug: select
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A native drop-down list in a bordered box with an arrow icon, for choosing one value from a short fixed set.
 styles-class: pathable-select
 variants: []

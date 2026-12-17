@@ -15,6 +15,7 @@ import {
   accessibilityProblems,
   areaId,
   distinctGroup,
+  isComponentPage,
   regionList,
   regionWidths,
 } from '@pathableai/component-pages'
@@ -282,10 +283,7 @@ export function declarationErrors(page, { fixturesRoot } = {}) {
   const errors = accessibilityProblems(page, { isSelector }).map(
     (problem) => `${problem.file}: ${problem.message}`,
   )
-  if (
-    (page.data.kind !== 'static' && page.data.kind !== 'interactive') ||
-    !isMapping(declaration)
-  ) {
+  if (!isComponentPage(page) || !isMapping(declaration)) {
     return errors
   }
   const fixtures = folderFixtures(fixturesRoot, page.slug)

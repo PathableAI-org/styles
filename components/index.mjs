@@ -24,6 +24,7 @@ import {
 export {
   FAMILIES,
   FAMILY_IDS,
+  IMPLEMENTATION_BEHAVIOURS,
   IMPLEMENTATION_PACKAGES,
   IMPLEMENTATION_VISIBILITIES,
   REGION_WIDTHS,
@@ -44,6 +45,17 @@ export {
   variantProblems,
 } from './declaration.mjs'
 
+export {
+  implementationOf,
+  interactivePackages,
+  isComponentPage,
+  isInteractiveAnywhere,
+  isInteractiveIn,
+  isInternalOnly,
+  isPublicIn,
+  isStaticPublic,
+  needsReactExamples,
+} from './implementations.mjs'
 export {
   ENTRY_POINT_OUTPUT,
   INDEX_FILE,

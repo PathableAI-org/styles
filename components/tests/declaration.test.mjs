@@ -3,10 +3,17 @@ import { test } from 'node:test'
 
 import { accessibilityProblems } from '../index.mjs'
 
+const STATIC_PUBLIC = {
+  styles: { behaviour: 'static', visibility: 'public' },
+}
 const presence = (page) => accessibilityProblems(page, { depth: 'presence' })
 
-test('a static page without a declaration is one missing-declaration error naming the file', () => {
-  const plain = { file: 'widget.md', slug: 'widget', data: { kind: 'static' } }
+test('a component static and public in styles without a declaration is one missing-declaration error naming the file', () => {
+  const plain = {
+    file: 'widget.md',
+    slug: 'widget',
+    data: { kind: 'component', implementations: STATIC_PUBLIC },
+  }
   const errors = presence(plain)
   assert.equal(errors.length, 1)
   assert.equal(errors[0].file, 'widget.md')
@@ -17,7 +24,11 @@ test('a static page without a declaration is one missing-declaration error namin
 test('a declared static page and a page of another kind are not missing a declaration', () => {
   const declared = {
     slug: 'a',
-    data: { kind: 'static', accessibility: { claims: {} } },
+    data: {
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
+      accessibility: { claims: {} },
+    },
   }
   assert.deepEqual(presence(declared), [])
   for (const kind of ['token', 'component', undefined]) {

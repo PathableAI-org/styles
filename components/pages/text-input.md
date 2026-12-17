@@ -1,7 +1,14 @@
 ---
 name: Text input
 slug: text-input
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A text field, single-line or multi-line, with a bordered box, a brand focus ring and states for an error, a success and a disabled control.
 styles-class: pathable-input
 variants:
