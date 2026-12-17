@@ -54,6 +54,7 @@ import {
   packageRoot,
 } from './fixtures-root.mjs'
 import { compileReactExample } from '@pathableai/component-docs/react-render'
+import { ALLOWED_CLIENT_MODULES } from './client-modules.mjs'
 import { findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -62,16 +63,7 @@ const RENDER_SCRIPT = join(
   'react-server-render.mjs',
 )
 
-/**
- * The built modules, relative to the package root, that may hold client code:
- * the accordion's state owner and its two internal parts. The one exception to
- * the server-safe rule (components/pages/accordion.md).
- */
-export const ALLOWED_CLIENT_MODULES = [
-  'dist/components/Accordion/Accordion.js',
-  'dist/components/Accordion/AccordionButton.js',
-  'dist/components/Accordion/AccordionPanel.js',
-]
+export { ALLOWED_CLIENT_MODULES }
 
 const parsed = new Map()
 

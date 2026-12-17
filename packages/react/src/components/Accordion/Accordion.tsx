@@ -92,21 +92,27 @@ export type AccordionState = {
  */
 export const AccordionContext = createContext<AccordionState | null>(null)
 
-/** Attributes the accordion generates, dropped when a caller passes them anyway. */
-const GENERATED = [
-  'aria-expanded',
-  'aria-controls',
-  'hidden',
-  'data-allow-multiple',
-] as const
+/**
+ * Attributes the accordion generates, dropped when a caller passes them
+ * anyway. `data-allow-multiple` is always set from `multiple`, after them.
+ */
+const GENERATED = ['aria-expanded', 'aria-controls', 'hidden'] as const
 
 function toList(value: SingleState | MultipleState | undefined): string[] {
   if (value === undefined || value === null) return []
   return typeof value === 'string' ? [value] : [...value]
 }
 
+/**
+ * Whether this is a development build. Bundlers replace
+ * `process.env.NODE_ENV`; where nothing defines `process`, it is not one.
+ */
 function isDevelopment(): boolean {
-  return typeof process === 'undefined' || process.env.NODE_ENV !== 'production'
+  try {
+    return process.env.NODE_ENV !== 'production'
+  } catch {
+    return false
+  }
 }
 
 /**

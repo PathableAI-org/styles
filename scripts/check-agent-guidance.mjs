@@ -20,6 +20,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { readFixtures } from '@pathableai/fixtures'
+import { ALLOWED_CLIENT_MODULES } from '@pathableai/harness/client-modules'
 import {
   implementationOf,
   isReactOnly,
@@ -182,16 +183,8 @@ async function linkProblems(root, files) {
   return problems
 }
 
-/**
- * The packed React modules that may carry `'use client'`: the accordion's
- * state owner and its two internal parts. The built package is held to the
- * same list by harness/react-server.mjs; this is the packed tarball's check.
- */
-const allowedClientModules = [
-  'dist/components/Accordion/Accordion.js',
-  'dist/components/Accordion/AccordionButton.js',
-  'dist/components/Accordion/AccordionPanel.js',
-]
+/** The packed React modules that may carry `'use client'`. */
+const allowedClientModules = ALLOWED_CLIENT_MODULES
 
 /** Whether the module text opens with a `'use client'` directive. */
 function hasUseClient(text) {
