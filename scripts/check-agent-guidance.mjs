@@ -183,9 +183,6 @@ async function linkProblems(root, files) {
   return problems
 }
 
-/** The packed React modules that may carry `'use client'`. */
-const allowedClientModules = ALLOWED_CLIENT_MODULES
-
 /** Whether the module text opens with a `'use client'` directive. */
 function hasUseClient(text) {
   let rest = text
@@ -210,13 +207,13 @@ async function distDirectiveProblems(reactRoot) {
   }
   const problems = []
   for (const file of found.filter(
-    (name) => !allowedClientModules.includes(name),
+    (name) => !ALLOWED_CLIENT_MODULES.includes(name),
   )) {
     problems.push(
       `The packed React package has a 'use client' directive in ${file}, which is not one of the allowed client modules`,
     )
   }
-  for (const file of allowedClientModules.filter(
+  for (const file of ALLOWED_CLIENT_MODULES.filter(
     (name) => !found.includes(name),
   )) {
     problems.push(

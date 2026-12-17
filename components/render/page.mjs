@@ -953,15 +953,22 @@ function insertBehaviour(output, block) {
  * The shared React guarantees for one page: a block between
  * `<!-- interactive -->` and `<!-- /interactive -->` lines is kept, without
  * the marker lines and the blank lines around them, on a page interactive in
- * React, and dropped on any other, so the list around it stays one list.
+ * React, and dropped on any other, so the list around it stays one list. A
+ * marker line with no partner throws.
  */
 const INTERACTIVE_BLOCK =
   /\n+<!-- interactive -->\n+([\s\S]*?)\n+<!-- \/interactive -->\n+/gu
 
 export function guaranteesFor(page, block) {
-  return block.replace(INTERACTIVE_BLOCK, (_, inner) =>
+  const kept = block.replace(INTERACTIVE_BLOCK, (_, inner) =>
     isInteractiveIn(page, 'react') ? `\n${inner}\n` : '\n',
   )
+  if (/<!-- \/?interactive -->/u.test(kept)) {
+    throw new ComponentDocsError([
+      'the React guarantees have an "<!-- interactive -->" or "<!-- /interactive -->" line with no matching line',
+    ])
+  }
+  return kept
 }
 
 /** The React page: Props, shared Guarantees block, links and styles-page section. */

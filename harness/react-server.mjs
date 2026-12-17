@@ -63,8 +63,6 @@ const RENDER_SCRIPT = join(
   'react-server-render.mjs',
 )
 
-export { ALLOWED_CLIENT_MODULES }
-
 const parsed = new Map()
 
 function parse(file) {

@@ -628,6 +628,10 @@ The React-only text is shared by every React page and lives in
 - `guarantees.md`: the **React guarantees** block, inserted once at the end of
   the page's `## Guarantees` section (before the next level-one or level-two
   heading), on the React page only. A covered page with no `## Guarantees` section fails.
+  A part between an `<!-- interactive -->` line and an `<!-- /interactive -->`
+  line is kept, without those lines, only on a page whose React implementation
+  is interactive, and dropped on every other page; a marker line with no partner
+  fails the render.
 - `styles-page.md`: a final `## Styles page` section, with `{{slug}}`
   replaced, naming the styles page by its path inside the styles package
   (`@pathableai/styles/components/<slug>.md`) and asking the reader to use the

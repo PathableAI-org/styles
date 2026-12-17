@@ -2354,6 +2354,16 @@ describe('component docs: React-only pages', () => {
     assert.ok(plain.includes('- **One**: a.\n- **Two**: c.'))
     assert.ok(!plain.includes('Exception'))
     assert.ok(!plain.includes('interactive -->'))
+    assert.match(
+      problems(() =>
+        render(staticPage, 'react', {
+          ...covered,
+          guarantees:
+            '- **One**: a.\n<!-- interactive -->\n- **Exception**: b.\n',
+        }),
+      ).join('\n'),
+      /no matching line/u,
+    )
   })
 
   it('puts Props before Variants, or before Guarantees when it has none', () => {
