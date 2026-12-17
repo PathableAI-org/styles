@@ -2329,6 +2329,33 @@ describe('component docs: React-only pages', () => {
     )
   })
 
+  it('keeps the interactive guarantees only on a page interactive in React', () => {
+    const shared =
+      '### React guarantees\n\n- **One**: a.\n<!-- interactive -->\n- **Exception**: b.\n<!-- /interactive -->\n- **Two**: c.\n'
+    const interactive = output(reactOnly(), { ...sources, guarantees: shared })
+    assert.ok(
+      interactive.includes('- **One**: a.\n- **Exception**: b.\n- **Two**: c.'),
+    )
+    assert.ok(!interactive.includes('<!-- interactive -->'))
+    const staticPage = pageWith(
+      '# Widget\n\n<!-- example: loud -->\n\n## Variants\n\nNone.\n\n## Guarantees\n\nG.\n',
+      {
+        name: 'Widget',
+        slug: 'widget',
+        kind: 'component',
+        implementations: STATIC_PUBLIC,
+        react: declaration,
+      },
+    )
+    const plain = render(staticPage, 'react', {
+      ...covered,
+      guarantees: shared,
+    })
+    assert.ok(plain.includes('- **One**: a.\n- **Two**: c.'))
+    assert.ok(!plain.includes('Exception'))
+    assert.ok(!plain.includes('interactive -->'))
+  })
+
   it('puts Props before Variants, or before Guarantees when it has none', () => {
     const page = output()
     assert.ok(page.indexOf('## Props') > 0)
