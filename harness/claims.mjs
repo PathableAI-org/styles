@@ -47,6 +47,8 @@ import {
 import {
   FAMILIES,
   accessibilityProblems,
+  isComponentPage,
+  isStaticPublic,
   readPages,
   readPagesAt,
 } from '@pathableai/component-pages'
@@ -342,13 +344,12 @@ function readAffected(file) {
  * Throws for a slug or fixture that does not exist.
  */
 export function selectTargets(pages, targets, root) {
-  // A static page, and an interactive page that declares accessibility claims,
-  // which are checked on its HTML fixtures.
+  // A component static and public in styles, and any other component page
+  // that declares accessibility claims, which are checked on its HTML fixtures.
   const statics = pages.filter(
     (page) =>
-      page.data.kind === 'static' ||
-      (page.data.kind === 'interactive' &&
-        page.data.accessibility !== undefined),
+      isStaticPublic(page, 'styles') ||
+      (isComponentPage(page) && page.data.accessibility !== undefined),
   )
   if (targets.length === 0)
     return statics.map((page) => ({ page, fixtures: null }))

@@ -37,7 +37,7 @@ import process from 'node:process'
 import ts from 'typescript'
 
 import { REACT_PACKAGE } from '@pathableai/fixtures'
-import { ComponentDocsError } from '@pathableai/component-pages'
+import { ComponentDocsError, isPublicIn } from '@pathableai/component-pages'
 
 /**
  * The types entry of `@pathableai/react` as the package folder `folder`
@@ -270,7 +270,7 @@ export function checkReactProps({
 }) {
   const covered = pages.filter(
     (page) =>
-      page.data?.kind === 'static' &&
+      isPublicIn(page, 'react') &&
       page.data.react !== undefined &&
       coverage.has(page.slug),
   )

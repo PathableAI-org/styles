@@ -11,6 +11,11 @@ import {
 } from './claims-declaration.mjs'
 import { FAMILIES, REGION_WIDTHS } from '@pathableai/component-pages'
 
+const STATIC_PUBLIC = {
+  styles: { behaviour: 'static', visibility: 'public' },
+  react: { behaviour: 'static', visibility: 'public' },
+}
+
 const scratch = mkdtempSync(join(tmpdir(), 'claims-declaration-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
 
@@ -52,9 +57,13 @@ const declaration = (change = () => {}) => {
   return value
 }
 
-const page = (accessibility, kind = 'static') => ({
+const page = (accessibility, kind = 'component') => ({
   slug: 'widget',
-  data: { kind, accessibility },
+  data: {
+    kind,
+    ...(kind === 'component' ? { implementations: STATIC_PUBLIC } : {}),
+    accessibility,
+  },
 })
 const errorsOf = (change) =>
   declarationErrors(page(declaration(change)), { fixturesRoot })
@@ -133,15 +142,18 @@ test('field-boundary: a selector around a field is accepted; anything else is an
 })
 
 test('a page without a declaration is not enrolled and has no declaration errors', () => {
-  const plain = { slug: 'widget', data: { kind: 'static' } }
+  const plain = {
+    slug: 'widget',
+    data: { kind: 'component', implementations: STATIC_PUBLIC },
+  }
   assert.equal(enrolled(plain), false)
   assert.deepEqual(declarationErrors(plain, { fixturesRoot }), [])
 })
 
-test('rejects a declaration on a page that is not static', () => {
+test('rejects a declaration on a page that is not a component page', () => {
   only(
     declarationErrors(page(declaration(), 'token'), { fixturesRoot }),
-    'only a static or an interactive page may declare accessibility claims',
+    'only a component page may declare accessibility claims',
   )
 })
 
@@ -668,7 +680,8 @@ const claim = (...ids) => ({
   slug: 'widget',
   file: 'widget.md',
   data: {
-    kind: 'static',
+    kind: 'component',
+    implementations: STATIC_PUBLIC,
     accessibility: {
       families: Object.fromEntries(
         FAMILIES.map(({ id }) => [
@@ -679,7 +692,11 @@ const claim = (...ids) => ({
     },
   },
 })
-const bare = { slug: 'widget', file: 'widget.md', data: { kind: 'static' } }
+const bare = {
+  slug: 'widget',
+  file: 'widget.md',
+  data: { kind: 'component', implementations: STATIC_PUBLIC },
+}
 
 test('a removed declaration or page is an error', () => {
   only(removedDeclarations([claim('reflow')], [bare]), 'was removed')

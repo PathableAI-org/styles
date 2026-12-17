@@ -1,7 +1,14 @@
 ---
 name: Table
 slug: table
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A data table with a shaded header row, bordered cells and a caption, for rows of values that share the same column headings.
 styles-class: pathable-table
 variants:

@@ -22,6 +22,7 @@ import {
   checkPage,
   currentRecords,
   internalFolderProblems,
+  reactExampleProblems,
   internalSlugOf,
   modifiersOf,
   packageSpecifiers,
@@ -47,7 +48,14 @@ const STORY = 'widgets-widget--all-variants'
 const frontMatter = `---
 name: Widget
 slug: widget
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A test widget.
 styles-class: pathable-widget
 variants:
@@ -464,7 +472,7 @@ test('counts only wrapper files named after a class the CSS defines', () => {
 test('renders the index as one unpadded line per page', () => {
   assert.ok(
     renderIndex([page()]).includes(
-      '\n- [Widget (`pathable-widget`)](widget.md) (static): A test widget.\n',
+      '\n- [Widget (`pathable-widget`)](widget.md) (component): A test widget.\n',
     ),
   )
 })
@@ -588,11 +596,18 @@ test('fails when the React package covers an unconverted page', () => {
   })
   assert.ok(
     includes(
-      // A kind other than static, so the styles page needs no css-files.
+      // Not static in styles, so the styles page needs no css-files.
       renderForCheck(
         page(
-          frontMatter.replace('kind: static', 'kind: token') +
-            body.replace('<!-- variants -->\n', ''),
+          frontMatter
+            .replace(
+              'styles:\n    behaviour: static',
+              'styles:\n    behaviour: interactive',
+            )
+            .replace(
+              '  react:\n    behaviour: static\n    visibility: public\n',
+              '',
+            ) + body.replace('<!-- variants -->\n', ''),
         ),
         covered,
       ).errors,
@@ -1171,7 +1186,7 @@ test('reports a malformed accessibility declaration', () => {
   assert.ok(errors.every((error) => !error.startsWith('widget.md')))
 })
 
-test('rejects an accessibility declaration on a page that is not static', () => {
+test('rejects an accessibility declaration on a page that is not a component page', () => {
   const tokens = {
     ...page(
       `---
@@ -1192,24 +1207,28 @@ guarantees:
   }
   const errors = checkPage(tokens, { css: utilityCss() })
   assert.ok(
-    includes(
-      errors,
-      'only a static or an interactive page may declare accessibility claims',
-    ),
+    includes(errors, 'only a component page may declare accessibility claims'),
   )
   assert.ok(!includes(errors, 'unknown front matter field'))
 })
 
 // --- Interactive pages ----------------------------------------------------
 
-const interactive = (implementations = 'styles: internal') =>
+/** `shorthand` lists `<package>: <visibility>` lines; each package is interactive. */
+const interactive = (shorthand = 'styles: internal') =>
   page(`---
 name: Widget
 slug: widget
-kind: interactive
+kind: component
 summary: A test widget.
 implementations:
-  ${implementations.replace(/\n/gu, '\n  ')}
+${shorthand
+  .split('\n')
+  .map((line) => {
+    const [name, visibility] = line.split(': ')
+    return `  ${name}:\n    behaviour: interactive\n    visibility: ${visibility}`
+  })
+  .join('\n')}
 ---
 
 # Widget
@@ -1274,14 +1293,14 @@ test('a package declared internal with no entry is a problem', () => {
   assert.equal(messages.length, 1)
   assert.match(
     messages[0],
-    /implementations\.styles is internal.*no entry for "widget"/u,
+    /implementations\.styles\.visibility is internal.*no entry for "widget"/u,
   )
 })
 
 test('an entry for a package declared public or absent is a problem', () => {
   assert.match(
     folderMessages([interactive('styles: public')], entries(['widget']))[0],
-    /declares implementations\.styles as public/u,
+    /declares implementations\.styles\.visibility as public/u,
   )
   assert.match(
     folderMessages(
@@ -1292,7 +1311,14 @@ test('an entry for a package declared public or absent is a problem', () => {
   )
   assert.match(
     folderMessages([page()], entries(['widget']))[0],
-    /only an interactive page may have an internal implementation/u,
+    /declares implementations\.styles\.visibility as public/u,
+  )
+  assert.match(
+    folderMessages(
+      [{ slug: 'widget', data: { kind: 'utility' } }],
+      entries(['widget']),
+    )[0],
+    /only a component page may have an internal implementation/u,
   )
 })
 
@@ -1344,4 +1370,55 @@ test('reads the entries of the internal folders of each package', () => {
   const found = readInternalEntries(root)
   assert.deepEqual([...found.styles.keys()], ['accordion'])
   assert.deepEqual([...found.react.keys()], ['tabs'])
+})
+
+test('a component page with no React implementation fails when it has React examples', () => {
+  const stylesOnly = page(
+    frontMatter.replace(
+      '  react:\n    behaviour: static\n    visibility: public\n',
+      '',
+    ) + body,
+  )
+  const coverage = new Map([['widget', new Map()]])
+  const problems = reactExampleProblems([stylesOnly], coverage)
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /^widget\.md: .*declares no React implementation/u)
+  // No examples: nothing expects any. A page that names React is not touched.
+  assert.deepEqual(reactExampleProblems([stylesOnly], new Map()), [])
+  assert.deepEqual(reactExampleProblems([page()], coverage), [])
+})
+
+test('a React internal entry is constrained by the React implementation of its own page', () => {
+  // Static and public in React, interactive in styles: the React entry for the
+  // slug is a shared helper, not a constrained internal implementation.
+  const mixed = page(
+    frontMatter.replace(
+      'styles:\n    behaviour: static',
+      'styles:\n    behaviour: interactive',
+    ) + body,
+  )
+  assert.deepEqual(folderMessages([mixed], entries([], ['widget'])), [])
+  // Interactive in React and not declared internal: the entry is a problem.
+  const reactInteractive = interactive('react: public')
+  assert.match(
+    folderMessages([reactInteractive], entries([], ['widget']))[0],
+    /declares implementations\.react\.visibility as public/u,
+  )
+})
+
+test('a React internal entry never constrains a page with no interactive implementation or a non-component page', () => {
+  assert.deepEqual(
+    folderMessages(
+      [{ slug: 'widget', data: { kind: 'utility' } }],
+      entries([], ['widget']),
+    ),
+    [],
+  )
+  const stylesOnly = page(
+    frontMatter.replace(
+      '  react:\n    behaviour: static\n    visibility: public\n',
+      '',
+    ) + body,
+  )
+  assert.deepEqual(folderMessages([stylesOnly], entries([], ['widget'])), [])
 })

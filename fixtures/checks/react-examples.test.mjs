@@ -212,11 +212,11 @@ test('coverage: a folder with any example needs one for every fixture', () => {
 
 test('the all-official-folders rule fails a static folder without examples', () => {
   assert.match(
-    checkOfficialFolder('button', 'static', [])[0],
+    checkOfficialFolder('button', true, [])[0],
     /official component folder/u,
   )
-  assert.deepEqual(checkOfficialFolder('button', 'static', ['default.jsx']), [])
-  assert.deepEqual(checkOfficialFolder('utilities-margin', 'utility', []), [])
-  assert.deepEqual(checkOfficialFolder('tokens-color', 'token', []), [])
-  assert.deepEqual(checkOfficialFolder('nothing', undefined, []), [])
+  assert.deepEqual(checkOfficialFolder('button', true, ['default.jsx']), [])
+  assert.deepEqual(checkOfficialFolder('utilities-margin', false, []), [])
+  assert.deepEqual(checkOfficialFolder('tokens-color', false, []), [])
+  assert.deepEqual(checkOfficialFolder('nothing', false, []), [])
 })

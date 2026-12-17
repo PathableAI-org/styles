@@ -1,7 +1,14 @@
 ---
 name: Process list
 slug: process-list
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A numbered sequence of steps, each with a circled number and a heading, joined by a vertical line.
 styles-class: pathable-process-list
 variants: []

@@ -19,6 +19,7 @@ import {
 } from './claims.mjs'
 import {
   accessibilityProblems,
+  isStaticPublic,
   readPages,
   REGION_WIDTHS,
 } from '@pathableai/component-pages'
@@ -1090,7 +1091,7 @@ test('--base fails when a declaration the base had is gone, and passes when kept
 test('every static page in the real repository declares its claims', () => {
   const repoFixtures = undefined
   const pages = readPages()
-  const statics = pages.filter((page) => page.data.kind === 'static')
+  const statics = pages.filter((page) => isStaticPublic(page, 'styles'))
   assert.ok(statics.length > 0)
   for (const page of statics) {
     assert.equal(enrolled(page), true, page.slug)
@@ -1208,7 +1209,10 @@ function scopedPlan() {
   const page = {
     slug: 'widget',
     data: {
-      kind: 'static',
+      kind: 'component',
+      implementations: {
+        styles: { behaviour: 'static', visibility: 'public' },
+      },
       accessibility: {
         regions: [
           region('wide', [1280]),

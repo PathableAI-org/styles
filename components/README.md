@@ -77,20 +77,21 @@ runs the instruction that resolves the styles guidance.
 
 Edit only the source pages here. Never edit built output.
 
-## Five kinds of page
+## Four kinds of page
 
-The `kind` front matter field decides what a page documents, its front matter
-and its sections. Each kind has its own Storybook section, in this order. All
-kinds but `settings` and `interactive` have their own heading in the styles
-`index.md`.
+The `kind` front matter field decides what a page documents. It does not say how
+a component behaves in a package: a `component` page's `implementations` field
+does ([Component pages](#component-pages-and-their-implementations)). Each kind
+has its own Storybook section, in this order. `token`, `utility` and `component`
+have their own heading in the styles `index.md` (a component is listed only when it is
+static and public in styles); `settings` has none.
 
-| `kind`        | Documents                                                  | Slug                                                                    | Storybook section   |
-| ------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
-| `token`       | A group of USWDS design tokens, as the CSS outputs them    | `tokens-<uswds path>`, the path under `/design-tokens/` with `/` as `-` | **Design tokens**   |
-| `utility`     | A family of unprefixed USWDS utility classes               | `utilities-<uswds slug>`, the segment under `/utilities/`               | **Utilities**       |
-| `settings`    | How the build configures USWDS (information only)          | `settings`, or `settings-<name>` for one USWDS settings file            | **Settings**        |
-| `static`      | One component, with a `pathable-*` class and its modifiers | The component name, such as `button`                                    | **Component pages** |
-| `interactive` | A component whose defining behaviour needs JavaScript      | The component name, such as `accordion`                                 | **Component pages** |
+| `kind`      | Documents                                               | Slug                                                                    | Storybook section   |
+| ----------- | ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
+| `token`     | A group of USWDS design tokens, as the CSS outputs them | `tokens-<uswds path>`, the path under `/design-tokens/` with `/` as `-` | **Design tokens**   |
+| `utility`   | A family of unprefixed USWDS utility classes            | `utilities-<uswds slug>`, the segment under `/utilities/`               | **Utilities**       |
+| `settings`  | How the build configures USWDS (information only)       | `settings`, or `settings-<name>` for one USWDS settings file            | **Settings**        |
+| `component` | One component, in one or more packages                  | The component name, such as `button`                                    | **Component pages** |
 
 Utility and token pages describe names that USWDS does not prefix, which
 `@pathableai/styles` keeps unchanged (`margin-x-2`, `tablet:padding-3`). They
@@ -111,7 +112,7 @@ them. The sections, in order:
   marking each value as a brand choice or the USWDS default; **Utilities**
   lists the class suffixes that encode the values, linking to the utility
   pages.
-- `static`: When to use, Example, Variants, Composition, Guarantees,
+- `component`, static and public in styles: When to use, Example, Variants, Composition, Guarantees,
   Accessibility, The consumer owns. **Accessibility** is generated, from
   `<!-- accessibility -->` placed as the last block of `## Guarantees`; it is
   required exactly once on a page with an `accessibility` declaration and
@@ -123,10 +124,10 @@ them. The sections, in order:
   checker then requires that class's rule, and the default's `styles`
   binding is still `none`.
 
-  Every static page declares the accessibility claims it makes in the
-  `accessibility` field; only an interactive page may too (see
-  [Interactive pages](#interactive-pages)), no other kind. A new static page
-  enrolls when it is added, and a static page without the field fails the
+  Every component static and public in styles declares the accessibility claims
+  it makes in the `accessibility` field; any other component page may too (see
+  [Interactive pages](#interactive-pages)), no other kind. A new such page
+  enrolls when it is added, and one without the field fails the
   claims check. See
   [Accessibility claims](../docs/testing/accessibility-claims.md) for its
   format and rules.
@@ -233,35 +234,73 @@ Links to another component page are plain relative links (`utilities-border.md`
 or `tokens-color.md#anchor`). They resolve as files in the styles package; the
 Storybook render rewrites each into the docs route of that page.
 
+## Component pages and their implementations
+
+A page with `kind: component` documents one component. The kind only tells it
+from a utility, token or settings page; what the component is in each package is
+the required `implementations` field. Nothing reads `kind` to answer a
+per-package question: code asks the helpers the workspace exports
+(`isStaticPublic(page, pkg)`, `isInteractiveIn(page, pkg)`,
+`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `implementationOf(page, pkg)`
+and `isComponentPage(page)`), so each check, renderer and gate asks about its own
+package.
+
+```yaml
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
+```
+
+`implementations` is a non-empty mapping whose keys are packages (`styles` and
+`react`; a package the component does not exist in is left out). Each package
+has exactly two keys: `behaviour` (`static` or `interactive`) and `visibility`
+(`public` or `internal`). Write it in block form. It is required on a component
+page and rejected on every other kind, and no target ships it. `kind: static` and
+`kind: interactive` are no longer kinds: a page that declares either fails and
+names `kind: component`.
+
+A component that is **static and public in styles** is a static page: it has
+`styles-class`, `variants` and `guarantees`, the static sections, the
+placeholders, the single html example, the official fixture folder and every
+check against the compiled CSS, and it is listed in the styles `index.md`. Its
+`react` front matter is allowed when the page has a React implementation, and
+rejected otherwise; a page with no React implementation has no React examples
+(`fixtures/<slug>/*.jsx`), props or guidance.
+
 ## Interactive pages
 
-A page with `kind: interactive` documents an interactive component: one whose
-defining behaviour needs JavaScript. Its behaviour is specified once and
+A component interactive in some package has its behaviour specified once and
 implemented and verified separately in each package that has an implementation.
 
 - **Front matter**: `name`, `slug`, `kind`, `summary` and `implementations`,
-  and nothing else. `implementations` is a mapping whose keys are the packages
-  `styles` and `react`, each with the value `public` or `internal`. It has at
-  least one entry, and a package with no implementation is left out. It is
-  required on an interactive page and rejected on every other kind.
-- **Sections**: `## When to use`, `## Guarantees` and `## The consumer owns`,
-  in any order, after the title and a paragraph that starts with the summary.
+  and, when its styles implementation is not static and public, nothing else
+  (a page static and public in styles has its usual fields).
+- **Sections**: a page whose styles implementation is not static and public has
+  `## When to use`, `## Guarantees` and `## The consumer owns`, in any order,
+  after the title and a paragraph that starts with the summary.
 - **Behaviour specification**: the file `<slug>.feature` in the pages folder,
-  beside the page. The page check fails when it is missing. The behaviour
+  beside the page, required exactly when some package's `behaviour` is
+  `interactive`. The page check fails when it is missing. The behaviour
   harness check lints it and checks its steps and targets
   ([Behaviour specifications](../docs/testing/behaviour-specifications.md)).
 - **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
   once in the body, inside the `## Guarantees` section (before the next `##`
-  heading), and on no other kind of page. The page check rejects a marker
-  elsewhere. It is an HTML comment, so no rendering shows it.
-- **Exemptions**: an interactive page is exempt from the static-page rules: the
+  heading), exactly when some package's `behaviour` is `interactive`, and on no
+  other page. The page check rejects a marker elsewhere. It is an HTML comment,
+  so no rendering shows it.
+- **Exemptions**: a component page whose styles implementation is not static and
+  public is exempt from the static-page rules: the
   Example, Variants and Composition sections, `styles-class`, `variants`,
-  `guarantees` and `react` front matter, the `<!-- variants -->`,
+  `guarantees` front matter, the `<!-- variants -->`,
   `<!-- accessibility -->` and `<!-- css-files -->` placeholders, the single
-  html example, the React coverage rule, the required `accessibility`
+  html example, the required `accessibility`
   declaration, the official fixture folder and every check against the compiled
   CSS.
-- **Accessibility claims**: an interactive page may declare `accessibility`,
+- **Accessibility claims**: such a page may declare `accessibility`,
   in the format of
   [Accessibility claims](../docs/testing/accessibility-claims.md#declaration),
   and does not have to. When it does, the claims check evaluates the claims on
@@ -283,12 +322,15 @@ An entry in an internal folder (a file such as `_accordion.scss` or
 `accordion.css`, or a folder such as `accordion/`) belongs to the page whose
 slug is the entry's base name without a leading `_` and without its extension.
 The styles check `check:component-pages` requires the folders and the page to
-agree: `implementations.<package>: internal` needs an entry for the slug in
+agree: `implementations.<package>.visibility: internal` needs an entry for the slug in
 that package's internal folder (styles: source or compiled output); `public`,
-or no entry for the package, allows none; and a styles entry no interactive
+or no entry for the package, allows none; and a styles entry no component
 page declares internal is an error. `packages/react/src/internal/` already holds
 shared helpers of public components, so a React entry is constrained only when
-an interactive page owns its slug, and there is no orphan rule for React.
+the slug has a component page that is not static and public in React and is
+either interactive in some package or declares React internal (any other
+page's entry, and any entry of a utility, token or settings page, is a
+shared helper), and there is no orphan rule for React.
 
 A page whose implementations are all internal is not consumer API, so the
 Storybook, the styles package's component pages and the styles `index.md` leave
@@ -300,8 +342,8 @@ The harness renders the fixtures of a page whose styles implementation is
 internal with that page's `dist/internal/<slug>.css`, beside the CSS modules the
 fixture needs, in the fixture, claims and visual checks. The internal file is in
 no CSS module, bundle or entry point. The styles `index.md`
-lists no interactive page yet. Rendering and indexing an interactive page with
-a public implementation is later work.
+lists only components static and public in styles. Rendering and indexing a
+page interactive in styles with a public implementation is later work.
 
 ## Settings pages
 
@@ -481,11 +523,11 @@ Rules:
 - A package block cannot hold another package block. Example placeholders
   may sit inside one.
 - `<!-- css-files -->` takes no argument and goes at the top level, never
-  inside a package block. Every `kind: static` page has it exactly once, after
+  inside a package block. Every page static and public in styles has it exactly once, after
   the whole-bundle import. A page of any other kind must not have it.
 - `<!-- variants -->` takes no argument and goes at the top level, never
   inside a package block, in the `## Variants` section in place of a
-  hand-written table. A `kind: static` page with variants has it exactly once;
+  hand-written table. A page static and public in styles with variants has it exactly once;
   a page of any other kind must not have it. It must sit in the `## Variants`
   section, or the build fails. A section runs from the first `##` heading with
   exactly that text, outside code blocks, to the next `#` or `##` heading; a
@@ -493,8 +535,8 @@ Rules:
   section (the notes on how modifiers combine) by hand.
 - `<!-- accessibility -->` takes no argument and goes at the top level, never
   inside a package block, as the last block of the `## Guarantees` section. A
-  `kind: static` page with an `accessibility` declaration has it exactly once, and
-  so does an interactive page that declares one, after its `<!-- behaviour -->`
+  page static and public in styles with an `accessibility` declaration has it exactly once, and
+  so does any other component page that declares one, after its `<!-- behaviour -->`
   marker; any other page must not have it. The section lists the claimed families with
   their criteria, the non-colour cues and the families not claimed. The
   `accessibility` declaration itself is removed from the front matter of the
@@ -520,8 +562,8 @@ and its page must be converted.
 names the `fixtures/<slug>/<state>.html` that has no `<state>.jsx`, with the
 fixture harness's message (`checkReactCoverage`).
 
-**Every official component.** Every `kind: static` page has a React
-page: the React build fails for an uncovered static page with the harness's
+**Every official component.** Every page static and public in styles with a public React implementation has a React
+page: the React build fails for an uncovered such page with the harness's
 `checkOfficialFolder` message, and the fixture checks apply the same rule to
 the folder. Folder listing, example files and both checks come from
 `fixtures/` (the reader) and `harness/`, not a second copy.
@@ -563,7 +605,7 @@ The React-only text is shared by every React page and lives in
   examples, so changing an example changes the index) or, for a class no
   example renders, that the application applies it through `className`, and
   the styles page that documents it by its path inside the styles package
-  (the `kind: static` page whose `styles-class` is the class or its block,
+  (the page static and public in styles whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
   (`components/render/class-name-page.mjs` renders the page and
@@ -701,7 +743,7 @@ the prefix its own output carries.
   coverage rule belongs to the caller.
 - `accessibilityProblems(page, { depth, isSelector })`: the accessibility
   declaration. `depth: 'render'` reports only what keeps the docs render from
-  crashing; `depth: 'presence'` reports only that a static page must declare its
+  crashing; `depth: 'presence'` reports only that a component static and public in styles must declare its
   claims. `isSelector(selector)` makes the validity of the `field-boundary`
   selector a rule when the caller has a DOM. Rules that read fixtures or the
   page's history are not in the schema.
@@ -735,11 +777,11 @@ The package exports the rules as three checks, each returning problems shaped
 `{ file, message }`:
 
 - `pageProblems(pages)`: for each page, the problems of its front matter; when
-  it has none, the body rules and, for a static page, the variant rules
+  it has none, the body rules and, for a page static and public in styles, the variant rules
   (`variantProblems`). A page whose front matter has problems has those
   reported and its body rules skipped.
 - `frontMatterProblems(page)`: the front matter problems alone. They are the
-  declaration schema (`fieldsProblems`, `reactProblems` for a static page and
+  declaration schema (`fieldsProblems`, `reactProblems` for a page with a React implementation and
   `guaranteesProblems`) and the claim that YAML cuts short where a space is
   followed by `#`.
 - `linkProblems(pages)`: async, and separate from `pageProblems`, which stays
@@ -757,11 +799,12 @@ the summary paragraph under it, the sections of the kind and their order, the
 first section of a settings page, the `## States` placeholder of a utility or
 token page, exactly one html example, no custom property named in prose and
 the example, fixture and custom property rules of a settings page. A page
-cannot switch them off with a markdownlint comment. An interactive page has the
-sections `INTERACTIVE_SECTIONS` lists and exactly one `<!-- behaviour -->`, and
-no other kind may have one; the example and variant rules do not apply to it.
-The front matter rules reject `implementations` on a page that is not
-interactive and require a well-formed one on an interactive page. When a page's placeholders
+cannot switch them off with a markdownlint comment. A component page whose styles
+implementation is not static and public has the
+sections `INTERACTIVE_SECTIONS` lists, and exactly one `<!-- behaviour -->`
+exactly when some package is interactive; the example and variant rules do not
+apply to it. The front matter rules reject `implementations` on a page that is
+not a component page and require a well-formed one on a component page. When a page's placeholders
 or package blocks are malformed, each malformed block is reported as a problem
 and the body rules are skipped. The claim
 rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
@@ -769,10 +812,10 @@ rules read the front matter as a YAML document. `REQUIRED_SECTIONS`,
 `SETTINGS_VALUES_SECTION` are the section lists the rules use.
 
 `behaviourFileProblems(pages, dir)` is the one rule here that reads the file
-system: an interactive page needs `<slug>.feature` beside it. It is exported
+system: a page interactive in any package needs `<slug>.feature` beside it. It is exported
 beside the page-only rules and run by the same check.
 `behaviourSpecificationPaths(pages, dir)` is the one place the path rule is
-written: it returns `{ page, path }` for each interactive page, and the
+written: it returns `{ page, path }` for each page interactive anywhere, and the
 behaviour harness reads the specifications through it. The agreement of
 `implementations` with the `internal` folders reads source folders, so it stays
 in the styles component page check.

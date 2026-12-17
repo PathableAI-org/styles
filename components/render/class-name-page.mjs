@@ -5,6 +5,7 @@
  * contain it and the styles page that documents it.
  */
 
+import { isStaticPublic } from '../implementations.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
 export const CLASS_NAME_PAGE = 'class-name.md'
@@ -105,7 +106,9 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
   }
 
   const statics = pages
-    .filter((page) => page.data?.kind === 'static' && page.data['styles-class'])
+    .filter(
+      (page) => isStaticPublic(page, 'styles') && page.data['styles-class'],
+    )
     .sort((a, b) => byText(a.file, b.file))
   const ownerOf = (name) =>
     statics.find((page) => {

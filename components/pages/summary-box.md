@@ -1,7 +1,14 @@
 ---
 name: Summary box
 slug: summary-box
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A bordered box with a heading and a short body that gives a reader the key points to know or act on.
 styles-class: pathable-summary-box
 variants: []

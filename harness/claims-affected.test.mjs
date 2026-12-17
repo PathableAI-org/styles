@@ -68,10 +68,20 @@ function fixtures(layout) {
   return root
 }
 
-const page = (slug, enrol = true, kind = 'static') => ({
+/** A component page whose public styles implementation has `behaviour`. */
+const page = (
+  slug,
+  enrol = true,
+  behaviour = 'static',
+  visibility = 'public',
+) => ({
   slug,
   file: `${slug}.md`,
-  data: { kind, ...(enrol ? { accessibility: {} } : {}) },
+  data: {
+    kind: 'component',
+    implementations: { styles: { behaviour, visibility } },
+    ...(enrol ? { accessibility: {} } : {}),
+  },
 })
 const PAGES = [
   page('alert'),
@@ -283,14 +293,19 @@ test('only enrolled static and interactive pages are candidates', () => {
     ['alert'],
   )
   assert.equal(affected([page('alert', false, 'interactive')]).mode, 'none')
-  assert.equal(affected([page('alert', true, 'utility')]).mode, 'none')
+  const utility = {
+    slug: 'alert',
+    file: 'alert.md',
+    data: { kind: 'utility', accessibility: {} },
+  }
+  assert.equal(affected([utility]).mode, 'none')
 })
 
 test('a changed internal stylesheet selects the enrolled interactive page that owns it', () => {
   const affected = (
     baseCss,
     headCss,
-    pages = [page('accordion', true, 'interactive')],
+    pages = [page('accordion', true, 'interactive', 'internal')],
   ) =>
     affectedComponents({
       pages,
@@ -317,7 +332,7 @@ test('a changed internal stylesheet selects the enrolled interactive page that o
   ])
   assert.equal(affected('.a { color: red }', '.a { color: red }').mode, 'none')
   const orphan = affected('.a {}', '.a { color: blue }', [
-    page('accordion', false, 'interactive'),
+    page('accordion', false, 'interactive', 'internal'),
   ])
   assert.equal(orphan.mode, 'all')
   assert.match(orphan.reason, /dist\/internal\/accordion\.css changed/u)

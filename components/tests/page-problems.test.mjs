@@ -14,7 +14,14 @@ import {
 const frontMatter = `---
 name: Widget
 slug: widget
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A test widget.
 styles-class: pathable-widget
 variants:
@@ -168,20 +175,32 @@ test('accepts an optional react declaration on a static page and checks its shap
 })
 
 test('reports unknown and missing fields before anything else', () => {
-  const missing = page(frontMatter.replace('kind: static\n', '') + body)
+  const missing = page(frontMatter.replace('kind: component\n', '') + body)
   assert.deepEqual(checkPage(missing, facts()), [
     'missing front matter field "kind"',
   ])
   const extra = page(
-    frontMatter.replace('kind: static', 'kind: static\nstates: []') + body,
+    frontMatter.replace('kind: component', 'kind: component\nstates: []') +
+      body,
   )
   assert.deepEqual(checkPage(extra, facts()), [
     'unknown front matter field "states"',
   ])
-  const behavioural = page(frontMatter.replace('static', 'behavioural') + body)
-  assert.ok(
-    includes(checkPage(behavioural, facts()), 'kind must be one of static'),
+  const behavioural = page(
+    frontMatter.replace('kind: component', 'kind: behavioural') + body,
   )
+  assert.ok(
+    includes(
+      checkPage(behavioural, facts()),
+      'kind must be one of component, utility, token, settings',
+    ),
+  )
+  for (const retired of ['static', 'interactive']) {
+    const old = page(
+      frontMatter.replace('kind: component', `kind: ${retired}`) + body,
+    )
+    assert.ok(includes(checkPage(old, facts()), 'use kind: component'), retired)
+  }
 })
 
 test('a guarantee holds only id and claim', () => {

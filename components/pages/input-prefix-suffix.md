@@ -1,7 +1,14 @@
 ---
 name: Input prefix/suffix
 slug: input-prefix-suffix
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A bordered group that holds a text input with a decorative prefix or suffix, such as an icon or a unit, set inside its border.
 styles-class: pathable-input-group
 variants:

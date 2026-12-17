@@ -190,12 +190,14 @@ export function checkReactCoverage(folder, htmlFiles, exampleFiles) {
 }
 
 /**
- * The all-official-folders rule: a folder whose page has `kind: static` (`kind` is the page's kind, or undefined for a folder without a page) and no
+ * The all-official-folders rule: an official folder (`official` is true when
+ * its page is static and public in styles and has a public React
+ * implementation; false for any other page or a folder without a page) with no
  * React example fails. A utility or token page, or a folder without a page, is
  * never an official component folder.
  */
-export function checkOfficialFolder(folder, kind, exampleFiles) {
-  if (kind !== 'static' || exampleFiles.length > 0) return []
+export function checkOfficialFolder(folder, official, exampleFiles) {
+  if (!official || exampleFiles.length > 0) return []
   return [
     `${folder}/: an official component folder needs a React example for every fixture; it has none`,
   ]

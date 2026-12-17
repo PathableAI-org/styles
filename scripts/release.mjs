@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url'
 
 import {
   REPORT_ASSET_NAME,
+  isStaticPublic,
   readPages,
   releaseLinks,
 } from '@pathableai/component-pages'
@@ -43,12 +44,12 @@ export function runCommand(command, args, { env } = {}) {
 }
 
 /**
- * The slugs of the static component pages, read from `componentsDir` (a scratch
+ * The slugs of the component pages that are static and public in styles, read from `componentsDir` (a scratch
  * copy in tests) or, when none is given, from the component pages workspace.
  */
 export function staticSlugs(componentsDir) {
   return readPages(componentsDir)
-    .filter((page) => page.data.kind === 'static')
+    .filter((page) => isStaticPublic(page, 'styles'))
     .map((page) => page.slug)
 }
 

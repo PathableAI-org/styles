@@ -1,7 +1,8 @@
 # Accessibility claims
 
-A static component page can declare the accessibility claims it makes, and the
-claims runner decides each one in a browser. An interactive page may declare
+A component page that is static and public in styles declares the accessibility
+claims it makes, and the
+claims runner decides each one in a browser. Any other component page may declare
 them too, and they are decided on its canonical HTML fixtures the same way. This document owns the list of
 claim families, the declaration format, the checks and the commands.
 An enrolled page shows its claims, their criteria, its non-colour cues and the
@@ -16,8 +17,8 @@ not shown how the claims are checked.
 - Every claim is decided by an automated check and traces to a criterion.
 - An indeterminate result is never a pass. It fails the run.
 - No exception, allowlist or suppression is used to reach a pass.
-- Every static component page declares its claims. A static page without a
-  declaration is a declaration error, so a new static page enrolls when it is
+- Every component page static and public in styles declares its claims. Such a
+  page without a declaration is a declaration error, so a new one enrolls when it is
   added. A declaration present on the base branch cannot be removed, and a
   family claimed there cannot be dropped or marked not applicable.
 - A failure whose cause is shared CSS gets its own issue, ordered before every
@@ -518,8 +519,8 @@ that only exists under `prefers-reduced-motion: no-preference` passes.
 
 ## Declaration
 
-Every static page declares its claims in a required `accessibility` front
-matter field. An interactive page may declare it too; it is optional there, and
+Every component page static and public in styles declares its claims in a required `accessibility` front
+matter field. Any other component page may declare it too; it is optional there, and
 once declared it is validated and evaluated like a static page's, on the
 fixtures in `fixtures/<slug>/`. No other kind of page may. The claims of an
 interactive page cover what its fixtures show, the styling of each state the

@@ -1,5 +1,5 @@
 /**
- * The behaviour specification file rule: an interactive page has its
+ * The behaviour specification file rule: a page interactive in any package has its
  * behaviour specification, `<slug>.feature`, in the folder beside it. Only the
  * file's existence is checked here; its content is not read. This is the one
  * page rule that reads the file system, so it is kept apart from the page-only
@@ -9,26 +9,29 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
+import {
+  interactivePackages,
+  isInteractiveAnywhere,
+} from './implementations.mjs'
+
 /** The extension of a behaviour specification file. */
 export const BEHAVIOUR_EXTENSION = '.feature'
 
 /**
- * The behaviour specification path of each interactive page among `pages`:
+ * The behaviour specification path of each page interactive anywhere among `pages`:
  * `<slug>.feature` in `dir`. The one place the rule is written.
  *
  * @returns {{ page: object, path: string }[]}
  */
 export function behaviourSpecificationPaths(pages, dir) {
-  return pages
-    .filter((page) => page.data?.kind === 'interactive')
-    .map((page) => ({
-      page,
-      path: join(dir, `${page.slug}${BEHAVIOUR_EXTENSION}`),
-    }))
+  return pages.filter(isInteractiveAnywhere).map((page) => ({
+    page,
+    path: join(dir, `${page.slug}${BEHAVIOUR_EXTENSION}`),
+  }))
 }
 
 /**
- * The problems of the interactive pages among `pages` that have no
+ * The problems of the pages interactive anywhere among `pages` that have no
  * `<slug>.feature` in `dir`, as `{ file, message }`.
  */
 export function behaviourFileProblems(pages, dir) {
@@ -36,6 +39,6 @@ export function behaviourFileProblems(pages, dir) {
     .filter(({ path }) => !existsSync(path))
     .map(({ page }) => ({
       file: page.file ?? `${page.slug}.md`,
-      message: `an interactive page needs its behaviour specification "${page.slug}${BEHAVIOUR_EXTENSION}" beside it`,
+      message: `a page with an interactive implementation (${interactivePackages(page).join(', ')}) needs its behaviour specification "${page.slug}${BEHAVIOUR_EXTENSION}" beside it`,
     }))
 }

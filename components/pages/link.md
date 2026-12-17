@@ -1,7 +1,14 @@
 ---
 name: Link
 slug: link
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A text link in the PathAble link colour, underlined, with an optional icon and hidden label for links that leave the site.
 styles-class: pathable-link
 variants:

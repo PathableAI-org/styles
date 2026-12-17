@@ -1,7 +1,14 @@
 ---
 name: Tag
 slug: tag
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A small inline label in white uppercase text on a dark grey background, for a short word or phrase such as a category or state.
 styles-class: pathable-tag
 variants:

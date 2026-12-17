@@ -9,6 +9,11 @@ import {
   renderedClasses,
 } from '@pathableai/component-pages'
 
+const STATIC_PUBLIC = {
+  styles: { behaviour: 'static', visibility: 'public' },
+  react: { behaviour: 'static', visibility: 'public' },
+}
+
 const prose =
   'Intro\n\n<!-- class-index -->\n\n## Utility classes\n\n<!-- utility-index -->\n'
 const pages = [
@@ -16,7 +21,8 @@ const pages = [
     file: 'button.md',
     slug: 'button',
     data: {
-      kind: 'static',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
       'styles-class': 'pathable-button',
       react: { export: 'Button' },
     },
@@ -72,7 +78,8 @@ describe('class index', () => {
         file: 'button.md',
         slug: 'button',
         data: {
-          kind: 'static',
+          kind: 'component',
+          implementations: STATIC_PUBLIC,
           'styles-class': 'pathable-button',
           react: {
             export: 'Button',
@@ -102,7 +109,8 @@ describe('class index', () => {
         file: 'button.md',
         slug: 'button',
         data: {
-          kind: 'static',
+          kind: 'component',
+          implementations: STATIC_PUBLIC,
           'styles-class': 'pathable-button',
           react: {
             export: 'Button',

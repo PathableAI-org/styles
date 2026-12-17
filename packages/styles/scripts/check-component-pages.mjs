@@ -14,8 +14,10 @@
  *
  * There are two stages, because they need different inputs.
  *
- * A page has one of five kinds, which decide its front matter and sections:
- *   - `static`, a component: `styles-class` and `variants`, and the sections
+ * A page has one of four kinds, which decide its front matter and sections.
+ * A `component` page declares `implementations` (per package: behaviour and
+ * visibility), and what it needs follows from its styles implementation:
+ *   - static and public in styles: `styles-class` and `variants`, and the sections
  *     When to use, Example, Variants, Composition, Guarantees and The consumer
  *     owns. Everything below that is not marked otherwise applies to it.
  *   - `utility`, a family of USWDS utility classes (slug `utilities-<uswds
@@ -37,8 +39,8 @@
  *     fixture, example, html block, `styles-class`, `variants`, `classes` or
  *     `guarantees`: nothing on it is a consumer contract, so there is nothing
  *     to cite from a test. It renders to the Storybook only.
- *   - `interactive`, a component whose defining behaviour needs JavaScript:
- *     `name`, `slug`, `kind`, `summary` and `implementations`, and the sections
+ *   - any other component (interactive or internal in styles): `name`,
+ *     `slug`, `kind`, `summary` and `implementations`, and the sections
  *     When to use, Guarantees and The consumer owns, with one `<!-- behaviour
  *     -->` marker. It is exempt from every rule below that reads CSS, fixtures
  *     or React; stage 1 checks its page-only rules and that its
@@ -47,8 +49,8 @@
  * `utility` and `token` pages have no `styles-class` and no `variants` (both
  * are rejected), because they describe unprefixed USWDS names rather than one
  * `pathable-*` component with modifiers. The class of a variant, the variant
- * rules and the "every modifier is a variant" rule are therefore `static`
- * only. A page of any of the three kinds that names a `--custom-property` in
+ * rules and the "every modifier is a variant" rule are therefore for a
+ * component static and public in styles only. A page of any of the three kinds that names a `--custom-property` in
  * prose or in a guarantee claim fails, because no custom property is public. Every other rule applies
  * to all three kinds: the guarantees, the
  * title and summary paragraph, no `usa-` anywhere, exactly one html example,
@@ -160,6 +162,10 @@ import {
   render,
   shownStates,
   frontMatterProblems,
+  implementationOf,
+  isComponentPage,
+  isInteractiveAnywhere,
+  isStaticPublic,
   isStylesBinding,
   isText,
   isUswdsKind,
@@ -432,8 +438,8 @@ export function checkPage(page, facts) {
   checkClaimsDeclaration(page, errors, facts)
   if (errors.length) return errors
 
-  if (page.data.kind === 'interactive') {
-    // An interactive page is exempt from the static-page rules: it has no
+  if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
+    // A component not static and public in styles is exempt from the static-page rules: it has no
     // class, variants, example or fixture to compare with the compiled CSS.
     // Its folder agreement is checked across pages (internalFolderProblems).
     return pageOnly()
@@ -477,7 +483,9 @@ export const INTERNAL_FOLDERS = {
  * The packages whose internal folder already held other code before the
  * convention: packages/react/src/internal/ holds shared helpers of public
  * components (alert, form-field, resolvers). There an entry is constrained
- * only when an interactive page has its slug.
+ * only when the slug has a component page that is not static and public in
+ * that package and is either interactive in some package or declares that
+ * package internal (any other page's entry is a shared helper).
  */
 const SHARED_FOLDERS = new Set(['react'])
 
@@ -525,17 +533,19 @@ export function readInternalEntries(root = repoRoot) {
  */
 export function internalFolderProblems(pages, entries) {
   const problems = []
-  const declared = (page, name) =>
-    page.data?.kind === 'interactive'
-      ? page.data.implementations?.[name]
-      : undefined
+  const declared = (page, name) => implementationOf(page, name)?.visibility
   for (const [name, folders] of Object.entries(INTERNAL_FOLDERS)) {
     const where = folders.join(' or ')
     const found = entries[name] ?? new Map()
     const constrained = (slug) =>
       !SHARED_FOLDERS.has(name) ||
       pages.some(
-        (page) => page.slug === slug && page.data?.kind === 'interactive',
+        (page) =>
+          page.slug === slug &&
+          isComponentPage(page) &&
+          !isStaticPublic(page, name) &&
+          (isInteractiveAnywhere(page) ||
+            implementationOf(page, name)?.visibility === 'internal'),
       )
     for (const page of pages) {
       const visibility = declared(page, name)
@@ -543,7 +553,7 @@ export function internalFolderProblems(pages, entries) {
       if (visibility === 'internal' && !found.has(page.slug)) {
         problems.push({
           file,
-          message: `implementations.${name} is internal, but ${where} has no entry for "${page.slug}"`,
+          message: `implementations.${name}.visibility is internal, but ${where} has no entry for "${page.slug}"`,
         })
       } else if (
         visibility !== 'internal' &&
@@ -553,14 +563,13 @@ export function internalFolderProblems(pages, entries) {
         const entry = found.get(page.slug)
         problems.push({
           file,
-          message:
-            page.data?.kind === 'interactive'
-              ? `${entry} is an internal ${name} implementation, but the page ${
-                  visibility === undefined
-                    ? `does not declare ${name} in "implementations"`
-                    : `declares implementations.${name} as ${visibility}`
-                }: declare it internal, or move the entry out of the internal folder`
-              : `${entry} is an internal ${name} implementation, but only an interactive page may have an internal implementation: make the page interactive and declare implementations.${name} as internal, or move the entry out of the internal folder`,
+          message: isComponentPage(page)
+            ? `${entry} is an internal ${name} implementation, but the page ${
+                visibility === undefined
+                  ? `does not declare ${name} in "implementations"`
+                  : `declares implementations.${name}.visibility as ${visibility}`
+              }: declare it internal, or move the entry out of the internal folder`
+            : `${entry} is an internal ${name} implementation, but only a component page may have an internal implementation: declare implementations.${name}.visibility as internal, or move the entry out of the internal folder`,
         })
       }
     }
@@ -569,12 +578,32 @@ export function internalFolderProblems(pages, entries) {
       if (!owner && !SHARED_FOLDERS.has(name)) {
         problems.push({
           file: path,
-          message: `an internal ${name} entry with no component page "${slug}.md": add an interactive page that declares implementations.${name} as internal, or remove the entry`,
+          message: `an internal ${name} entry with no component page "${slug}.md": add a component page that declares implementations.${name}.visibility as internal, or remove the entry`,
         })
       }
     }
   }
   return problems
+}
+
+/**
+ * The problems of the component pages that name no React implementation but
+ * have React examples (`fixtures/<slug>/*.jsx`): no React check may expect
+ * examples from a page the React package does not implement. `coverage` is
+ * what coverageOf returns.
+ */
+export function reactExampleProblems(pages, coverage) {
+  return pages
+    .filter(
+      (page) =>
+        isComponentPage(page) &&
+        implementationOf(page, 'react') === undefined &&
+        coverage.has(page.slug),
+    )
+    .map(
+      (page) =>
+        `${page.file ?? `${page.slug}.md`}: fixtures/${page.slug} has React examples, but the page declares no React implementation: declare implementations.react or remove the examples`,
+    )
 }
 
 /** Looks a cited id up; returns the guarantee, or a message saying what is wrong. */
@@ -953,14 +982,15 @@ async function main() {
     )
     const coverage = await coverageOf()
     const manifest = readStylesManifest(packageRoot)
+    errors.push(...reactExampleProblems(allPages, coverage))
     errors.push(
       ...internalFolderProblems(allPages, readInternalEntries()).map(
         (problem) => `${problem.file}: ${problem.message}`,
       ),
     )
     for (const page of pages) {
-      if (page.data.kind === 'interactive') {
-        // Nothing of an interactive page renders or reads fixtures yet.
+      if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
+        // Nothing of such a page renders or reads fixtures yet.
         errors.push(
           ...checkPage(page, { css, utilities, utilityPatterns: patterns }).map(
             (error) => `${page.file}: ${error}`,

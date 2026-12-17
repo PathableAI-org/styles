@@ -11,8 +11,8 @@ contributors who write or change a specification, a target or a step.
 ## Writing a feature file
 
 - Put the file in `components/pages/`, named after the page: `accordion.md`
-  has `accordion.feature`. The component page check fails an interactive page
-  without it.
+  has `accordion.feature`. The component page check fails a page that is interactive in any package
+  (`implementations`) without it.
 - Tag the feature with one `@target:<name>` for each conformance target it
   governs. The check fails a feature with no target tag or one that names an
   undeclared target.

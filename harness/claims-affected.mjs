@@ -25,7 +25,11 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
-import { readPages } from '@pathableai/component-pages'
+import {
+  implementationOf,
+  isComponentPage,
+  readPages,
+} from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
 
 import { enrolled } from '@pathableai/component-docs/claims-declaration'
@@ -220,23 +224,21 @@ export function affectedComponents({
     pages
       .filter(
         (candidate) =>
-          candidate.data.kind === 'interactive' && enrolled(candidate),
+          implementationOf(candidate, 'styles')?.visibility === 'internal' &&
+          enrolled(candidate),
       )
       .map((candidate) => candidate.slug),
   )
   const orphan = internal.find((slug) => !owners.has(slug))
   if (orphan !== undefined) {
     return allResult(
-      `dist/internal/${orphan}.css changed and no enrolled interactive page owns it`,
+      `dist/internal/${orphan}.css changed and no enrolled page declaring an internal styles implementation owns it`,
     )
   }
 
   const components = []
   for (const page of pages.filter(
-    (candidate) =>
-      (candidate.data.kind === 'static' ||
-        candidate.data.kind === 'interactive') &&
-      enrolled(candidate),
+    (candidate) => isComponentPage(candidate) && enrolled(candidate),
   )) {
     const reasons = []
     if (changed.names.size > 0) {

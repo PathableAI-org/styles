@@ -1,7 +1,14 @@
 ---
 name: Button group
 slug: button-group
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A list of related buttons that stack on narrow screens and sit in a row from 480 px wide.
 styles-class: pathable-button-group
 variants:

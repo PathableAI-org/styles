@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { linkProblems, parseFrontMatter, readPages } from '../index.mjs'
+import {
+  isStaticPublic,
+  linkProblems,
+  parseFrontMatter,
+  readPages,
+} from '../index.mjs'
 
-const template = readPages().find((page) => page.data.kind === 'static')
+const template = readPages().find((page) => isStaticPublic(page, 'styles'))
 const templateFront = template.markdown.slice(
   0,
   template.markdown.length - template.body.length,

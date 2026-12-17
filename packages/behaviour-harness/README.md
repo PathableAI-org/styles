@@ -79,7 +79,7 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   browser.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the
-  `<slug>.feature` of each interactive page, found through
+  `<slug>.feature` of each page interactive in any package, found through
   `@pathableai/component-pages`. Pass feature file paths after `--` (or run
   `node check.mjs <file>...` here) to check only those, plus the registry. It
   lints each file, checks its steps and runs the contract check. It exits 1 and

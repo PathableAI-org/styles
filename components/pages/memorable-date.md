@@ -1,7 +1,14 @@
 ---
 name: Memorable date
 slug: memorable-date
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A group of separate month, day and year fields for a date the person knows by heart, such as a start date or an expiry date.
 styles-class: pathable-memorable-date
 variants: []

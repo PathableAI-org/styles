@@ -1,10 +1,12 @@
 ---
 name: Accordion
 slug: accordion
-kind: interactive
-summary: A heading with a button that shows or hides a panel of content.
+kind: component
 implementations:
-  styles: internal
+  styles:
+    behaviour: interactive
+    visibility: internal
+summary: A heading with a button that shows or hides a panel of content.
 accessibility:
   regions:
     - id: expanded-icon

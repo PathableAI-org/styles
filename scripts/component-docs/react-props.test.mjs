@@ -7,6 +7,11 @@ import { after, describe, it } from 'node:test'
 import { checkReactProps } from './react-props.mjs'
 import { ComponentDocsError } from '@pathableai/component-pages'
 
+const STATIC_PUBLIC = {
+  styles: { behaviour: 'static', visibility: 'public' },
+  react: { behaviour: 'static', visibility: 'public' },
+}
+
 const root = mkdtempSync(join(tmpdir(), 'react-props-'))
 after(() => rmSync(root, { recursive: true, force: true }))
 
@@ -48,7 +53,8 @@ const page = (react = {}, axes = variants('plain', 'loud')) => ({
   slug: 'widget',
   file: 'widget.md',
   data: {
-    kind: 'static',
+    kind: 'component',
+    implementations: STATIC_PUBLIC,
     react: {
       export: 'Widget',
       props: ['label', 'multi'].map((name) => ({ name, description: 'x' })),
@@ -227,7 +233,7 @@ export declare function WidgetGroup(props: { items: string; children?: never }):
     const uncovered = {
       slug: 'other',
       file: 'other.md',
-      data: { kind: 'static' },
+      data: { kind: 'component', implementations: STATIC_PUBLIC },
     }
     for (const pages of [[], [uncovered], [page()]]) {
       checkReactProps({

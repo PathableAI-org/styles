@@ -1,7 +1,14 @@
 ---
 name: Alert
 slug: alert
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A block-level message with a coloured left bar, an optional status icon, an optional heading and a short text, for information that belongs to the content around it.
 styles-class: pathable-alert
 variants:

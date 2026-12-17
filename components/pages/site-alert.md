@@ -1,7 +1,14 @@
 ---
 name: Site alert
 slug: site-alert
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A full-width banner under the site header that carries an info or emergency message for the whole site.
 styles-class: pathable-site-alert
 variants:

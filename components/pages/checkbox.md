@@ -1,7 +1,14 @@
 ---
 name: Checkbox
 slug: checkbox
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A native checkbox with a styled label, for one choice among several that a person can select independently.
 styles-class: pathable-checkbox
 variants:

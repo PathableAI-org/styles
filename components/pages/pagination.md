@@ -1,7 +1,14 @@
 ---
 name: Pagination
 slug: pagination
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A row of page links for moving through a long result set, with the current page marked and previous and next links on wider screens.
 styles-class: pathable-pagination
 variants: []

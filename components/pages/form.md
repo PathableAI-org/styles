@@ -1,7 +1,14 @@
 ---
 name: Form
 slug: form
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: The container for a group of form fields, which sets the form typography, caps the form's width on wider screens and lets the controls inside fill it.
 styles-class: pathable-form
 variants: []

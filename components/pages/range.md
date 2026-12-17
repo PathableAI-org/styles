@@ -1,7 +1,14 @@
 ---
 name: Range slider
 slug: range
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A native slider for choosing a number within a range, drawn as a rounded track with a round thumb.
 styles-class: pathable-range
 variants: []

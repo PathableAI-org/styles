@@ -1,7 +1,14 @@
 ---
 name: Step indicator
 slug: step-indicator
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A horizontal progress bar for a multi-step process, one equal segment per step, with an optional heading that names the current step.
 styles-class: pathable-step-indicator
 variants:

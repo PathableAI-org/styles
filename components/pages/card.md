@@ -1,7 +1,14 @@
 ---
 name: Card
 slug: card
-kind: static
+kind: component
+implementations:
+  styles:
+    behaviour: static
+    visibility: public
+  react:
+    behaviour: static
+    visibility: public
 summary: A bordered box with a heading, an optional image, a body and a footer action, for one item such as a service, an appointment or an event.
 styles-class: pathable-card
 variants:
