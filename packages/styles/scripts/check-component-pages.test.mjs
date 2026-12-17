@@ -1392,12 +1392,10 @@ test('a React internal entry is constrained by the React implementation of its o
   // Static and public in React, interactive in styles: the React entry for the
   // slug is a shared helper, not a constrained internal implementation.
   const mixed = page(
-    frontMatter
-      .replace(
-        'styles:\n    behaviour: static',
-        'styles:\n    behaviour: interactive',
-      )
-      .replace('styles:\n', 'styles:\n') + body,
+    frontMatter.replace(
+      'styles:\n    behaviour: static',
+      'styles:\n    behaviour: interactive',
+    ) + body,
   )
   assert.deepEqual(folderMessages([mixed], entries([], ['widget'])), [])
   // Interactive in React and not declared internal: the entry is a problem.
@@ -1406,4 +1404,21 @@ test('a React internal entry is constrained by the React implementation of its o
     folderMessages([reactInteractive], entries([], ['widget']))[0],
     /declares implementations\.react\.visibility as public/u,
   )
+})
+
+test('a React internal entry never constrains a page with no interactive implementation or a non-component page', () => {
+  assert.deepEqual(
+    folderMessages(
+      [{ slug: 'widget', data: { kind: 'utility' } }],
+      entries([], ['widget']),
+    ),
+    [],
+  )
+  const stylesOnly = page(
+    frontMatter.replace(
+      '  react:\n    behaviour: static\n    visibility: public\n',
+      '',
+    ) + body,
+  )
+  assert.deepEqual(folderMessages([stylesOnly], entries([], ['widget'])), [])
 })
