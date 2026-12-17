@@ -6,7 +6,9 @@
  * (packages/styles/scripts/check-component-pages.mjs) both apply it.
  */
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+/** `text` as a regular expression that matches it literally. */
+export const escapeRegExp = (text) =>
+  text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/u
 const DELIMITER = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/u
@@ -132,4 +134,48 @@ export function reactOnlyOutputProblems({ file, slug, text, internalClasses }) {
     }
   }
   return problems
+}
+
+/** The class names in the selectors of the rules of `css`, at-rule preludes aside. */
+export function selectorClasses(css) {
+  const classes = new Set()
+  const rules = css
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+    .replace(/@[\w-]+[^;{}]*;/gu, '')
+  for (const [, prelude] of rules.matchAll(/([^{}]+)\{/gu)) {
+    if (prelude.trim().startsWith('@')) continue
+    for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
+      classes.add(name)
+    }
+  }
+  return classes
+}
+
+/**
+ * The internal classes of each internal stylesheet, by page slug: the classes
+ * in the selectors of its CSS rules (at-rule preludes do not count) that no
+ * public CSS uses in a selector. A public class the internal CSS only
+ * references is not internal. The one computation both the guidance check and
+ * the component page check use.
+ *
+ * @param {Iterable<[string, string]>} internalCss Each internal stylesheet's
+ *   page slug and CSS text.
+ * @param {Iterable<string>} publicCss The CSS text of every public stylesheet.
+ * @returns {Map<string, Set<string>>}
+ */
+export function internalClassesBySlug(internalCss, publicCss) {
+  const bySlug = new Map()
+  for (const [slug, css] of internalCss) {
+    const defined = bySlug.get(slug) ?? new Set()
+    for (const name of selectorClasses(css)) defined.add(name)
+    bySlug.set(slug, defined)
+  }
+  for (const css of publicCss) {
+    if ([...bySlug.values()].every((defined) => defined.size === 0)) break
+    for (const name of selectorClasses(css)) {
+      for (const defined of bySlug.values()) defined.delete(name)
+    }
+  }
+  return bySlug
 }

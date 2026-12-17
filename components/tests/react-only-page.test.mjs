@@ -76,7 +76,7 @@ ${body}`
 const messages = (record) => pageProblems([record]).map((p) => p.message)
 const includes = (list, text) => list.some((message) => message.includes(text))
 
-test('isReactOnly is true only for a public React page with internal styles', () => {
+test('isReactOnly is true only for a public interactive React page with internal styles', () => {
   assert.equal(isReactOnly(page(REACT_ONLY)), true)
   assert.equal(
     isReactOnly(
@@ -94,6 +94,13 @@ test('isReactOnly is true only for a public React page with internal styles', ()
           ['interactive', 'internal'],
         ),
       ),
+    ),
+    false,
+  )
+  // Static public React with internal styles is not React-only.
+  assert.equal(
+    isReactOnly(
+      page(implementations(['interactive', 'internal'], ['static', 'public'])),
     ),
     false,
   )
@@ -115,6 +122,32 @@ test('a React-only page that declares react binds every variant value', () => {
       'needs a react binding',
     ),
   )
+})
+
+test('a React-only page reports a variant value with no react binding, with or without react declared', () => {
+  const unbound = VARIANTS.replace(
+    '        react:\n          prop: size\n          value: large\n',
+    '',
+  )
+  for (const extra of [REACT_ONLY + unbound, REACT_ONLY + unbound + REACT()]) {
+    assert.ok(
+      includes(
+        messages(page(extra)),
+        'variant "size=large" needs a react binding',
+      ),
+    )
+  }
+})
+
+test('a React-only variant value binds styles to none or a pathable-* class', () => {
+  const bad = VARIANTS.replace('styles: pathable-widget--large', 'styles: .big')
+  assert.ok(
+    includes(
+      messages(page(REACT_ONLY + bad)),
+      'variant "size=large": the styles binding ".big" must be none or a pathable-* class name',
+    ),
+  )
+  assert.deepEqual(messages(page(REACT_ONLY + VARIANTS)), [])
 })
 
 test('variants stay rejected on an internal-only interactive page', () => {

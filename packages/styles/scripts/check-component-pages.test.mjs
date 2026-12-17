@@ -27,7 +27,9 @@ import {
   modifiersOf,
   packageSpecifiers,
   readCss,
+  reactOnlyBindingProblems,
   readInternalClasses,
+  readInternalClassesBySlug,
   readInternalEntries,
   reactOnlyPageProblems,
   renderForCheck,
@@ -1544,4 +1546,52 @@ test('the internal classes are those the internal stylesheets define', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('a class the public CSS also defines is not internal', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dist-css-'))
+  try {
+    const dir = join(root, 'internal')
+    mkdirSync(dir)
+    writeFileSync(
+      join(dir, 'widget.css'),
+      '.pathable-internal-x { color: red; }\n.pathable-shared .pathable-internal-x { color: blue; }\n',
+    )
+    writeFileSync(
+      join(root, 'styles.css'),
+      '.pathable-shared { color: red; }\n',
+    )
+    assert.deepEqual(
+      [...readInternalClasses(dir, root)],
+      ['pathable-internal-x'],
+    )
+    assert.deepEqual(
+      [...readInternalClassesBySlug(dir, root).get('widget')],
+      ['pathable-internal-x'],
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a React-only styles binding must be none or a class its internal stylesheet defines', () => {
+  const page = {
+    slug: 'widget',
+    data: {
+      variants: [
+        {
+          axis: 'tone',
+          default: 'plain',
+          values: [
+            { value: 'plain', styles: 'none' },
+            { value: 'loud', styles: 'pathable-internal-x' },
+            { value: 'odd', styles: 'pathable-missing' },
+          ],
+        },
+      ],
+    },
+  }
+  assert.deepEqual(reactOnlyBindingProblems(page, internalClasses), [
+    'variant "tone=odd": the styles binding "pathable-missing" is not a class that dist/internal/widget.css defines',
+  ])
 })

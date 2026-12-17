@@ -136,7 +136,10 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
-import { reactOnlyOutputProblems } from '@pathableai/component-docs/react-only'
+import {
+  internalClassesBySlug,
+  reactOnlyOutputProblems,
+} from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
@@ -228,17 +231,46 @@ export function readCss(css) {
   return { classes }
 }
 
+/** The `.css` files under `dir`, skipping the folder `skip`; none when `dir` is missing. */
+function cssFilesUnder(dir, skip) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory())
+      return path === skip ? [] : cssFilesUnder(path, skip)
+    return entry.name.endsWith('.css') ? [path] : []
+  })
+}
+
+/**
+ * The internal classes of each internal stylesheet of the built styles package
+ * (`dist/internal/<slug>.css`), by page slug: the shared computation
+ * (internalClassesBySlug), over the public CSS under `publicDir`. Empty when
+ * the package has no internal folder.
+ */
+export function readInternalClassesBySlug(
+  dir = join(packageRoot, 'dist/internal'),
+  publicDir = join(packageRoot, 'dist'),
+) {
+  const internalCss = cssFilesUnder(dir, undefined).map((file) => [
+    basename(file, '.css'),
+    readFileSync(file, 'utf8'),
+  ])
+  return internalClassesBySlug(
+    internalCss,
+    cssFilesUnder(publicDir, dir).map((file) => readFileSync(file, 'utf8')),
+  )
+}
+
 /**
  * The classes the internal stylesheets of the built styles package define
- * (`dist/internal/*.css`); none when the package has no internal folder.
+ * (`dist/internal/*.css`) that no public CSS defines; none when the package
+ * has no internal folder.
  */
-export function readInternalClasses(dir = join(packageRoot, 'dist/internal')) {
+export function readInternalClasses(dir, publicDir) {
   const classes = new Set()
-  if (!existsSync(dir)) return classes
-  for (const file of readdirSync(dir).filter((name) => name.endsWith('.css'))) {
-    for (const name of readCss(readFileSync(join(dir, file), 'utf8')).classes) {
-      classes.add(name)
-    }
+  for (const defined of readInternalClassesBySlug(dir, publicDir).values()) {
+    for (const name of defined) classes.add(name)
   }
   return classes
 }
@@ -436,6 +468,27 @@ export function renderForCheck(page, given) {
     },
     errors,
   }
+}
+
+/**
+ * The problems of the styles bindings of a React-only page's variant values:
+ * a binding other than `none` must name a class its internal stylesheet
+ * (`dist/internal/<slug>.css`) defines. `classes` is that stylesheet's
+ * internal classes.
+ */
+export function reactOnlyBindingProblems(page, classes) {
+  const problems = []
+  for (const variant of page.data?.variants ?? []) {
+    for (const entry of variant?.values ?? []) {
+      const styles =
+        typeof entry?.styles === 'string' ? entry.styles.trim() : ''
+      if (styles === '' || styles === 'none' || classes.has(styles)) continue
+      problems.push(
+        `variant "${variant.axis}=${entry.value}": the styles binding "${styles}" is not a class that dist/internal/${page.slug}.css defines`,
+      )
+    }
+  }
+  return problems
 }
 
 /**
@@ -1036,6 +1089,7 @@ async function main() {
         (problem) => `${problem.file}: ${problem.message}`,
       ),
     )
+    const internalBySlug = readInternalClassesBySlug()
     const internalClasses = readInternalClasses()
     for (const page of pages) {
       if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
@@ -1046,6 +1100,14 @@ async function main() {
           utilities,
           utilityPatterns: patterns,
         })
+        if (pageErrors.length === 0 && isReactOnly(page)) {
+          pageErrors.push(
+            ...reactOnlyBindingProblems(
+              page,
+              internalBySlug.get(page.slug) ?? new Set(),
+            ),
+          )
+        }
         if (pageErrors.length === 0 && isReactOnly(page)) {
           pageErrors.push(
             ...reactOnlyPageProblems(

@@ -37,6 +37,7 @@ import {
 import { main as runCli } from './cli.mjs'
 import { coverageOf, examplesOf } from './sources.mjs'
 import {
+  behaviourOfPage,
   cssFilesFor,
   gatherTarget,
   reactRuleProblems,
@@ -2536,13 +2537,25 @@ describe('component docs: Storybook page of a React-only page', () => {
     assert.match(text, /export const Quiet = \{\n {2}name: "quiet",/u)
     assert.ok(text.includes("import React from 'react'"))
     assert.ok(text.includes("import { flushSync } from 'react-dom'"))
-    assert.ok(text.includes("import { createRoot } from 'react-dom/client'"))
+    assert.ok(
+      text.includes("import { createRoot, type Root } from 'react-dom/client'"),
+    )
     assert.ok(text.includes('import { Button, Card } from "@pathableai/react"'))
     assert.equal(text.match(/@pathableai\/react"/gu).length, 1)
+    assert.ok(text.includes('const roots = new Map<string, Root>()'))
+    assert.ok(text.includes('roots.get(key)?.unmount()'))
+    assert.ok(text.includes('roots.set(key, root)'))
+    assert.ok(text.includes('flushSync(() => root.render(element))'))
     assert.ok(
-      text.includes('flushSync(() => createRoot(container).render(element))'),
+      text.includes(
+        'mount(\n      "loud",\n      <Button>Loud</Button>\n    )',
+      ),
     )
-    assert.ok(text.includes('mount(\n      <Button>Loud</Button>\n    )'))
+    assert.ok(
+      text.includes(
+        'mount(\n      "quiet",\n      <Card>\n        <Button>Quiet</Button>\n      </Card>\n    )',
+      ),
+    )
     assert.ok(
       text.includes(
         `      react: ${JSON.stringify(reactExamples.get('loud'))},`,
@@ -2550,6 +2563,39 @@ describe('component docs: Storybook page of a React-only page', () => {
     )
     assert.ok(!/^\s*html:/mu.test(text))
     assert.ok(!text.includes('pathable-'))
+  })
+
+  it('behaviourOfPage names the page when it has no specification path', () => {
+    const plain = pageWith('# Widget\n', {
+      name: 'Widget',
+      slug: 'widget',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
+    })
+    assert.throws(
+      () => behaviourOfPage(plain, '/nowhere'),
+      /widget: a React-only page needs a behaviour specification/u,
+    )
+  })
+
+  it('throws a ComponentDocsError naming the page and value for an unbound variant value', () => {
+    const unbound = structuredClone(variants)
+    delete unbound[0].values[1].react
+    const record = pageWith(body, {
+      name: 'Widget',
+      slug: 'widget',
+      kind: 'component',
+      summary: 'A test widget.',
+      implementations: REACT_ONLY,
+      variants: unbound,
+    })
+    assert.throws(
+      () => render(record, 'storybook', sources),
+      (error) =>
+        error instanceof ComponentDocsError &&
+        error.message.includes('widget') &&
+        error.message.includes('tone=loud'),
+    )
   })
 
   it('writes the stories file as .tsx for a React-only page and .ts for another', () => {

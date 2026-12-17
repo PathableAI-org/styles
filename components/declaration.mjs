@@ -128,9 +128,8 @@ const anyNumber = z.union([
 ])
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
 const identifier = z.string().regex(IDENTIFIER)
-const pathableClasses = z
-  .array(z.string().regex(/^pathable-[a-z0-9_-]+$/u))
-  .min(1)
+const pathableClass = z.string().regex(/^pathable-[a-z0-9_-]+$/u)
+const pathableClasses = z.array(pathableClass).min(1)
 
 const is = (schema, value) => schema.safeParse(value).success
 export const isText = (value) => is(text, value)
@@ -659,7 +658,21 @@ const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
  * The variants of a React-only page: the same shape, but no `styles-class` to
  * derive a binding's form from, so a binding is its internal class or `none`.
  */
-const reactOnlyVariantsSchema = z.looseObject({ variants: listOf(variantItem) })
+const reactOnlyVariantsSchema = z.looseObject({
+  variants: listOf(
+    variantItem.check(
+      eachValue(
+        (entry) =>
+          isValue(entry) &&
+          isText(entry.styles) &&
+          entry.styles !== 'none' &&
+          !is(pathableClass, entry.styles.trim()),
+        (variant, entry) =>
+          `${labelOf(variant, entry)}: the styles binding "${entry.styles}" must be none or a pathable-* class name`,
+      ),
+    ),
+  ),
+})
 
 /**
  * The render depth of the variants: only the rules the component docs render
@@ -1419,8 +1432,8 @@ export const guaranteesProblems = (page) =>
  */
 export const reactProblems = (page, { required = false } = {}) => {
   const reactOnly = isReactOnly(page)
-  // A React-only page needs no `react`, but binds every variant value once it declares it.
-  const bound = required || (reactOnly && page.data?.react !== undefined)
+  // A React-only page binds every variant value whether or not it declares `react`.
+  const bound = required || reactOnly
   return problemsOf(
     reactSchema(required, { reactOnly, bound }),
     page.data,

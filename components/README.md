@@ -349,14 +349,17 @@ no CSS module, bundle or entry point. The styles `index.md`
 lists only components static and public in styles, then, under `## Available
 only through @pathableai/react`, one line for each React-only page.
 
-A **React-only page** is a page whose React implementation is public and whose
-styles implementation is internal (`isReactOnly(page)`, the one place the rule
+A **React-only page** is a page whose React implementation is public and
+interactive and whose styles implementation is internal (`isReactOnly(page)`, the one place the rule
 is written; every behaviour below is gated on it, so no other page changes).
 It renders as follows:
 
 - **Front matter**: `variants` is allowed, optional and in the shape of a
   static page's: each value has its `styles` binding, which is the internal
-  class or `none`, and, once the page declares `react`, its `react` binding.
+  class or `none` (a `pathable-` class name, or `none`), and its `react`
+  binding, whether or not the page declares `react`. A page whose React
+  implementation is static and public, with styles internal, is not
+  React-only and behaves as it did before.
   A further export under `react.additional-exports` declares no `classes`, and
   the checker rejects them there; every other page keeps them required.
 - **React page**: the variants table has no Class column (`| Axis | Value |
@@ -678,13 +681,14 @@ sidebar, so the sidebar has no section for fixtures; the fixture checks ([HTML f
 run axe on the same HTML. The pages
 publish to GitHub Pages with the rest of the Storybook.
 
-A **React-only page** (public in React, internal in styles) is the exception:
+A **React-only page** (public and interactive in React, internal in styles) is the exception:
 its examples are React examples. Its stories file is `<slug>.stories.tsx`, not
 `.stories.ts`. Each named example (fixture state) is one story named exactly
 after it (`all-collapsed`, the name the behaviour specification uses), whose
 `render` mounts the example's JSX live with `react-dom` into the element it
 returns, so the page shows the real, interactive `@pathableai/react`
-component. The code panel shows only that JSX (`componentDocs` carries `react`
+component. The stories file keeps one React root per story and unmounts the
+previous one before it mounts the story again. The code panel shows only that JSX (`componentDocs` carries `react`
 and no `html`), under the label `React (@pathableai/react)`. The page's
 variants table has no Class column, as on its React page. Directly after the
 title and opening paragraph a one-line note names each declared package, in

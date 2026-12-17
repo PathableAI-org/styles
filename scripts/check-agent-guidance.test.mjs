@@ -451,6 +451,6 @@ test('reports an internal class planted in a jsx code panel of a React-only page
   })
   assertReports(
     problems,
-    /references\/components\/button\.md names the internal class pathable-accordion-internal in a jsx code block/u,
+    /references\/components\/button\.md names the internal class pathable-accordion-internal, which is not public API: internal classes stay out of guidance/u,
   )
 })

@@ -4,7 +4,8 @@ Gathers what `@pathableai/component-pages` renders from (the source pages, the
 HTML fixtures and the React examples) and writes it where the caller says. It
 is also the shared home of a few pure modules the harness and the styles
 checks use. It depends on `@pathableai/behaviour-specification`, the leaf
-workspace that parses behaviour specifications, and does not yet import it.
+workspace that parses behaviour specifications, and imports it to read the
+behaviour specification of a React-only page.
 
 ## The `component-docs` bin
 

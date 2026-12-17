@@ -395,10 +395,14 @@ function variantsTable(page, target) {
 /** The variants table of a React-only page's React page: no Class column. */
 function reactOnlyVariantsTable(page) {
   const rows = variantAxes(page).flatMap((axis) =>
-    axis.values.map(
-      (entry) =>
-        `| ${axis.axis} | \`${entry.value}\` | ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} | ${escapeCell(entry.description.trim())} |`,
-    ),
+    axis.values.map((entry) => {
+      if (entry.react === undefined) {
+        throw new ComponentDocsError([
+          `${page.slug}: variant "${axis.axis}=${entry.value}" has no react binding: every variant value of a React-only page needs one`,
+        ])
+      }
+      return `| ${axis.axis} | \`${entry.value}\` | ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} | ${escapeCell(entry.description.trim())} |`
+    }),
   )
   return [
     '| Axis | Value | React | What it is for |',
@@ -1076,16 +1080,22 @@ function renderReactStories(page, sources) {
     '',
     "import React from 'react'",
     "import { flushSync } from 'react-dom'",
-    "import { createRoot } from 'react-dom/client'",
+    "import { createRoot, type Root } from 'react-dom/client'",
     ...[...merged].map(
       ([module, names]) =>
         `import { ${names.join(', ')} } from ${literal(module)}`,
     ),
     '',
+    '// One React root per story: mounting a story again unmounts its previous root.',
+    'const roots = new Map<string, Root>()',
+    '',
     '// Mounts the example with React and returns the element Storybook shows.',
-    'const mount = (element: React.ReactElement) => {',
+    'const mount = (key: string, element: React.ReactElement) => {',
+    '  roots.get(key)?.unmount()',
     "  const container = document.createElement('div')",
-    '  flushSync(() => createRoot(container).render(element))',
+    '  const root = createRoot(container)',
+    '  roots.set(key, root)',
+    '  flushSync(() => root.render(element))',
     '  return container',
     '}',
     '',
@@ -1110,6 +1120,7 @@ function renderReactStories(page, sources) {
       `  name: ${literal(state)},`,
       '  render: () =>',
       '    mount(',
+      `      ${literal(state)},`,
       ...jsx.split('\n').map((line) => `      ${line}`.trimEnd()),
       '    ),',
       '  parameters: {',

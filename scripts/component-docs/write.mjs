@@ -145,7 +145,13 @@ export async function pageSources(page, coverage, getManifest) {
  * has its specification read.
  */
 export function behaviourOfPage(page, pagesDir = sourcePagesDir) {
-  const [{ path }] = behaviourSpecificationPaths([page], pagesDir)
+  const [found] = behaviourSpecificationPaths([page], pagesDir)
+  if (found === undefined) {
+    throw new Error(
+      `${page.slug}: a React-only page needs a behaviour specification (${page.slug}.feature in ${pagesDir}), and none exists`,
+    )
+  }
+  const { path } = found
   return behaviourOf(readFileSync(path, 'utf8'), path)
 }
 

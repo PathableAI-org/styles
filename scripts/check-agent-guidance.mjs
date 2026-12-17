@@ -28,7 +28,11 @@ import {
   renderTarget,
 } from '@pathableai/component-pages'
 
-import { reactOnlyOutputProblems } from '@pathableai/component-docs/react-only'
+import {
+  escapeRegExp,
+  internalClassesBySlug as sharedInternalClassesBySlug,
+  reactOnlyOutputProblems,
+} from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import { gatherTarget } from '@pathableai/component-docs/write'
 import { extractTarball, packPackage } from './packed-packages.mjs'
@@ -200,22 +204,6 @@ async function manifestProblems(reactRoot) {
   return problems
 }
 
-/** The class names in the selectors of the rules of `css`, at-rule preludes aside. */
-function selectorClasses(css) {
-  const classes = new Set()
-  const rules = css
-    .replace(/\/\*[\s\S]*?\*\//gu, '')
-    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
-    .replace(/@[\w-]+[^;{}]*;/gu, '')
-  for (const [, prelude] of rules.matchAll(/([^{}]+)\{/gu)) {
-    if (prelude.trim().startsWith('@')) continue
-    for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
-      classes.add(name)
-    }
-  }
-  return classes
-}
-
 /**
  * The class names each internal stylesheet of the packed styles package
  * (`dist/internal/<slug>.css`) defines, by page slug: the classes in the
@@ -229,24 +217,18 @@ export async function internalClassesBySlug(stylesRoot) {
     name.endsWith('.css'),
   )
   const inInternal = (name) => name.startsWith(`./${stylesInternalDir}/`)
-  const bySlug = new Map()
+  const internalCss = []
   for (const file of all.filter(inInternal)) {
-    const css = await readFile(resolve(stylesRoot, file), 'utf8')
-    const slug = file
-      .slice(`./${stylesInternalDir}/`.length)
-      .replace(/\.css$/u, '')
-    const defined = bySlug.get(slug) ?? new Set()
-    for (const name of selectorClasses(css)) defined.add(name)
-    bySlug.set(slug, defined)
+    internalCss.push([
+      file.slice(`./${stylesInternalDir}/`.length).replace(/\.css$/u, ''),
+      await readFile(resolve(stylesRoot, file), 'utf8'),
+    ])
   }
+  const publicCss = []
   for (const file of all.filter((name) => !inInternal(name))) {
-    if ([...bySlug.values()].every((defined) => defined.size === 0)) break
-    const css = await readFile(resolve(stylesRoot, file), 'utf8')
-    for (const name of selectorClasses(css)) {
-      for (const defined of bySlug.values()) defined.delete(name)
-    }
+    publicCss.push(await readFile(resolve(stylesRoot, file), 'utf8'))
   }
-  return bySlug
+  return sharedInternalClassesBySlug(internalCss, publicCss)
 }
 
 /**
@@ -261,8 +243,6 @@ export async function internalClasses(stylesRoot) {
   }
   return defined
 }
-
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 /** One problem for each internal class `files` of `root` name. */
 async function internalClassProblems(root, files, classes) {
@@ -436,8 +416,9 @@ export async function checkPackedGuidance({
       .filter((name) => name.startsWith(prefix) && name.endsWith('.md'))
       .map((name) => name.slice(prefix.length, -'.md'.length)),
   )
-  // A React-only page's packed React page prints no Class column and names no
-  // internal class in a code panel.
+  // A React-only page's packed React page prints no Class column. Its code
+  // panels naming no internal class is the internalClassProblems rule above,
+  // over every packed React page.
   const reactOnlySlugs = new Set(
     (sources?.pages ?? []).filter(isReactOnly).map((page) => page.slug),
   )
@@ -449,7 +430,7 @@ export async function checkPackedGuidance({
         file,
         slug,
         text: await readFile(resolve(reactRoot, file), 'utf8'),
-        internalClasses: internal,
+        internalClasses: [],
       }),
     )
   }
