@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "generate": "component-docs storybook --out generated",
-    "storybook": "pnpm generate && storybook dev -p 6006",
-    "build-storybook": "pnpm --filter @pathable/storybook-contracts build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
-    "build": "pnpm --filter @pathable/storybook-contracts build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
+    "storybook": "pnpm --filter @pathableai/react build && pnpm generate && storybook dev -p 6006",
+    "build-storybook": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
+    "build": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
     "test-storybook": "test-storybook"
   },
   "dependencies": {

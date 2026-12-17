@@ -2308,6 +2308,27 @@ describe('component docs: React-only pages', () => {
     )
   })
 
+  it('adds no styles-page block to a React-only page, and still adds it to another page', () => {
+    assert.ok(stylesPage.includes('{{slug}}'))
+    assert.ok(!output().includes('Styles page'))
+    assert.ok(!output().includes('components/widget.md'))
+    const staticPage = pageWith(
+      '# Widget\n\n<!-- example: loud -->\n\n## Variants\n\nNone.\n\n## Guarantees\n\nG.\n',
+      {
+        name: 'Widget',
+        slug: 'widget',
+        kind: 'component',
+        implementations: STATIC_PUBLIC,
+        react: declaration,
+      },
+    )
+    assert.ok(
+      render(staticPage, 'react', covered).endsWith(
+        stylesPage.replaceAll('{{slug}}', 'widget').trim() + '\n',
+      ),
+    )
+  })
+
   it('puts Props before Variants, or before Guarantees when it has none', () => {
     const page = output()
     assert.ok(page.indexOf('## Props') > 0)

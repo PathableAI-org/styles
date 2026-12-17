@@ -66,8 +66,11 @@ Stay inside what the pages document:
 
 ## Server Components
 
-Every component renders as a React Server Component. None needs a client
-boundary or design-system JavaScript, so do not add `'use client'` because a
+Every component renders as a React Server Component, and none needs
+design-system JavaScript. A static component needs no client boundary. An
+interactive component, such as `Accordion`, has client code in the parts its
+page names; you still import it from a Server Component, and the content you
+pass to it renders on the server. Either way, do not add `'use client'` because a
 module imports from `@pathableai/react`. Add a client boundary only where your
 own code needs state, effects or event handlers, put that code and the
 components it controls in the same client module, and pass no function from a
@@ -196,7 +199,10 @@ You own:
 The package owns what each component page lists under **Guarantees**,
 including its **React guarantees**: the markup each component renders, the
 classes on it, the IDs it generates and the label and ARIA references between
-them, and the look those classes give. It owns nothing else.
+them, and the look those classes give. For an interactive component, such as
+`Accordion`, it also owns the state and attributes its page lists under
+**Guarantees**, which is client code only in the parts the page names. It owns
+nothing else.
 
 You own:
 

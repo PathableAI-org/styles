@@ -182,11 +182,91 @@ async function linkProblems(root, files) {
   return problems
 }
 
-async function manifestProblems(reactRoot) {
+/**
+ * The packed React modules that may carry `'use client'`: the accordion's
+ * state owner and its two internal parts. The built package is held to the
+ * same list by harness/react-server.mjs; this is the packed tarball's check.
+ */
+const allowedClientModules = [
+  'dist/components/Accordion/Accordion.js',
+  'dist/components/Accordion/AccordionButton.js',
+  'dist/components/Accordion/AccordionPanel.js',
+]
+
+/** Whether the module text opens with a `'use client'` directive. */
+function hasUseClient(text) {
+  let rest = text
+  for (;;) {
+    rest = rest.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)+/u, '')
+    const directive = /^(["'])([^"'\n]*)\1\s*;?/u.exec(rest)
+    if (!directive) return false
+    if (directive[2] === 'use client') return true
+    rest = rest.slice(directive[0].length)
+  }
+}
+
+/** Problems with the packed React dist: its `'use client'` modules are exactly the allowed ones. */
+async function distDirectiveProblems(reactRoot) {
+  const found = []
+  for (const file of (await walk(reactRoot, 'dist')).filter((name) =>
+    /\.m?js$/u.test(name),
+  )) {
+    if (hasUseClient(await readFile(resolve(reactRoot, file), 'utf8'))) {
+      found.push(file)
+    }
+  }
+  const problems = []
+  for (const file of found.filter(
+    (name) => !allowedClientModules.includes(name),
+  )) {
+    problems.push(
+      `The packed React package has a 'use client' directive in ${file}, which is not one of the allowed client modules`,
+    )
+  }
+  for (const file of allowedClientModules.filter(
+    (name) => !found.includes(name),
+  )) {
+    problems.push(
+      `The packed React package has no 'use client' directive in ${file}, which is an allowed client module`,
+    )
+  }
+  return problems
+}
+
+/** The `@pathableai/styles` ranges the packed React manifest names, other than the exact packed version. */
+function stylesRangeProblems(manifest, stylesVersion) {
+  const problems = []
+  if (manifest.dependencies?.['@pathableai/styles'] === undefined) {
+    problems.push(
+      'The packed React manifest must depend on @pathableai/styles in dependencies',
+    )
+  }
+  for (const section of [
+    'dependencies',
+    'peerDependencies',
+    'optionalDependencies',
+    'devDependencies',
+  ]) {
+    const range = manifest[section]?.['@pathableai/styles']
+    if (range !== undefined && range !== stylesVersion) {
+      problems.push(
+        `The packed React manifest names @pathableai/styles ${range} in ${section}; it must name exactly the packed version ${stylesVersion}`,
+      )
+    }
+  }
+  return problems
+}
+
+async function manifestProblems(reactRoot, stylesRoot) {
   const problems = []
   const manifest = JSON.parse(
     await readFile(resolve(reactRoot, 'package.json'), 'utf8'),
   )
+  const stylesManifest = JSON.parse(
+    await readFile(resolve(stylesRoot, 'package.json'), 'utf8'),
+  )
+  problems.push(...stylesRangeProblems(manifest, stylesManifest.version))
+  problems.push(...(await distDirectiveProblems(reactRoot)))
   if (!manifest.files?.includes(guidanceDir)) {
     problems.push('The React package manifest must publish agent-guidance')
   }
@@ -346,7 +426,7 @@ export async function checkPackedGuidance({
     problems.push(`${path} is generated guidance and must not be committed`)
   }
 
-  problems.push(...(await manifestProblems(reactRoot)))
+  problems.push(...(await manifestProblems(reactRoot, stylesRoot)))
 
   const reactFiles = await walk(reactRoot, guidanceDir)
   const stylesFiles = await walk(stylesRoot, stylesGuidanceDir)

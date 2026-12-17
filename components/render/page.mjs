@@ -962,9 +962,10 @@ function reactPage(page, output, sources) {
     rewriteReactLinks(withProps, sources.covered),
     sources.guarantees ?? '',
   )
-  const section = trimNewlines(
-    (sources.stylesPage ?? '').replaceAll('{{slug}}', page.slug),
-  )
+  // A React-only page has no styles page in the styles package to point to.
+  const section = reactOnly
+    ? ''
+    : trimNewlines((sources.stylesPage ?? '').replaceAll('{{slug}}', page.slug))
   return section ? `${withGuarantees}\n${section}\n` : withGuarantees
 }
 
@@ -1036,7 +1037,9 @@ function splitExample(slug, state, source) {
     imports.set(match[3], names)
     at = IMPORT_STATEMENT.lastIndex
   }
-  const jsx = source.slice(at).trim()
+  // The fixture format opens its one expression with `;`, which is not an
+  // argument of `mount(`.
+  const jsx = source.slice(at).trim().replace(/^;\s*/u, '')
   if (jsx === '') {
     throw new ComponentDocsError([
       `fixtures/${slug}/${state}.jsx has no JSX expression after its imports`,

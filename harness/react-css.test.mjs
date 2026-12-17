@@ -96,14 +96,14 @@ export function ${name}() {
 `
 
 /** Builds a fake package from `files`, then checks one example against it. */
-async function run(files, example) {
+async function run(files, example, extra = {}) {
   const moduleDir = makeModuleDir()
   makePackage(moduleDir, files)
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
   writeFileSync(join(root, 'thing', 'state.jsx'), example)
   writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
-  return checkReactCss(['thing'], { root, moduleDir, manifest })
+  return checkReactCss(['thing'], { root, moduleDir, manifest, ...extra })
 }
 
 const useExample = (name) => `import { ${name} } from '@pathableai/react'
@@ -288,4 +288,82 @@ test('examples that all fail to render pass without claiming there are none', as
   writeFileSync(join(root, 'thing', 'state.html'), '<p>Hi</p>')
   const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
   assert.deepEqual(result, { checked: 0, errors: [], examples: 1 })
+})
+
+const internalClasses = new Map([
+  ['internal/widget.css', new Set(['pathable-widget'])],
+])
+
+/** A component rendering `className` and importing the internal stylesheet. */
+const internalComponent = (name, className, imports = []) =>
+  `import '@pathableai/styles/dist/internal/widget.css'\n${component(name, className, imports)}`
+
+/** Writes the internal stylesheet into the fake styles package of a run. */
+async function runInternal(files, example) {
+  const moduleDir = makeModuleDir()
+  const internalDir = join(
+    moduleDir,
+    'node_modules',
+    '@pathableai',
+    'styles',
+    'dist',
+    'internal',
+  )
+  mkdirSync(internalDir, { recursive: true })
+  writeFileSync(join(internalDir, 'widget.css'), '.pathable-widget {}')
+  const stylesPackage = join(
+    moduleDir,
+    'node_modules',
+    '@pathableai',
+    'styles',
+    'package.json',
+  )
+  writeFileSync(
+    stylesPackage,
+    JSON.stringify({
+      name: '@pathableai/styles',
+      exports: { './css/*': './dist/css/*', './dist/*': './dist/*' },
+    }),
+  )
+  makePackage(moduleDir, files)
+  const root = join(scratch, `root-${(counter += 1)}`)
+  mkdirSync(join(root, 'thing'), { recursive: true })
+  writeFileSync(join(root, 'thing', 'state.jsx'), example)
+  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
+  return checkReactCss(['thing'], {
+    root,
+    moduleDir,
+    manifest,
+    internalClasses,
+  })
+}
+
+test('a component importing the internal stylesheet its classes need passes', async () => {
+  const { errors } = await runInternal(
+    { 'index.js': internalComponent('Widget', 'pathable-widget') },
+    useExample('Widget'),
+  )
+  assert.deepEqual(errors, [])
+})
+
+test('a component omitting the internal stylesheet its classes need fails', async () => {
+  const { errors } = await runInternal(
+    { 'index.js': component('Widget', 'pathable-widget') },
+    useExample('Widget'),
+  )
+  assert.equal(errors.length, 1)
+  assert.match(
+    errors[0],
+    /Widget: internal\/widget\.css is needed by pathable-widget but no component/u,
+  )
+})
+
+test('a component importing an internal stylesheet nobody needs still fails', async () => {
+  const { errors } = await runInternal(
+    { 'index.js': internalComponent('Widget', 'other') },
+    useExample('Widget'),
+  )
+  assert.deepEqual(errors, [
+    'Widget: imports internal/widget.css, which none of its examples need',
+  ])
 })

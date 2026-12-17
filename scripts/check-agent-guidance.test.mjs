@@ -24,11 +24,24 @@ const skill = [
 const button = '# Button\n\n[Back](../../SKILL.md)\n'
 const className = '# className\n'
 const base = 'agent-guidance/pathable-react'
+const stylesVersion = '1.2.3'
+const clientModules = [
+  'dist/components/Accordion/Accordion.js',
+  'dist/components/Accordion/AccordionButton.js',
+  'dist/components/Accordion/AccordionPanel.js',
+]
 
 function baseline() {
   return {
     react: {
-      'package.json': JSON.stringify({ files: ['dist', 'agent-guidance'] }),
+      'package.json': JSON.stringify({
+        files: ['dist', 'agent-guidance'],
+        dependencies: { '@pathableai/styles': stylesVersion },
+      }),
+      'dist/index.js': 'export {}\n',
+      ...Object.fromEntries(
+        clientModules.map((file) => [file, "'use client'\nexport {}\n"]),
+      ),
       'README.md': `See ${base}/SKILL.md.\n`,
       [`${base}/SKILL.md`]: skill,
       [`${base}/references/components/button.md`]: button,
@@ -36,6 +49,7 @@ function baseline() {
     },
     styles: {
       'package.json': JSON.stringify({
+        version: stylesVersion,
         exports: { './components/*': './components/*' },
       }),
       'components/button.md': '# Button\n[Skill](SKILL.md)\n',
@@ -140,7 +154,8 @@ test('reports a styles reference that is not in the styles package', async () =>
   assertReports(problems, /components\/gone\.md, whose export target/u)
 })
 
-const exportsOf = (exports) => JSON.stringify({ exports })
+const exportsOf = (exports) =>
+  JSON.stringify({ version: stylesVersion, exports })
 const reference = (path) => `See @pathableai/styles/${path}\n`
 
 test('accepts an exported pattern subpath whose target exists', async () => {
@@ -453,4 +468,69 @@ test('reports an internal class planted in a jsx code panel of a React-only page
     problems,
     /references\/components\/button\.md names the internal class pathable-accordion-internal, which is not public API: internal classes stay out of guidance/u,
   )
+})
+
+const withDependency =
+  (range, section = 'dependencies') =>
+  (input) => {
+    const manifest = JSON.parse(input.react['package.json'])
+    delete manifest.dependencies
+    manifest[section] = { '@pathableai/styles': range }
+    input.react['package.json'] = JSON.stringify(manifest)
+  }
+
+test('reports a styles range that is not the exact packed version', async () => {
+  for (const range of ['^1.2.3', '~1.2.3', '>=1.2.3', '1.2.4', 'workspace:*']) {
+    assertReports(
+      await run(withDependency(range)),
+      /names @pathableai\/styles .* in dependencies; it must name exactly the packed version 1\.2\.3/u,
+    )
+  }
+})
+
+test('reports a non-exact styles range in another dependency section', async () => {
+  const problems = await run((input) => {
+    withDependency(stylesVersion)(input)
+    const manifest = JSON.parse(input.react['package.json'])
+    manifest.peerDependencies = { '@pathableai/styles': '^1.2.3' }
+    input.react['package.json'] = JSON.stringify(manifest)
+  })
+  assertReports(problems, /\^1\.2\.3 in peerDependencies/u)
+})
+
+test('reports a packed React manifest with no styles dependency', async () => {
+  const problems = await run((input) => {
+    const manifest = JSON.parse(input.react['package.json'])
+    delete manifest.dependencies
+    input.react['package.json'] = JSON.stringify(manifest)
+  })
+  assertReports(problems, /must depend on @pathableai\/styles/u)
+})
+
+test('reports a use client directive in a packed module that is not allowed', async () => {
+  const problems = await run((input) => {
+    input.react['dist/components/Card/Card.js'] = '"use client";\nexport {}\n'
+  })
+  assertReports(
+    problems,
+    /'use client' directive in dist\/components\/Card\/Card\.js, which is not one of the allowed/u,
+  )
+})
+
+test('reports an allowed client module that lost its directive', async () => {
+  const problems = await run((input) => {
+    input.react[clientModules[2]] = 'export {}\n'
+  })
+  assertReports(
+    problems,
+    /no 'use client' directive in dist\/components\/Accordion\/AccordionPanel\.js/u,
+  )
+})
+
+test('ignores a use client string that is not a leading directive', async () => {
+  const problems = await run((input) => {
+    input.react['dist/components/Card/Card.js'] =
+      "export const x = 'use client'\n// 'use client'\n"
+  })
+  assert.deepEqual(problems, [])
 })

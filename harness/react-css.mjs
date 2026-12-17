@@ -16,6 +16,9 @@
  *   the manifest's `requires`) is imported by none of the components the
  *   example uses;
  * - a component imports a per-component file none of its examples need;
+ *   the internal stylesheet `dist/internal/<slug>.css` of a component page
+ *   whose styles implementation is internal counts as one, needed by an
+ *   example exactly when its output renders a class the stylesheet defines;
  * - a component imports base or utility CSS, which only the root stylesheet
  *   carries.
  *
@@ -23,7 +26,7 @@
  * it fails naming the build.
  */
 
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -41,6 +44,7 @@ import {
   classOwners,
   modulesFor,
 } from '@pathableai/component-docs/css-modules'
+import { installedStylesRoot } from './css.mjs'
 import { readManifest } from './modules.mjs'
 import { findBuiltPackageEntry, checkReactParity } from './react-parity.mjs'
 import { exportPath, owningPackageRoot } from './react-server.mjs'
@@ -56,9 +60,37 @@ function packageDirOf(file) {
   }
 }
 
+/** The `pathable-` classes in the selectors of an internal stylesheet's text. */
+function classesInInternalCss(text) {
+  const css = text
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+  return new Set(
+    [...css.matchAll(/\.(pathable-[\w-]*)/gu)].map((match) => match[1]),
+  )
+}
+
 /**
- * Classifies a CSS URL: `{ kind: 'module', file }`, `{ kind: 'root' }` for
- * base or utility CSS, or `{ kind: 'other' }`.
+ * The `pathable-` classes each internal stylesheet of the installed styles
+ * package defines, by its file (`internal/<slug>.css`).
+ */
+function readInternalClasses() {
+  const dir = join(installedStylesRoot(), 'dist', 'internal')
+  if (!existsSync(dir)) return new Map()
+  return new Map(
+    readdirSync(dir)
+      .filter((name) => name.endsWith('.css'))
+      .map((name) => [
+        `internal/${name}`,
+        classesInInternalCss(readFileSync(join(dir, name), 'utf8')),
+      ]),
+  )
+}
+
+/**
+ * Classifies a CSS URL: `{ kind: 'module', file }` (an internal stylesheet's
+ * file is `internal/<slug>.css`), `{ kind: 'root' }` for base or utility CSS,
+ * or `{ kind: 'other' }`.
  */
 function classify(url) {
   const label = basename(fileURLToPath(url))
@@ -73,6 +105,9 @@ function classifyFile(url) {
   if (pkg.name !== STYLES_PACKAGE) return { kind: 'other' }
   const inDist = relative(join(dir, 'dist'), path).split('\\').join('/')
   if (ROOT_FILES.has(inDist)) return { kind: 'root' }
+  if (/^internal\/[^/]+\.css$/u.test(inDist)) {
+    return { kind: 'module', file: inDist }
+  }
   const manifestFile = join(dir, 'dist', 'css', 'manifest.json')
   if (!inDist.startsWith('css/') || !existsSync(manifestFile)) {
     return { kind: 'other' }
@@ -109,7 +144,11 @@ function cssReachable(start, packageUrlPrefix) {
 }
 
 /** Why `file` is needed by `html`: the class that names it, or its requirer. */
-function neededBecause(file, html, manifest) {
+function neededBecause(file, html, manifest, internal) {
+  const own = internal.get(file)
+  if (own) {
+    return [...classesIn(html)].find((cls) => own.has(cls))
+  }
   const owners = classOwners(manifest)
   const name = manifest.modules.find((module) => module.file === file)?.name
   for (const cls of classesIn(html)) {
@@ -120,7 +159,9 @@ function neededBecause(file, html, manifest) {
 
 /**
  * Checks the React examples of the folders; options as for checkReactParity,
- * plus `manifest` (default: the styles package's manifest). Returns
+ * plus `manifest` (default: the styles package's manifest) and
+ * `internalClasses` (a Map from `internal/<slug>.css` to the set of classes it
+ * defines; default: read from the installed styles package). Returns
  * `{ checked, errors, examples }`, where `examples` counts the examples found.
  */
 export async function checkReactCss(folders, options = {}) {
@@ -136,6 +177,7 @@ export async function checkReactCss(folders, options = {}) {
 
   const errors = []
   const manifest = options.manifest ?? readManifest()
+  const internal = options.internalClasses ?? readInternalClasses()
   const entry = findBuiltPackageEntry(
     options.moduleDir ??
       join(packageRoot, 'node_modules', '.cache', 'react-parity'),
@@ -168,6 +210,12 @@ export async function checkReactCss(folders, options = {}) {
     const files = modulesFor(html, manifest)
       .filter((name) => name !== 'base' && name !== 'utilities')
       .map((name) => manifest.modules.find((m) => m.name === name).file)
+    const rendered = classesIn(html)
+    for (const [file, classes] of internal) {
+      if ([...classes].some((cls) => rendered.has(cls))) {
+        files.push(file)
+      }
+    }
     needed.set(where, files)
     const imported = new Set()
     for (const name of imports) {
@@ -180,7 +228,7 @@ export async function checkReactCss(folders, options = {}) {
     for (const file of files) {
       if (!imported.has(file)) {
         errors.push(
-          `${where}: ${imports.join(' + ')}: ${file} is needed by ${neededBecause(file, html, manifest)} but no component the example uses imports it`,
+          `${where}: ${imports.join(' + ')}: ${file} is needed by ${neededBecause(file, html, manifest, internal)} but no component the example uses imports it`,
         )
       }
     }

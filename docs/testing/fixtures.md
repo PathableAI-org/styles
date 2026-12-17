@@ -246,7 +246,8 @@ and a fake package, so they need no React build.
 
 `pnpm --filter @pathableai/harness check:react-server`
 (`harness/react-server.mjs`) proves each example renders as a React Server
-Component with no client boundary. Like the parity check it is not part of the
+Component with no client boundary, except in the built modules `ALLOWED_CLIENT_MODULES`
+names (the accordion's `Accordion`, `AccordionButton` and `AccordionPanel`). Like the parity check it is not part of the
 `check` aggregate.
 
 For each example it compiles the example as the parity check does (an example
@@ -257,13 +258,19 @@ with format errors reports them and is not rendered), then:
    names, finds the module that defines the name by following re-exports, and
    checks that module, every module it reaches by relative static imports, the
    entry and every module on the re-export path. A module whose directive
-   prologue holds `'use client'` fails;
+   prologue holds `'use client'` fails, unless it is an allowed client
+   module: the scan stops there. The set of built modules with the directive
+   must also equal the allowlist exactly, so a directive in any other module,
+   or a missing one in an allowed module, fails;
 2. renders it in a child Node process started with `--conditions=react-server`,
    with React's Flight renderer from `react-server-dom-parcel`, importing
    `@pathableai/react` through the built package's `exports`. State, effects
    and event handlers on host elements fail by construction, and a module that
    cannot load under that condition (for example a named `useState` import)
-   fails at load.
+   fails at load. An allowed client module is not loaded: each of its exports
+   is a client reference, so what the example passes to it, such as a server
+   component inside an accordion panel, renders on the server, and the check
+   can return the Flight output.
 
 Every error names the example, the component and the cause. The component is
 named by the public names the example imports from `@pathableai/react`, not
@@ -313,7 +320,11 @@ fails, naming the component and the file, when:
   carries:
   `Button: imports base.css; base and utility CSS come only from the root stylesheet`.
 
-A CSS file outside the styles manifest fails too. Examples that fail to render
+The internal stylesheet `dist/internal/<slug>.css` of a page whose styles
+implementation is internal counts as a per-component file: an example needs it
+exactly when its output renders a class the stylesheet defines, and a
+component importing one no example needs fails like any other file. Any other
+CSS file outside the styles manifest fails. Examples that fail to render
 are skipped and left to the parity check, and the check says so. With no React examples the check passes and says
 `no React examples; nothing to check`; with examples and no built package it
 fails and names `pnpm --filter @pathableai/react build`.
