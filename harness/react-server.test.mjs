@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
@@ -46,6 +46,7 @@ function makePackage(moduleDir, files) {
     }),
   )
   for (const [name, source] of Object.entries(files)) {
+    mkdirSync(dirname(join(pkg, 'dist', name)), { recursive: true })
     writeFileSync(join(pkg, 'dist', name), source)
   }
 }
@@ -58,7 +59,14 @@ async function run(files, example, options = {}) {
   mkdirSync(join(root, 'thing'), { recursive: true })
   writeFileSync(join(root, 'thing', 'state.jsx'), example)
   writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
-  return checkReactServer(['thing'], { root, moduleDir, ...options })
+  // No module may hold client code unless a test says so.
+  return checkReactServer(['thing'], {
+    root,
+    moduleDir,
+    allowedClientModules: [],
+    checkClientModuleSet: false,
+    ...options,
+  })
 }
 
 const useExample = (name) => `import { ${name} } from '@pathableai/react'
@@ -335,4 +343,125 @@ test('the CLI says so when there is nothing to check', () => {
   )
   assert.equal(result.status, 0)
   assert.match(result.stdout, /no React examples; nothing to check/u)
+})
+
+/** A fake built package shaped like the accordion: three client modules. */
+const accordionFiles = (overrides = {}) => ({
+  'index.js': `import { createElement } from 'react'
+import { Accordion } from './components/Accordion/Accordion.js'
+import { AccordionPanel } from './components/Accordion/AccordionPanel.js'
+export { Accordion }
+export function AccordionItem({ id, children }) {
+  return createElement(AccordionPanel, { id }, children)
+}
+export async function ServerOnly() {
+  await null
+  return createElement('p', null, 'from the server')
+}
+export { Other } from './components/Other/Other.js'
+`,
+  'components/Accordion/Accordion.js': `'use client'
+import { createContext, createElement, useState } from 'react'
+export const Context = createContext(null)
+export function Accordion({ children }) {
+  const [open] = useState(0)
+  return createElement('div', { 'data-open': open }, children)
+}
+`,
+  'components/Accordion/AccordionButton.js': `'use client'
+import { createContext } from 'react'
+export const Button = createContext(null)
+`,
+  'components/Accordion/AccordionPanel.js': `'use client'
+import { createElement, useState } from 'react'
+export function AccordionPanel({ id, children }) {
+  const [hidden] = useState(false)
+  return createElement('div', { id, hidden }, children)
+}
+`,
+  'components/Other/Other.js': `import { createElement } from 'react'
+export function Other() { return createElement('p', null, 'other') }
+`,
+  ...overrides,
+})
+
+const accordionExample = `import { Accordion, AccordionItem, ServerOnly } from '@pathableai/react'
+<Accordion><AccordionItem id="a"><ServerOnly /></AccordionItem></Accordion>`
+
+test('the accordion modules may hold client code, and a server-only child in a panel renders on the server', async () => {
+  const outputs = {}
+  const { errors } = await run(accordionFiles(), accordionExample, {
+    allowedClientModules: undefined,
+    checkClientModuleSet: true,
+    outputs,
+  })
+  assert.deepEqual(errors, [])
+  const output = outputs['thing/state.jsx']
+  assert.match(output, /from the server/u)
+  assert.match(output, /Accordion\.js/u)
+})
+
+test("a 'use client' planted in another component's module fails", async () => {
+  const { errors } = await run(
+    accordionFiles({
+      'components/Other/Other.js': `'use client'
+import { createElement } from 'react'
+export function Other() { return createElement('p', null, 'other') }
+`,
+    }),
+    `import { Other } from '@pathableai/react'
+<Other />`,
+    { allowedClientModules: undefined, checkClientModuleSet: true },
+  )
+  assert.ok(
+    errors.includes(
+      "thing/state.jsx: Other: 'use client' directive in dist/components/Other/Other.js",
+    ),
+    errors.join('\n'),
+  )
+  assert.ok(
+    errors.some((error) =>
+      /dist\/components\/Other\/Other\.js, which is not allowed/u.test(error),
+    ),
+    errors.join('\n'),
+  )
+})
+
+test('a dist whose set of use client modules differs from the allowlist fails', async () => {
+  const missing = await run(
+    accordionFiles({
+      'components/Accordion/AccordionPanel.js': `import { createElement } from 'react'
+export function AccordionPanel({ id, children }) {
+  return createElement('div', { id }, children)
+}
+`,
+    }),
+    accordionExample,
+    { allowedClientModules: undefined, checkClientModuleSet: true },
+  )
+  assert.ok(
+    missing.errors.some((error) =>
+      error.endsWith(
+        "dist/components/Accordion/AccordionPanel.js has no 'use client' directive, but is allowed",
+      ),
+    ),
+    missing.errors.join('\n'),
+  )
+  const extra = await run(
+    accordionFiles({
+      'unreached.js': `'use client'
+export const unused = 1
+`,
+    }),
+    accordionExample,
+    { allowedClientModules: undefined, checkClientModuleSet: true },
+  )
+  assert.ok(
+    extra.errors.some((error) =>
+      error.endsWith(
+        "'use client' directive in dist/unreached.js, which is not allowed",
+      ),
+    ),
+    extra.errors.join('\n'),
+  )
 })

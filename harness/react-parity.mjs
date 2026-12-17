@@ -55,6 +55,13 @@ const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
 
 export { findBuiltPackageEntry, recordedCssImports }
 
+/**
+ * Props that name the IDs of the example's own elements by value, such as an
+ * accordion's `defaultExpanded` (a string, or a list of strings), compared
+ * lower-case like the attribute names.
+ */
+const STATE_ID_ATTRIBUTES = ['defaultexpanded', 'expanded']
+
 /** The HTML name of a JSX attribute: `htmlFor` is `for`, others lower-case. */
 function htmlAttributeName(name) {
   return name === 'htmlFor' ? 'for' : name.toLowerCase()
@@ -64,7 +71,8 @@ function htmlAttributeName(name) {
  * The example source with every ID it writes itself (a string-literal `id`
  * attribute) suffixed `-<suffix>`, and every token equal to one of them in a
  * string-literal ID-reference attribute, and a `#<own id>` fragment in a
- * fragment attribute such as `href`. References to other IDs stay as
+ * fragment attribute such as `href`, and in a state prop that names its own
+ * IDs (a string literal or a list of string literals). References to other IDs stay as
  * written, so a dangling reference still fails.
  */
 export function suffixExampleIds(source, suffix) {
@@ -86,6 +94,22 @@ export function suffixExampleIds(source, suffix) {
         name: node.name.getText(file),
         literal: node.initializer,
       })
+    } else if (
+      ts.isJsxAttribute(node) &&
+      node.initializer &&
+      ts.isJsxExpression(node.initializer) &&
+      node.initializer.expression &&
+      ts.isArrayLiteralExpression(node.initializer.expression) &&
+      STATE_ID_ATTRIBUTES.includes(htmlAttributeName(node.name.getText(file)))
+    ) {
+      for (const element of node.initializer.expression.elements) {
+        if (ts.isStringLiteral(element)) {
+          attributes.push({
+            name: node.name.getText(file),
+            literal: element,
+          })
+        }
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -98,7 +122,10 @@ export function suffixExampleIds(source, suffix) {
     let value
     if (name === 'id') {
       value = `${literal.text}-${suffix}`
-    } else if (ID_REFERENCE_ATTRIBUTES.includes(htmlAttributeName(name))) {
+    } else if (
+      ID_REFERENCE_ATTRIBUTES.includes(htmlAttributeName(name)) ||
+      STATE_ID_ATTRIBUTES.includes(htmlAttributeName(name))
+    ) {
       value = literal.text
         .split(/\s+/u)
         .map((token) => (own.has(token) ? `${token}-${suffix}` : token))

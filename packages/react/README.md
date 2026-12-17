@@ -30,7 +30,7 @@ CSS.
 
 Do not add your own `@pathableai/styles` dependency or import its stylesheets
 in an application that uses `@pathableai/react`. `@pathableai/react` depends
-on a caret range of `@pathableai/styles`, and the root stylesheet resolves the
+on an exact version of `@pathableai/styles`, and the root stylesheet resolves the
 copy that package uses, so the CSS always matches the installed components. A
 separate dependency can resolve a different styles version.
 
@@ -121,6 +121,8 @@ the component catalog.
 
 | Component                 | Visibility | Realises or used by                                                                                                                                              | CSS it imports                                                                                                                                               |
 | ------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Accordion`               | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | `dist/internal/accordion.css`                                                                                                                                |
+| `AccordionItem`           | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | none                                                                                                                                                         |
 | `Alert`                   | public     | page `components/pages/alert.md`, fixtures `fixtures/alert/`                                                                                                     | `css/dark-background.css`, `css/paragraph.css`                                                                                                               |
 | `Breadcrumb`              | public     | page `components/pages/breadcrumb.md`, fixtures `fixtures/breadcrumb/`                                                                                           | `css/breadcrumb.css`, `css/pagination.css`                                                                                                                   |
 | `Button`                  | public     | page `components/pages/button.md`, fixtures `fixtures/button/`                                                                                                   | `css/button.css`                                                                                                                                             |
@@ -171,8 +173,11 @@ The `TextInput` component is the pilot.
 - Start from the component page in `components/` and its HTML fixtures, not
   from a legacy component.
 - Give each page one public export in `src/components/<Name>/`, re-exported
-  from `src/index.ts`. The component is server-safe: no `'use client'`, state,
-  effects, context or event handlers of its own. `useId` is allowed.
+  from `src/index.ts`. A static component is server-safe: no `'use client'`, state,
+  effects, context or event handlers of its own. An interactive component is the
+  exception: client code only in the modules its page names (`Accordion`,
+  `AccordionButton` and `AccordionPanel`), which the server-safe check
+  allowlists, and its other parts and its content stay server-safe. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy
   component, its legacy-only stories and its legacy README section in the same
   change. Legacy stories that used it keep working without it.

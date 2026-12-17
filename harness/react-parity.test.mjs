@@ -419,3 +419,15 @@ test('suffixExampleIds keeps single quotes', () => {
   assert.match(out, /id='x-a'/u)
   assert.match(out, /aria-labelledby='x-a'/u)
 })
+
+test('suffixExampleIds suffixes the own IDs a state prop names, as a string or a list', () => {
+  const out = suffixExampleIds(
+    `<Accordion defaultExpanded="one" expanded={['one', 'other']}>
+  <AccordionItem id="one" heading="One">x</AccordionItem>
+</Accordion>`,
+    'a',
+  )
+  assert.ok(out.includes('defaultExpanded="one-a"'), out)
+  assert.ok(out.includes("expanded={['one-a', 'other']}"), out)
+  assert.ok(out.includes('id="one-a"'), out)
+})

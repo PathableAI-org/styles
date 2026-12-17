@@ -489,7 +489,7 @@ importers:
   packages/react:
     dependencies:
       '@pathableai/styles':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../styles
     devDependencies:
       '@pathableai/component-docs':

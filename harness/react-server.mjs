@@ -11,12 +11,15 @@
  *   `@pathableai/react`, the module that defines it is found from the built
  *   entry the package's `exports` names, by following re-exports, and every
  *   module reachable from there by relative static imports (plus the entry and
- *   the re-export path) must have no `'use client'` directive;
+ *   the re-export path) must have no `'use client'` directive, except the
+ *   modules of `ALLOWED_CLIENT_MODULES`, where the scan stops. The set of
+ *   built modules with the directive must also equal that allowlist exactly;
  * - a server render: a child Node process started with
  *   `--conditions=react-server` renders each example with React's Flight
  *   renderer (`react-server-dom-parcel`), which reports through a result file so
  *   the components' own output cannot corrupt it, where state, effects and event
- *   handlers fail by construction.
+ *   handlers fail by construction. An allowed client module is rendered as
+ *   client references, so what an example passes to it renders on the server.
  *
  * With no React examples the check passes; with examples and no built package
  * it fails naming the build.
@@ -27,6 +30,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -50,6 +54,7 @@ import {
   packageRoot,
 } from './fixtures-root.mjs'
 import { compileReactExample } from '@pathableai/component-docs/react-render'
+import { ALLOWED_CLIENT_MODULES } from './client-modules.mjs'
 import { findBuiltPackageEntry } from './react-parity.mjs'
 
 const BUILD_COMMAND = 'pnpm --filter @pathableai/react build'
@@ -222,17 +227,76 @@ function staticDependencies(file) {
   return dependencies
 }
 
-/** Every module reachable from `starts` by relative static imports. */
-function reachable(starts) {
+/**
+ * Every module reachable from `starts` by relative static imports. The scan
+ * stops at a module `stops` names: it is listed, its imports are not followed.
+ */
+function reachable(starts, stops = () => false) {
   const seen = new Set()
   const queue = [...starts]
   while (queue.length > 0) {
     const file = queue.shift()
     if (seen.has(file)) continue
     seen.add(file)
-    queue.push(...staticDependencies(file))
+    if (!stops(file)) queue.push(...staticDependencies(file))
   }
   return [...seen]
+}
+
+/** Every built `.js` module under `dir`. */
+function builtModules(dir) {
+  const files = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) files.push(...builtModules(path))
+    else if (/\.m?js$/u.test(entry.name)) files.push(path)
+  }
+  return files
+}
+
+const posix = (path) => path.split('\\').join('/')
+
+/**
+ * Problems with the set of built modules that carry `'use client'`: it must
+ * equal `allowed` (paths relative to `root`).
+ */
+export function clientModuleSetProblems(root, allowed) {
+  const dist = join(root, 'dist')
+  const found = existsSync(dist)
+    ? builtModules(dist)
+        .filter(hasUseClient)
+        .map((file) => posix(relative(root, file)))
+    : []
+  const problems = []
+  for (const file of found.filter((each) => !allowed.includes(each))) {
+    problems.push(`'use client' directive in ${file}, which is not allowed`)
+  }
+  for (const file of allowed.filter((each) => !found.includes(each))) {
+    problems.push(`${file} has no 'use client' directive, but is allowed`)
+  }
+  return problems.sort()
+}
+
+/** The names a built module exports. */
+function exportedNames(file) {
+  const names = []
+  for (const statement of parse(file).statements) {
+    if (ts.isExportDeclaration(statement) && !statement.moduleSpecifier) {
+      const clause = statement.exportClause
+      if (clause && ts.isNamedExports(clause)) {
+        names.push(...clause.elements.map((element) => element.name.text))
+      }
+    } else if (isExported(statement)) {
+      if (ts.isVariableStatement(statement)) {
+        names.push(
+          ...statement.declarationList.declarations.map((declaration) =>
+            declaration.name.getText(),
+          ),
+        )
+      } else if (statement.name) names.push(statement.name.text)
+    }
+  }
+  return names.filter((name) => name !== 'default')
 }
 
 function hasUseClient(file) {
@@ -253,15 +317,18 @@ export function owningPackageRoot(entry) {
 }
 
 /** 'use client' errors for one example's imported names. */
-function scanExample(where, names, entry, root) {
+function scanExample(where, names, entry, root, allowed) {
   const errors = []
+  const isAllowed = (file) => allowed.includes(posix(relative(root, file)))
   for (const name of names) {
     const path = exportPath(entry, name) ?? [entry]
-    const modules = [...new Set([entry, ...path, ...reachable(path.slice(-1))])]
+    const modules = [
+      ...new Set([entry, ...path, ...reachable(path.slice(-1), isAllowed)]),
+    ]
     for (const file of modules) {
-      if (hasUseClient(file)) {
+      if (hasUseClient(file) && !isAllowed(file)) {
         errors.push(
-          `${where}: ${name}: 'use client' directive in ${relative(root, file).split('\\').join('/')}`,
+          `${where}: ${name}: 'use client' directive in ${posix(relative(root, file))}`,
         )
         break
       }
@@ -270,26 +337,32 @@ function scanExample(where, names, entry, root) {
   return errors
 }
 
-function renderInChild(modules, root, resultFile) {
+function renderInChild(modules, root, resultFile, clientModules) {
   const result = spawnSync(
     process.execPath,
     ['--conditions=react-server', RENDER_SCRIPT, resultFile],
     {
-      input: JSON.stringify({ modules, packageRoot: root }),
+      input: JSON.stringify({ modules, packageRoot: root, clientModules }),
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     },
   )
   const output = `stderr: ${result.stderr?.trim() ?? ''}; stdout: ${(result.stdout ?? '').trim().slice(0, 500)}`
   if (result.error || result.status !== 0) {
-    return [
-      `server render failed (${result.error?.message ?? `exit ${result.status}`}): ${output}`,
-    ]
+    return {
+      errors: [
+        `server render failed (${result.error?.message ?? `exit ${result.status}`}): ${output}`,
+      ],
+      outputs: {},
+    }
   }
   try {
-    return JSON.parse(readFileSync(resultFile, 'utf8')).errors
+    return JSON.parse(readFileSync(resultFile, 'utf8'))
   } catch {
-    return [`server render left no readable result file: ${output}`]
+    return {
+      errors: [`server render left no readable result file: ${output}`],
+      outputs: {},
+    }
   }
 }
 
@@ -298,6 +371,12 @@ function renderInChild(modules, root, resultFile) {
  * - `root`: where the folders are read from;
  * - `moduleDir`: where compiled examples are written and imported from
  *   (default: a cache folder inside the fixtures package);
+ * - `allowedClientModules`: the built modules allowed to hold client code,
+ *   relative to the package root (default: ALLOWED_CLIENT_MODULES);
+ * - `checkClientModuleSet`: whether the set of built modules with
+ *   `'use client'` must equal `allowedClientModules` (default: true);
+ * - `outputs`: an object the check fills with each example's server output,
+ *   keyed `<folder>/<state>.jsx`;
  * - `packageBuilt`: whether to treat `@pathableai/react` as built, which only
  *   decides the not-built failure (default: whether findBuiltPackageEntry()
  *   finds a built entry from `moduleDir`).
@@ -305,7 +384,14 @@ function renderInChild(modules, root, resultFile) {
  */
 export async function checkReactServer(
   folders,
-  { root, moduleDir, packageBuilt } = {},
+  {
+    root,
+    moduleDir,
+    packageBuilt,
+    allowedClientModules = ALLOWED_CLIENT_MODULES,
+    checkClientModuleSet = true,
+    outputs = {},
+  } = {},
 ) {
   const examples = readFixtures(root, { folders }).flatMap(
     ({ folder, examples: states }) =>
@@ -346,16 +432,42 @@ export async function checkReactServer(
         continue
       }
       if (realEntry) {
-        errors.push(...scanExample(where, imports, realEntry, packageDir))
+        errors.push(
+          ...scanExample(
+            where,
+            imports,
+            realEntry,
+            packageDir,
+            allowedClientModules,
+          ),
+        )
       }
       const path = join(dir, `${folder}--${file.replace(/\.jsx$/u, '')}.mjs`)
       writeFileSync(path, compiled.code)
       modules.push({ where, path, imports: [...new Set(imports)] })
     }
     if (modules.length > 0) {
-      errors.push(
-        ...renderInChild(modules, packageDir ?? base, join(dir, 'result.json')),
+      const root = packageDir ?? base
+      const clientModules = allowedClientModules
+        .map((file) => join(root, file))
+        .filter((file) => existsSync(file))
+        .map((file) => ({ path: file, exports: exportedNames(file) }))
+      const rendered = renderInChild(
+        modules,
+        root,
+        join(dir, 'result.json'),
+        clientModules,
       )
+      errors.push(...rendered.errors)
+      Object.assign(outputs, rendered.outputs)
+    }
+    if (packageDir && checkClientModuleSet) {
+      for (const problem of clientModuleSetProblems(
+        packageDir,
+        allowedClientModules,
+      )) {
+        errors.push(`${REACT_PACKAGE}: ${problem}`)
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })

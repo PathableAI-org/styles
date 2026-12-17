@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { before, describe, it } from 'node:test'
+
+import { renderTarget } from './write.mjs'
+
+/**
+ * The Storybook output of the real accordion page (V-010): its stories mount
+ * the JSX fixtures live from @pathableai/react, its code panel holds only JSX
+ * and its docs page has the generated Behaviour section.
+ */
+const repoRoot = resolve(import.meta.dirname, '..', '..')
+
+describe('component docs: the real accordion page in the Storybook', () => {
+  let stories
+  let docs
+
+  before(async () => {
+    const files = await renderTarget('storybook')
+    stories = files.get('accordion.stories.tsx')
+    docs = files.get('accordion.mdx')
+  })
+
+  const states = ['all-collapsed', 'bordered', 'default', 'multiple-open']
+
+  it('writes a stories file with one story per fixture, named as the fixture', () => {
+    assert.ok(stories, 'accordion.stories.tsx is generated')
+    for (const state of states) {
+      assert.ok(stories.includes(`name: "${state}"`), state)
+    }
+  })
+
+  it('mounts each JSX fixture live from @pathableai/react', () => {
+    assert.match(
+      stories,
+      /import \{ Accordion, AccordionItem \} from "@pathableai\/react"/u,
+    )
+    assert.match(stories, /createRoot\(container\)/u)
+    assert.equal(stories.match(/mount\(\s*"[a-z-]+",/gu)?.length, 4)
+    for (const state of states) {
+      const fixture = readFileSync(
+        join(repoRoot, 'fixtures', 'accordion', `${state}.jsx`),
+        'utf8',
+      )
+      const id = /id="(accordion-[a-z]+-eligibility)"/u.exec(fixture)[1]
+      assert.ok(stories.includes(`id="${id}"`), `${state} renders ${id}`)
+    }
+  })
+
+  it("writes each example as an expression, without the fixture's leading semicolon", () => {
+    assert.ok(!/mount\(\s*"[a-z-]+",\s*;/u.test(stories))
+    assert.equal(
+      stories.match(/mount\(\s*"[a-z-]+",\s*<Accordion/gu)?.length,
+      4,
+    )
+  })
+
+  it('shows only JSX in the code panel, with no HTML and no class name', () => {
+    const panels = [
+      ...stories.matchAll(/componentDocs: \{([\s\S]*?)\n {4}\}/gu),
+    ]
+    assert.equal(panels.length, 4)
+    for (const [, panel] of panels) {
+      assert.match(panel, /^\s*react: "/u)
+      assert.ok(!/\bhtml:/u.test(panel))
+      const code = JSON.parse(/react: ("(?:[^"\\]|\\.)*")/u.exec(panel)[1])
+      assert.match(code, /^import \{ Accordion, AccordionItem \}/u)
+      assert.ok(!code.includes('pathable-'))
+      assert.ok(!/\bclass=/u.test(code))
+    }
+  })
+
+  it('has the generated Behaviour section on the docs page', () => {
+    assert.ok(docs.includes('### Behaviour'))
+    assert.ok(docs.includes('#### Scenarios'))
+    assert.ok(docs.includes('#### Invariants'))
+    assert.ok(!docs.includes('<!-- behaviour -->'))
+    assert.ok(docs.includes('`@pathableai/react` is public and interactive'))
+  })
+})

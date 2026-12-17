@@ -104,6 +104,7 @@ import {
   variantProblems,
 } from '../declaration.mjs'
 import {
+  isInteractiveIn,
   isInternalOnly,
   isPublicIn,
   isReactOnly,
@@ -948,6 +949,28 @@ function insertBehaviour(output, block) {
   return `${output.slice(0, marker.position.start.offset)}${block}${output.slice(marker.position.end.offset)}`
 }
 
+/**
+ * The shared React guarantees for one page: a block between
+ * `<!-- interactive -->` and `<!-- /interactive -->` lines is kept, without
+ * the marker lines and the blank lines around them, on a page interactive in
+ * React, and dropped on any other, so the list around it stays one list. A
+ * marker line with no partner throws.
+ */
+const INTERACTIVE_BLOCK =
+  /\n+<!-- interactive -->\n+([\s\S]*?)\n+<!-- \/interactive -->\n+/gu
+
+export function guaranteesFor(page, block) {
+  const kept = block.replace(INTERACTIVE_BLOCK, (_, inner) =>
+    isInteractiveIn(page, 'react') ? `\n${inner}\n` : '\n',
+  )
+  if (/<!-- \/?interactive -->/u.test(kept)) {
+    throw new ComponentDocsError([
+      'the React guarantees have an "<!-- interactive -->" or "<!-- /interactive -->" line with no matching line',
+    ])
+  }
+  return kept
+}
+
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
   const reactOnly = isReactOnly(page)
@@ -960,11 +983,12 @@ function reactPage(page, output, sources) {
       : withBehaviour
   const withGuarantees = insertGuarantees(
     rewriteReactLinks(withProps, sources.covered),
-    sources.guarantees ?? '',
+    guaranteesFor(page, sources.guarantees ?? ''),
   )
-  const section = trimNewlines(
-    (sources.stylesPage ?? '').replaceAll('{{slug}}', page.slug),
-  )
+  // A React-only page has no styles page in the styles package to point to.
+  const section = reactOnly
+    ? ''
+    : trimNewlines((sources.stylesPage ?? '').replaceAll('{{slug}}', page.slug))
   return section ? `${withGuarantees}\n${section}\n` : withGuarantees
 }
 
@@ -1036,7 +1060,9 @@ function splitExample(slug, state, source) {
     imports.set(match[3], names)
     at = IMPORT_STATEMENT.lastIndex
   }
-  const jsx = source.slice(at).trim()
+  // The fixture format opens its one expression with `;`, which is not an
+  // argument of `mount(`.
+  const jsx = source.slice(at).trim().replace(/^;\s*/u, '')
   if (jsx === '') {
     throw new ComponentDocsError([
       `fixtures/${slug}/${state}.jsx has no JSX expression after its imports`,
