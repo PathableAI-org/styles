@@ -136,9 +136,11 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
+import { reactOnlyOutputProblems } from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
+  behaviourOfPage,
   pageSources,
   readStylesManifest,
   reactRuleProblems,
@@ -165,6 +167,7 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
+  isReactOnly,
   isStaticPublic,
   isStylesBinding,
   isText,
@@ -223,6 +226,21 @@ export function readCss(css) {
     for (const name of classesInSelector(rule.selector)) classes.add(name)
   })
   return { classes }
+}
+
+/**
+ * The classes the internal stylesheets of the built styles package define
+ * (`dist/internal/*.css`); none when the package has no internal folder.
+ */
+export function readInternalClasses(dir = join(packageRoot, 'dist/internal')) {
+  const classes = new Set()
+  if (!existsSync(dir)) return classes
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.css'))) {
+    for (const name of readCss(readFileSync(join(dir, file), 'utf8')).classes) {
+      classes.add(name)
+    }
+  }
+  return classes
 }
 
 /** The `pathable-` utility classes cited in `text`, as written. */
@@ -418,6 +436,36 @@ export function renderForCheck(page, given) {
     },
     errors,
   }
+}
+
+/**
+ * The problems of the rendered output of a React-only page: its React page and
+ * its Storybook output (MDX and stories) print no Class column and name no
+ * internal class in a code panel (reactOnlyOutputProblems). `given` holds the
+ * page's gathered sources, with its `behaviour`. A page that does not render
+ * reports the render's problems.
+ */
+export function reactOnlyPageProblems(page, given, internalClasses) {
+  const sources = {
+    ...given,
+    problems: reactRuleProblems(page, given.fixtures, given.examples),
+    storybookBlocks: STORYBOOK_BLOCKS,
+  }
+  const outputs = []
+  try {
+    outputs.push([`react/${page.slug}.md`, render(page, 'react', sources)])
+    const { mdx, stories } = render(page, 'storybook', sources)
+    outputs.push([`${page.slug}.mdx`, mdx])
+    if (stories !== undefined) {
+      outputs.push([`${page.slug}.stories.tsx`, stories])
+    }
+  } catch (error) {
+    if (!(error instanceof ComponentDocsError)) throw error
+    return error.problems
+  }
+  return outputs.flatMap(([file, text]) =>
+    reactOnlyOutputProblems({ file, slug: page.slug, text, internalClasses }),
+  )
 }
 
 /** Every stage 1 disagreement between one page and the package, as messages. */
@@ -988,14 +1036,29 @@ async function main() {
         (problem) => `${problem.file}: ${problem.message}`,
       ),
     )
+    const internalClasses = readInternalClasses()
     for (const page of pages) {
       if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
-        // Nothing of such a page renders or reads fixtures yet.
-        errors.push(
-          ...checkPage(page, { css, utilities, utilityPatterns: patterns }).map(
-            (error) => `${page.file}: ${error}`,
-          ),
-        )
+        // Nothing of such a page but a React-only page's output renders or
+        // reads fixtures yet.
+        const pageErrors = checkPage(page, {
+          css,
+          utilities,
+          utilityPatterns: patterns,
+        })
+        if (pageErrors.length === 0 && isReactOnly(page)) {
+          pageErrors.push(
+            ...reactOnlyPageProblems(
+              page,
+              {
+                ...(await pageSources(page, coverage, () => manifest)),
+                behaviour: behaviourOfPage(page),
+              },
+              internalClasses,
+            ),
+          )
+        }
+        errors.push(...pageErrors.map((error) => `${page.file}: ${error}`))
         continue
       }
       const rendered = await pageSources(page, coverage, () => manifest).then(

@@ -22,11 +22,13 @@ import { pathToFileURL } from 'node:url'
 import { readFixtures } from '@pathableai/fixtures'
 import {
   implementationOf,
+  isReactOnly,
   readEntryPoint,
   readPages,
   renderTarget,
 } from '@pathableai/component-pages'
 
+import { reactOnlyOutputProblems } from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import { gatherTarget } from '@pathableai/component-docs/write'
 import { extractTarball, packPackage } from './packed-packages.mjs'
@@ -434,6 +436,23 @@ export async function checkPackedGuidance({
       .filter((name) => name.startsWith(prefix) && name.endsWith('.md'))
       .map((name) => name.slice(prefix.length, -'.md'.length)),
   )
+  // A React-only page's packed React page prints no Class column and names no
+  // internal class in a code panel.
+  const reactOnlySlugs = new Set(
+    (sources?.pages ?? []).filter(isReactOnly).map((page) => page.slug),
+  )
+  for (const file of reactFiles.filter((name) => name.startsWith(prefix))) {
+    const slug = file.slice(prefix.length, -'.md'.length)
+    if (!file.endsWith('.md') || !reactOnlySlugs.has(slug)) continue
+    problems.push(
+      ...reactOnlyOutputProblems({
+        file,
+        slug,
+        text: await readFile(resolve(reactRoot, file), 'utf8'),
+        internalClasses: internal,
+      }),
+    )
+  }
   const covered = new Set(coverage)
   for (const slug of [...covered].sort()) {
     if (!packedSlugs.has(slug)) {

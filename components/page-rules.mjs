@@ -28,6 +28,7 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
+  isReactOnly,
   isStaticPublic,
 } from './implementations.mjs'
 import {
@@ -522,7 +523,7 @@ export function pageProblems(pages) {
       (isComponentPage(page) && !isStaticPublic(page, 'styles'))
         ? []
         : claimPropertyMessages(page)),
-      ...(isStaticPublic(page, 'styles')
+      ...(isStaticPublic(page, 'styles') || isReactOnly(page)
         ? variantProblems(page).map((problem) => problem.message)
         : []),
     ])

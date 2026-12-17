@@ -20,6 +20,8 @@ import {
   readEntryPoint,
   readPages,
   render,
+  renderBehaviour,
+  renderClassNamePage,
   renderEntryPoint,
   renderIndex,
   renderTarget as renderFiles,
@@ -36,6 +38,7 @@ import { main as runCli } from './cli.mjs'
 import { coverageOf, examplesOf } from './sources.mjs'
 import {
   cssFilesFor,
+  gatherTarget,
   reactRuleProblems,
   renderTarget,
   writeFiles,
@@ -2192,5 +2195,466 @@ describe('component docs: interactive pages', () => {
     })
     assert.ok(!files.has('tabs.md'))
     assert.ok(!files.get('index.md').includes('Tabs'))
+  })
+})
+
+describe('component docs: React-only pages', () => {
+  const REACT_ONLY = {
+    styles: { behaviour: 'interactive', visibility: 'internal' },
+    react: { behaviour: 'interactive', visibility: 'public' },
+  }
+  const variants = [
+    {
+      axis: 'tone',
+      default: 'plain',
+      values: [
+        {
+          value: 'plain',
+          description: 'Most places.',
+          styles: 'none',
+          react: { prop: 'tone', value: 'plain' },
+        },
+        {
+          value: 'loud',
+          description: 'Shouting.',
+          styles: 'pathable-internal-loud',
+          react: { prop: 'tone', value: 'loud' },
+        },
+      ],
+    },
+  ]
+  const declaration = {
+    export: 'Widget',
+    props: [{ name: 'label', description: 'The label.' }],
+  }
+  const behaviour = {
+    name: 'Widget',
+    scenarios: [
+      {
+        name: 'It opens',
+        steps: [
+          { keyword: 'Given', text: 'a closed widget' },
+          { keyword: 'When', text: 'the user activates it' },
+        ],
+      },
+    ],
+    invariants: [
+      {
+        name: 'It stays labelled',
+        steps: [{ keyword: 'Then', text: 'it has a name' }],
+      },
+    ],
+    deviations: ['The reference closes on blur; this does not.'],
+  }
+  const withVariants =
+    '# Widget\n\nIntro.\n\n<!-- example: loud -->\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n\n<!-- behaviour -->\n\n## The consumer owns\n\nText.\n'
+  const withoutVariants =
+    '# Widget\n\nIntro.\n\n<!-- example: loud -->\n\n## Guarantees\n\n<!-- behaviour -->\n\n## The consumer owns\n\nText.\n'
+  const reactOnly = (body = withVariants, overrides = {}) => ({
+    ...pageWith(body, {
+      name: 'Widget',
+      slug: 'widget',
+      kind: 'component',
+      summary: 'A test widget.',
+      implementations: REACT_ONLY,
+      ...(body === withVariants ? { variants } : {}),
+      react: declaration,
+      ...overrides,
+    }),
+  })
+  const sources = { ...covered, behaviour }
+  const output = (page = reactOnly(), given = sources) =>
+    render(page, 'react', given)
+
+  it('prints no Class column in the variants table of its React page', () => {
+    assert.ok(
+      output().includes(
+        '| Axis | Value | React | What it is for |\n| --- | --- | --- | --- |\n| tone | `plain` | `tone="plain"` | Most places. |\n| tone | `loud` | `tone="loud"` | Shouting. |',
+      ),
+    )
+    assert.ok(!output().includes('Class'))
+    assert.ok(
+      !output().split('## Variants')[1].includes('pathable-internal-loud'),
+    )
+  })
+
+  it('still prints the Class column for a static page', () => {
+    const staticPage = pageWith(
+      '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n\n## Guarantees\n\nG.\n',
+      {
+        name: 'Widget',
+        kind: 'component',
+        implementations: STATIC_PUBLIC,
+        variants: [
+          {
+            ...variants[0],
+            values: variants[0].values.map((entry) => ({
+              ...entry,
+              styles: entry.styles === 'none' ? 'none' : 'w--loud',
+            })),
+          },
+        ],
+        react: declaration,
+      },
+    )
+    assert.ok(
+      render(staticPage, 'react', {
+        ...covered,
+        cssFiles: ['css/w.css'],
+        guarantees: 'G.',
+        stylesPage: '',
+      }).includes('| Axis | Value | Class | React | What it is for |'),
+    )
+  })
+
+  it('puts Props before Variants, or before Guarantees when it has none', () => {
+    const page = output()
+    assert.ok(page.indexOf('## Props') > 0)
+    assert.ok(page.indexOf('## Props') < page.indexOf('## Variants'))
+    const plain = output(reactOnly(withoutVariants))
+    assert.ok(plain.indexOf('## Props') > plain.indexOf('Intro.'))
+    assert.ok(plain.indexOf('## Props') < plain.indexOf('## Guarantees'))
+    assert.ok(!plain.includes('## Variants'))
+  })
+
+  it('replaces the behaviour marker with the generated Behaviour section', () => {
+    const page = output()
+    assert.ok(!page.includes('<!-- behaviour -->'))
+    assert.ok(
+      page.includes(
+        [
+          '### Behaviour',
+          '',
+          "The behaviour specification, `widget.feature`, states this behaviour; each package's implementation is verified against it.",
+          '',
+          '#### Scenarios',
+          '',
+          '- **It opens**',
+          '  - Given a closed widget',
+          '  - When the user activates it',
+          '',
+          '#### Invariants',
+          '',
+          '- **It stays labelled**',
+          '  - Then it has a name',
+          '',
+          '#### Deviations from the references',
+          '',
+          '- The reference closes on blur; this does not.',
+          '',
+        ].join('\n'),
+      ),
+    )
+  })
+
+  it('writes the Deviations subsection only when there is a deviation', () => {
+    assert.ok(
+      !renderBehaviour('widget', { ...behaviour, deviations: [] }).includes(
+        'Deviations',
+      ),
+    )
+  })
+
+  it('shows a renamed scenario in the Behaviour section', () => {
+    const renamed = {
+      ...behaviour,
+      scenarios: [{ ...behaviour.scenarios[0], name: 'It expands' }],
+    }
+    const before = output()
+    const after = output(reactOnly(), { ...sources, behaviour: renamed })
+    assert.ok(before.includes('- **It opens**'))
+    assert.ok(!after.includes('It opens'))
+    assert.ok(after.includes('- **It expands**'))
+  })
+
+  it('throws when its React page is rendered with no behaviour specification', () => {
+    const { behaviour: _read, ...without } = sources
+    assert.match(
+      problems(() => output(reactOnly(), without)).join('\n'),
+      /needs its behaviour specification/u,
+    )
+  })
+
+  it('writes no styles page and lists one index line naming no class', async () => {
+    const token = {
+      ...pageWith('# Colour\n', {
+        name: 'Colour',
+        slug: 'tokens-color',
+        kind: 'token',
+        summary: 'Colour tokens.',
+      }),
+      slug: 'tokens-color',
+      file: 'tokens-color.md',
+    }
+    const files = await renderTarget('styles', {
+      pages: [token, reactOnly()],
+      entryPoint: readEntryPoint(),
+      packageDir: join(import.meta.dirname, '../../packages/styles'),
+    })
+    assert.ok(!files.has('widget.md'))
+    const index = files.get('index.md')
+    const lines = index
+      .split('\n')
+      .filter((line) => line.startsWith('- Widget'))
+    assert.deepEqual(lines, [
+      '- Widget (component): A test widget. It is available only through `@pathableai/react`.',
+    ])
+    assert.ok(!lines[0].includes('pathable-'))
+    assert.ok(index.includes('## Available only through @pathableai/react'))
+    assert.ok(
+      !renderIndex([token]).includes(
+        'Available only through @pathableai/react',
+      ),
+    )
+  })
+
+  it('leaves the page out of the React class index', () => {
+    const text = renderClassNamePage({
+      prose: '<!-- class-index -->\n\n<!-- utility-index -->\n',
+      stylesPages: new Map(),
+      pages: [reactOnly()],
+      rendered: new Map([
+        [
+          'widget',
+          [
+            {
+              where: 'widget/loud.jsx',
+              html: '<p class="pathable-internal-loud">Hi</p>',
+              source: '<Widget />',
+            },
+          ],
+        ],
+      ]),
+    })
+    assert.ok(!text.includes('pathable-internal-loud'))
+    assert.ok(!text.includes('Widget'))
+  })
+
+  it('reads the specification file through the generator and follows a rename', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'react-only-'))
+    try {
+      const page = reactOnly()
+      const feature = (scenario) =>
+        `Feature: Widget\n\n  Scenario: ${scenario}\n    Given a closed widget\n    When the user activates it\n    Then it opens\n`
+      const rendered = async (scenario) => {
+        writeFileSync(join(dir, 'widget.feature'), feature(scenario))
+        const inputs = await gatherTarget('react', {
+          pages: [page],
+          pagesDir: dir,
+          coverage: new Map(),
+          packageDir: join(import.meta.dirname, '../../packages/react'),
+        })
+        inputs.covered = new Set(['widget'])
+        inputs.sources.set('widget', {
+          ...inputs.sources.get('widget'),
+          ...covered,
+        })
+        return renderFiles('react', inputs).get('widget.md')
+      }
+      const before = await rendered('It opens')
+      const after = await rendered('It expands')
+      assert.ok(before.includes('- **It opens**'))
+      assert.ok(!after.includes('It opens'))
+      assert.ok(after.includes('- **It expands**'))
+      assert.ok(after.includes('  - Given a closed widget'))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('component docs: Storybook page of a React-only page', () => {
+  // Declaration order is the order of the package note.
+  const REACT_ONLY = {
+    react: { behaviour: 'interactive', visibility: 'public' },
+    styles: { behaviour: 'interactive', visibility: 'internal' },
+  }
+  const variants = [
+    {
+      axis: 'tone',
+      default: 'plain',
+      values: [
+        {
+          value: 'plain',
+          description: 'Most places.',
+          styles: 'none',
+          react: { prop: 'tone', value: 'plain' },
+        },
+        {
+          value: 'loud',
+          description: 'Shouting.',
+          styles: 'pathable-internal-loud',
+          react: { prop: 'tone', value: 'loud' },
+        },
+      ],
+    },
+  ]
+  const behaviour = {
+    name: 'Widget',
+    scenarios: [
+      {
+        name: 'It opens',
+        steps: [{ keyword: 'Given', text: 'a closed widget' }],
+      },
+    ],
+    invariants: [],
+    deviations: [],
+  }
+  const body =
+    '# Widget\n\nIntro.\n\n<!-- example: loud -->\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n\n<!-- behaviour -->\n\n## The consumer owns\n\nText.\n'
+  const reactOnly = (markdown = body) =>
+    pageWith(markdown, {
+      name: 'Widget',
+      slug: 'widget',
+      kind: 'component',
+      summary: 'A test widget.',
+      implementations: REACT_ONLY,
+      variants,
+      react: { export: 'Widget', props: [] },
+    })
+  const reactExamples = new Map([
+    [
+      'loud',
+      "import { Button } from '@pathableai/react'\n\n<Button>Loud</Button>\n",
+    ],
+    [
+      'quiet',
+      "import { Button, Card } from '@pathableai/react'\n\n<Card>\n  <Button>Quiet</Button>\n</Card>\n",
+    ],
+  ])
+  const sources = {
+    ...covered,
+    examples: reactExamples,
+    behaviour,
+    storybookBlocks: '../.storybook/component-docs-blocks',
+  }
+  const stories = (given = sources) => render(reactOnly(), 'storybook', given)
+
+  it('writes live TSX stories named after the examples, with only JSX in the code panel', () => {
+    const { stories: text } = stories()
+    assert.match(text, /export const Loud = \{\n {2}name: "loud",/u)
+    assert.match(text, /export const Quiet = \{\n {2}name: "quiet",/u)
+    assert.ok(text.includes("import React from 'react'"))
+    assert.ok(text.includes("import { flushSync } from 'react-dom'"))
+    assert.ok(text.includes("import { createRoot } from 'react-dom/client'"))
+    assert.ok(text.includes('import { Button, Card } from "@pathableai/react"'))
+    assert.equal(text.match(/@pathableai\/react"/gu).length, 1)
+    assert.ok(
+      text.includes('flushSync(() => createRoot(container).render(element))'),
+    )
+    assert.ok(text.includes('mount(\n      <Button>Loud</Button>\n    )'))
+    assert.ok(
+      text.includes(
+        `      react: ${JSON.stringify(reactExamples.get('loud'))},`,
+      ),
+    )
+    assert.ok(!/^\s*html:/mu.test(text))
+    assert.ok(!text.includes('pathable-'))
+  })
+
+  it('writes the stories file as .tsx for a React-only page and .ts for another', () => {
+    const files = (page, given) => {
+      const out = new Map()
+      const inputs = {
+        pages: [page],
+        sources: new Map([['widget', given]]),
+        covered: new Set(['widget']),
+        reactSources: {
+          'guarantees.md': guarantees,
+          'styles-page.md': stylesPage,
+        },
+        storybookBlocks: '../.storybook/component-docs-blocks',
+      }
+      for (const [file] of renderFiles('storybook', inputs)) out.set(file, 1)
+      return [...out.keys()].sort()
+    }
+    assert.deepEqual(files(reactOnly(), sources), [
+      'widget.mdx',
+      'widget.stories.tsx',
+    ])
+    const plain = pageWith('# Widget\n\n<!-- example: loud -->\n', {
+      name: 'Widget',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
+    })
+    assert.deepEqual(files(plain, covered), ['widget.mdx', 'widget.stories.ts'])
+  })
+
+  it('keeps the HTML and React code panels of another page', () => {
+    const plain = pageWith('# Widget\n\n<!-- example: loud -->\n', {
+      name: 'Widget',
+      kind: 'component',
+      implementations: STATIC_PUBLIC,
+    })
+    const { stories: text } = render(plain, 'storybook', {
+      ...covered,
+      storybookBlocks: '../.storybook/component-docs-blocks',
+    })
+    assert.ok(text.includes('      html: '))
+    assert.ok(text.includes('      react: '))
+    assert.ok(!text.includes('createRoot'))
+  })
+
+  it('writes the MDX with no Class column, the Behaviour section and the package note', () => {
+    const { mdx } = stories()
+    assert.ok(!mdx.includes('Class'))
+    assert.ok(!mdx.includes('pathable-'))
+    assert.ok(mdx.includes('| Axis | Value | React | What it is for |'))
+    assert.ok(!mdx.includes('<!-- behaviour -->'))
+    assert.ok(mdx.includes('### Behaviour'))
+    assert.ok(mdx.includes('- **It opens**'))
+    const note =
+      'Packages: `@pathableai/react` is public and interactive; `@pathableai/styles` is internal and interactive, so it has no public classes.'
+    assert.ok(mdx.includes(`Intro.\\n\\n${note}`))
+    assert.ok(mdx.indexOf('Intro.') < mdx.indexOf('Packages:'))
+    assert.ok(mdx.indexOf('Packages:') < mdx.indexOf('<Canvas'))
+  })
+
+  it('throws when the Storybook page has no behaviour specification', () => {
+    const { behaviour: _read, ...without } = sources
+    assert.match(
+      problems(() => stories(without)).join('\n'),
+      /needs its behaviour specification/u,
+    )
+  })
+
+  it('drops the internal styles bindings from the front matter of its React page', () => {
+    const text = render(reactOnly(), 'react', {
+      ...covered,
+      examples: reactExamples,
+      behaviour,
+    })
+    assert.ok(!text.includes('pathable-internal-loud'))
+    assert.ok(!/^\s*styles:/mu.test(text.split('\n---\n')[0]))
+    assert.ok(text.startsWith('---\n'))
+    assert.ok(text.includes('react:\n'))
+  })
+
+  it('keeps the styles bindings in the front matter of a static page on the React target', () => {
+    const staticPage = pageWith(
+      '# Widget\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n\n## Guarantees\n\nG.\n',
+      {
+        name: 'Widget',
+        kind: 'component',
+        implementations: STATIC_PUBLIC,
+        variants: [
+          {
+            ...variants[0],
+            values: variants[0].values.map((entry) => ({
+              ...entry,
+              styles: entry.styles === 'none' ? 'none' : 'w--loud',
+            })),
+          },
+        ],
+        react: { export: 'Widget', props: [] },
+      },
+    )
+    const text = render(staticPage, 'react', {
+      ...covered,
+      cssFiles: ['css/w.css'],
+      guarantees: 'G.',
+      stylesPage: '',
+    })
+    assert.ok(text.includes('styles: w--loud'))
   })
 })

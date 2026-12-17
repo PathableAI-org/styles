@@ -28,6 +28,12 @@ contributors who write or change a specification, a target or a step.
   `assertion` steps, after an optional first `Given the "<name>" example` that
   limits it to that example.
 - Cite references in the feature description, for behaviour and not for code.
+- List each deviation from the references in one Feature description paragraph
+  that starts exactly `Deviations from the references, each with its reason:`,
+  followed by hyphen bullets whose continuation lines are indented. The
+  documentation reads that paragraph (`behaviourOf` in
+  `@pathableai/behaviour-specification`) and joins each bullet's lines with
+  single spaces.
 
 [`components/pages/accordion.feature`](../../components/pages/accordion.feature)
 is the worked example.

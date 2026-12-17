@@ -5,7 +5,7 @@
  * contain it and the styles page that documents it.
  */
 
-import { isStaticPublic } from '../implementations.mjs'
+import { isReactOnly, isStaticPublic } from '../implementations.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
 export const CLASS_NAME_PAGE = 'class-name.md'
@@ -121,8 +121,13 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
       )
     })?.file
 
+  // A React-only page has no styles page: the index credits none of its classes.
+  const reactOnlyFolders = new Set(
+    pages.filter(isReactOnly).map((page) => page.slug),
+  )
   const renderedBy = new Map()
   for (const [folder, examples] of rendered) {
+    if (reactOnlyFolders.has(folder)) continue
     const declared = pages.find((page) => page.slug === folder)?.data?.react
     const exportName = declared?.export
     const extraOf = (name) =>
@@ -155,6 +160,7 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
     }
   }
   for (const [folder, examples] of rendered) {
+    if (reactOnlyFolders.has(folder)) continue
     const extras = pages.find((page) => page.slug === folder)?.data?.react?.[
       'additional-exports'
     ]

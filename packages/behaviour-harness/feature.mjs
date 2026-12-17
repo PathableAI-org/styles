@@ -4,7 +4,7 @@
  */
 
 import { checkFeature, formatProblem } from './check.mjs'
-import { parseFeature, featureTags } from './parse.mjs'
+import { parseFeature, featureTags } from '@pathableai/behaviour-specification'
 import { createRunner } from './runner.mjs'
 import { registry } from './registry.mjs'
 import { patternKinds } from './steps.mjs'

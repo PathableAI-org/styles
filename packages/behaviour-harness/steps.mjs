@@ -8,7 +8,10 @@ import {
   ParameterType,
   ParameterTypeRegistry,
 } from '@cucumber/cucumber-expressions'
-import { featureSteps, invariantScenarios } from './parse.mjs'
+import {
+  featureSteps,
+  invariantScenarios,
+} from '@pathableai/behaviour-specification'
 
 /** The parameter type registry for `parameterTypes`, plus Cucumber's own. */
 export function buildParameterRegistry(parameterTypes) {

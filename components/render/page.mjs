@@ -64,10 +64,18 @@
  * section (the export, the declared props and one row per bound variant axis)
  * immediately before the page's `## Variants` heading. The props check
  * (react-props.mjs) compares the declarations with the built types.
- * An optional `react.additional-exports` list declares further exports of the
- * page (each `{ export, classes, props }`, no variant bindings; `classes` lists
- * the pathable-* classes it renders, which the class index credits to it),
- * shown after the main export's table.
+ * An optional `react.additional-exports` list declares further public exports
+ * that render part of the component's examples, such as `AccordionItem` beside
+ * `Accordion` or `CardGroup` around `Card` (each `{ export, classes, props }`,
+ * no variant bindings; `classes` lists the pathable-* classes it renders,
+ * which the class index credits to it), shown after the main export's table.
+ * A React-only page (public in React, internal in styles) declares no
+ * `classes` on a further export. Its React page prints no Class column in the
+ * variants table, puts the Props section before `## Variants` (or before
+ * `## Guarantees` when it has none) and replaces `<!-- behaviour -->` with
+ * the Behaviour section generated from `sources.behaviour` (behaviour.mjs);
+ * the React target throws ComponentDocsError when that is missing. The styles
+ * target writes no page for it.
  * The styles target does not show them: it removes the top-level `react` front
  * matter key and every `react` key inside a variant value (stripDeclarations),
  * at the node ranges of the front matter YAML, so the rest of the front matter stays byte for byte, and the
@@ -98,8 +106,10 @@ import {
 import {
   isInternalOnly,
   isPublicIn,
+  isReactOnly,
   isStaticPublic,
 } from '../implementations.mjs'
+import { renderBehaviour } from './behaviour.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
 
 export const TARGETS = ['styles', 'react', 'storybook']
@@ -326,14 +336,16 @@ function placeholdersOutsideVariants(markdown) {
 function variantsProblems(page, segments) {
   const found = segments.filter((item) => item.type === 'variants')
   const isStatic = isStaticPublic(page, 'styles')
+  // A React-only page may have variants; its React page shows them too.
+  const showsVariants = isStatic || isReactOnly(page)
   const axes = variantAxes(page)
   const problems = []
-  if (isStatic && axes.length > 0 && found.length !== 1) {
+  if (showsVariants && axes.length > 0 && found.length !== 1) {
     problems.push(
-      `a static page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
+      `a ${isStatic ? 'static' : 'React-only'} page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
     )
   }
-  if (!isStatic && found.length > 0) {
+  if (!showsVariants && found.length > 0) {
     problems.push(
       `line ${found[0].line}: "<!-- variants -->" is only for static pages`,
     )
@@ -343,7 +355,7 @@ function variantsProblems(page, segments) {
       `line ${line}: "<!-- variants -->" must be in the "## Variants" section`,
     )
   }
-  if (isStatic || found.length > 0) {
+  if (showsVariants || found.length > 0) {
     for (const problem of variantProblems(page, { depth: 'render' })) {
       problems.push(`${page.slug}: ${problem.message}`)
     }
@@ -356,6 +368,11 @@ const escapeCell = (text) => text.replace(/\|/gu, '\\|')
 /** The Markdown table `<!-- variants -->` renders; the react target adds a React column. */
 function variantsTable(page, target) {
   const react = target === 'react'
+  // A React-only page's output prints no class: its styles implementation is
+  // internal. The Storybook page shows the same table as its React page.
+  if ((react || target === 'storybook') && isReactOnly(page)) {
+    return reactOnlyVariantsTable(page)
+  }
   const rows = variantAxes(page).flatMap((axis) =>
     axis.values.map((entry) => {
       const binding =
@@ -375,6 +392,21 @@ function variantsTable(page, target) {
   ].join('\n')
 }
 
+/** The variants table of a React-only page's React page: no Class column. */
+function reactOnlyVariantsTable(page) {
+  const rows = variantAxes(page).flatMap((axis) =>
+    axis.values.map(
+      (entry) =>
+        `| ${axis.axis} | \`${entry.value}\` | ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} | ${escapeCell(entry.description.trim())} |`,
+    ),
+  )
+  return [
+    '| Axis | Value | React | What it is for |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n')
+}
+
 /** The lines of `<!-- accessibility -->` placeholders not last in `## Guarantees`. */
 function misplacedAccessibility(markdown) {
   const tree = parser.parse(markdown)
@@ -387,6 +419,26 @@ function misplacedAccessibility(markdown) {
         node !== between.at(-1),
     )
     .map((node) => node.position.start.line)
+}
+
+/**
+ * Problems of a React-only page's React target: it needs the behaviour
+ * specification the generator read, and one marker for it to replace.
+ */
+function behaviourProblems(page, sources) {
+  const found = behaviourMarkers(page.markdown).length
+  return [
+    ...(sources.behaviour === undefined
+      ? [
+          `${page.slug}: a React-only page needs its behaviour specification (${page.slug}.feature) to render its Behaviour section, and none was read`,
+        ]
+      : []),
+    ...(found === 1
+      ? []
+      : [
+          `a React-only page needs exactly one "<!-- behaviour -->"; found ${found}`,
+        ]),
+  ]
 }
 
 /** Problems with the page's `<!-- accessibility -->` placeholders. */
@@ -554,6 +606,37 @@ function withoutStrippedDeclarations(data) {
   return rest
 }
 
+/** Whether a variant value of the page declares a `styles` binding. */
+const hasStylesBinding = (data) =>
+  variantAxes({ data }).some(
+    (axis) =>
+      Array.isArray(axis?.values) &&
+      axis.values.some(
+        (entry) =>
+          entry !== null && typeof entry === 'object' && 'styles' in entry,
+      ),
+  )
+
+/** The page's data without each variant value's `styles` binding. */
+function withoutStylesBindings(data) {
+  if (!Array.isArray(data.variants)) return data
+  return {
+    ...data,
+    variants: data.variants.map((axis) =>
+      Array.isArray(axis?.values)
+        ? {
+            ...axis,
+            values: axis.values.map((entry) => {
+              if (entry === null || typeof entry !== 'object') return entry
+              const { styles: _bound, ...others } = entry
+              return others
+            }),
+          }
+        : axis,
+    ),
+  }
+}
+
 /**
  * The ranges of `text` (the front matter YAML) holding the declarations to
  * drop, as whole lines from the key's line to the end of its value, plus the
@@ -566,11 +649,13 @@ function withoutStrippedDeclarations(data) {
  */
 function declarationRanges(
   text,
-  { dropReact, dropAccessibility, dropImplementations },
+  { dropReact, dropAccessibility, dropImplementations, dropStyles },
 ) {
   const root = parseDocument(text).contents
   if (!isMap(root)) return []
   const pairs = []
+  // The `styles` bindings are scalars (a class or `none`); the others are blocks.
+  const scalarPairs = new Set()
   const find = (map, key) => map.items.find((pair) => pair.key?.value === key)
   if (dropReact) pairs.push(find(root, 'react'))
   if (dropAccessibility) pairs.push(find(root, 'accessibility'))
@@ -584,12 +669,27 @@ function declarationRanges(
       }
     }
   }
+  if (dropStyles) {
+    const axes = root.get('variants', true)
+    for (const axis of isSeq(axes) ? axes.items : []) {
+      const values = isMap(axis) ? axis.get('values', true) : undefined
+      for (const entry of isSeq(values) ? values.items : []) {
+        if (!isMap(entry)) continue
+        const pair = find(entry, 'styles')
+        if (pair) scalarPairs.add(pair)
+        pairs.push(pair)
+      }
+    }
+  }
   const ranges = []
   for (const pair of pairs) {
     if (!pair) continue
     const { value } = pair
     const empty = isScalar(value) && value.value === null && value.source === ''
-    if (!empty && !((isMap(value) || isSeq(value)) && !value.flow)) continue
+    const scalar = scalarPairs.has(pair) && isScalar(value)
+    if (!empty && !scalar && !((isMap(value) || isSeq(value)) && !value.flow)) {
+      continue
+    }
     const keyStart = pair.key.range[0]
     const lineStart = text.lastIndexOf('\n', keyStart - 1) + 1
     if (text.slice(lineStart, keyStart).trim() !== '') continue
@@ -642,16 +742,18 @@ function withoutRanges(text, ranges) {
 function stripDeclarations(
   page,
   markdown = page.markdown,
-  { react = false } = {},
+  { react = false, styles = false } = {},
 ) {
   const dropReact = react && hasReactDeclaration(page.data)
+  const dropStyles = styles && hasStylesBinding(page.data)
   const dropAccessibility = page.data?.accessibility !== undefined
   const dropImplementations = page.data?.implementations !== undefined
-  if (!dropReact && !dropAccessibility && !dropImplementations) {
+  if (!dropReact && !dropStyles && !dropAccessibility && !dropImplementations) {
     return markdown
   }
   const names = [
     ...(dropReact ? ['"react"'] : []),
+    ...(dropStyles ? ['"styles"'] : []),
     ...(dropAccessibility ? ['"accessibility"'] : []),
     ...(dropImplementations ? ['"implementations"'] : []),
   ].join(' and ')
@@ -667,6 +769,7 @@ function stripDeclarations(
       dropReact,
       dropAccessibility,
       dropImplementations,
+      dropStyles,
     }),
   )
   let parsed
@@ -676,7 +779,13 @@ function stripDeclarations(
     throw fail('the stripped front matter does not parse')
   }
   const expected = withoutStrippedDeclarations(
-    dropReact ? withoutReactDeclarations(page.data) : page.data,
+    dropStyles
+      ? withoutStylesBindings(
+          dropReact ? withoutReactDeclarations(page.data) : page.data,
+        )
+      : dropReact
+        ? withoutReactDeclarations(page.data)
+        : page.data,
   )
   if (!isDeepStrictEqual(parsed, expected)) {
     throw fail('the stripped front matter differs from the page data')
@@ -688,12 +797,20 @@ function stripDeclarations(
 function renderMarkdown(source, target, sources) {
   const page = source
   const finish = (text) =>
-    stripDeclarations(page, text, { react: target === 'styles' })
+    stripDeclarations(page, text, {
+      react: target === 'styles',
+      // A React-only page's styles implementation is internal: its React page
+      // names no class, so the front matter drops the bindings too.
+      styles: target === 'react' && isReactOnly(page),
+    })
   const segments = segment(page.markdown)
   const problems = [
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
+    ...(target === 'react' && isReactOnly(page)
+      ? behaviourProblems(page, sources)
+      : []),
     ...(target === 'react' && sources.examples && isPublicIn(page, 'react')
       ? reactDeclarationProblems(page, true)
       : []),
@@ -788,23 +905,55 @@ export function rewriteReactLinks(text, covered = new Set()) {
  * Inserts the generated Props section immediately before the page's
  * `## Variants` heading. Throws ComponentDocsError when the page has none.
  */
-function insertProps(output, block) {
-  const section = sectionOf(parser.parse(output), 'Variants')
+function insertProps(output, block, { reactOnly = false } = {}) {
+  const tree = parser.parse(output)
+  // A React-only page may have no Variants: its Props go before Guarantees then.
+  const section =
+    sectionOf(tree, 'Variants') ??
+    (reactOnly ? sectionOf(tree, 'Guarantees') : undefined)
   if (!section) {
     throw new ComponentDocsError([
-      'the React page has no "## Variants" heading to put the generated "## Props" section before',
+      reactOnly
+        ? 'the React page has no "## Variants" or "## Guarantees" heading to put the generated "## Props" section before'
+        : 'the React page has no "## Variants" heading to put the generated "## Props" section before',
     ])
   }
   const at = section.start.position.start.offset
   return `${output.slice(0, at)}${block}\n\n${output.slice(at)}`
 }
 
+const BEHAVIOUR_MARKER = /^<!--\s*behaviour\s*-->$/u
+
+/** The top-level `<!-- behaviour -->` marker nodes of the Markdown `output`. */
+const behaviourMarkers = (output) =>
+  parser
+    .parse(output)
+    .children.filter(
+      (node) =>
+        node.type === 'html' && BEHAVIOUR_MARKER.test(node.value.trim()),
+    )
+
+/** Replaces the page's `<!-- behaviour -->` marker with the generated Behaviour section. */
+function insertBehaviour(output, block) {
+  const [marker] = behaviourMarkers(output)
+  if (!marker) {
+    throw new ComponentDocsError([
+      'the React page has no "<!-- behaviour -->" to replace with the Behaviour section',
+    ])
+  }
+  return `${output.slice(0, marker.position.start.offset)}${block}${output.slice(marker.position.end.offset)}`
+}
+
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
+  const reactOnly = isReactOnly(page)
+  const withBehaviour = reactOnly
+    ? insertBehaviour(output, renderBehaviour(page.slug, sources.behaviour))
+    : output
   const withProps =
     isPublicIn(page, 'react') && page.data.react
-      ? insertProps(output, propsSection(page))
-      : output
+      ? insertProps(withBehaviour, propsSection(page), { reactOnly })
+      : withBehaviour
   const withGuarantees = insertGuarantees(
     rewriteReactLinks(withProps, sources.covered),
     sources.guarantees ?? '',
@@ -853,6 +1002,119 @@ function renderStories(page, sources) {
       ...(sources.examples
         ? [`      react: ${literal(sources.examples.get(state))},`]
         : []),
+      '    },',
+      '  },',
+      '}',
+    )
+  }
+  return `${lines.join('\n')}\n`
+}
+
+const IMPORT_STATEMENT =
+  /\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2[ \t]*;?[ \t]*(?:\n|$)/uy
+
+/**
+ * A React example split into its named imports (module to names, in order) and
+ * its JSX expression. Throws ComponentDocsError when it has no JSX after the
+ * imports.
+ */
+function splitExample(slug, state, source) {
+  const imports = new Map()
+  let at = 0
+  for (;;) {
+    IMPORT_STATEMENT.lastIndex = at
+    const match = IMPORT_STATEMENT.exec(source)
+    if (!match) break
+    const names = imports.get(match[3]) ?? []
+    for (const name of match[1].split(',').map((part) => part.trim())) {
+      if (name && !names.includes(name)) names.push(name)
+    }
+    imports.set(match[3], names)
+    at = IMPORT_STATEMENT.lastIndex
+  }
+  const jsx = source.slice(at).trim()
+  if (jsx === '') {
+    throw new ComponentDocsError([
+      `fixtures/${slug}/${state}.jsx has no JSX expression after its imports`,
+    ])
+  }
+  return { imports, jsx }
+}
+
+/**
+ * The stories file of a React-only page (`<slug>.stories.tsx`): one story per
+ * named example (fixture state), named exactly after it, that renders the
+ * example's JSX live with React into the element its `render` returns. The
+ * code panel shows only the JSX (`componentDocs.react`). Classic JSX with a
+ * `React` import, so Storybook's Vite needs no React plugin.
+ */
+function renderReactStories(page, sources) {
+  if (!sources.examples) {
+    throw new ComponentDocsError([
+      `${page.slug}: a React-only page needs React examples (fixtures/${page.slug}/*.jsx) for its live stories, and none was read`,
+    ])
+  }
+  const parts = new Map()
+  const merged = new Map()
+  for (const state of sources.fixtures.keys()) {
+    const source = sources.examples.get(state)
+    if (source === undefined) {
+      throw new ComponentDocsError([
+        `fixtures/${page.slug}/${state}.jsx does not exist: a React-only page shows every example live`,
+      ])
+    }
+    const { imports, jsx } = splitExample(page.slug, state, source)
+    parts.set(state, jsx)
+    for (const [module, names] of imports) {
+      const all = merged.get(module) ?? []
+      for (const name of names) if (!all.includes(name)) all.push(name)
+      merged.set(module, all)
+    }
+  }
+  const lines = [
+    `// Generated by scripts/component-docs from fixtures/${page.slug}/. Do not edit.`,
+    '',
+    "import React from 'react'",
+    "import { flushSync } from 'react-dom'",
+    "import { createRoot } from 'react-dom/client'",
+    ...[...merged].map(
+      ([module, names]) =>
+        `import { ${names.join(', ')} } from ${literal(module)}`,
+    ),
+    '',
+    '// Mounts the example with React and returns the element Storybook shows.',
+    'const mount = (element: React.ReactElement) => {',
+    "  const container = document.createElement('div')",
+    '  flushSync(() => createRoot(container).render(element))',
+    '  return container',
+    '}',
+    '',
+    'export default {',
+    `  title: ${literal(`Component examples/${page.slug}`)},`,
+    "  tags: ['!autodocs', '!dev'],",
+    "  parameters: { layout: 'fullscreen' },",
+    '  decorators: [',
+    '    (story: () => Node) => {',
+    "      const gutter = document.createElement('div')",
+    "      gutter.style.padding = '1.25rem'",
+    '      gutter.append(story())',
+    '      return gutter',
+    '    },',
+    '  ],',
+    '}',
+  ]
+  for (const [state, jsx] of parts) {
+    lines.push(
+      '',
+      `export const ${storyName(state)} = {`,
+      `  name: ${literal(state)},`,
+      '  render: () =>',
+      '    mount(',
+      ...jsx.split('\n').map((line) => `      ${line}`.trimEnd()),
+      '    ),',
+      '  parameters: {',
+      '    componentDocs: {',
+      `      react: ${literal(sources.examples.get(state))},`,
       '    },',
       '  },',
       '}',
@@ -917,6 +1179,42 @@ export function rewritePageLinks(text, titles) {
     .join('')
 }
 
+/**
+ * The one-line note of a React-only page's Storybook page: each declared
+ * package, in declaration order, with its visibility and behaviour. It names
+ * no class.
+ */
+function visibilityNote(page) {
+  const parts = Object.entries(page.data.implementations).map(
+    ([name, { visibility, behaviour }]) =>
+      `\`@pathableai/${name}\` is ${visibility} and ${behaviour}${
+        name === 'styles' && visibility === 'internal'
+          ? ', so it has no public classes'
+          : ''
+      }`,
+  )
+  return `Packages: ${parts.join('; ')}.`
+}
+
+/**
+ * `text` (Markdown) with the visibility note directly after the page's title
+ * and the paragraph that opens it. Throws ComponentDocsError when it has none.
+ */
+function insertVisibilityNote(page, text) {
+  const { children } = parser.parse(text)
+  const title = children.findIndex(
+    (node) => node.type === 'heading' && node.depth === 1,
+  )
+  const opening = title === -1 ? undefined : children[title + 1]
+  if (opening?.type !== 'paragraph') {
+    throw new ComponentDocsError([
+      `${page.slug}: the Storybook page of a React-only page needs a paragraph directly after its title to put the package note after`,
+    ])
+  }
+  const at = opening.position.end.offset
+  return `${text.slice(0, at)}\n\n${visibilityNote(page)}${text.slice(at)}`
+}
+
 /** The MDX page: the shared prose, with each example as a live preview. */
 function renderMdx(page, name, sources) {
   // Segment the whole page, so problems cite source line numbers, then drop
@@ -925,17 +1223,32 @@ function renderMdx(page, name, sources) {
   if (segments[0]?.type === 'markdown') {
     segments[0] = { ...segments[0], text: stripFrontMatter(segments[0].text) }
   }
+  const reactOnly = isReactOnly(page)
   const problems = [
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
+    ...(reactOnly ? behaviourProblems(page, sources) : []),
   ]
   if (problems.length > 0) throw new ComponentDocsError(problems)
   const resolved = resolveAll(segments, page.slug, 'storybook', sources)
+  if (reactOnly && segments[0]?.type === 'markdown') {
+    segments[0] = {
+      ...segments[0],
+      text: insertVisibilityNote(page, segments[0].text),
+    }
+  }
 
+  const behaviourSection = reactOnly
+    ? renderBehaviour(page.slug, sources.behaviour)
+    : undefined
+  const withBehaviour = (text) =>
+    behaviourSection === undefined
+      ? text
+      : text.replace(/^<!--\s*behaviour\s*-->$/mu, () => behaviourSection)
   const markdown = (text) =>
     trimNewlines(text)
       ? [
-          `<Markdown>{${literal(rewritePageLinks(trimNewlines(text), sources.titles))}}</Markdown>`,
+          `<Markdown>{${literal(rewritePageLinks(trimNewlines(withBehaviour(text)), sources.titles))}}</Markdown>`,
         ]
       : []
   // Each story is previewed once per page: a second live preview of the same
@@ -1045,7 +1358,11 @@ export function render(page, target, sources) {
       mdx: renderMdx(page, page.data?.name ?? page.slug, sources),
       // A page with no fixtures has no stories file.
       stories:
-        sources.fixtures.size > 0 ? renderStories(page, sources) : undefined,
+        sources.fixtures.size === 0
+          ? undefined
+          : isReactOnly(page)
+            ? renderReactStories(page, sources)
+            : renderStories(page, sources),
     }
   }
   throw new Error(`unknown target "${target}"; expected ${TARGETS.join(', ')}`)

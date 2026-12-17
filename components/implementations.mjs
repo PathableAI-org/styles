@@ -70,3 +70,12 @@ export const isInternalOnly = (page) => {
     entries.every(([, entry]) => entry.visibility === 'internal')
   )
 }
+
+/**
+ * Whether the page is a React-only page: its React implementation is public
+ * and its styles implementation is internal, so the styles package ships no
+ * page for it.
+ */
+export const isReactOnly = (page) =>
+  isPublicIn(page, 'react') &&
+  implementationOf(page, 'styles')?.visibility === 'internal'

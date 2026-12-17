@@ -237,10 +237,13 @@ The `TextInput` component is the pilot.
 - Declare `react.export` and `react.props`, with descriptions, on the page. Add
   a `react: { prop, value }` binding to every variant value. The props check in
   the React build compares them with the built types.
-- A group export whose markup appears in the component's own examples, such as
-  `CardGroup` around `Card`, is declared on the same page under
-  `react.additional-exports` (each an `export`, the `classes` it renders and its `props`, with no variant
-  bindings), delivered with its component and re-exported from `src/index.ts`.
+- A further public export that renders part of the component's own examples,
+  such as `AccordionItem` beside `Accordion` or `CardGroup` around `Card`, is
+  declared on the same page under `react.additional-exports` (each an `export`,
+  the `classes` it renders and its `props`, with no variant bindings; a
+  React-only page, whose styles implementation is internal, declares no
+  `classes`), delivered with its component and re-exported from
+  `src/index.ts`.
   The props check, the generated Props section and the inventory treat it like
   the main export.
 - A component that renders a heading the page leaves to the page outline takes
