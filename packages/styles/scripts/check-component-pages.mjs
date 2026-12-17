@@ -1090,7 +1090,9 @@ async function main() {
       ),
     )
     const internalBySlug = readInternalClassesBySlug()
-    const internalClasses = readInternalClasses()
+    const internalClasses = new Set(
+      [...internalBySlug.values()].flatMap((defined) => [...defined]),
+    )
     for (const page of pages) {
       if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
         // Nothing of such a page but a React-only page's output renders or
@@ -1109,6 +1111,7 @@ async function main() {
           )
         }
         if (pageErrors.length === 0 && isReactOnly(page)) {
+          // The output is rendered only once the page's own bindings hold.
           pageErrors.push(
             ...reactOnlyPageProblems(
               page,
