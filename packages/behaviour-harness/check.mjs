@@ -15,7 +15,7 @@ import {
   readPages,
 } from '@pathableai/component-pages'
 import { definitions as realDefinitions } from './definitions.mjs'
-import { lintFeature } from './parse.mjs'
+import { lintFeature } from '@pathableai/behaviour-specification'
 import {
   parameterTypes as realParameterTypes,
   registry as realRegistry,
@@ -30,7 +30,7 @@ export const STEP_KINDS = ['given', 'action', 'assertion']
 /**
  * Checks a registry against its definitions.
  *
- * @returns {import('./parse.mjs').Problem[]}
+ * @returns {import('@pathableai/behaviour-specification').Problem[]}
  */
 export function checkRegistry(
   registry = realRegistry,
@@ -77,7 +77,7 @@ export function checkRegistry(
 /**
  * Lints one feature's text, checks its steps and its target contract.
  *
- * @returns {import('./parse.mjs').Problem[]}
+ * @returns {import('@pathableai/behaviour-specification').Problem[]}
  */
 export function checkFeature(
   text,

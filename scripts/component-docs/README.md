@@ -3,7 +3,9 @@
 Gathers what `@pathableai/component-pages` renders from (the source pages, the
 HTML fixtures and the React examples) and writes it where the caller says. It
 is also the shared home of a few pure modules the harness and the styles
-checks use.
+checks use. It depends on `@pathableai/behaviour-specification`, the leaf
+workspace that parses behaviour specifications, and imports it to read the
+behaviour specification of a React-only page.
 
 ## The `component-docs` bin
 
@@ -19,7 +21,7 @@ component-docs <styles|react|storybook> --out <dir> [--manifest <specifier>] [--
 - `--out <dir>` (required): the folder to write, resolved against the current
   folder. It must be a folder the target owns: each run deletes the files
   there that match the target's pattern (`*.md` for styles other than
-  `index.md` and for react, `*.mdx` and `*.stories.ts` for storybook) and that
+  `index.md` and for react, `*.mdx`, `*.stories.ts` and `*.stories.tsx` for storybook) and that
   it does not produce. The react target also writes the className page
   `class-name.md` one level above `--out` and the entry point `SKILL.md` two
   levels above it.
@@ -41,10 +43,19 @@ caller's arguments and current folder. A bad command line fails with a
 - `./css-imports`: the load hooks that record CSS imports of the built React
   package.
 - `./css-modules`: `classesIn`, `classOwners` and `modulesFor`.
+- `./react-only`: `reactOnlyOutputProblems`, the output rule of a React-only
+  page (public in React, internal in styles): its rendered output prints no
+  Class column and names no internal class in a code panel. The guidance check
+  and the component page check apply it.
 - `./react-props`: `resolveTypesEntry`, the types entry of `@pathableai/react`
   resolved from a given folder.
 - `./react-render`: compile, import and render a React example to static
   markup.
 - `./sources`: reads fixtures and the React coverage.
 - `./utilities`: the utility-class rules.
-- `./write`: gathering and writing for the targets.
+- `./write`: gathering and writing for the targets. For a React-only page the
+  react and storybook targets also get `sources.behaviour`: the page's
+  `<slug>.feature`, read through `behaviourSpecificationPaths` and
+  `behaviourOf` (`@pathableai/behaviour-specification`), from the `pagesDir`
+  option's folder (default: the source pages). No other page's specification is
+  read.

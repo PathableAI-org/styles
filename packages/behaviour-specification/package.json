@@ -1,0 +1,17 @@
+{
+  "name": "@pathableai/behaviour-specification",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads behaviour specifications (Gherkin feature files): parsing, linting and the reading the documentation uses.",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"*.test.mjs\""
+  },
+  "dependencies": {
+    "@cucumber/gherkin": "^43.1.1",
+    "@cucumber/messages": "^35.0.0"
+  }
+}

@@ -4,7 +4,7 @@
  * ships in @pathableai/styles.
  */
 
-import { isStaticPublic } from '../implementations.mjs'
+import { isReactOnly, isStaticPublic } from '../implementations.mjs'
 
 /** The catalog index's file name, in the styles output folder. */
 export const INDEX_FILE = 'index.md'
@@ -33,9 +33,19 @@ const indexLine = ({ file, data }) =>
     : `- [${data.name}](${file}) (${data.kind}): ${data.summary}`
 
 /**
+ * The index group of the React-only pages: components the styles package
+ * documents no page for, because their styles implementation is internal. A
+ * line names no class and links nothing.
+ */
+const REACT_ONLY_HEADING = 'Available only through @pathableai/react'
+
+const reactOnlyLine = ({ data }) =>
+  `- ${data.name} (${data.kind}): ${data.summary} It is available only through \`@pathableai/react\`.`
+
+/**
  * Renders the catalog index: one line per page, from its front matter,
  * grouped under Design tokens, Utilities and Components (a group with no page
- * is left out).
+ * is left out), then one group for the React-only pages.
  */
 export function renderIndex(pages) {
   const groups = INDEX_GROUPS.flatMap(({ heading, has }) => {
@@ -45,6 +55,13 @@ export function renderIndex(pages) {
       .map(indexLine)
     return lines.length > 0 ? [`## ${heading}`, '', ...lines, ''] : []
   })
+  const reactOnly = pages
+    .filter(isReactOnly)
+    .sort((a, b) => a.data.name.localeCompare(b.data.name))
+    .map(reactOnlyLine)
+  if (reactOnly.length > 0) {
+    groups.push(`## ${REACT_ONLY_HEADING}`, '', ...reactOnly, '')
+  }
 
   return [
     '# Component pages',

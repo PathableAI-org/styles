@@ -163,11 +163,14 @@ them. The sections, in order:
   `react: { prop, value }`, the React prop and value that select it, the
   axis default included. Values of one axis bind one prop, and a declared
   prop is never also a variant's prop. Quote a value YAML would not read as a
-  string. A page may declare further exports in an optional
+  string. A page may declare further public exports that render part of the
+  component's examples in an optional
   `react.additional-exports` list, each an `export`, its `classes` (the
   `pathable-*` classes it renders, such as `pathable-card-group`, which the
-  `className` page credits to it rather than to the main export) and `props`
-  of the same shape, such as `CardGroup` beside `Card`; variant bindings bind only the main
+  `className` page credits to it rather than to the main export; a React-only
+  page declares none) and `props`
+  of the same shape, such as `CardGroup` around `Card` or `AccordionItem`
+  beside `Accordion`; variant bindings bind only the main
   `export`, and no export name repeats on the page. An uncovered page may
   declare `react`; the checker reads only its
   shape. The installed styles page does not show the declarations: its front
@@ -241,7 +244,7 @@ from a utility, token or settings page; what the component is in each package is
 the required `implementations` field. Nothing reads `kind` to answer a
 per-package question: code asks the helpers the workspace exports
 (`isStaticPublic(page, pkg)`, `isInteractiveIn(page, pkg)`,
-`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `implementationOf(page, pkg)`
+`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `isReactOnly(page)`, `implementationOf(page, pkg)`
 and `isComponentPage(page)`), so each check, renderer and gate asks about its own
 package.
 
@@ -278,7 +281,8 @@ implemented and verified separately in each package that has an implementation.
 
 - **Front matter**: `name`, `slug`, `kind`, `summary` and `implementations`,
   and, when its styles implementation is not static and public, nothing else
-  (a page static and public in styles has its usual fields).
+  (a page static and public in styles has its usual fields; a React-only page
+  may also declare `variants`, see below).
 - **Sections**: a page whose styles implementation is not static and public has
   `## When to use`, `## Guarantees` and `## The consumer owns`, in any order,
   after the title and a paragraph that starts with the summary.
@@ -342,8 +346,38 @@ The harness renders the fixtures of a page whose styles implementation is
 internal with that page's `dist/internal/<slug>.css`, beside the CSS modules the
 fixture needs, in the fixture, claims and visual checks. The internal file is in
 no CSS module, bundle or entry point. The styles `index.md`
-lists only components static and public in styles. Rendering and indexing a
-page interactive in styles with a public implementation is later work.
+lists only components static and public in styles, then, under `## Available
+only through @pathableai/react`, one line for each React-only page.
+
+A **React-only page** is a page whose React implementation is public and
+interactive and whose styles implementation is internal (`isReactOnly(page)`, the one place the rule
+is written; every behaviour below is gated on it, so no other page changes).
+It renders as follows:
+
+- **Front matter**: `variants` is allowed, optional and in the shape of a
+  static page's: each value has its `styles` binding, which is the internal
+  class or `none` (a `pathable-` class name, or `none`), and its `react`
+  binding, whether or not the page declares `react`. A page whose React
+  implementation is static and public, with styles internal, is not
+  React-only and behaves as it did before.
+  A further export under `react.additional-exports` declares no `classes`, and
+  the checker rejects them there; every other page keeps them required.
+- **React page**: the variants table has no Class column (`| Axis | Value |
+React | What it is for |`). The generated Props section goes before
+  `## Variants`, or before `## Guarantees` when the page has no Variants. The
+  `<!-- behaviour -->` marker becomes a generated Behaviour section built from
+  the behaviour specification (`renderBehaviour`): its scenarios, invariants
+  and, when the specification states any, its deviations from the references.
+  The React target throws when it is given no specification to read.
+- **Styles package**: no page file. The `index.md` line has the component's
+  name, summary and the sentence that it is available only through
+  `@pathableai/react`, and names no class and links nothing. The React
+  `className` page leaves the page out and credits none of its classes.
+- **Checks**: the guidance check (`pnpm check:agent-guidance`) and the page
+  check (`check:component-pages`) fail when its React page, or for the page
+  check its Storybook output too, prints a Class column or names an internal
+  class inside a code panel (`reactOnlyOutputProblems`, in
+  `@pathableai/component-docs/react-only`).
 
 ## Settings pages
 
@@ -583,9 +617,10 @@ declarations with the built type declarations of `@pathableai/react` and
 fails on a declared export, prop or value the types do not export, and on a
 public prop or value the page does not declare or bind. Inherited HTML
 attributes and `never` props are not public props. It does nothing when no
-covered page declares `react`. Each additional export is checked the same
-way, with no variant bindings, and the Props section lists it after the main
-export's table with its own line and props table.
+covered page declares `react`. Each additional export, whether a group around
+the main export or another public export that renders part of the examples, is
+checked the same way, with no variant bindings, and the Props section lists it
+after the main export's table with its own line and props table.
 
 The React-only text is shared by every React page and lives in
 `components/react/`, a subfolder, so it is not a component page:
@@ -634,7 +669,8 @@ tables only, with no stories file. For the others, there is one live preview per
 `styles.css`, and the fixture's HTML shown verbatim beneath it. When the
 fixture folder has React examples, each state's React example (its `.jsx`,
 verbatim) follows its HTML under a label, as plain code blocks: there are no
-tabs or switch, and React is never rendered live. A folder with React examples
+tabs or switch, and React is never rendered live on such a page (a React-only
+page is the exception, below). A folder with React examples
 needs one for every fixture, or generation fails naming the missing `.jsx`.
 Package blocks are labelled with their package; React blocks are shown only on
 a page whose folder has React examples, and are left out otherwise, so a page
@@ -644,6 +680,24 @@ by one story per fixture under `Component examples/<slug>`, hidden from the
 sidebar, so the sidebar has no section for fixtures; the fixture checks ([HTML fixtures](../docs/testing/fixtures.md))
 run axe on the same HTML. The pages
 publish to GitHub Pages with the rest of the Storybook.
+
+A **React-only page** (public and interactive in React, internal in styles) is the exception:
+its examples are React examples. Its stories file is `<slug>.stories.tsx`, not
+`.stories.ts`. Each named example (fixture state) is one story named exactly
+after it (`all-collapsed`, the name the behaviour specification uses), whose
+`render` mounts the example's JSX live with `react-dom` into the element it
+returns, so the page shows the real, interactive `@pathableai/react`
+component. The stories file keeps one React root per story and unmounts the
+previous one before it mounts the story again. The code panel shows only that JSX (`componentDocs` carries `react`
+and no `html`), under the label `React (@pathableai/react)`. The page's
+variants table has no Class column, as on its React page. Directly after the
+title and opening paragraph a one-line note names each declared package, in
+`implementations` order, with its visibility and behaviour (for an internal
+styles implementation, "so it has no public classes"); it names no class. The
+`<!-- behaviour -->` marker is replaced by the generated Behaviour section
+(the same text as the React page), which needs the page's behaviour
+specification; generation fails when it is missing. The React page's front
+matter also drops the variant values' internal `styles` bindings.
 
 ## Reading pages from code
 
@@ -699,7 +753,7 @@ The three targets are output formats:
 - `styles`: `<file>.md` for each page, `SKILL.md` and `index.md`.
 - `react`: `<slug>.md` for each covered page, `../class-name.md` and
   `../../SKILL.md`.
-- `storybook`: `<slug>.mdx` and `<slug>.stories.ts`.
+- `storybook`: `<slug>.mdx` and `<slug>.stories.ts` (`<slug>.stories.tsx` for a React-only page).
 
 The inputs are data: `pages`, `sources` (a Map of slug to `{ fixtures,
 examples, cssFiles, problems }`), `covered` (slugs), `reactSources`,

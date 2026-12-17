@@ -8,6 +8,9 @@ browser; its runner and walks drive one through Playwright. Root scripts
 and CI call it. The only workspace that imports it is `@pathableai/harness`,
 for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`).
 
+It reads feature files with `@pathableai/behaviour-specification`, which owns
+the parser.
+
 Terms: [Behaviour specification](../../GLOSSARY.md),
 [Conformance target](../../GLOSSARY.md) and
 [Step vocabulary](../../GLOSSARY.md).

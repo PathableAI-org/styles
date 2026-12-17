@@ -22,6 +22,7 @@ import {
   implementationOf,
   isInteractiveAnywhere,
   isMapping,
+  isReactOnly,
   isStaticPublic,
 } from './implementations.mjs'
 
@@ -127,9 +128,8 @@ const anyNumber = z.union([
 ])
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
 const identifier = z.string().regex(IDENTIFIER)
-const pathableClasses = z
-  .array(z.string().regex(/^pathable-[a-z0-9_-]+$/u))
-  .min(1)
+const pathableClass = z.string().regex(/^pathable-[a-z0-9_-]+$/u)
+const pathableClasses = z.array(pathableClass).min(1)
 
 const is = (schema, value) => schema.safeParse(value).success
 export const isText = (value) => is(text, value)
@@ -386,9 +386,15 @@ const optionalFields = (kind, data) =>
           .optional(),
       }
     : kind === 'component'
-      ? implementationOf({ data }, 'react') === undefined
-        ? {}
-        : { react: z.unknown().optional() }
+      ? {
+          ...(implementationOf({ data }, 'react') === undefined
+            ? {}
+            : { react: z.unknown().optional() }),
+          // A React-only page may declare variants: its React props select them.
+          ...(isReactOnly({ data })
+            ? { variants: listField('variants').optional() }
+            : {}),
+        }
       : kind in USWDS_KINDS
         ? {}
         : // An unknown kind is reported on its own: its other fields stay unjudged.
@@ -649,6 +655,26 @@ const variantsSchema = z.looseObject({ variants: listOf(variantItem) }).check(
 )
 
 /**
+ * The variants of a React-only page: the same shape, but no `styles-class` to
+ * derive a binding's form from, so a binding is its internal class or `none`.
+ */
+const reactOnlyVariantsSchema = z.looseObject({
+  variants: listOf(
+    variantItem.check(
+      eachValue(
+        (entry) =>
+          isValue(entry) &&
+          isText(entry.styles) &&
+          entry.styles !== 'none' &&
+          !is(pathableClass, entry.styles.trim()),
+        (variant, entry) =>
+          `${labelOf(variant, entry)}: the styles binding "${entry.styles}" must be none or a pathable-* class name`,
+      ),
+    ),
+  ),
+})
+
+/**
  * The render depth of the variants: only the rules the component docs render
  * reads, the values list and the shape of each value, shared with the full
  * depth.
@@ -714,60 +740,90 @@ const propsField = z
     ),
   )
 
-const additionalExport = z.looseObject(
-  {
-    export: exportField,
-    classes: only(
-      pathableClasses,
-      (issue) =>
-        `${exportLabel(issue.path)}.classes must be a non-empty list of the pathable-* classes the export renders`,
-    ),
-    props: propsField,
-  },
-  {
-    error: (issue) =>
-      `react.additional-exports[${issue.path.at(-1)}] must be an object with "export", "classes" and "props"`,
-  },
-)
+/**
+ * A further public export that renders part of the component's examples, such
+ * as `AccordionItem` beside `Accordion` or `CardGroup` around `Card`. It names
+ * the `pathable-*` classes it renders, except on a React-only page, whose
+ * styles implementation is internal and so has no classes to name.
+ */
+const additionalExport = (reactOnly) =>
+  z
+    .looseObject(
+      {
+        export: exportField,
+        ...(reactOnly
+          ? {}
+          : {
+              classes: only(
+                pathableClasses,
+                (issue) =>
+                  `${exportLabel(issue.path)}.classes must be a non-empty list of the pathable-* classes the export renders`,
+              ),
+            }),
+        props: propsField,
+      },
+      {
+        error: (issue) =>
+          reactOnly
+            ? `react.additional-exports[${issue.path.at(-1)}] must be an object with "export" and "props"`
+            : `react.additional-exports[${issue.path.at(-1)}] must be an object with "export", "classes" and "props"`,
+      },
+    )
+    .check(
+      z.superRefine(
+        (entry, ctx) => {
+          if (reactOnly && entry.classes !== undefined) {
+            ctx.addIssue({ code: 'custom' })
+          }
+        },
+        {
+          error: (issue) =>
+            `${exportLabel(issue.path)} declares "classes", but the styles implementation of this page is internal: a further export of a React-only page names no classes`,
+          ...onMapping(),
+        },
+      ),
+    )
 
 const exportName = (entry) =>
   isText(entry?.export) && is(identifier, entry.export.trim())
     ? entry.export.trim()
     : undefined
 
-const reactDeclaration = z
-  .looseObject(
-    {
-      export: exportField,
-      props: propsField,
-      'additional-exports': z
-        .array(additionalExport, {
-          error:
-            'react.additional-exports must be a list of exports, each with "export", "classes" and "props"',
-        })
-        .optional(),
-    },
-    {
-      error: (issue) =>
-        issue.input === undefined
-          ? 'the React package covers this page, so it needs a "react" front matter field with "export" and "props"'
-          : '"react" must be an object with "export" and "props"',
-    },
-  )
-  .check(
-    eachProblem((declared, add) => {
-      const names = new Set()
-      const entries = [declared, ...list(declared['additional-exports'])]
-      for (const entry of entries.filter((item) => is(mapping, item))) {
-        const name = exportName(entry)
-        if (name === undefined) continue
-        if (names.has(name)) {
-          add(`the export "${name}" is declared twice on the page`)
+const reactDeclaration = (reactOnly) =>
+  z
+    .looseObject(
+      {
+        export: exportField,
+        props: propsField,
+        'additional-exports': z
+          .array(additionalExport(reactOnly), {
+            error: reactOnly
+              ? 'react.additional-exports must be a list of further public exports, each with "export" and "props"'
+              : 'react.additional-exports must be a list of further public exports, each with "export", "classes" and "props"',
+          })
+          .optional(),
+      },
+      {
+        error: (issue) =>
+          issue.input === undefined
+            ? 'the React package covers this page, so it needs a "react" front matter field with "export" and "props"'
+            : '"react" must be an object with "export" and "props"',
+      },
+    )
+    .check(
+      eachProblem((declared, add) => {
+        const names = new Set()
+        const entries = [declared, ...list(declared['additional-exports'])]
+        for (const entry of entries.filter((item) => is(mapping, item))) {
+          const name = exportName(entry)
+          if (name === undefined) continue
+          if (names.has(name)) {
+            add(`the export "${name}" is declared twice on the page`)
+          }
+          names.add(name)
         }
-        names.add(name)
-      }
-    }, onMapping()),
-  )
+      }, onMapping()),
+    )
 
 /** The react bindings of the values of an axis a rule looks at. */
 const bindingsOf = (axis, required) =>
@@ -831,11 +887,13 @@ const axisBindings = (required) =>
  * variant values. `required` is true for a page the React package covers,
  * which must declare `react` and bind every variant value.
  */
-const reactSchema = (required) =>
+const reactSchema = (required, { reactOnly = false, bound = required } = {}) =>
   z
     .looseObject({
-      react: required ? reactDeclaration : reactDeclaration.optional(),
-      variants: listOf(axisBindings(required)),
+      react: required
+        ? reactDeclaration(reactOnly)
+        : reactDeclaration(reactOnly).optional(),
+      variants: listOf(axisBindings(bound)),
     })
     .check(
       eachProblem((data, add) => {
@@ -844,7 +902,7 @@ const reactSchema = (required) =>
           .filter(isText)
         if (!is(mapping, data.react)) return
         for (const axis of list(data.variants)) {
-          for (const { where, prop, complete } of bindingsOf(axis, required)) {
+          for (const { where, prop, complete } of bindingsOf(axis, bound)) {
             if (complete && props.includes(prop)) {
               add(
                 `${where} binds the React prop "${prop}", which react.props also declares`,
@@ -1344,7 +1402,11 @@ const renderAccessibility = (slug) =>
  */
 export const variantProblems = (page, { depth = 'full' } = {}) =>
   problemsOf(
-    depth === 'render' ? renderVariantsSchema : variantsSchema,
+    depth === 'render'
+      ? renderVariantsSchema
+      : isReactOnly(page)
+        ? reactOnlyVariantsSchema
+        : variantsSchema,
     page.data,
     fileOf(page),
   )
@@ -1368,8 +1430,16 @@ export const guaranteesProblems = (page) =>
  * The problems of the React declaration, and of the React binding of each
  * variant value. `required` is true for a page the React package covers.
  */
-export const reactProblems = (page, { required = false } = {}) =>
-  problemsOf(reactSchema(required), page.data, fileOf(page))
+export const reactProblems = (page, { required = false } = {}) => {
+  const reactOnly = isReactOnly(page)
+  // A React-only page binds every variant value whether or not it declares `react`.
+  const bound = required || reactOnly
+  return problemsOf(
+    reactSchema(required, { reactOnly, bound }),
+    page.data,
+    fileOf(page),
+  )
+}
 
 /**
  * The problems of the accessibility declaration that one page record decides.

@@ -53,9 +53,11 @@ export {
   isInteractiveIn,
   isInternalOnly,
   isPublicIn,
+  isReactOnly,
   isStaticPublic,
   needsReactExamples,
 } from './implementations.mjs'
+export { renderBehaviour } from './render/behaviour.mjs'
 export {
   ENTRY_POINT_OUTPUT,
   INDEX_FILE,

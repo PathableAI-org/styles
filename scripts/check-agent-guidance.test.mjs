@@ -398,3 +398,59 @@ test('reports an internal class in a component whose page does not declare the i
     /fixtures\/accordion\/default\.html names the internal class pathable-accordion-internal\b/u,
   )
 })
+
+const reactOnlyPage = {
+  slug: 'button',
+  data: {
+    kind: 'component',
+    implementations: {
+      styles: { behaviour: 'interactive', visibility: 'internal' },
+      react: { behaviour: 'interactive', visibility: 'public' },
+    },
+  },
+  markdown: '# Button\n',
+}
+const reactOnlySources = { pages: [reactOnlyPage], fixtures: [] }
+const reactOnlyPath = `${base}/references/components/button.md`
+
+test('passes the packed React page of a React-only page with no Class column and no internal class', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = reactOnlySources
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('reports a Class column planted in the packed React page of a React-only page', async () => {
+  const problems = await run((input) => {
+    input.sources = reactOnlySources
+    input.react[reactOnlyPath] =
+      `${button}\n| Axis | Value | Class | React | What it is for |\n| --- | --- | --- | --- | --- |\n| size | \`large\` | none | \`size="large"\` | Bigger. |\n`
+  })
+  assertReports(
+    problems,
+    /references\/components\/button\.md has a table with a Class column, but the output of the React-only page "button" prints no Class column/u,
+  )
+})
+
+test('does not report a Class column on the packed React page of another page', async () => {
+  const problems = await run((input) => {
+    input.sources = { pages: [buttonPage], fixtures: [] }
+    input.react[reactOnlyPath] =
+      `${button}\n| Axis | Class |\n| --- | --- |\n| size | none |\n`
+  })
+  assert.ok(!problems.some((problem) => /Class column/u.test(problem)))
+})
+
+test('reports an internal class planted in a jsx code panel of a React-only page', async () => {
+  const problems = await run((input) => {
+    input.styles['dist/internal/accordion.css'] = internalCss
+    input.sources = reactOnlySources
+    input.react[reactOnlyPath] =
+      `${button}\n\`\`\`jsx\n<div className="pathable-accordion-internal" />\n\`\`\`\n`
+  })
+  assertReports(
+    problems,
+    /references\/components\/button\.md names the internal class pathable-accordion-internal, which is not public API: internal classes stay out of guidance/u,
+  )
+})

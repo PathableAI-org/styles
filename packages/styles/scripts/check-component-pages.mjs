@@ -136,9 +136,14 @@ import postcss from 'postcss'
 import { parse } from 'yaml'
 import selectorParser from 'postcss-selector-parser'
 
+import {
+  internalClassesBySlug,
+  reactOnlyOutputProblems,
+} from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import {
   STORYBOOK_BLOCKS,
+  behaviourOfPage,
   pageSources,
   readStylesManifest,
   reactRuleProblems,
@@ -165,6 +170,7 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
+  isReactOnly,
   isStaticPublic,
   isStylesBinding,
   isText,
@@ -223,6 +229,50 @@ export function readCss(css) {
     for (const name of classesInSelector(rule.selector)) classes.add(name)
   })
   return { classes }
+}
+
+/** The `.css` files under `dir`, skipping the folder `skip`; none when `dir` is missing. */
+function cssFilesUnder(dir, skip) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory())
+      return path === skip ? [] : cssFilesUnder(path, skip)
+    return entry.name.endsWith('.css') ? [path] : []
+  })
+}
+
+/**
+ * The internal classes of each internal stylesheet of the built styles package
+ * (`dist/internal/<slug>.css`), by page slug: the shared computation
+ * (internalClassesBySlug), over the public CSS under `publicDir`. Empty when
+ * the package has no internal folder.
+ */
+export function readInternalClassesBySlug(
+  dir = join(packageRoot, 'dist/internal'),
+  publicDir = join(packageRoot, 'dist'),
+) {
+  const internalCss = cssFilesUnder(dir, undefined).map((file) => [
+    basename(file, '.css'),
+    readFileSync(file, 'utf8'),
+  ])
+  return internalClassesBySlug(
+    internalCss,
+    cssFilesUnder(publicDir, dir).map((file) => readFileSync(file, 'utf8')),
+  )
+}
+
+/**
+ * The classes the internal stylesheets of the built styles package define
+ * (`dist/internal/*.css`) that no public CSS defines; none when the package
+ * has no internal folder.
+ */
+export function readInternalClasses(dir, publicDir) {
+  const classes = new Set()
+  for (const defined of readInternalClassesBySlug(dir, publicDir).values()) {
+    for (const name of defined) classes.add(name)
+  }
+  return classes
 }
 
 /** The `pathable-` utility classes cited in `text`, as written. */
@@ -418,6 +468,57 @@ export function renderForCheck(page, given) {
     },
     errors,
   }
+}
+
+/**
+ * The problems of the styles bindings of a React-only page's variant values:
+ * a binding other than `none` must name a class its internal stylesheet
+ * (`dist/internal/<slug>.css`) defines. `classes` is that stylesheet's
+ * internal classes.
+ */
+export function reactOnlyBindingProblems(page, classes) {
+  const problems = []
+  for (const variant of page.data?.variants ?? []) {
+    for (const entry of variant?.values ?? []) {
+      const styles =
+        typeof entry?.styles === 'string' ? entry.styles.trim() : ''
+      if (styles === '' || styles === 'none' || classes.has(styles)) continue
+      problems.push(
+        `variant "${variant.axis}=${entry.value}": the styles binding "${styles}" is not a class that dist/internal/${page.slug}.css defines`,
+      )
+    }
+  }
+  return problems
+}
+
+/**
+ * The problems of the rendered output of a React-only page: its React page and
+ * its Storybook output (MDX and stories) print no Class column and name no
+ * internal class in a code panel (reactOnlyOutputProblems). `given` holds the
+ * page's gathered sources, with its `behaviour`. A page that does not render
+ * reports the render's problems.
+ */
+export function reactOnlyPageProblems(page, given, internalClasses) {
+  const sources = {
+    ...given,
+    problems: reactRuleProblems(page, given.fixtures, given.examples),
+    storybookBlocks: STORYBOOK_BLOCKS,
+  }
+  const outputs = []
+  try {
+    outputs.push([`react/${page.slug}.md`, render(page, 'react', sources)])
+    const { mdx, stories } = render(page, 'storybook', sources)
+    outputs.push([`${page.slug}.mdx`, mdx])
+    if (stories !== undefined) {
+      outputs.push([`${page.slug}.stories.tsx`, stories])
+    }
+  } catch (error) {
+    if (!(error instanceof ComponentDocsError)) throw error
+    return error.problems
+  }
+  return outputs.flatMap(([file, text]) =>
+    reactOnlyOutputProblems({ file, slug: page.slug, text, internalClasses }),
+  )
 }
 
 /** Every stage 1 disagreement between one page and the package, as messages. */
@@ -988,14 +1089,41 @@ async function main() {
         (problem) => `${problem.file}: ${problem.message}`,
       ),
     )
+    const internalBySlug = readInternalClassesBySlug()
+    const internalClasses = new Set(
+      [...internalBySlug.values()].flatMap((defined) => [...defined]),
+    )
     for (const page of pages) {
       if (isComponentPage(page) && !isStaticPublic(page, 'styles')) {
-        // Nothing of such a page renders or reads fixtures yet.
-        errors.push(
-          ...checkPage(page, { css, utilities, utilityPatterns: patterns }).map(
-            (error) => `${page.file}: ${error}`,
-          ),
-        )
+        // Nothing of such a page but a React-only page's output renders or
+        // reads fixtures yet.
+        const pageErrors = checkPage(page, {
+          css,
+          utilities,
+          utilityPatterns: patterns,
+        })
+        if (pageErrors.length === 0 && isReactOnly(page)) {
+          pageErrors.push(
+            ...reactOnlyBindingProblems(
+              page,
+              internalBySlug.get(page.slug) ?? new Set(),
+            ),
+          )
+        }
+        if (pageErrors.length === 0 && isReactOnly(page)) {
+          // The output is rendered only once the page's own bindings hold.
+          pageErrors.push(
+            ...reactOnlyPageProblems(
+              page,
+              {
+                ...(await pageSources(page, coverage, () => manifest)),
+                behaviour: behaviourOfPage(page),
+              },
+              internalClasses,
+            ),
+          )
+        }
+        errors.push(...pageErrors.map((error) => `${page.file}: ${error}`))
         continue
       }
       const rendered = await pageSources(page, coverage, () => manifest).then(

@@ -2,7 +2,7 @@
  * Conformance targets: the implementations a behaviour specification governs.
  */
 
-import { featureTags } from './parse.mjs'
+import { featureTags } from '@pathableai/behaviour-specification'
 
 /**
  * @typedef {{

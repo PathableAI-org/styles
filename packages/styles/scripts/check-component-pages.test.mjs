@@ -27,7 +27,11 @@ import {
   modifiersOf,
   packageSpecifiers,
   readCss,
+  reactOnlyBindingProblems,
+  readInternalClasses,
+  readInternalClassesBySlug,
   readInternalEntries,
+  reactOnlyPageProblems,
   renderForCheck,
   renderTrace,
   resolveExport,
@@ -1421,4 +1425,173 @@ test('a React internal entry never constrains a page with no interactive impleme
     ) + body,
   )
   assert.deepEqual(folderMessages([stylesOnly], entries([], ['widget'])), [])
+})
+
+// --- React-only pages --------------------------------------------------------
+
+const reactOnlyFront = `---
+name: Widget
+slug: widget
+kind: component
+summary: A test widget.
+implementations:
+  styles:
+    behaviour: interactive
+    visibility: internal
+  react:
+    behaviour: interactive
+    visibility: public
+react:
+  export: Widget
+  props: []
+---
+`
+const reactOnlyBody = (extra = '') => `
+# Widget
+
+A test widget. It does little.
+
+## When to use
+
+Text.
+
+<!-- example: default -->
+${extra}
+## Guarantees
+
+<!-- behaviour -->
+
+## The consumer owns
+
+Text.
+`
+const reactOnlyPage = (markdown) => page(markdown)
+const reactOnlySources = (example = '<Widget />') => ({
+  fixtures: new Map([
+    ['default', { description: 'The widget.', html: '<p>Hi</p>\n' }],
+  ]),
+  examples: new Map([
+    ['default', `import { Widget } from '@pathableai/react'\n\n${example}\n`],
+  ]),
+  covered: new Set(['widget']),
+  guarantees: 'G.',
+  stylesPage: '',
+  behaviour: {
+    name: 'Widget',
+    scenarios: [
+      { name: 'It opens', steps: [{ keyword: 'Given', text: 'a widget' }] },
+    ],
+    invariants: [],
+    deviations: [],
+  },
+})
+const internalClasses = new Set(['pathable-internal-x'])
+const outputProblems = (markdown, example) =>
+  reactOnlyPageProblems(
+    reactOnlyPage(markdown),
+    reactOnlySources(example),
+    internalClasses,
+  )
+
+test('the output of a clean React-only page has no problem', () => {
+  assert.deepEqual(outputProblems(reactOnlyFront + reactOnlyBody()), [])
+})
+
+test('a Class column planted in a React-only page fails its output check', () => {
+  const planted =
+    '\n| Axis | Value | Class | What it is for |\n| --- | --- | --- | --- |\n| a | b | none | c |\n'
+  const problems = outputProblems(reactOnlyFront + reactOnlyBody(planted))
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes('react/widget.md has a table with a Class column'),
+    ),
+  )
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes('widget.mdx has a table with a Class column'),
+    ),
+  )
+})
+
+test('an internal class planted in a code panel fails the output check', () => {
+  const problems = outputProblems(
+    reactOnlyFront + reactOnlyBody(),
+    '<Widget className="pathable-internal-x" />',
+  )
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        'react/widget.md names the internal class pathable-internal-x in a jsx code block',
+      ),
+    ),
+  )
+  assert.ok(
+    problems.some((problem) =>
+      problem.includes(
+        'widget.stories.tsx names the internal class pathable-internal-x in a Storybook story react source',
+      ),
+    ),
+  )
+})
+
+test('the internal classes are those the internal stylesheets define', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'internal-css-'))
+  try {
+    writeFileSync(
+      join(dir, 'widget.css'),
+      '.pathable-internal-x { color: red; }\n',
+    )
+    assert.deepEqual([...readInternalClasses(dir)], ['pathable-internal-x'])
+    assert.deepEqual([...readInternalClasses(join(dir, 'missing'))], [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a class the public CSS also defines is not internal', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dist-css-'))
+  try {
+    const dir = join(root, 'internal')
+    mkdirSync(dir)
+    writeFileSync(
+      join(dir, 'widget.css'),
+      '.pathable-internal-x { color: red; }\n.pathable-shared .pathable-internal-x { color: blue; }\n',
+    )
+    writeFileSync(
+      join(root, 'styles.css'),
+      '.pathable-shared { color: red; }\n',
+    )
+    assert.deepEqual(
+      [...readInternalClasses(dir, root)],
+      ['pathable-internal-x'],
+    )
+    assert.deepEqual(
+      [...readInternalClassesBySlug(dir, root).get('widget')],
+      ['pathable-internal-x'],
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a React-only styles binding must be none or a class its internal stylesheet defines', () => {
+  const page = {
+    slug: 'widget',
+    data: {
+      variants: [
+        {
+          axis: 'tone',
+          default: 'plain',
+          values: [
+            { value: 'plain', styles: 'none' },
+            { value: 'loud', styles: 'pathable-internal-x' },
+            { value: 'odd', styles: 'pathable-missing' },
+          ],
+        },
+      ],
+    },
+  }
+  assert.deepEqual(reactOnlyBindingProblems(page, internalClasses), [
+    'variant "tone=odd": the styles binding "pathable-missing" is not a class that dist/internal/widget.css defines',
+  ])
 })

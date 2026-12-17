@@ -11,6 +11,7 @@ import {
   INDEX_FILE,
 } from './catalog-index.mjs'
 import { CLASS_NAME_PAGE, renderClassNamePage } from './class-name-page.mjs'
+import { isReactOnly } from '../implementations.mjs'
 import { renderEntryPoint } from './entry-point.mjs'
 import { internalOnly, render, storybookOnly, storybookTitle } from './page.mjs'
 import { ComponentDocsError } from './segments.mjs'
@@ -63,6 +64,8 @@ function renderPages(target, inputs, files, problems) {
 
   for (const page of pages) {
     if (target !== 'storybook' && storybookOnly(page)) continue
+    // A React-only page has no styles page: its styles implementation is internal.
+    if (target === 'styles' && isReactOnly(page)) continue
     collect(
       problems,
       (problem) => `components/${page.file}: ${problem}`,
@@ -98,7 +101,11 @@ function renderPages(target, inputs, files, problems) {
             })
             files.set(`${page.slug}.mdx`, mdx)
             if (stories !== undefined) {
-              files.set(`${page.slug}.stories.ts`, stories)
+              // A React-only page's stories mount JSX live, so they are TSX.
+              files.set(
+                `${page.slug}.stories.${isReactOnly(page) ? 'tsx' : 'ts'}`,
+                stories,
+              )
             }
           }
         }

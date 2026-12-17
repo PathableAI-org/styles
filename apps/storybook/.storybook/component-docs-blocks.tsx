@@ -8,7 +8,9 @@
  * fixture rendered with styles.css. When the story also carries a React
  * example (`componentDocs.react`), it is shown after the HTML, each under a
  * label, as plain Source blocks: no tabs or switch, and React is never
- * rendered live.
+ * rendered live there. A React-only page's story (`componentDocs` has `react`
+ * and no `html`) is rendered live with React by its generated stories file;
+ * its code panel shows only the JSX, as one labelled Source block.
  *
  * PackageNote marks content that applies to one package only.
  */
@@ -17,7 +19,7 @@ import React from 'react'
 import type { ReactNode } from 'react'
 import { Source, useOf } from '@storybook/addon-docs/blocks'
 
-type Sources = { html: string; react?: string }
+type Sources = { html?: string; react?: string }
 
 export function CodeTabs({ of }: { of: unknown }) {
   const resolved = useOf(of as Parameters<typeof useOf>[0], ['story'])
@@ -26,6 +28,19 @@ export function CodeTabs({ of }: { of: unknown }) {
   if (!sources) {
     throw new Error(
       `CodeTabs: story ${resolved.story.id} has no parameters.componentDocs`,
+    )
+  }
+  if (sources.html === undefined) {
+    if (sources.react === undefined) {
+      throw new Error(
+        `CodeTabs: story ${resolved.story.id} has neither componentDocs.html nor componentDocs.react`,
+      )
+    }
+    return (
+      <>
+        <p style={labelStyle}>React (@pathableai/react)</p>
+        <Source code={sources.react} language="jsx" dark />
+      </>
     )
   }
   if (sources.react === undefined) {

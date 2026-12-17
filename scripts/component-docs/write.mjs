@@ -19,9 +19,13 @@ import {
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
+import { behaviourOf } from '@pathableai/behaviour-specification'
 import {
+  behaviourSpecificationPaths,
+  isReactOnly,
   isStaticPublic,
   needsReactExamples,
+  pagesDir as sourcePagesDir,
   readEntryPoint,
   readPages,
   readReactSources,
@@ -136,13 +140,30 @@ export async function pageSources(page, coverage, getManifest) {
 }
 
 /**
+ * The behaviour specification of a React-only page, read for its React page:
+ * what `behaviourOf` returns for `<slug>.feature` in `pagesDir`. No other page
+ * has its specification read.
+ */
+export function behaviourOfPage(page, pagesDir = sourcePagesDir) {
+  const [found] = behaviourSpecificationPaths([page], pagesDir)
+  if (found === undefined) {
+    throw new Error(
+      `${page.slug}: a React-only page needs a behaviour specification (${page.slug}.feature in ${pagesDir}), and none exists`,
+    )
+  }
+  const { path } = found
+  return behaviourOf(readFileSync(path, 'utf8'), path)
+}
+
+/**
  * Gathers the inputs of renderTarget for one target, as plain data. The entry point (and, with
  * it, the styles index) is rendered when `entryPoint` is given, or for the
  * styles target when no pages are passed; `classNamePage` adds the React
  * className page. `packageDir` is the caller's package folder (default: the
  * current folder), which supplies the versions, the peer dependencies and the
  * resolution of `manifest` (a module specifier) and of `@pathableai/react`;
- * `cache` is where the className page renders its examples.
+ * `cache` is where the className page renders its examples; `pagesDir` is the
+ * folder of the source pages and their behaviour specifications.
  */
 export async function gatherTarget(
   target,
@@ -155,10 +176,11 @@ export async function gatherTarget(
     loadManifest = () => readStylesManifest(packageDir, manifestSpecifier),
     entryPoint,
     classNamePage = false,
+    pagesDir = sourcePagesDir,
   } = {},
 ) {
   if (target === 'styles') entryPoint ??= pages ? undefined : readEntryPoint()
-  pages ??= readPages()
+  pages ??= readPages(pagesDir)
   // The styles pages use only the fixtures, so the styles build reads nothing
   // from the React package.
   coverage ??= target === 'styles' ? new Map() : coverageOf()
@@ -177,6 +199,10 @@ export async function gatherTarget(
     // sources are gathered; renderTarget only reports their problems.
     sources.set(page.slug, {
       ...gathered,
+      // The React and Storybook pages of a React-only page show its behaviour.
+      ...(target !== 'styles' && isReactOnly(page)
+        ? { behaviour: behaviourOfPage(page, pagesDir) }
+        : {}),
       problems: reactRuleProblems(page, gathered.fixtures, gathered.examples),
     })
   }
@@ -238,5 +264,5 @@ export function writeFiles(dir, files, pattern) {
 export const OUTPUTS = {
   styles: { pattern: /^(?!index\.md$).*\.md$/u },
   react: { pattern: /\.md$/u },
-  storybook: { pattern: /\.(?:mdx|stories\.ts)$/u },
+  storybook: { pattern: /\.(?:mdx|stories\.tsx?)$/u },
 }

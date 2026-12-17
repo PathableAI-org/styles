@@ -10,7 +10,7 @@ import {
   checkRegistry,
   repositoryFeaturePaths,
 } from './check.mjs'
-import { lintFeature } from './parse.mjs'
+import { lintFeature } from '@pathableai/behaviour-specification'
 import { parameterTypes, registry } from './registry.mjs'
 import { defineTarget } from './target.mjs'
 

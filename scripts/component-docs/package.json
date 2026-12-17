@@ -8,6 +8,7 @@
     "test": "node --test \"*.test.mjs\""
   },
   "dependencies": {
+    "@pathableai/behaviour-specification": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",
     "jsdom": "^31.0.1",
@@ -26,6 +27,7 @@
     "./claims-declaration": "./claims-declaration.mjs",
     "./css-imports": "./css-imports.mjs",
     "./css-modules": "./css-modules.mjs",
+    "./react-only": "./react-only.mjs",
     "./react-props": "./react-props.mjs",
     "./react-render": "./react-render.mjs",
     "./sources": "./sources.mjs",

@@ -12,6 +12,8 @@ export default {
     // scripts/component-docs before every run (the `generate` script).
     '../generated/*.mdx',
     '../generated/*.stories.ts',
+    // A React-only page's stories mount its JSX examples live.
+    '../generated/*.stories.tsx',
   ],
   addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
   docs: { autodocs: true },
