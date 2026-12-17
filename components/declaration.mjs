@@ -18,7 +18,12 @@
 
 import { z } from 'zod'
 
-import { implementationOf, isStaticPublic } from './implementations.mjs'
+import {
+  implementationOf,
+  isInteractiveAnywhere,
+  isMapping,
+  isStaticPublic,
+} from './implementations.mjs'
 
 /** The closed family list: id, name and the criteria each traces to. */
 export const FAMILIES = Object.freeze(
@@ -289,9 +294,6 @@ const classPatterns = z
     when: (payload) => Array.isArray(payload.value),
   })
 
-const isPlainMapping = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
-
 /**
  * The `implementations` field of a component page: a non-empty mapping of
  * package (`styles`, `react`) to `{ behaviour, visibility }`.
@@ -299,7 +301,7 @@ const isPlainMapping = (value) =>
 const implementationsField = z.unknown().check(
   eachProblem((value, add) => {
     if (value === undefined) return add(missing('implementations'))
-    if (!isPlainMapping(value)) {
+    if (!isMapping(value)) {
       return add(
         '"implementations" must be a mapping of package (styles, react) to { behaviour, visibility }',
       )
@@ -318,7 +320,7 @@ const implementationsField = z.unknown().check(
         )
         continue
       }
-      if (!isPlainMapping(entry)) {
+      if (!isMapping(entry)) {
         add(`${at} must be a mapping with "behaviour" and "visibility"`)
         continue
       }
@@ -399,12 +401,16 @@ function settingsUswdsMessage(issue) {
   return `"uswds" must be a ${SETTINGS_URL}… URL for a settings page; received "${issue.input}"`
 }
 
-const unknownFieldMessage = (kind) => (field) =>
+const unknownFieldMessage = (kind, data) => (field) =>
   field === 'implementations'
     ? `a ${kind ?? 'this'} page has no "implementations": only a component page declares them`
     : kind === 'component' &&
         ['styles-class', 'variants', 'guarantees'].includes(field)
-      ? `a component page whose styles implementation is not static and public has no "${field}": its behaviour is specified in its .feature file, not declared here`
+      ? `"${field}" belongs only to a page whose styles implementation is static and public${
+          isInteractiveAnywhere({ data })
+            ? "; this page's behaviour is specified in its .feature file, not declared here"
+            : ''
+        }`
       : kind === 'component' && field === 'react'
         ? 'a component page with no React implementation has no "react": declare implementations.react or remove the field'
         : kind in USWDS_KINDS && ['styles-class', 'variants'].includes(field)
@@ -441,7 +447,7 @@ function fieldsSchema(kind, slug, data) {
   }
   let schema = z
     .looseObject(shape)
-    .check(closed(Object.keys(shape), unknownFieldMessage(kind)))
+    .check(closed(Object.keys(shape), unknownFieldMessage(kind, data)))
   if (kind in USWDS_KINDS) {
     const { slug: slugPrefix } = USWDS_KINDS[kind]
     schema = schema.refine(() => slug.startsWith(slugPrefix), {

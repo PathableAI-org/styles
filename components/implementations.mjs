@@ -8,7 +8,7 @@
  * answers false (or `undefined`) rather than throwing.
  */
 
-const isMapping = (value) =>
+export const isMapping = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Whether `page` is a component page: the kind that declares `implementations`. */

@@ -164,7 +164,6 @@ import {
   frontMatterProblems,
   implementationOf,
   isComponentPage,
-  isInteractiveAnywhere,
   isStaticPublic,
   isStylesBinding,
   isText,
@@ -483,7 +482,8 @@ export const INTERNAL_FOLDERS = {
  * The packages whose internal folder already held other code before the
  * convention: packages/react/src/internal/ holds shared helpers of public
  * components (alert, form-field, resolvers). There an entry is constrained
- * only when an interactive page has its slug.
+ * only when the slug has a component page that is not static and public in
+ * that package (a static public component's entry is a shared helper).
  */
 const SHARED_FOLDERS = new Set(['react'])
 
@@ -537,7 +537,7 @@ export function internalFolderProblems(pages, entries) {
     const found = entries[name] ?? new Map()
     const constrained = (slug) =>
       !SHARED_FOLDERS.has(name) ||
-      pages.some((page) => page.slug === slug && isInteractiveAnywhere(page))
+      pages.some((page) => page.slug === slug && !isStaticPublic(page, name))
     for (const page of pages) {
       const visibility = declared(page, name)
       const file = page.file ?? `${page.slug}.md`

@@ -549,7 +549,7 @@ function withoutReactDeclarations(data) {
 }
 
 /** The page's data without the `accessibility` and `implementations` declarations. */
-function withoutAccessibility(data) {
+function withoutStrippedDeclarations(data) {
   const { accessibility: _declared, implementations: _packages, ...rest } = data
   return rest
 }
@@ -675,7 +675,7 @@ function stripDeclarations(
   } catch {
     throw fail('the stripped front matter does not parse')
   }
-  const expected = withoutAccessibility(
+  const expected = withoutStrippedDeclarations(
     dropReact ? withoutReactDeclarations(page.data) : page.data,
   )
   if (!isDeepStrictEqual(parsed, expected)) {

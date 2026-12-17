@@ -1387,3 +1387,23 @@ test('a component page with no React implementation fails when it has React exam
   assert.deepEqual(reactExampleProblems([stylesOnly], new Map()), [])
   assert.deepEqual(reactExampleProblems([page()], coverage), [])
 })
+
+test('a React internal entry is constrained by the React implementation of its own page', () => {
+  // Static and public in React, interactive in styles: the React entry for the
+  // slug is a shared helper, not a constrained internal implementation.
+  const mixed = page(
+    frontMatter
+      .replace(
+        'styles:\n    behaviour: static',
+        'styles:\n    behaviour: interactive',
+      )
+      .replace('styles:\n', 'styles:\n') + body,
+  )
+  assert.deepEqual(folderMessages([mixed], entries([], ['widget'])), [])
+  // Interactive in React and not declared internal: the entry is a problem.
+  const reactInteractive = interactive('react: public')
+  assert.match(
+    folderMessages([reactInteractive], entries([], ['widget']))[0],
+    /declares implementations\.react\.visibility as public/u,
+  )
+})

@@ -156,16 +156,22 @@ test('a page static and public in styles and interactive in React passes the pag
   // The static checks count it.
   assert.equal(isStaticPublic(page, 'styles'), true)
   assert.match(renderIndex([page]), /## Components\n\n- \[Widget/u)
-  const stylesText = 'Use `pathable-widget` here.'
+  // Another styles page documents the same class: the mixed page is its owner
+  // because it is in the static set, so only widget.md is named.
   const rendered = renderClassNamePage({
     prose: `${CLASS_INDEX_PLACEHOLDER}\n${UTILITY_INDEX_PLACEHOLDER}\n`,
-    stylesPages: new Map([['widget.md', stylesText]]),
+    stylesPages: new Map([
+      ['widget.md', 'Use `pathable-widget` here.'],
+      ['other.md', 'Also `pathable-widget`.'],
+    ]),
     pages: [page],
     rendered: new Map(),
   })
-  assert.deepEqual(rendered.problems ?? [], [])
-  assert.match(JSON.stringify(rendered), /pathable-widget/u)
-  assert.match(JSON.stringify(rendered), /widget\.md/u)
+  const row = rendered
+    .split('\n')
+    .find((line) => line.includes('`pathable-widget`'))
+  assert.match(row, /components\/widget\.md/u)
+  assert.doesNotMatch(row, /other\.md/u)
 })
 
 test('such a page needs its behaviour marker and its .feature file', () => {

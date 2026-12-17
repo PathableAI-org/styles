@@ -327,7 +327,8 @@ that package's internal folder (styles: source or compiled output); `public`,
 or no entry for the package, allows none; and a styles entry no component
 page declares internal is an error. `packages/react/src/internal/` already holds
 shared helpers of public components, so a React entry is constrained only when
-a page declares it internal, and there is no orphan rule for React.
+the slug has a component page that is not static and public in React (a
+static public component's entry is a shared helper), and there is no orphan rule for React.
 
 A page whose implementations are all internal is not consumer API, so the
 Storybook, the styles package's component pages and the styles `index.md` leave

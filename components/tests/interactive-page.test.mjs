@@ -175,7 +175,7 @@ test('a component page that is not static and public in styles has no static-pag
   assert.ok(
     includes(
       messages(page(front(`${INTERNAL_STYLES}variants: []\n`) + bodyWith())),
-      'has no "variants"',
+      '"variants" belongs only to a page whose styles implementation is static and public',
     ),
   )
 })

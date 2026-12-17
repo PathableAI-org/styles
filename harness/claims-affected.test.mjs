@@ -69,12 +69,17 @@ function fixtures(layout) {
 }
 
 /** A component page whose public styles implementation has `behaviour`. */
-const page = (slug, enrol = true, behaviour = 'static') => ({
+const page = (
+  slug,
+  enrol = true,
+  behaviour = 'static',
+  visibility = 'public',
+) => ({
   slug,
   file: `${slug}.md`,
   data: {
     kind: 'component',
-    implementations: { styles: { behaviour, visibility: 'public' } },
+    implementations: { styles: { behaviour, visibility } },
     ...(enrol ? { accessibility: {} } : {}),
   },
 })
@@ -300,7 +305,7 @@ test('a changed internal stylesheet selects the enrolled interactive page that o
   const affected = (
     baseCss,
     headCss,
-    pages = [page('accordion', true, 'interactive')],
+    pages = [page('accordion', true, 'interactive', 'internal')],
   ) =>
     affectedComponents({
       pages,
@@ -327,7 +332,7 @@ test('a changed internal stylesheet selects the enrolled interactive page that o
   ])
   assert.equal(affected('.a { color: red }', '.a { color: red }').mode, 'none')
   const orphan = affected('.a {}', '.a { color: blue }', [
-    page('accordion', false, 'interactive'),
+    page('accordion', false, 'interactive', 'internal'),
   ])
   assert.equal(orphan.mode, 'all')
   assert.match(orphan.reason, /dist\/internal\/accordion\.css changed/u)

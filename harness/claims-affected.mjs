@@ -26,8 +26,8 @@ import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import {
+  implementationOf,
   isComponentPage,
-  isInteractiveIn,
   readPages,
 } from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
@@ -224,14 +224,15 @@ export function affectedComponents({
     pages
       .filter(
         (candidate) =>
-          isInteractiveIn(candidate, 'styles') && enrolled(candidate),
+          implementationOf(candidate, 'styles')?.visibility === 'internal' &&
+          enrolled(candidate),
       )
       .map((candidate) => candidate.slug),
   )
   const orphan = internal.find((slug) => !owners.has(slug))
   if (orphan !== undefined) {
     return allResult(
-      `dist/internal/${orphan}.css changed and no enrolled interactive page owns it`,
+      `dist/internal/${orphan}.css changed and no enrolled page declaring an internal styles implementation owns it`,
     )
   }
 
