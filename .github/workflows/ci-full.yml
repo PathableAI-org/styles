@@ -79,6 +79,7 @@ jobs:
               - '*.mjs'
               - '*.cjs'
               - 'eslint.config.js'
+              - '**/tsconfig*.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - '.github/workflows/ci-full.yml'
@@ -123,6 +124,9 @@ jobs:
               - '*.cjs'
             js_config:
               - 'eslint.config.js'
+              # The strict tsconfig lists the files the strict lint rules
+              # apply to and is their parser project (#1167).
+              - '**/tsconfig*.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
             # pnpm lint:styles lints packages/styles/src/**/*.scss; the token
@@ -372,6 +376,10 @@ jobs:
             eslint-${{ runner.os }}-
       - name: JS lint
         run: pnpm exec eslint ${{ steps.scope.outputs.path }} --max-warnings=0 --cache --cache-location .eslintcache
+      # The strict compiler flags on the behaviour code (#1167) and the
+      # React typecheck are enforced here, not in a new job.
+      - name: Typecheck
+        run: pnpm typecheck
       - name: Test repository tooling
         run: pnpm test:tooling
       - name: Save ESLint cache
