@@ -43,8 +43,10 @@ is the worked example.
 A conformance target renders the examples a feature names. Define one with
 `defineTarget` in
 [`target.mjs`](../../packages/behaviour-harness/target.mjs) as
-`{ name, examples, maxOpen? }`, where `examples` maps an example name to a
-function that renders it in a Playwright page, and add it to
+`{ name, examples, maxOpen?, modules }`, where `examples` maps an example name
+to a function that renders it in a Playwright page and `modules` lists the
+repository-relative paths of the behaviour modules the target implements (the
+`reference` target names none), and add it to
 [`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
 opts in with `@target:<name>`. The `reference` target is the harness's
 reference accordion behaviour; its examples are named after the canonical
@@ -71,6 +73,12 @@ A person approves every behaviour specification and every new or changed step
 before it merges. Code owners enforce this on `components/pages/*.feature`,
 [`registry.mjs`](../../packages/behaviour-harness/registry.mjs) and
 [`definitions.mjs`](../../packages/behaviour-harness/definitions.mjs).
+
+These and the rest of the behaviour oracle, listed once in
+[`oracle.mjs`](../../packages/behaviour-harness/oracle.mjs), are guardrail
+paths. The Oracle guard also fails a pull request that changes an oracle path
+and behaviour code (the `modules` of the declared targets) together until a
+person adds the `oracle-approved` label after the latest push.
 
 ## Bounds of the invariant walks
 

@@ -5,7 +5,8 @@
   "description": "The behaviour harness: parses, lints and checks behaviour specifications (Gherkin feature files) against the step registry and the conformance targets.",
   "type": "module",
   "exports": {
-    "./axe-rules": "./axe-rules.mjs"
+    "./axe-rules": "./axe-rules.mjs",
+    "./oracle": "./oracle.mjs"
   },
   "scripts": {
     "test": "node --test \"*.test.mjs\"",

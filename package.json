@@ -40,6 +40,7 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@pathableai/behaviour-harness": "workspace:*",
     "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",

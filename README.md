@@ -20,20 +20,20 @@ Both published packages are versioned independently with
 Each folder in `pnpm-workspace.yaml` is a workspace with its own
 `package.json`, and the repository root is one too.
 
-| Workspace                             | Folder                             | Entry point                                                                                                       |
-| ------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@pathableai/styles`                  | `packages/styles`                  | Its published exports map: compiled CSS, installed component pages and assets                                     |
-| `@pathableai/react`                   | `packages/react`                   | Its published exports map: the components and `./styles.css`                                                      |
-| `@pathable/storybook-contracts`       | `packages/storybook-contracts`     | The package root                                                                                                  |
-| `@pathableai/component-pages`         | `components`                       | The package root ([Reading pages from code](components/README.md#reading-pages-from-code))                        |
-| `@pathableai/fixtures`                | `fixtures`                         | The reader, `readFixtures` ([Reading fixtures from code](fixtures/README.md#reading-fixtures-from-code))          |
-| `@pathableai/harness`                 | `harness`                          | `./axe` and `./modules`; only the root depends on it                                                              |
-| `@pathableai/component-docs`          | `scripts/component-docs`           | Its `component-docs` bin and one subpath per shared module ([README](scripts/component-docs/README.md))           |
-| `@pathableai/behaviour-specification` | `packages/behaviour-specification` | The package root: the feature parser and `behaviourOf` ([README](packages/behaviour-specification/README.md))     |
-| `@pathableai/behaviour-harness`       | `packages/behaviour-harness`       | `./axe-rules`, for the fixture check; root scripts call the rest ([README](packages/behaviour-harness/README.md)) |
-| `@pathable/root`                      | the repository root                | `./packed-packages`                                                                                               |
-| `@pathable/storybook`                 | `apps/storybook`                   | Its package scripts                                                                                               |
-| `@pathable/bundler-smoke`             | `apps/bundler-smoke`               | Its package scripts                                                                                               |
+| Workspace                             | Folder                             | Entry point                                                                                                                                                       |
+| ------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pathableai/styles`                  | `packages/styles`                  | Its published exports map: compiled CSS, installed component pages and assets                                                                                     |
+| `@pathableai/react`                   | `packages/react`                   | Its published exports map: the components and `./styles.css`                                                                                                      |
+| `@pathable/storybook-contracts`       | `packages/storybook-contracts`     | The package root                                                                                                                                                  |
+| `@pathableai/component-pages`         | `components`                       | The package root ([Reading pages from code](components/README.md#reading-pages-from-code))                                                                        |
+| `@pathableai/fixtures`                | `fixtures`                         | The reader, `readFixtures` ([Reading fixtures from code](fixtures/README.md#reading-fixtures-from-code))                                                          |
+| `@pathableai/harness`                 | `harness`                          | `./axe` and `./modules`; only the root depends on it                                                                                                              |
+| `@pathableai/component-docs`          | `scripts/component-docs`           | Its `component-docs` bin and one subpath per shared module ([README](scripts/component-docs/README.md))                                                           |
+| `@pathableai/behaviour-specification` | `packages/behaviour-specification` | The package root: the feature parser and `behaviourOf` ([README](packages/behaviour-specification/README.md))                                                     |
+| `@pathableai/behaviour-harness`       | `packages/behaviour-harness`       | `./axe-rules`, for the fixture check, and `./oracle`, for the root's guardrail paths; root scripts call the rest ([README](packages/behaviour-harness/README.md)) |
+| `@pathable/root`                      | the repository root                | `./packed-packages`                                                                                                                                               |
+| `@pathable/storybook`                 | `apps/storybook`                   | Its package scripts                                                                                                                                               |
+| `@pathable/bundler-smoke`             | `apps/bundler-smoke`               | Its package scripts                                                                                                                                               |
 
 Two rules hold across them. ESLint enforces the imports on every linted
 file, tests included:

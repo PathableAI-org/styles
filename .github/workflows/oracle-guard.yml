@@ -1,0 +1,106 @@
+name: Oracle guard
+
+# Fails a pull request that changes the behaviour oracle and behaviour code
+# together until a person adds the `oracle-approved` label after the latest
+# push. The decision is packages/behaviour-harness/oracle-guard.mjs; this
+# workflow only gathers its inputs from GitHub's REST API and applies its
+# result. Never `pull_request_target`: the job runs the head's code with a
+# token that can write labels and comments, and only that.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  # main requires a merge queue, whose merge groups need the "Oracle guard"
+  # check to report. Approval was checked on the pull request.
+  merge_group:
+
+concurrency:
+  group: oracle-guard-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: read
+  checks: read
+
+jobs:
+  oracle-guard:
+    name: Oracle guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - name: Gather the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oracle-guard"
+          out="$RUNNER_TEMP/oracle-guard"
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            jq -n --arg sha "$HEAD_SHA" \
+              '{event: {name: "merge_group"}, files: [], labels: [], timeline: [], pushedAt: "1970-01-01T00:00:00Z", headSha: $sha}' \
+              > "$out/input.json"
+            exit 0
+          fi
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | jq -R . | jq -s . > "$out/files.json"
+          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/labels?per_page=100" \
+            --jq '.[].name' | jq -R . | jq -s . > "$out/labels.json"
+          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/events?per_page=100" \
+            --jq '.[] | select(.event == "labeled" or .event == "unlabeled") | {event, label: .label.name, at: .created_at, actorType: .actor.type}' \
+            | jq -s . > "$out/timeline.json"
+          # The latest push of the head: the earliest run of this workflow for
+          # the head SHA. A run for a new head starts at the push, so a label
+          # event after that time came after the push.
+          pushed=$(gh api "repos/$REPO/actions/workflows/oracle-guard.yml/runs?head_sha=$HEAD_SHA&per_page=100" \
+            --jq '[.workflow_runs[].created_at] | sort | first // empty')
+          if [ -z "$pushed" ]; then pushed=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
+          has_comment=false
+          if gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[].body' | grep -q '<!-- oracle-guard -->'; then has_comment=true; fi
+          jq -n --arg name "$EVENT_NAME" --arg action "$ACTION" --arg sha "$HEAD_SHA" \
+            --arg pushed "$pushed" --argjson hasComment "$has_comment" \
+            --slurpfile files "$out/files.json" --slurpfile labels "$out/labels.json" \
+            --slurpfile timeline "$out/timeline.json" \
+            '{event: {name: $name, action: $action}, files: $files[0], labels: $labels[0], timeline: $timeline[0], pushedAt: $pushed, headSha: $sha, hasComment: $hasComment}' \
+            > "$out/input.json"
+
+      - name: Decide
+        run: node packages/behaviour-harness/oracle-guard.mjs "$RUNNER_TEMP/oracle-guard/input.json" > "$RUNNER_TEMP/oracle-guard/decision.json"
+
+      - name: Apply the decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/oracle-guard"
+          jq -r .summary "$out/decision.json" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR_NUMBER" ]; then
+            for label in $(jq -r '.labelsToAdd[]' "$out/decision.json"); do
+              gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" > /dev/null
+            done
+            for label in $(jq -r '.labelsToRemove[]' "$out/decision.json"); do
+              gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" > /dev/null || true
+            done
+            if [ "$(jq '.comment != null' "$out/decision.json")" = "true" ]; then
+              jq -r .comment "$out/decision.json" > "$out/comment.md"
+              existing=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+                --jq '[.[] | select(.body | contains("<!-- oracle-guard -->")) | .id] | first // empty')
+              if [ -n "$existing" ]; then
+                gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$out/comment.md" > /dev/null
+              else
+                gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F "body=@$out/comment.md" > /dev/null
+              fi
+            fi
+          fi
+          test "$(jq .pass "$out/decision.json")" = "true"

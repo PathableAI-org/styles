@@ -4,11 +4,17 @@
  * one list; keep CODEOWNERS in step with it.
  */
 
+import { oraclePaths } from '@pathableai/behaviour-harness/oracle'
+
 /**
  * A pattern ending in `/` is a directory prefix; otherwise `**\/` matches any leading directories and `*` any run of
- * characters within one path segment.
+ * characters within one path segment. The behaviour oracle paths come from `@pathableai/behaviour-harness/oracle`, the
+ * one list, and the oracle guard's own files are listed here.
  */
 export const guardrailPaths = [
+  ...oraclePaths.map(({ pattern }) => pattern),
+  'packages/behaviour-harness/oracle.mjs',
+  'packages/behaviour-harness/oracle-guard.mjs',
   '.claude/',
   'scripts/claude/',
   '.agents/',

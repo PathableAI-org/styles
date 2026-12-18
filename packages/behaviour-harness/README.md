@@ -5,8 +5,9 @@ lints and checks [behaviour specifications](../../GLOSSARY.md) (the Gherkin
 `<slug>.feature` files beside interactive component pages) against the step
 registry and the declared conformance targets. Its checks run no
 browser; its runner and walks drive one through Playwright. Root scripts
-and CI call it. The only workspace that imports it is `@pathableai/harness`,
-for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`).
+and CI call it. The workspaces that import it are `@pathableai/harness`,
+for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`), and the
+root, for the oracle paths (`@pathableai/behaviour-harness/oracle`).
 
 It reads feature files with `@pathableai/behaviour-specification`, which owns
 the parser.
@@ -48,8 +49,13 @@ the pull request, before it merges.
 
 ## Targets
 
-A conformance target is `{ name, examples, maxOpen? }`, where `examples` maps
-an example name to a function that renders it in a page. With no options a
+A conformance target is `{ name, examples, maxOpen?, modules }`, where
+`examples` maps an example name to a function that renders it in a page and
+`modules` lists the repository-relative POSIX paths of the behaviour modules
+the target implements (see [The oracle and its guard](#the-oracle-and-its-guard)).
+`defineTarget` requires a non-empty list of distinct relative paths without
+`..` for every target but `reference`, which must name none because its script
+is a harness self-test. With no options a
 renderer draws its default configuration; a walk may pass `{ panels, open }`.
 `maxOpen` names the examples that start with at most that many panels open,
 such as a single-open accordion. The reference target
@@ -99,6 +105,29 @@ A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
 (`the "Name" example`) that a declared target does not provide.
+
+## The oracle and its guard
+
+The behaviour oracle is what every interactive implementation is judged
+against. [`oracle.mjs`](oracle.mjs), exported as
+`@pathableai/behaviour-harness/oracle`, lists its paths once, each with what it
+is: the behaviour specifications, the step registry and definitions,
+`walk-config.mjs`, `targets.mjs`, `target.mjs`, `axe-rules.mjs`, the
+mutation-testing configuration and the contract-check rules. The root's
+`guardrailPaths` spreads the list, so a person reviews every change to it.
+
+The behaviour code is the sorted union of the `modules` the declared targets
+name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
+`react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
+`AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`.
+
+[`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
+request that changes an oracle path and behaviour code together is flagged and
+passes only when a person added `oracle-approved` after the latest push and it
+is still present. A new push removes the label, and a merge group passes. The
+workflow `.github/workflows/oracle-guard.yml` feeds the script and applies its
+result; when a flagged pull request stops being flagged, the sticky comment is
+updated to say so.
 
 ## Commands
 

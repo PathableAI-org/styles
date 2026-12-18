@@ -32,6 +32,7 @@ const governing = (...targets) => ({ ...repositoryAccordion(), targets })
 const only = (target, example) =>
   defineTarget({
     name: target.name,
+    modules: target.modules,
     examples: { [example]: target.examples[example] },
     maxOpen: Object.hasOwn(target.maxOpen, example)
       ? { [example]: target.maxOpen[example] }

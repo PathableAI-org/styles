@@ -18,6 +18,7 @@ const CHECK = fileURLToPath(new URL('./check.mjs', import.meta.url))
 
 const target = defineTarget({
   name: 'synthetic',
+  modules: ['packages/behaviour-harness/reference/accordion.mjs'],
   examples: { Basic: async () => {} },
 })
 const options = { registry, parameterTypes, targets: [target] }

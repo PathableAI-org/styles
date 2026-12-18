@@ -69,6 +69,24 @@ started.
 If the hook stops you, leave the files as they are and ask a human. Its tests
 run with `pnpm test:tooling`.
 
+## The `oracle-approved` label
+
+Only a person may add the `oracle-approved` label that clears the Oracle
+guard ([Guardrail paths](git-workflow.md#guardrail-paths)). The hook
+[`scripts/claude/oracle-label-hook.mjs`](../scripts/claude/oracle-label-hook.mjs)
+denies:
+
+- a Bash command that names `oracle-approved` (any letter case) and invokes
+  `gh`, `curl` or `wget`, or names `api.github.com` or `octokit`;
+- a GitHub MCP tool call (a tool whose name contains `github`) whose `labels`,
+  `label` or `name` input names `oracle-approved`.
+
+Reads such as `grep oracle-approved file`, a `gh` call that does not name the
+label and an MCP call that only mentions the label in a body pass. The hook
+binds only Claude Code: Codex, OpenCode, Cursor and people are not bound by it.
+The guard itself accepts only a label a person added after the latest push.
+Its tests run with `pnpm test:tooling`.
+
 ## Denied commands
 
 Force pushes, `--no-verify`, `HUSKY=0`, `git reset --hard`, `git clean -f`,

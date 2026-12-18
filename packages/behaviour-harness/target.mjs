@@ -9,12 +9,17 @@ import { featureTags } from '@pathableai/behaviour-specification'
  *   name: string,
  *   examples: Record<string, (page: any, options?: { panels?: number, open?: number[] }) => Promise<void>>,
  *   maxOpen?: Record<string, number>,
+ *   modules?: string[],
  * }} Target
  *
  * An example renders its default configuration when it gets no options; an
  * invariant walk may pass a panel count and the 1-based panels that start
  * open. `maxOpen` names the examples that start with at most that many panels
  * open, such as a single-open accordion, so a walk draws no larger set.
+ * `modules` are the repository-relative POSIX paths of the behaviour modules
+ * the target implements. Every target but `reference` names at least one;
+ * `reference` names none, because its script is a harness self-test. The
+ * oracle guard reads the declared targets' modules as the behaviour code.
  */
 
 /**
@@ -51,7 +56,60 @@ export function defineTarget(target) {
       )
     }
   }
+  validateModules(target)
   return target
+}
+
+/**
+ * Checks the target's `modules`: the `reference` target names none; every
+ * other target names a non-empty list of distinct, relative POSIX paths.
+ *
+ * @param {Target} target
+ */
+function validateModules(target) {
+  const { name, modules } = target
+  if (name === 'reference') {
+    if (modules !== undefined) {
+      throw new Error(
+        'the target "reference" must not name modules: its script is a harness self-test',
+      )
+    }
+    return
+  }
+  if (!Array.isArray(modules) || modules.length === 0) {
+    throw new Error(
+      `the target "${name}" needs a non-empty modules array naming the behaviour modules it implements`,
+    )
+  }
+  const seen = new Set()
+  for (const path of modules) {
+    if (
+      typeof path !== 'string' ||
+      path === '' ||
+      path.startsWith('/') ||
+      path.includes('\\') ||
+      path.split('/').includes('..')
+    ) {
+      throw new Error(
+        `a module of the target "${name}" must be a relative POSIX path without "..": ${JSON.stringify(path)}`,
+      )
+    }
+    if (seen.has(path)) {
+      throw new Error(`the target "${name}" names the module "${path}" twice`)
+    }
+    seen.add(path)
+  }
+}
+
+/**
+ * The behaviour code: the sorted, de-duplicated union of the modules the given
+ * targets name.
+ *
+ * @param {Target[]} targets
+ * @returns {string[]}
+ */
+export function behaviourCode(targets) {
+  return [...new Set(targets.flatMap((target) => target.modules ?? []))].sort()
 }
 
 /**

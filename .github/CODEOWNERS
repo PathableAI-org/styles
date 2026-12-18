@@ -1,13 +1,26 @@
-# Code owners, in two blocks: the agent guardrail paths, then the behaviour
-# oracle. There is deliberately no catch-all owner.
+# Code owners: the guardrail paths. There is deliberately no catch-all owner.
 #
-# The guardrail paths change the rules agents work under, so a person must
-# review them. See docs/engineering/git-workflow.md#guardrail-changes.
+# The guardrail paths change the rules agents work under, and the behaviour
+# oracle defines what every interactive implementation is judged against, so a
+# person must review them. See docs/engineering/git-workflow.md#guardrail-changes
+# and docs/testing/behaviour-specifications.md.
 #
-# Keep this first block in step with `guardrailPaths` in
-# scripts/guardrail-paths.mjs. The behaviour oracle block below is not part
-# of that list.
+# This block mirrors every pattern in `guardrailPaths` in
+# scripts/guardrail-paths.mjs, which includes the behaviour oracle paths from
+# packages/behaviour-harness/oracle.mjs. scripts/tests/guardrail-codeowners.test.mjs
+# fails when a pattern has no entry here.
 
+/components/pages/*.feature @j-shilling
+/packages/behaviour-harness/registry.mjs @j-shilling
+/packages/behaviour-harness/definitions.mjs @j-shilling
+/packages/behaviour-harness/walk-config.mjs @j-shilling
+/packages/behaviour-harness/targets.mjs @j-shilling
+/packages/behaviour-harness/target.mjs @j-shilling
+/packages/behaviour-harness/axe-rules.mjs @j-shilling
+/packages/behaviour-harness/stryker.config.mjs @j-shilling
+/packages/behaviour-harness/contract/ @j-shilling
+/packages/behaviour-harness/oracle.mjs @j-shilling
+/packages/behaviour-harness/oracle-guard.mjs @j-shilling
 /.claude/ @j-shilling
 /scripts/claude/ @j-shilling
 /.agents/ @j-shilling
@@ -36,14 +49,3 @@
 **/AGENTS.md @j-shilling
 **/CLAUDE.md @j-shilling
 /docs/engineering/ @j-shilling
-
-# Code owners for the behaviour oracle.
-#
-# The behaviour specifications and the step registry with its definitions
-# define what every interactive implementation is judged against, so a person
-# approves every change to them. See docs/testing/behaviour-specifications.md.
-# These are not guardrail paths and are not in `guardrailPaths`.
-
-/components/pages/*.feature @j-shilling
-/packages/behaviour-harness/registry.mjs @j-shilling
-/packages/behaviour-harness/definitions.mjs @j-shilling
