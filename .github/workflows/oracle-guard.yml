@@ -5,7 +5,10 @@ name: Oracle guard
 # push. The decision is packages/behaviour-harness/oracle-guard.mjs; this
 # workflow only gathers its inputs from GitHub's REST API and applies its
 # result. Never `pull_request_target`: the job runs the head's code with a
-# token that can write labels and comments, and only that.
+# token that can write labels and comments, and only that. Pull requests from
+# forks are not supported: their token cannot write labels or comments and
+# their runs name no pull request, so a flagged fork pull request fails
+# closed and never passes.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
