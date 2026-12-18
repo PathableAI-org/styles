@@ -7,6 +7,17 @@ import { importX } from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import globals from 'globals'
 import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+
+// The strict scope (#1167): packages/react/tsconfig.strict.json is the single
+// list of the behaviour modules held to strict, type-checked analysis.
+const strictTsconfig = join(
+  import.meta.dirname,
+  'packages/react/tsconfig.strict.json',
+)
+const strictFiles = JSON.parse(readFileSync(strictTsconfig, 'utf8')).files.map(
+  (file) => join('packages/react', file),
+)
 
 export default defineConfig([
   globalIgnores([
@@ -58,6 +69,19 @@ export default defineConfig([
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       'no-unused-vars': 'off',
+    },
+  },
+
+  // Strict, type-checked rules for the behaviour modules the strict tsconfig
+  // lists (#1167).
+  {
+    files: strictFiles,
+    extends: [tseslint.configs.strictTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        project: strictTsconfig,
+        tsconfigRootDir: join(import.meta.dirname, 'packages/react'),
+      },
     },
   },
 
