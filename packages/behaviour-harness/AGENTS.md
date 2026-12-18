@@ -15,3 +15,6 @@ there.
 - Axe's disabled rules live only in `axe-rules.mjs`; the fixture check
   (`harness/axe.mjs`) and the walks both import them from there. Nothing else
   here is exported.
+- The markup contract's rules live only in `markup-contract.mjs`; a person
+  approves a change to them. They read the fixtures and the built styles; they
+  never read the implementation under test, and nothing turns them off.

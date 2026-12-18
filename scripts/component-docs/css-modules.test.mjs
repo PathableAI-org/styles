@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { classOwners, modulesFor } from './css-modules.mjs'
+import {
+  attributeNamesIn,
+  classOwners,
+  classesInCss,
+  modulesFor,
+  rootClassesIn,
+} from './css-modules.mjs'
 
 const manifest = {
   modules: [
@@ -57,4 +63,26 @@ test('modulesFor always includes base and utilities and ignores unknown classes'
     'base',
     'utilities',
   ])
+})
+
+test('classesInCss reads selector classes and ignores comments and strings', () => {
+  const css =
+    '/* .pathable-gone */ .pathable-a > .pathable-a__b:hover{content:".pathable-str"} .other{}'
+  assert.deepEqual(classesInCss(css), new Set(['pathable-a', 'pathable-a__b']))
+})
+
+test('attributeNamesIn lists every attribute name, nested ones too', () => {
+  assert.deepEqual(
+    attributeNamesIn(
+      '<div role="x" hidden><button aria-expanded="true"></button></div>',
+    ),
+    new Set(['role', 'hidden', 'aria-expanded']),
+  )
+})
+
+test('rootClassesIn reads the classes of top-level elements only', () => {
+  assert.deepEqual(
+    rootClassesIn('<!-- c --><div class="a b"><p class="c"></p></div>'),
+    new Set(['a', 'b']),
+  )
 })

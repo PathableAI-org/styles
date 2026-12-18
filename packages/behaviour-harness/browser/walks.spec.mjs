@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createAxeChecker } from '../a11y.mjs'
 import { loadFeature } from '../feature.mjs'
+import { createMarkupContract } from '../markup-contract.mjs'
 import { createRunner } from '../runner.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { withFault } from './plant-fault.mjs'
@@ -38,6 +39,9 @@ Feature: Planted accordion
     Given the "Accordion" example
     Then at most one panel is expanded
 `
+
+/** The planted markup is the accordion's: it has the fixtures' classes and attributes. */
+const contract = createMarkupContract('accordion')
 
 const BOUNDS = { length: 2, seed: 1, runs: 2, runLength: 2, maxPanels: 3 }
 
@@ -109,14 +113,21 @@ function spaceDoesNotToggle() {
 test('V-007: the planted feature passes on the reference target', async ({
   page,
 }) => {
-  expect(await runFeature(page, load(FEATURE), { bounds: BOUNDS })).toEqual([])
+  expect(
+    await runFeature(page, load(FEATURE), { bounds: BOUNDS, contract }),
+  ).toEqual([])
 })
 
 test('V-008: a toggle that Space does not trigger fails the scenarios', async ({
   page,
 }) => {
   const target = faulty(spaceDoesNotToggle)
-  const failures = await runScenarios(page, load(FEATURE, target))
+  const failures = await runScenarios(
+    page,
+    load(FEATURE, target),
+    undefined,
+    contract,
+  )
   expect(failures).toHaveLength(1)
   expect(failures[0]).toContain('planted.feature:')
   expect(failures[0]).toContain('Space toggles a panel')
@@ -130,6 +141,7 @@ test('V-005: a fault after a multi-step sequence fails the walk and names the sh
   const target = faulty(openAfterCloseHidesPanel)
   const failures = await runFeature(page, load(FEATURE, target), {
     bounds: { ...BOUNDS, length: 3, runs: 0 },
+    contract,
   })
   expect(failures.length).toBeGreaterThan(0)
   const message = failures[0]
@@ -146,6 +158,7 @@ test('V-005: a random run failure prints the seed, configuration and sequence', 
   const target = faulty(openAfterCloseHidesPanel)
   const failures = await runFeature(page, load(FEATURE, target), {
     bounds: { length: 1, seed: 7, runs: 6, runLength: 3, maxPanels: 3 },
+    contract,
   })
   const random = failures.find((each) => each.includes('random run'))
   expect(random).toContain('seed 7')
@@ -163,6 +176,7 @@ test('V-005: the invariants are checked after every step, not only at the end', 
     invariants: model.invariants.filter((each) => each.example === null),
     runner,
     axe: createAxeChecker(),
+    contract,
   }
   await target.examples['Multiselectable accordion'](page, undefined)
   const world = { page, target, example: 'Multiselectable accordion' }
@@ -187,6 +201,7 @@ test('V-006: an axe violation that appears only after interaction fails the run'
   const target = faulty(imageWithoutAlt)
   const failures = await runFeature(page, load(FEATURE, target), {
     bounds: { ...BOUNDS, runs: 0 },
+    contract,
   })
   expect(failures.length).toBeGreaterThan(0)
   expect(failures[0]).toContain('shortest failing sequence (1 step(s))')
@@ -204,7 +219,7 @@ test('axe runs once per distinct DOM state', async ({ page }) => {
     },
   }
   const bounds = { ...BOUNDS, length: 2, runs: 0 }
-  expect(await runFeature(page, model, { bounds, axe })).toEqual([])
+  expect(await runFeature(page, model, { bounds, axe, contract })).toEqual([])
 
   // Count the distinct states of the same walks independently: the initial
   // state and the state after each step of each sequence, per example.

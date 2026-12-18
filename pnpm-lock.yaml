@@ -457,6 +457,9 @@ importers:
       '@pathableai/behaviour-specification':
         specifier: workspace:*
         version: link:../behaviour-specification
+      '@pathableai/component-docs':
+        specifier: workspace:*
+        version: link:../../scripts/component-docs
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components

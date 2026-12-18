@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { repositoryFeaturePaths } from '../check.mjs'
 import { focusFacts } from '../focus-facts.mjs'
 import { loadFeature } from '../feature.mjs'
+import { createMarkupContract } from '../markup-contract.mjs'
 import { createRunner } from '../runner.mjs'
 import { createAxeChecker } from '../a11y.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
@@ -21,6 +22,9 @@ Feature: Planted focus
     Given the "Accordion" example
     Then focus is not lost
 `
+
+/** The planted markup is the accordion's: it has the fixtures' classes and attributes. */
+const contract = createMarkupContract('accordion')
 
 const BOUNDS = { length: 2, seed: 1, runs: 0, runLength: 2, maxPanels: 3 }
 
@@ -263,9 +267,12 @@ test('V-003: a button that reports expanded while its panel keeps hidden fails t
   )
 })
 
-// Planted after the reference behaviour: a collapsed panel is hidden by its
-// style, not by the hidden attribute, so it is still not visible.
+// Planted after the reference behaviour: a collapsed panel is hidden by a rule
+// in a style element in the head, not by the hidden attribute, so it is still
+// not visible. The rule goes when the panel is expanded.
 function collapsedPanelHiddenByStyle() {
+  const sheet = document.createElement('style')
+  document.head.append(sheet)
   for (const button of document.querySelectorAll('button[aria-controls]')) {
     button.addEventListener('click', () => {
       const panel = document.getElementById(
@@ -273,9 +280,9 @@ function collapsedPanelHiddenByStyle() {
       )
       if (button.getAttribute('aria-expanded') !== 'true') {
         panel.hidden = false
-        panel.style.display = 'none'
+        sheet.textContent = `#${CSS.escape(panel.id)} { display: none; }`
       } else {
-        panel.style.display = ''
+        sheet.textContent = ''
       }
     })
   }
@@ -327,6 +334,7 @@ test('a target that drops focus to the body fails the focus invariant', async ({
 }) => {
   const failures = await runFeature(page, load(faulty(replacesFocusedButton)), {
     bounds: BOUNDS,
+    contract,
   })
   expect(failures.length).toBeGreaterThan(0)
   expect(failures[0]).toContain('focus is not lost')
@@ -339,11 +347,12 @@ test('a target that keeps focus passes the focus invariant', async ({
   expect(
     await runFeature(page, load(faulty(movesFocusElsewhere)), {
       bounds: BOUNDS,
+      contract,
     }),
   ).toEqual([])
-  expect(await runFeature(page, load(reference), { bounds: BOUNDS })).toEqual(
-    [],
-  )
+  expect(
+    await runFeature(page, load(reference), { bounds: BOUNDS, contract }),
+  ).toEqual([])
 })
 
 test('a target where Tab on a middle button drops focus to the body fails the focus invariant', async ({
@@ -352,7 +361,7 @@ test('a target where Tab on a middle button drops focus to the body fails the fo
   const failures = await runFeature(
     page,
     load(faulty(tabDropsFocusFromMiddleButton)),
-    { bounds: BOUNDS },
+    { bounds: BOUNDS, contract },
   )
   expect(failures.length).toBeGreaterThan(0)
   expect(failures[0]).toContain('focus is not lost')
