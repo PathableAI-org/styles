@@ -148,8 +148,13 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
 - `pnpm --filter @pathableai/behaviour-harness test:mutation` runs StrykerJS
   on the behaviour code from the repository root (`stryker.config.mjs`), killed
   only by `browser/mutation.spec.mjs`; it needs the styles build and takes
-  longer than any other check. The `Mutation testing` workflow decides when it
-  runs with `mutation-scope.mjs` and reports with `mutation-summary.mjs`
+  longer than any other check. `STRYKER_MUTATE` (a JSON array of
+  `path:start-end` patterns) narrows it to changed lines, and
+  `STRYKER_MUTATORS` (a JSON array of mutator names) to one shard's group of
+  mutators. The
+  `Mutation testing` workflow plans a skipped, scoped or full run split into
+  shards with `mutation-scope.mjs` and merges the shard reports with
+  `mutation-summary.mjs`
   ([Mutation testing](../../docs/testing/behaviour-specifications.md#mutation-testing)).
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the

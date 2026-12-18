@@ -485,6 +485,9 @@ importers:
       '@stryker-mutator/core':
         specifier: 10.1.1
         version: 10.1.1(@types/node@26.6.12)
+      '@stryker-mutator/instrumenter':
+        specifier: 10.1.1
+        version: 10.1.1
       serve-handler:
         specifier: 6.1.8
         version: 6.1.8

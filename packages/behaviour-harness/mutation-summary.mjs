@@ -5,8 +5,9 @@
  * 20-minute budget. The `Mutation testing` workflow appends it to the job
  * summary whether Stryker passed or failed.
  *
- * Run as `node mutation-summary.mjs <report.json> <seconds>`, with the run's
- * wall-clock seconds, it prints the Markdown and exits 1 when the gate fails
+ * Run as `node mutation-summary.mjs <seconds> <full|scoped> <report.json>...`,
+ * with the run's wall-clock seconds and one report per shard (merged into
+ * one), it prints the Markdown and exits 1 when the gate fails
  * (stale or ambiguous equivalent-mutant entry, or a score below
  * `breakThreshold` in stryker.config.mjs).
  */
@@ -130,11 +131,32 @@ export function summarize(report, config = {}) {
 }
 
 /**
+ * Merge the reports of shards: each file's mutants are concatenated.
+ *
+ * @param {any[]} reports
+ */
+export function mergeReports(reports) {
+  /** @type {Record<string, any>} */
+  const files = {}
+  for (const report of reports) {
+    for (const [file, result] of Object.entries(report.files ?? {})) {
+      files[file] = {
+        ...result,
+        mutants: [...(files[file]?.mutants ?? []), ...(result.mutants ?? [])],
+      }
+    }
+  }
+  return { ...reports[0], files }
+}
+
+/**
  * @param {any} report
  * @param {number} seconds The run's wall-clock time.
  * @param {Parameters<typeof summarize>[1]} [config]
+ * @param {{ mode?: string, shards?: number }} [run] Whether the run was full or
+ *   scoped, and how many shard reports were merged.
  */
-export function renderSummary(report, seconds, config) {
+export function renderSummary(report, seconds, config, run = {}) {
   const result = summarize(report, config)
   const { score, counts, survivors, excluded, problems } = result
   const minutes = seconds / 60
@@ -142,6 +164,11 @@ export function renderSummary(report, seconds, config) {
   const lines = [
     '## Mutation testing',
     '',
+    ...(run.mode
+      ? [
+          `- Run: ${run.mode}, ${run.shards} shard${run.shards === 1 ? '' : 's'} merged`,
+        ]
+      : []),
     `- Mutation score: ${score === null ? 'none (no mutants)' : `${score.toFixed(2)}%`}`,
     `- Killed: ${counts.killed}`,
     `- Survived: ${counts.survived}`,
@@ -182,8 +209,16 @@ export function renderSummary(report, seconds, config) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { equivalentMutants, breakThreshold } =
     await import('./stryker.config.mjs')
-  const report = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+  const [seconds, mode, ...paths] = process.argv.slice(2)
+  const report = mergeReports(
+    paths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+  )
   const config = { equivalentMutants, breakThreshold }
-  process.stdout.write(renderSummary(report, Number(process.argv[3]), config))
+  process.stdout.write(
+    renderSummary(report, Number(seconds), config, {
+      mode,
+      shards: paths.length,
+    }),
+  )
   if (!summarize(report, config).pass) process.exitCode = 1
 }

@@ -27,6 +27,7 @@
     "@cucumber/cucumber-expressions": "^20.2.0",
     "@playwright/test": "^1.65.1",
     "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/instrumenter": "10.1.1",
     "serve-handler": "6.1.8"
   }
 }

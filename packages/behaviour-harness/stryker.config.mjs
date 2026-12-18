@@ -16,7 +16,9 @@
  * (`__stryker__.activeMutant`, set from `__STRYKER_ACTIVE_MUTANT__`).
  */
 
+import process from 'node:process'
 import { assertBoundsNotLowered } from './mutation-bounds.mjs'
+import { allMutatorNames } from './mutator-names.mjs'
 import { behaviourCode } from './target.mjs'
 import { targets } from './targets.mjs'
 
@@ -49,6 +51,34 @@ export const equivalentMutants = []
 // equivalent mutants, is below it. While it is null nothing fails on the score.
 export const breakThreshold = null
 
+// `STRYKER_MUTATE` (a JSON array of `path` or `path:start-end` patterns, from
+// mutation-scope.mjs) narrows a run to the changed lines; unset, every
+// behaviour-code file is mutated.
+const allCode = behaviourCode(targets)
+const mutate = process.env.STRYKER_MUTATE
+  ? JSON.parse(process.env.STRYKER_MUTATE)
+  : allCode
+for (const pattern of mutate) {
+  const file = pattern.replace(/:\d+(?:-\d+)?$/, '')
+  if (!allCode.includes(file)) {
+    throw new Error(`STRYKER_MUTATE: ${pattern} is not behaviour code`)
+  }
+}
+
+// `STRYKER_MUTATORS` (a JSON array of mutator names) is a shard's own group of
+// mutators; every other mutator Stryker knows is excluded. Shards split a run
+// by mutator, never by line range, so no mutant is lost at a range's edge.
+const knownMutators = allMutatorNames()
+const mutators = process.env.STRYKER_MUTATORS
+  ? JSON.parse(process.env.STRYKER_MUTATORS)
+  : knownMutators
+const unknownMutators = mutators.filter((name) => !knownMutators.includes(name))
+if (unknownMutators.length > 0) {
+  throw new Error(
+    `STRYKER_MUTATORS: unknown mutator ${unknownMutators.join(', ')}`,
+  )
+}
+
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
   testRunner: 'command',
@@ -61,14 +91,17 @@ export default {
   // which Stryker's sandbox does not copy. Stryker puts the originals back
   // when it ends.
   inPlace: true,
-  // One build, one Storybook, one browser at a time.
-  concurrency: 1,
+  // Two workers per runner, each with its own Playwright and Storybook server.
+  concurrency: 2,
   buildCommand: 'pnpm --filter @pathable/storybook build',
-  mutate: behaviourCode(targets),
+  mutate,
+  mutator: {
+    excludedMutations: knownMutators.filter((name) => !mutators.includes(name)),
+  },
   // Stryker's default glob also reaches fixtures/**/*.jsx, which the Storybook
   // generator reads; mark only the mutated files, which the React build
   // type-checks after instrumentation.
-  disableTypeChecks: `{${behaviourCode(targets).join(',')}}`,
+  disableTypeChecks: `{${allCode.join(',')}}`,
   tempDirName: '.stryker-tmp',
   reporters: ['json', 'clear-text', 'progress'],
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },

@@ -114,18 +114,37 @@ sandbox. Run it after `pnpm --filter @pathableai/styles build` with
 
 The `Mutation testing` workflow:
 
-- On a pull request it mutates only when the pull request changes behaviour
-  code or an oracle path, including a rename from one
-  (`mutation-scope.mjs`); otherwise it passes and the job summary says that no
-  behaviour code or oracle path changed.
+- A plan (`mutation-scope.mjs`) decides what a pull request mutates. It
+  skips, and passes with a job summary saying that no behaviour code or oracle
+  path changed, when the pull request changes neither (a rename counts by both
+  names). It runs in full, mutating all the behaviour code, when the pull
+  request changes an oracle path. It runs scoped, mutating only the mutants on
+  the lines the pull request changes (the new side of each hunk; a deleted line
+  mutates the line at the deletion point; a renamed file counts as all lines
+  changed), when it changes only behaviour code.
 - In a merge group it passes: the pull request's run was checked.
 - It runs in full every week on `main` and on manual dispatch.
-- The job summary (`mutation-summary.mjs`) gives the score, the counts
+- A run is sharded by mutator kind, never by line range, because Stryker keeps
+  a mutant only when its node lies wholly inside a mutated range and a range
+  boundary would silently drop the mutants that cross it. The plan counts the
+  run's mutants per mutator name with Stryker's own instrumenter (a scoped run
+  counts only mutants wholly inside a changed range) and packs the names into
+  at most six groups balanced by mutant count. Every shard mutates the same
+  lines and only its own group of mutators, in its own parallel job with two
+  Stryker workers. A scoped run with no mutant on the changed lines skips. The shard
+  reports are merged into the one `Mutation testing` check, which fails when
+  any shard job fails or the merged gate fails.
+- The job summary (`mutation-summary.mjs`) says whether the run was full or
+  scoped and how many shards it merged, and gives the score, the counts
   (killed, survived, timeout, no coverage, errors), every surviving mutant and
-  the wall-clock time against a 20-minute budget, over or within. The budget
-  is measured, not enforced by a timeout.
+  the wall-clock time, from the plan's start to the merge, against a 20-minute
+  budget, over or within. The budget is measured, not enforced by a timeout.
+  Measured, one unmutated run took about 30 minutes in CI and a surviving
+  mutant costs a full run, so the maintainer chose to scope pull requests that
+  change only behaviour code and to shard full runs (issue 1168).
 
-The score must stay at or above `breakThreshold` in
+The threshold applies to the mutants each run mutates. The score must stay at
+or above `breakThreshold` in
 [`stryker.config.mjs`](../../packages/behaviour-harness/stryker.config.mjs).
 It is `null` until the maintainer sets it from the first full run (issue 1168);
 while it is `null` the summary says no threshold is set and nothing

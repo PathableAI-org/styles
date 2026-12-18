@@ -2,11 +2,14 @@ name: Mutation testing
 
 # StrykerJS mutates the behaviour code and only the behaviour harness's
 # specification scenarios and invariant walks on the React targets may kill a
-# mutant (docs/testing/behaviour-specifications.md, "Mutation testing"). A
-# pull request mutates only when it changes behaviour code or an oracle path:
-# the decision is packages/behaviour-harness/mutation-scope.mjs, and this
-# workflow only gathers its input from GitHub's REST API and applies the
-# result. The weekly schedule and a manual dispatch always mutate.
+# mutant (docs/testing/behaviour-specifications.md, "Mutation testing"). The
+# plan is packages/behaviour-harness/mutation-scope.mjs, and this workflow only
+# gathers its input and applies the result: a pull request that changes
+# neither behaviour code nor an oracle path skips, one that changes only
+# behaviour code mutates the mutants on the lines it changes, and one that
+# changes an oracle path mutates everything. The weekly schedule and a manual
+# dispatch mutate everything. A run is sharded across parallel jobs and their
+# reports are merged into the one `Mutation testing` check.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -26,79 +29,158 @@ permissions:
   pull-requests: read
 
 jobs:
-  mutation-testing:
-    name: Mutation testing
+  plan:
+    name: Mutation plan
     runs-on: ubuntu-latest
-    # The 20-minute budget is measured and shown in the job summary, not
-    # enforced by a timeout.
-    timeout-minutes: 360
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      reason: ${{ steps.plan.outputs.reason }}
+      shards: ${{ steps.plan.outputs.shards }}
+      start: ${{ steps.plan.outputs.start }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The head commit, not the merge commit, so the diff's line numbers
+          # are the pull request's own; the full history holds the base.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
-      - name: Merge queue
-        if: github.event_name == 'merge_group'
-        run: echo "Mutation testing was checked on the pull request." | tee -a "$GITHUB_STEP_SUMMARY"
-
+      # The plan counts mutants with Stryker's instrumenter.
       - name: Set up the workspace
         if: github.event_name != 'merge_group'
         uses: ./.github/actions/setup
-        with:
-          install_playwright: 'true'
 
-      - name: Decide whether to mutate
-        id: scope
-        if: github.event_name != 'merge_group'
+      - name: Plan the mutation run
+        id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "mutate=true" >> "$GITHUB_OUTPUT"
-            echo "A full run: no scope decision for a $EVENT_NAME." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            echo "reason=checked on the pull request" >> "$GITHUB_OUTPUT"
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
-            --jq '.[] | {filename, previous_filename}' | jq -s . > "$RUNNER_TEMP/changed-files.json"
-          node packages/behaviour-harness/mutation-scope.mjs "$RUNNER_TEMP/changed-files.json" > "$RUNNER_TEMP/scope.json"
-          cat "$RUNNER_TEMP/scope.json"
-          echo "mutate=$(jq .mutate "$RUNNER_TEMP/scope.json")" >> "$GITHUB_OUTPUT"
-          {
-            echo "## Mutation testing"
-            echo
-            if [ "$(jq .mutate "$RUNNER_TEMP/scope.json")" = "true" ]; then
-              echo "Mutating: $(jq -r .reason "$RUNNER_TEMP/scope.json")."
-            else
-              echo "Skipped: $(jq -r .reason "$RUNNER_TEMP/scope.json")."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo '[]' > "$RUNNER_TEMP/changed-files.json"
+          : > "$RUNNER_TEMP/behaviour.diff"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+              --jq '.[] | {filename, previous_filename}' | jq -s . > "$RUNNER_TEMP/changed-files.json"
+            mapfile -t code < <(node --input-type=module -e "
+              import { behaviourCode } from './packages/behaviour-harness/target.mjs'
+              import { targets } from './packages/behaviour-harness/targets.mjs'
+              console.log(behaviourCode(targets).join('\n'))")
+            git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- "${code[@]}" > "$RUNNER_TEMP/behaviour.diff"
+          fi
+          node packages/behaviour-harness/mutation-scope.mjs \
+            "$RUNNER_TEMP/changed-files.json" "$RUNNER_TEMP/behaviour.diff" "$EVENT_NAME" > "$RUNNER_TEMP/plan.json"
+          cat "$RUNNER_TEMP/plan.json"
+          echo "mode=$(jq -r .mode "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          echo "reason=$(jq -r .reason "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          echo "shards=$(jq -c .shards "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          if [ "$(jq -r .mode "$RUNNER_TEMP/plan.json")" = "skip" ]; then
+            {
+              echo "## Mutation testing"
+              echo
+              echo "Skipped: $(jq -r .reason "$RUNNER_TEMP/plan.json")."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  mutate:
+    name: Mutation shard (${{ strategy.job-index }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'scoped'
+    runs-on: ubuntu-latest
+    # The 20-minute budget is measured and shown in the job summary, not
+    # enforced by a timeout.
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
 
       - name: Build styles
-        if: steps.scope.outputs.mutate == 'true'
         run: pnpm --filter @pathableai/styles build
 
       - name: Mutation testing
-        id: stryker
-        if: steps.scope.outputs.mutate == 'true'
-        run: |
-          start=$(date +%s)
-          set +e
-          pnpm --filter @pathableai/behaviour-harness test:mutation
-          status=$?
-          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
-          exit $status
+        env:
+          # A shard is the same patterns and its own group of mutators.
+          STRYKER_MUTATE: ${{ toJSON(matrix.shard.mutate) }}
+          STRYKER_MUTATORS: ${{ toJSON(matrix.shard.mutators) }}
+        run: pnpm --filter @pathableai/behaviour-harness test:mutation
+
+      - name: Upload the shard report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mutation-report-${{ strategy.job-index }}
+          path: reports/mutation/mutation.json
+          if-no-files-found: ignore
+
+  result:
+    name: Mutation testing
+    needs: [plan, mutate]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Skipped
+        if: needs.plan.result == 'success' && needs.plan.outputs.mode == 'skip'
+        env:
+          REASON: ${{ needs.plan.outputs.reason }}
+        run: echo "Mutation testing skipped, $REASON." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up the workspace
+        if: needs.plan.result == 'success' && needs.plan.outputs.mode != 'skip'
+        uses: ./.github/actions/setup
+
+      - name: Download the shard reports
+        if: needs.plan.result == 'success' && needs.plan.outputs.mode != 'skip'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-report-*
+          path: shard-reports
 
       - name: Job summary
-        if: always() && steps.stryker.outcome != 'skipped' && steps.stryker.outcome != ''
+        if: needs.plan.result == 'success' && needs.plan.outputs.mode != 'skip'
         env:
-          SECONDS_RUN: ${{ steps.stryker.outputs.seconds }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          START: ${{ needs.plan.outputs.start }}
         run: |
           # The gate: a non-zero exit fails the job (stale equivalent-mutant
           # entry, or a score below breakThreshold in stryker.config.mjs).
-          if [ -f reports/mutation/mutation.json ]; then
-            node packages/behaviour-harness/mutation-summary.mjs reports/mutation/mutation.json "${SECONDS_RUN:-0}" >> "$GITHUB_STEP_SUMMARY"
+          shopt -s nullglob
+          reports=(shard-reports/*/mutation.json)
+          if [ "${#reports[@]}" -gt 0 ]; then
+            node packages/behaviour-harness/mutation-summary.mjs "$(( $(date +%s) - START ))" "$MODE" "${reports[@]}" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Mutation testing wrote no report." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Every shard passed
+        if: needs.plan.result != 'success' || (needs.plan.outputs.mode != 'skip' && needs.mutate.result != 'success')
+        env:
+          PLAN: ${{ needs.plan.result }}
+          MUTATE: ${{ needs.mutate.result }}
+        run: |
+          echo "Mutation testing failed: plan $PLAN, shards $MUTATE." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
