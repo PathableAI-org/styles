@@ -27,6 +27,12 @@ contributors who write or change a specification, a target or a step.
   harness checks it after every step of every walk. It may use only
   `assertion` steps, after an optional first `Given the "<name>" example` that
   limits it to that example.
+- Every state a scenario or walk reaches, on every target, must also be markup
+  the component's canonical fixtures contain: no class outside the fixtures
+  and the styles class list, no `role`, `hidden`, `aria-*` or `data-*`
+  attribute name the fixtures lack, no `style` attribute. The harness checks it
+  without a step in the feature; see the markup contract in the
+  [harness README](../../packages/behaviour-harness/README.md#running-a-feature).
 - Cite references in the feature description, for behaviour and not for code.
 - List each deviation from the references in one Feature description paragraph
   that starts exactly `Deviations from the references, each with its reason:`,

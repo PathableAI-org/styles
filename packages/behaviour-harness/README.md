@@ -143,8 +143,8 @@ Steps run through the registry's definitions, with the world
 - **Invariants.** An `@invariant` scenario's steps (after an optional
   `Given the "X" example`, which limits it to that example) are assertions
   that must hold in every state a walk reaches. A walk renders the example,
-  then checks every applicable invariant, and axe, in the initial state and
-  after every step of every sequence.
+  then checks every applicable invariant, the markup contract and axe, in the
+  initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
   for each button with `aria-expanded`, plus `I press Enter`, `I press Space`,
   `I press Tab` and `I press Shift+Tab`.
@@ -160,6 +160,27 @@ Steps run through the registry's definitions, with the world
   Any violation or incomplete result fails. It runs once per distinct DOM
   state (the serialized document and the focused element) across the whole
   run.
+
+- **Markup contract.** [`markup-contract.mjs`](markup-contract.mjs) fails an
+  implementation that reaches a DOM state whose markup the component's
+  canonical fixtures do not contain. It checks every state the scenarios
+  (after every step, Background included) and the walks (initial and after
+  every step) reach, on every target, the reference included. A class token
+  must be in the component's fixtures and in the styles class list (the
+  compiled manifest's module classes and the classes of the component's
+  internal stylesheet). A `role`, `hidden`, `aria-*` or `data-*` attribute
+  name must be in the fixtures (names, never values). Any `style` attribute
+  fails. Only the component's own elements are checked: each element with the
+  component's root class `pathable-<slug>` (`pathable-accordion`), and its
+  descendants; a state with none fails, and a component with no fixture whose
+  top-level element has that class is an error.
+  The failure names the target, the example and the step or sequence, and each
+  offending token or attribute with its element. The contract is built from
+  the feature's file name (`accordion.feature` reads `fixtures/accordion/`; a
+  slug with no fixtures is an error) and nothing turns it off. A test whose
+  planted markup is not a canonical page passes its own contract
+  (`createMarkupContract(slug)`) to `runFeature`, `runScenarios` or
+  `walkFeature`. A person approves a change to the rules.
 
 ### Bounds
 

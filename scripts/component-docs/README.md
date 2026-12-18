@@ -42,7 +42,8 @@ caller's arguments and current folder. A bad command line fails with a
   `TEXT_ENTRY_FIELD`.
 - `./css-imports`: the load hooks that record CSS imports of the built React
   package.
-- `./css-modules`: `classesIn`, `classOwners` and `modulesFor`.
+- `./css-modules`: `classesIn`, `classesInCss`, `attributeNamesIn`,
+  `rootClassesIn`, `classOwners` and `modulesFor`.
 - `./react-only`: `reactOnlyOutputProblems`, the output rule of a React-only
   page (public in React, internal in styles): its rendered output prints no
   Class column and names no internal class in a code panel. The guidance check

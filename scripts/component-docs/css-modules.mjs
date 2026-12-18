@@ -20,6 +20,47 @@ export function classesIn(html) {
   return classes
 }
 
+/**
+ * The `pathable-` classes in the selectors of a stylesheet's CSS text:
+ * comments and strings are stripped first, so a class named in either is not
+ * counted.
+ */
+export function classesInCss(css) {
+  const bare = css
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
+  return new Set(
+    [...bare.matchAll(/\.(pathable-[\w-]*)/gu)].map((match) => match[1]),
+  )
+}
+
+/** Every attribute name on an element in the markup. */
+export function attributeNamesIn(html) {
+  const names = new Set()
+  const visit = (node) => {
+    for (const attr of node.attrs ?? []) names.add(attr.name)
+    for (const child of node.childNodes ?? []) visit(child)
+    if (node.content) visit(node.content)
+  }
+  visit(parseFragment(html))
+  return names
+}
+
+/**
+ * The classes of the markup's top-level elements, from which a component
+ * checks that a fixture's top-level element carries its root class.
+ */
+export function rootClassesIn(html) {
+  const classes = new Set()
+  for (const node of parseFragment(html).childNodes) {
+    for (const attr of node.attrs ?? []) {
+      if (attr.name !== 'class') continue
+      for (const name of attr.value.split(/\s+/u)) if (name) classes.add(name)
+    }
+  }
+  return classes
+}
+
 /** A Map from each class a module owns to that module's name. */
 export function classOwners(manifest) {
   const owners = new Map()
