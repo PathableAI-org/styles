@@ -1,7 +1,7 @@
 'use client'
 
 import { use, type ReactNode } from 'react'
-import { AccordionContext } from './Accordion.js'
+import { AccordionContext, type AccordionHeadingLevel } from './Accordion.js'
 
 type AccordionButtonProps = {
   /** The section's ID, which is the panel's ID. */
@@ -21,7 +21,8 @@ export function AccordionButton({ id, children }: AccordionButtonProps) {
   if (accordion === null) {
     throw new Error('AccordionItem must be rendered inside an Accordion')
   }
-  const Heading = `h${accordion.headingLevel}` as const
+  const Heading =
+    `h${String(accordion.headingLevel)}` as `h${AccordionHeadingLevel}`
   return (
     <Heading className="pathable-accordion__heading">
       <button
@@ -29,7 +30,9 @@ export function AccordionButton({ id, children }: AccordionButtonProps) {
         className="pathable-accordion__button"
         aria-expanded={accordion.isExpanded(id)}
         aria-controls={id}
-        onClick={() => accordion.toggle(id)}
+        onClick={() => {
+          accordion.toggle(id)
+        }}
       >
         {children}
       </button>
