@@ -9,15 +9,17 @@
  *   the fixtures. Names only: a value is the behaviour's to change.
  * - A `style` attribute is never allowed.
  *
- * Only the component's own elements are checked: each element with a root
- * class of the fixtures, and its descendants. A state with no such element
- * fails. The rules (`allowedFor`, `checkMarkup`) are pure; the service
+ * Only the component's own elements are checked: each element with the
+ * component's root class `pathable-<slug>` (`pathable-accordion`), and its
+ * descendants. A state with no such element fails, and so does a component
+ * none of whose fixtures has a top-level element with that class. The rules (`allowedFor`, `checkMarkup`) are pure; the service
  * (`createMarkupContract`) reads the fixtures and the built styles and checks
  * a page. A person approves a change to these rules.
  */
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 
 import {
   attributeNamesIn,
@@ -35,13 +37,13 @@ const GOVERNED = /^(?:role|hidden|aria-[\w-]+|data-[\w-]+)$/u
 
 /**
  * What the fixtures allow: the class tokens in `fixtures` (markup strings)
- * that are also in `stylesClasses`, the governed attribute names, and the
- * root classes.
+ * that are also in `stylesClasses`, the governed attribute names, the classes
+ * of the fixtures' top-level elements, and the component's `root` class.
  *
- * @param {{ fixtures: string[], stylesClasses: Set<string> }} input
- * @returns {{ classes: Set<string>, attributes: Set<string>, rootClasses: Set<string> }}
+ * @param {{ fixtures: string[], stylesClasses: Set<string>, root: string }} input
+ * @returns {{ classes: Set<string>, attributes: Set<string>, rootClasses: Set<string>, root: string }}
  */
-export function allowedFor({ fixtures, stylesClasses }) {
+export function allowedFor({ fixtures, stylesClasses, root }) {
   const classes = new Set()
   const attributes = new Set()
   const rootClasses = new Set()
@@ -54,23 +56,21 @@ export function allowedFor({ fixtures, stylesClasses }) {
     }
     for (const name of rootClassesIn(html)) rootClasses.add(name)
   }
-  return { classes, attributes, rootClasses }
+  return { classes, attributes, rootClasses, root }
 }
 
 /**
  * A reached state's component elements, read in the page. It runs in the
  * browser, so it uses nothing from outside.
  *
- * @param {string[]} rootClasses
+ * @param {string} root The component's root class, without the dot.
  * @returns {{ tag: string, id: string, classes: string[], attributes: string[], style: boolean }[]}
  */
-export function snapshotComponent(rootClasses) {
+export function snapshotComponent(root) {
   const selected = new Set()
-  for (const root of document.querySelectorAll(
-    rootClasses.map((name) => `.${CSS.escape(name)}`).join(','),
-  )) {
-    selected.add(root)
-    for (const child of root.querySelectorAll('*')) selected.add(child)
+  for (const element of document.querySelectorAll(`.${CSS.escape(root)}`)) {
+    selected.add(element)
+    for (const child of element.querySelectorAll('*')) selected.add(child)
   }
   return [...selected].map((element) => ({
     tag: element.localName,
@@ -99,7 +99,7 @@ function nameOf({ tag, id, classes }) {
 export function checkMarkup(elements, allowed) {
   if (elements.length === 0) {
     return [
-      `no element with a root class of the component's fixtures (${[...allowed.rootClasses].map((name) => `.${name}`).join(', ')}) is on the page`,
+      `no element with the component's root class .${allowed.root} is on the page`,
     ]
   }
   const problems = []
@@ -134,13 +134,9 @@ function readStylesClasses(slug) {
     ),
   )
   const classes = new Set(classOwners(manifest).keys())
-  let internal
-  try {
-    internal = require.resolve(`@pathableai/styles/dist/internal/${slug}.css`)
-  } catch {
-    internal = undefined
-  }
-  if (internal !== undefined) {
+  const root = dirname(require.resolve('@pathableai/styles/package.json'))
+  const internal = join(root, 'dist', 'internal', `${slug}.css`)
+  if (existsSync(internal)) {
     for (const name of classesInCss(readFileSync(internal, 'utf8'))) {
       classes.add(name)
     }
@@ -162,15 +158,21 @@ export function createMarkupContract(slug) {
       `the markup contract needs canonical fixtures for "${slug}" (fixtures/${slug}/*.html); none were found`,
     )
   }
+  const root = `pathable-${slug}`
   const allowed = allowedFor({
     fixtures: [...record.fixtures.values()].map(({ html }) => html),
     stylesClasses: readStylesClasses(slug),
+    root,
   })
-  const rootClasses = [...allowed.rootClasses]
+  if (!allowed.rootClasses.has(root)) {
+    throw new Error(
+      `the markup contract needs a fixture of "${slug}" whose top-level element has the root class "${root}"; none has`,
+    )
+  }
   return {
     allowed,
     async check(page) {
-      const elements = await page.evaluate(snapshotComponent, rootClasses)
+      const elements = await page.evaluate(snapshotComponent, root)
       const problems = checkMarkup(elements, allowed)
       if (problems.length > 0) {
         throw new Error(

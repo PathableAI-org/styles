@@ -269,10 +269,13 @@ test('V-003: a button that reports expanded while its panel keeps hidden fails t
 
 // Planted after the reference behaviour: a collapsed panel is hidden by a rule
 // in a style element in the head, not by the hidden attribute, so it is still
-// not visible. The rule goes when the panel is expanded.
+// not visible. The fault keeps the ids of the panels it hides: a panel's id
+// joins the set when it collapses and leaves it, alone, when it expands, and
+// the sheet is written from the set.
 function collapsedPanelHiddenByStyle() {
   const sheet = document.createElement('style')
   document.head.append(sheet)
+  const hidden = new Set()
   for (const button of document.querySelectorAll('button[aria-controls]')) {
     button.addEventListener('click', () => {
       const panel = document.getElementById(
@@ -280,10 +283,13 @@ function collapsedPanelHiddenByStyle() {
       )
       if (button.getAttribute('aria-expanded') !== 'true') {
         panel.hidden = false
-        sheet.textContent = `#${CSS.escape(panel.id)} { display: none; }`
+        hidden.add(panel.id)
       } else {
-        sheet.textContent = ''
+        hidden.delete(panel.id)
       }
+      sheet.textContent = [...hidden]
+        .map((id) => `#${CSS.escape(id)} { display: none; }`)
+        .join('\n')
     })
   }
 }

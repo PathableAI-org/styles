@@ -170,8 +170,10 @@ Steps run through the registry's definitions, with the world
   compiled manifest's module classes and the classes of the component's
   internal stylesheet). A `role`, `hidden`, `aria-*` or `data-*` attribute
   name must be in the fixtures (names, never values). Any `style` attribute
-  fails. Only the component's own elements are checked: each element with a
-  root class of the fixtures, and its descendants; a state with none fails.
+  fails. Only the component's own elements are checked: each element with the
+  component's root class `pathable-<slug>` (`pathable-accordion`), and its
+  descendants; a state with none fails, and a component with no fixture whose
+  top-level element has that class is an error.
   The failure names the target, the example and the step or sequence, and each
   offending token or attribute with its element. The contract is built from
   the feature's file name (`accordion.feature` reads `fixtures/accordion/`; a

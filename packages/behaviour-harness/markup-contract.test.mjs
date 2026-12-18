@@ -16,7 +16,11 @@ const STYLES = new Set([
   'pathable-box__body',
 ])
 
-const allowed = allowedFor({ fixtures: FIXTURES, stylesClasses: STYLES })
+const allowed = allowedFor({
+  fixtures: FIXTURES,
+  stylesClasses: STYLES,
+  root: 'pathable-box',
+})
 
 const element = (overrides) => ({
   tag: 'div',
@@ -73,6 +77,7 @@ test('an undeclared role, aria-* or hidden attribute fails', () => {
     allowedFor({
       fixtures: ['<div class="pathable-box" aria-expanded="true"></div>'],
       stylesClasses: STYLES,
+      root: 'pathable-box',
     }),
   )
   assert.equal(problems.length, 3)
@@ -95,6 +100,26 @@ test('a fixture class missing from the styles class list is not allowed', () => 
   )
   assert.equal(problems.length, 1)
   assert.match(problems[0], /"pathable-undefined"/u)
+})
+
+test('a styles-list class absent from the component fixtures is not allowed', () => {
+  const stylesClasses = new Set([...STYLES, 'pathable-other'])
+  assert.equal(stylesClasses.has('pathable-other'), true)
+  assert.equal(
+    FIXTURES.some((html) => html.includes('pathable-other')),
+    false,
+  )
+  const withOther = allowedFor({
+    fixtures: FIXTURES,
+    stylesClasses,
+    root: 'pathable-box',
+  })
+  const problems = checkMarkup(
+    [element({ classes: ['pathable-box', 'pathable-other'] })],
+    withOther,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /"pathable-other"/u)
 })
 
 test('a state with no component element fails', () => {

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
+import { readFixtures } from '@pathableai/fixtures'
 import { loadFeature } from '../feature.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { createMarkupContract } from '../markup-contract.mjs'
@@ -33,9 +36,13 @@ const failuresWith = (page, fault) =>
     contract,
   })
 
+// A published class of another component: in the compiled manifest, in no
+// accordion fixture. The fault runs in the page, so it repeats the literal.
+const EXTRA_CLASS = 'pathable-tag'
+
 // Planted in the initial state.
 function extraClass() {
-  document.querySelector('.pathable-accordion').classList.add('pathable-extra')
+  document.querySelector('.pathable-accordion').classList.add('pathable-tag')
 }
 
 // Planted after the first click only.
@@ -71,9 +78,21 @@ test('the reference target over the canonical fixtures keeps the markup contract
 test('an extra class fails the run and names the target, example and state', async ({
   page,
 }) => {
+  const require = createRequire(import.meta.url)
+  const manifest = JSON.parse(
+    readFileSync(
+      require.resolve('@pathableai/styles/css/manifest.json'),
+      'utf8',
+    ),
+  )
+  const published = manifest.modules.flatMap(({ classes }) => classes)
+  const [record] = readFixtures(undefined, { folders: ['accordion'] })
+  const fixtureHtml = [...record.fixtures.values()].map(({ html }) => html)
+  expect(published).toContain(EXTRA_CLASS)
+  expect(fixtureHtml.join('\n')).not.toContain(EXTRA_CLASS)
   const failures = (await failuresWith(page, extraClass)).join('\n')
   expect(failures).toContain('markup contract')
-  expect(failures).toContain('"pathable-extra"')
+  expect(failures).toContain(`"${EXTRA_CLASS}"`)
   expect(failures).toContain('the target "reference"')
   expect(failures).toContain('example "default"')
   expect(failures).toContain('planted.feature:')

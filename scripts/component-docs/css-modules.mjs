@@ -47,8 +47,8 @@ export function attributeNamesIn(html) {
 }
 
 /**
- * The classes of the markup's top-level elements: the component's root
- * element classes, as its fixtures draw them.
+ * The classes of the markup's top-level elements, from which a component
+ * checks that a fixture's top-level element carries its root class.
  */
 export function rootClassesIn(html) {
   const classes = new Set()
