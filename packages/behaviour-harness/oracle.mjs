@@ -47,7 +47,7 @@ export const oraclePaths = [
     kind: 'mutation-testing configuration and threshold',
   },
   {
-    pattern: 'packages/behaviour-harness/contract/',
+    pattern: 'packages/behaviour-harness/markup-contract.mjs',
     kind: 'contract-check rules',
   },
 ]

@@ -18,7 +18,7 @@
 /packages/behaviour-harness/target.mjs @j-shilling
 /packages/behaviour-harness/axe-rules.mjs @j-shilling
 /packages/behaviour-harness/stryker.config.mjs @j-shilling
-/packages/behaviour-harness/contract/ @j-shilling
+/packages/behaviour-harness/markup-contract.mjs @j-shilling
 /packages/behaviour-harness/oracle.mjs @j-shilling
 /packages/behaviour-harness/oracle-guard.mjs @j-shilling
 /.claude/ @j-shilling
