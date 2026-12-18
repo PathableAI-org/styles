@@ -150,9 +150,8 @@ The `Mutation testing` workflow:
 The threshold applies to the mutants each run mutates. The score must stay at
 or above `breakThreshold` in
 [`stryker.config.mjs`](../../packages/behaviour-harness/stryker.config.mjs).
-It is `null` until the maintainer sets it from the first full run (issue 1168);
-while it is `null` the summary says no threshold is set and nothing
-fails on the score. Stryker's own `thresholds.break` stays `null`: the gate is
+The maintainer set it to 55 from the first full run (issue 1168), which scored
+55.88%. Stryker's own `thresholds.break` stays `null`: the gate is
 `mutation-summary.mjs`, which recomputes the score without the equivalent
 mutants and exits non-zero below `breakThreshold`, failing the job. Stryker's
 own exit still fails a crashed run. The configuration is an oracle path, so a

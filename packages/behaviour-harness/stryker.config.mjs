@@ -46,10 +46,10 @@ assertBoundsNotLowered()
  */
 export const equivalentMutants = []
 
-// The maintainer sets the number from the first full run (issue #1168).
-// `mutation-summary.mjs` fails the job when the score, recomputed without the
-// equivalent mutants, is below it. While it is null nothing fails on the score.
-export const breakThreshold = null
+// The maintainer set 55 from the first full run (issue #1168), which scored
+// 55.88% (57 of 102 mutants detected). `mutation-summary.mjs` fails the job
+// when the score, recomputed without the equivalent mutants, is below it.
+export const breakThreshold = 55
 
 // `STRYKER_MUTATE` (a JSON array of `path` or `path:start-end` patterns, from
 // mutation-scope.mjs) narrows a run to the changed lines; unset, every
