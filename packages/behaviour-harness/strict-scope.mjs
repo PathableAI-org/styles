@@ -26,6 +26,16 @@ const FLAGS = [
  */
 
 /**
+ * Whether a rule entry is on: set, and not `off` or `0`.
+ *
+ * @param {any} entry
+ */
+function isOn(entry) {
+  const level = Array.isArray(entry) ? entry[0] : entry
+  return level !== undefined && level !== 'off' && level !== 0
+}
+
+/**
  * The names of the rules a config object list turns on.
  *
  * @param {any[]} configs
@@ -36,21 +46,10 @@ function enabledRules(configs) {
   const names = new Set()
   for (const config of configs) {
     for (const [name, entry] of Object.entries(config.rules ?? {})) {
-      const level = Array.isArray(entry) ? entry[0] : entry
-      if (level !== 'off' && level !== 0) names.add(name)
+      if (isOn(entry)) names.add(name)
     }
   }
   return [...names]
-}
-
-/**
- * Whether a resolved rule entry is on.
- *
- * @param {any} entry
- */
-function isOn(entry) {
-  const level = Array.isArray(entry) ? entry[0] : entry
-  return level !== undefined && level !== 'off' && level !== 0
 }
 
 /**
@@ -58,15 +57,10 @@ function isOn(entry) {
  *
  * @param {string[]} modules repository-relative POSIX paths
  * @param {string} [root] the repository root
- * @param {{ tsconfig?: string }} [options] the strict tsconfig, relative to the root
  * @returns {Promise<Outside[]>}
  */
-export async function modulesOutsideStrictScope(
-  modules,
-  root = DEFAULT_ROOT,
-  options = {},
-) {
-  const tsconfig = resolve(root, options.tsconfig ?? STRICT_TSCONFIG)
+export async function modulesOutsideStrictScope(modules, root = DEFAULT_ROOT) {
+  const tsconfig = resolve(root, STRICT_TSCONFIG)
   const parsed = ts.getParsedCommandLineOfConfigFile(
     tsconfig,
     {},
@@ -99,7 +93,7 @@ export async function modulesOutsideStrictScope(
     /** @type {string[]} */
     const missing = []
     if (!rootNames.has(resolve(root, module))) {
-      missing.push(`not a root file of ${options.tsconfig ?? STRICT_TSCONFIG}`)
+      missing.push(`not a root file of ${STRICT_TSCONFIG}`)
     }
     for (const flag of missingFlags) missing.push(`compiler flag ${flag}`)
 

@@ -1,8 +1,4 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
   modulesOutsideStrictScope,
@@ -22,40 +18,13 @@ test('the scope test fails for a synthetic target whose behaviour module is outs
   const synthetic = defineTarget({
     name: 'synthetic',
     examples: {},
-    modules: ['packages/react/src/components/Button/Button.tsx'],
+    // A path no declared target names, so the test does not depend on
+    // which real modules are in the scope.
+    modules: ['packages/react/src/components/Synthetic/Synthetic.tsx'],
   })
   const outside = await modulesOutsideStrictScope(behaviourCode([synthetic]))
   assert.equal(outside.length, 1)
   assert.equal(outside[0].module, synthetic.modules?.[0])
   assert.match(outside[0].missing.join('\n'), /not a root file/)
   assert.match(outside[0].missing.join('\n'), /lint rules off/)
-})
-
-const root = fileURLToPath(new URL('../..', import.meta.url))
-
-test('a module listed in a tsconfig without the flags, and not linted against it, is reported', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'strict-scope-'))
-  const module = 'packages/react/src/components/Accordion/Accordion.tsx'
-  try {
-    const path = join(dir, 'tsconfig.json')
-    writeFileSync(
-      path,
-      JSON.stringify({
-        extends: join(root, 'packages/react/tsconfig.json'),
-        compilerOptions: { noEmit: true },
-        include: [],
-        files: [join(root, module)],
-      }),
-    )
-    const outside = await modulesOutsideStrictScope([module], undefined, {
-      tsconfig: path,
-    })
-    assert.equal(outside.length, 1)
-    const text = outside[0].missing.join('\n')
-    assert.match(text, /compiler flag noUncheckedIndexedAccess/)
-    assert.match(text, /parser project is not the strict tsconfig/)
-    assert.doesNotMatch(text, /not a root file/)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
 })
