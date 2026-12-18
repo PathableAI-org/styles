@@ -19,3 +19,6 @@ there.
 - Every target but `reference` names its behaviour `modules`; the oracle guard
   reads them. A change to an oracle path together with a behaviour module
   needs a person's `oracle-approved` label.
+- The markup contract's rules live only in `markup-contract.mjs`; a person
+  approves a change to them. They read the fixtures and the built styles; they
+  never read the implementation under test, and nothing turns them off.

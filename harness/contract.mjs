@@ -55,7 +55,11 @@ import {
 } from '@pathableai/fixtures'
 
 import { fixturesFromArgv, foldersFromArgv } from './fixtures-root.mjs'
-import { classOwners, classesIn } from '@pathableai/component-docs/css-modules'
+import {
+  classOwners,
+  classesIn,
+  classesInCss,
+} from '@pathableai/component-docs/css-modules'
 import { readManifest } from './modules.mjs'
 import { readPublicExports } from './react-examples.mjs'
 
@@ -135,12 +139,7 @@ export function checkFolder(
 export function internalClassesOf(slug) {
   const path = internalCssPath(slug)
   if (path === undefined) return new Set()
-  const css = readFileSync(path, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//gu, '')
-    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
-  return new Set(
-    [...css.matchAll(/\.(pathable-[\w-]*)/gu)].map((match) => match[1]),
-  )
+  return classesInCss(readFileSync(path, 'utf8'))
 }
 
 /**

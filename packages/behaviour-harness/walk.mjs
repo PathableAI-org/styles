@@ -1,6 +1,6 @@
 /**
  * Invariant walks: action sequences against a rendered example, checking
- * every invariant scenario and axe after every step.
+ * every invariant scenario, the markup contract and axe after every step.
  *
  * - The exhaustive walk tries every sequence over the page's actions up to
  *   the configured length on the example's default rendering.
@@ -13,6 +13,7 @@
  * order among those of that length.
  */
 
+import { contractForFeature } from './markup-contract.mjs'
 import { drawConfiguration, mulberry32, sequences } from './walk-plan.mjs'
 
 /** The key steps every walk may use, besides one press per expandable button. */
@@ -58,10 +59,10 @@ async function render(page, target, example, options) {
 }
 
 /**
- * Checks the current state: every applicable invariant scenario, then axe.
+ * Checks the current state: every applicable invariant scenario, then the markup contract and axe.
  * Throws an Error naming what failed.
  */
-async function checkState(world, { invariants, runner, axe }) {
+async function checkState(world, { invariants, runner, axe, contract }) {
   for (const invariant of invariants) {
     for (const step of invariant.steps) {
       try {
@@ -74,6 +75,7 @@ async function checkState(world, { invariants, runner, axe }) {
       }
     }
   }
+  await contract.check(world.page)
   await axe.check(world.page)
 }
 
@@ -121,12 +123,13 @@ export async function walkConfiguration({
   invariants,
   runner,
   axe,
+  contract,
   length,
 }) {
   const applicable = invariants.filter(
     (invariant) => invariant.example === null || invariant.example === example,
   )
-  const context = { invariants: applicable, runner, axe }
+  const context = { invariants: applicable, runner, axe, contract }
   let world = await render(page, target, example, options)
   try {
     await checkState(world, context)
@@ -164,14 +167,27 @@ function formatFailure({ target, example, header, configuration, failure }) {
  * @param {any} page A Playwright page.
  * @param {ReturnType<import('./feature.mjs').loadFeature>} model
  * @param {ReturnType<import('./walk-config.mjs').walkBounds>} bounds
- * @param {{ runner: any, axe: any }} services
+ * @param {{ runner: any, axe: any, contract?: { check(page: any): Promise<void> } }} services
+ *   The contract defaults to the one of the feature's component.
  * @returns {Promise<string[]>}
  */
-export async function walkFeature(page, model, bounds, { runner, axe }) {
+export async function walkFeature(
+  page,
+  model,
+  bounds,
+  { runner, axe, contract = contractForFeature(model) },
+) {
   const failures = []
   for (const target of model.targets) {
     const examples = Object.keys(target.examples)
-    const shared = { page, target, invariants: model.invariants, runner, axe }
+    const shared = {
+      page,
+      target,
+      invariants: model.invariants,
+      runner,
+      axe,
+      contract,
+    }
     for (const example of examples) {
       const failure = await walkConfiguration({
         ...shared,
