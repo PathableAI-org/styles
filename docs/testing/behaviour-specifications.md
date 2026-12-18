@@ -133,7 +133,11 @@ The `Mutation testing` workflow:
   lines and only its own group of mutators, in its own parallel job with two
   Stryker workers. A scoped run with no mutant on the changed lines skips. The shard
   reports are merged into the one `Mutation testing` check, which fails when
-  any shard job fails or the merged gate fails.
+  any shard job fails or the merged gate fails. The merge keeps each mutant
+  once, the copy a shard ran, and judges only the mutants an unsharded run of
+  the run's patterns generates; the summary says how many it dropped as
+  outside that set. A scoped run's diff is taken from the merge base, and only
+  behaviour files the pull request's file list names keep their ranges.
 - The job summary (`mutation-summary.mjs`) says whether the run was full or
   scoped and how many shards it merged, and gives the score, the counts
   (killed, survived, timeout, no coverage, errors), every surviving mutant and
@@ -159,7 +163,8 @@ An equivalent mutant is recorded only in `equivalentMutants` in that
 configuration, as `{ file, mutator, replacement, start, end, reason }` that
 matches exactly one mutant of Stryker's JSON report. The summary leaves a
 matched mutant out of the score and lists it with its reason, and fails when an
-entry matches no mutant (a stale entry) or more than one. An inline
+entry matches no mutant in a full run (a stale entry; in a scoped run it is
+out of scope and skipped) or more than one in any run. An inline
 `Stryker disable` comment is a suppression and is forbidden; a unit test fails
 on one in behaviour code and on an entry with no reason.
 

@@ -34,13 +34,13 @@ import { behaviourCode } from './target.mjs'
 import { targets } from './targets.mjs'
 
 /** The most parallel jobs a run is split across. */
-export const SHARDS = 6
+const SHARDS = 6
 
 /**
  * The fewest mutants a scoped run gives each shard. Every shard pays for its
  * own build and unmutated run, so a small scoped run uses fewer jobs.
  */
-export const MUTANTS_PER_SCOPED_SHARD = 8
+const MUTANTS_PER_SCOPED_SHARD = 8
 
 /**
  * @typedef {string | { filename: string, previous_filename?: string }} ChangedFile
@@ -56,7 +56,7 @@ export const MUTANTS_PER_SCOPED_SHARD = 8
  * @param {(file: string) => number} lineCount
  * @returns {Range[]}
  */
-export function changedRanges(diff, lineCount) {
+function changedRanges(diff, lineCount) {
   /** @type {Range[]} */
   const ranges = []
   let file = null
@@ -97,16 +97,15 @@ function merge(ranges) {
 }
 
 /**
- * The mutants of the given files, by mutator name, as Stryker's own
- * instrumenter generates them. A `ranges` list keeps only the mutants whose
- * node lies wholly inside a range, the rule Stryker applies to a `mutate`
- * line range: a mutant that crosses a range's edge is dropped.
+ * Stryker's own instrumenter on the given files. A `ranges` list keeps only
+ * the mutants whose node lies wholly inside a range, the rule Stryker applies
+ * to a `mutate` line range: a mutant that crosses a range's edge is dropped.
  *
  * @param {string[]} files
  * @param {Range[] | null} ranges 1-based inclusive line ranges, or all lines.
- * @returns {Promise<Map<string, number>>}
+ * @param {string[]} excludedMutations mutator names Stryker leaves out
  */
-export async function countMutants(files, ranges) {
+async function instrument(files, ranges, excludedMutations) {
   const { Instrumenter } = await import('@stryker-mutator/instrumenter')
   const quiet = () => {}
   const logger = {
@@ -133,12 +132,76 @@ export async function countMutants(files, ranges) {
   }))
   const result = await new Instrumenter(logger).instrument(input, {
     plugins: null,
-    excludedMutations: [],
+    excludedMutations,
     ignorers: [],
     noHeader: true,
   })
+  return result.mutants
+}
+
+/**
+ * The identity of a mutant across reports: its file, mutator, replacement and
+ * 1-based location, the form Stryker's JSON report uses.
+ *
+ * @param {string} file
+ * @param {{ mutatorName: string, replacement?: string, location: { start: { line: number, column: number }, end: { line: number, column: number } } }} mutant
+ */
+export function mutantKey(file, mutant) {
+  const { start, end } = mutant.location
+  return `${file}|${mutant.mutatorName}|${mutant.replacement ?? ''}|${start.line}:${start.column}-${end.line}:${end.column}`
+}
+
+/**
+ * The identities of the mutants an unsharded run of the `mutate` patterns
+ * generates: every mutator, no exclusion. A run split by mutator exclusion can
+ * keep a few mutants this set lacks (Stryker's empty-expression and method
+ * filters look at sibling mutants), so the summary judges this set only.
+ *
+ * @param {string[]} mutate Stryker `mutate` patterns: `path` or `path:start-end`.
+ * @returns {Promise<Set<string>>}
+ */
+export async function unshardedMutantKeys(mutate) {
+  /** @type {Range[]} */
+  const ranges = []
+  for (const pattern of mutate) {
+    const match = /^(.*?)(?::(\d+)-(\d+))?$/.exec(pattern)
+    ranges.push({
+      file: match[1],
+      start: match[2] ? Number(match[2]) : 1,
+      end: match[3] ? Number(match[3]) : Number.MAX_SAFE_INTEGER - 1,
+    })
+  }
+  const files = [...new Set(ranges.map((range) => range.file))]
+  const mutants = await instrument(files, ranges, [])
+  // The instrumenter counts lines and columns from 0; the report from 1.
+  const oneBased = ({ line, column }) => ({
+    line: line + 1,
+    column: column + 1,
+  })
+  return new Set(
+    mutants.map((mutant) =>
+      mutantKey(mutant.fileName, {
+        ...mutant,
+        location: {
+          start: oneBased(mutant.location.start),
+          end: oneBased(mutant.location.end),
+        },
+      }),
+    ),
+  )
+}
+
+/**
+ * The mutants of the given files, by mutator name, as Stryker's own
+ * instrumenter generates them.
+ *
+ * @param {string[]} files
+ * @param {Range[] | null} ranges
+ * @returns {Promise<Map<string, number>>}
+ */
+async function countMutants(files, ranges) {
   const counts = new Map()
-  for (const mutant of result.mutants) {
+  for (const mutant of await instrument(files, ranges, [])) {
     counts.set(mutant.mutatorName, (counts.get(mutant.mutatorName) ?? 0) + 1)
   }
   return counts
@@ -155,7 +218,7 @@ export async function countMutants(files, ranges) {
  * @param {number} count
  * @returns {{ mutators: string[], mutants: number }[]}
  */
-export function groupMutators(counts, names, count) {
+function groupMutators(counts, names, count) {
   const unknown = [...counts.keys()].filter((name) => !names.includes(name))
   if (unknown.length > 0) {
     throw new Error(`unknown mutator name: ${unknown.join(', ')}`)
@@ -194,12 +257,7 @@ const patterns = (ranges) =>
  *   files?: ChangedFile[],
  *   diff?: string,
  *   event?: string,
- *   behaviourCode?: string[],
- *   lineCount?: (file: string) => number,
- *   mutatorNames?: string[],
  * }} input
- *   `behaviourCode` replaces the declared targets' modules and `lineCount`
- *   reads a file's length (for tests).
  * @returns {Promise<{
  *   mode: 'skip' | 'full' | 'scoped',
  *   reason: string,
@@ -208,13 +266,11 @@ const patterns = (ranges) =>
  *   oracle: string[],
  * }>}
  */
-export async function plan(input) {
+async function plan(input) {
   const { files: changed = [], diff = '', event = 'pull_request' } = input
-  const code = input.behaviourCode ?? behaviourCode(targets)
-  const lineCount =
-    input.lineCount ??
-    ((file) => readFileSync(file, 'utf8').split('\n').length - 1)
-  const names = input.mutatorNames ?? allMutatorNames()
+  const code = behaviourCode(targets)
+  const lineCount = (file) => readFileSync(file, 'utf8').split('\n').length - 1
+  const names = allMutatorNames()
   const wholeFile = (file) => ({ file, start: 1, end: lineCount(file) })
 
   const fullShards = async () => {
@@ -279,8 +335,11 @@ export async function plan(input) {
       )
       .map((file) => file.filename),
   )
+  // Only a behaviour file the pull request's file list names keeps its
+  // ranges: the diff is read from the merge base and is not the list.
+  const named = new Set(codeFiles)
   const fromDiff = changedRanges(diff, lineCount).filter(
-    (range) => codeSet.has(range.file) && !renamed.has(range.file),
+    (range) => named.has(range.file) && !renamed.has(range.file),
   )
   const covered = new Set(fromDiff.map((range) => range.file))
   const whole = codeFiles

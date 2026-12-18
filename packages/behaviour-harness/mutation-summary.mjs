@@ -7,7 +7,9 @@
  *
  * Run as `node mutation-summary.mjs <seconds> <full|scoped> <report.json>...`,
  * with the run's wall-clock seconds and one report per shard (merged into
- * one), it prints the Markdown and exits 1 when the gate fails
+ * one), and the run's `mutate` patterns in `STRYKER_MUTATE` (unset: all
+ * behaviour code). Only the mutants an unsharded run of those patterns
+ * generates are judged. It prints the Markdown and exits 1 when the gate fails
  * (stale or ambiguous equivalent-mutant entry, or a score below
  * `breakThreshold` in stryker.config.mjs).
  */
@@ -15,9 +17,12 @@
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { mutantKey, unshardedMutantKeys } from './mutation-scope.mjs'
+import { behaviourCode } from './target.mjs'
+import { targets } from './targets.mjs'
 
 /** The wall-clock budget of one mutation run, in minutes. */
-export const BUDGET_MINUTES = 20
+const BUDGET_MINUTES = 20
 
 const SURVIVING = new Set(['Survived', 'NoCoverage'])
 
@@ -28,10 +33,13 @@ const SURVIVING = new Set(['Survived', 'NoCoverage'])
  * leaving out ignored, compile-error and runtime-error mutants.
  *
  * @param {any} report A Stryker JSON report.
- * @param {{ equivalentMutants?: any[], breakThreshold?: number | null }} [config]
+ * @param {{ equivalentMutants?: any[], breakThreshold?: number | null, mode?: string }} [config]
+ *   An entry that matches no mutant is stale only in a `full` run; in a
+ *   `scoped` run it is outside the mutated mutants and is skipped. An entry
+ *   that matches more than one mutant fails in every mode.
  */
-export function summarize(report, config = {}) {
-  const { equivalentMutants = [], breakThreshold = null } = config
+function summarize(report, config = {}) {
+  const { equivalentMutants = [], breakThreshold = null, mode } = config
   const counts = {
     killed: 0,
     survived: 0,
@@ -98,6 +106,7 @@ export function summarize(report, config = {}) {
   equivalentMutants.forEach((entry, index) => {
     const name = `${entry.file}:${entry.start.line}:${entry.start.column} ${entry.mutator}`
     if (matches[index] === 0) {
+      if (mode === 'scoped') return
       problems.push(
         `stale equivalent-mutant entry, it matches no mutant: ${name}`,
       )
@@ -131,18 +140,34 @@ export function summarize(report, config = {}) {
 }
 
 /**
- * Merge the reports of shards: each file's mutants are concatenated.
+ * Merge the reports of shards. A shard's report also lists the other shards'
+ * mutants as Ignored (their mutators are excluded), so each mutant identity
+ * (file, mutator, replacement, location) keeps the copy a shard ran, and a
+ * mutant Ignored in every shard stays once, Ignored.
  *
  * @param {any[]} reports
  */
-export function mergeReports(reports) {
+function mergeReports(reports) {
   /** @type {Record<string, any>} */
   const files = {}
+  /** @type {Map<string, { file: string, mutant: any }>} */
+  const byKey = new Map()
   for (const report of reports) {
     for (const [file, result] of Object.entries(report.files ?? {})) {
-      files[file] = {
-        ...result,
-        mutants: [...(files[file]?.mutants ?? []), ...(result.mutants ?? [])],
+      files[file] ??= { ...result, mutants: [] }
+      for (const mutant of result.mutants ?? []) {
+        const key = mutantKey(file, mutant)
+        const kept = byKey.get(key)
+        if (!kept) {
+          byKey.set(key, { file, mutant })
+          files[file].mutants.push(mutant)
+        } else if (
+          kept.mutant.status === 'Ignored' &&
+          mutant.status !== 'Ignored'
+        ) {
+          files[file].mutants[files[file].mutants.indexOf(kept.mutant)] = mutant
+          kept.mutant = mutant
+        }
       }
     }
   }
@@ -150,14 +175,37 @@ export function mergeReports(reports) {
 }
 
 /**
+ * Keep only the mutants whose identity an unsharded run generates.
+ *
+ * @param {any} report
+ * @param {Set<string>} keys
+ * @returns {{ report: any, dropped: number }}
+ */
+function restrictToMutants(report, keys) {
+  let dropped = 0
+  /** @type {Record<string, any>} */
+  const files = {}
+  for (const [file, result] of Object.entries(report.files ?? {})) {
+    const mutants = (result.mutants ?? []).filter((mutant) => {
+      const inside = keys.has(mutantKey(file, mutant))
+      if (!inside) dropped++
+      return inside
+    })
+    files[file] = { ...result, mutants }
+  }
+  return { report: { ...report, files }, dropped }
+}
+
+/**
  * @param {any} report
  * @param {number} seconds The run's wall-clock time.
  * @param {Parameters<typeof summarize>[1]} [config]
- * @param {{ mode?: string, shards?: number }} [run] Whether the run was full or
- *   scoped, and how many shard reports were merged.
+ * @param {{ mode?: string, shards?: number, dropped?: number }} [run] Whether the
+ *   run was full or scoped, how many shard reports were merged and how many
+ *   mutants fell outside the unsharded set.
  */
-export function renderSummary(report, seconds, config, run = {}) {
-  const result = summarize(report, config)
+function renderSummary(report, seconds, config, run = {}) {
+  const result = summarize(report, { ...config, mode: run.mode })
   const { score, counts, survivors, excluded, problems } = result
   const minutes = seconds / 60
   const within = minutes <= BUDGET_MINUTES
@@ -169,6 +217,9 @@ export function renderSummary(report, seconds, config, run = {}) {
           `- Run: ${run.mode}, ${run.shards} shard${run.shards === 1 ? '' : 's'} merged`,
         ]
       : []),
+    ...(run.dropped === undefined
+      ? []
+      : [`- Dropped as outside the unsharded set: ${run.dropped}`]),
     `- Mutation score: ${score === null ? 'none (no mutants)' : `${score.toFixed(2)}%`}`,
     `- Killed: ${counts.killed}`,
     `- Survived: ${counts.survived}`,
@@ -210,14 +261,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { equivalentMutants, breakThreshold } =
     await import('./stryker.config.mjs')
   const [seconds, mode, ...paths] = process.argv.slice(2)
-  const report = mergeReports(
-    paths.map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+  // The run's `mutate` patterns, as the config reads them.
+  const mutate = process.env.STRYKER_MUTATE
+    ? JSON.parse(process.env.STRYKER_MUTATE)
+    : behaviourCode(targets)
+  const { report, dropped } = restrictToMutants(
+    mergeReports(paths.map((path) => JSON.parse(readFileSync(path, 'utf8')))),
+    await unshardedMutantKeys(mutate),
   )
-  const config = { equivalentMutants, breakThreshold }
+  const config = { equivalentMutants, breakThreshold, mode }
   process.stdout.write(
     renderSummary(report, Number(seconds), config, {
       mode,
       shards: paths.length,
+      dropped,
     }),
   )
   if (!summarize(report, config).pass) process.exitCode = 1
