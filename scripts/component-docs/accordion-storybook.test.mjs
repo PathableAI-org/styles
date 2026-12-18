@@ -56,6 +56,33 @@ describe('component docs: the real accordion page in the Storybook', () => {
     )
   })
 
+  it('exports the example elements, outside the stories, for the conformance stories', () => {
+    assert.match(stories, /excludeStories: \['examples'\]/u)
+    assert.match(
+      stories,
+      /export const examples: Record<string, React\.ReactElement> = \{/u,
+    )
+    for (const state of states) {
+      assert.match(stories, new RegExp(`^ {2}"${state}": \\($`, 'mu'))
+    }
+  })
+
+  it('exports, for each state, the same JSX as its story renders', () => {
+    const squash = (text) => text.replace(/\s+/gu, ' ').trim()
+    for (const state of states) {
+      const inline = new RegExp(
+        `mount\\(\\s*"${state}",\\s*([\\s\\S]*?)\\s*\\),\\s*parameters:`,
+        'u',
+      ).exec(stories)
+      const exported = new RegExp(
+        `^ {2}"${state}": \\(\\n([\\s\\S]*?)\\n {2}\\),`,
+        'mu',
+      ).exec(stories)
+      assert.ok(inline && exported, `${state} has both copies`)
+      assert.equal(squash(exported[1]), squash(inline[1]), state)
+    }
+  })
+
   it('shows only JSX in the code panel, with no HTML and no class name', () => {
     const panels = [
       ...stories.matchAll(/componentDocs: \{([\s\S]*?)\n {4}\}/gu),

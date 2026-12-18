@@ -1,4 +1,4 @@
-@target:reference
+@target:reference @target:react @target:react-controlled
 Feature: Accordion
   The accordion's behaviour: toggling a section by pointer and by keyboard,
   single-open and multiple-open modes, moving between the section buttons,

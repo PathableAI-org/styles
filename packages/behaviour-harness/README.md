@@ -67,6 +67,34 @@ that fixture's configuration. `defineTarget` in
 [`target.mjs`](target.mjs) validates the shape; [`targets.mjs`](targets.mjs)
 lists the declared targets.
 
+The `react` and `react-controlled` targets run the same four examples against
+`@pathableai/react`'s `Accordion` in the built Storybook
+(`pnpm --filter @pathable/storybook build`), which the harness serves over
+HTTP from `apps/storybook/storybook-static` and loads in the page
+([`browser/storybook-server.mjs`](browser/storybook-server.mjs)). The build
+must exist, or the first render fails and names the build command; `pnpm test`
+and `pnpm check` need no build. `react` holds the state in the accordion
+(`defaultExpanded`); `react-controlled` holds it in a parent
+(`expanded` and `onExpandedChange`). The planted fault checks the variant where the DOM does not follow a changed
+`expanded`. The variant that falls back to the accordion's own state renders
+the same DOM as a working accordion under any parent that stores what the
+accordion reports, so no behaviour step can see it;
+`packages/react/src/components/Accordion/__tests__/Accordion.test.tsx`
+('follows expanded and does not change by itself') covers it.
+
+With no options, an example loads the story of its canonical fixture: the
+generated story `component-examples-accordion--<state>` for `react`, and
+`conformance-accordion--controlled-<state>` for `react-controlled`, which wraps
+the same fixture element. Given a walk configuration, it loads a conformance
+story of the same example that takes `panels` and `open` as Storybook args in
+the story URL (`iframe.html?id=...&args=panels:3;open[0]:1`) and renders a real
+`Accordion` in the example's mode and border, with sections "Section 1" to
+"Section N". The stories are
+[`apps/storybook/conformance/accordion.stories.tsx`](../../apps/storybook/conformance/accordion.stories.tsx);
+the fixture elements come from the generated stories file, which exports
+them. The stories are hidden from the docs, and `packages/react/src` has no
+branch for tests.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -78,8 +106,13 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
 
 - `pnpm --filter @pathableai/behaviour-harness test` runs the package's tests.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the browser
-  tests (Playwright; the styles build must exist). `pnpm test` launches no
-  browser.
+  tests of the `reference` Playwright project: every spec file except
+  `react.spec.mjs`, so a new spec file lands there by default (the styles build
+  must exist). `pnpm test` launches no browser.
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
+  specification, the walks and the planted faults on the `react` and
+  `react-controlled` targets (the styles build and the Storybook build must
+  exist).
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the
   `<slug>.feature` of each page interactive in any package, found through
@@ -89,7 +122,11 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   prints `file:line: message` for each problem.
 
 `test` and `check` run in `pnpm test:tooling`; `test:browser` runs in CI in
-the "Behaviour harness" job, which `CI result` requires. Contributor guide:
+the "Behaviour harness" job and `test:browser:react` in the "Behaviour harness"
+jobs of the React targets, one per target, which build the styles and
+Storybook first and select the target's tests with
+`--grep "the <target> target"` (every title in `react.spec.mjs` names one
+target). `CI result` requires them all. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).
 
 ## Running a feature
@@ -148,3 +185,8 @@ about 9 minutes outside the test runner. Under the Playwright test runner
 each page call costs a little more than the one before it in the same test,
 so the browser tests run it as one test per part: the scenarios, each
 example's exhaustive walk (about 4 minutes each) and the random runs.
+Each React target takes about 18 minutes in the same split (an exhaustive walk
+takes 4 to 6 minutes per example, since each walk step loads a story), 36
+minutes for both, measured at the default bounds; CI runs the two targets in
+separate jobs, so a run takes about 18 minutes; at length 1 with one random
+run of length 1, both targets with all planted faults take about 1.4 minutes.
