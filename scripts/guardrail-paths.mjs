@@ -4,7 +4,10 @@
  * one list; keep CODEOWNERS in step with it.
  */
 
-import { oraclePaths } from '@pathableai/behaviour-harness/oracle'
+import {
+  matchesPattern,
+  oraclePaths,
+} from '@pathableai/behaviour-harness/oracle'
 
 /**
  * A pattern ending in `/` is a directory prefix; otherwise `**\/` matches any leading directories and `*` any run of
@@ -45,18 +48,5 @@ export const guardrailPaths = [
   'docs/engineering/',
 ]
 
-const globSource = (pattern) =>
-  pattern
-    .split(/(\*\*\/|\*)/)
-    .map((part) => {
-      if (part === '**/') return '(?:.*/)?'
-      if (part === '*') return '[^/]*'
-      return part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    })
-    .join('')
-
-/** Whether a repository-relative path matches one pattern from `guardrailPaths`. */
-export const matchesPattern = (path, pattern) =>
-  pattern.endsWith('/')
-    ? path.startsWith(pattern)
-    : new RegExp(`^${globSource(pattern)}$`).test(path)
+/** Whether a repository-relative path matches one pattern from `guardrailPaths`: the oracle module's one matcher. */
+export { matchesPattern }

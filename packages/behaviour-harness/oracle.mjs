@@ -7,7 +7,8 @@
  * oracle path together with behaviour code.
  *
  * Patterns use the syntax of `guardrailPaths`: a trailing `/` is a directory
- * prefix, and `*` matches any run of characters within one path segment. This
+ * prefix, `**\/` matches any leading directories, and `*` matches any run of
+ * characters within one path segment. This
  * module imports nothing, so the repository root can import it cheaply.
  */
 
@@ -53,17 +54,24 @@ export const oraclePaths = [
 
 const globSource = (pattern) =>
   pattern
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('[^/]*')
+    .split(/(\*\*\/|\*)/)
+    .map((part) => {
+      if (part === '**/') return '(?:.*/)?'
+      if (part === '*') return '[^/]*'
+      return part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    })
+    .join('')
 
 /**
- * Whether a repository-relative path matches one oracle pattern.
+ * The one glob matcher, shared with `scripts/guardrail-paths.mjs`: whether a
+ * repository-relative path matches one pattern. A pattern ending in `/` is a
+ * directory prefix; otherwise `**\/` matches any leading directories and `*`
+ * any run of characters within one path segment.
  *
  * @param {string} path
  * @param {string} pattern
  */
-export const matchesOraclePattern = (path, pattern) =>
+export const matchesPattern = (path, pattern) =>
   pattern.endsWith('/')
     ? path.startsWith(pattern)
     : new RegExp(`^${globSource(pattern)}$`).test(path)
@@ -75,4 +83,4 @@ export const matchesOraclePattern = (path, pattern) =>
  * @param {string} path
  */
 export const oracleMatches = (path) =>
-  oraclePaths.filter(({ pattern }) => matchesOraclePattern(path, pattern))
+  oraclePaths.filter(({ pattern }) => matchesPattern(path, pattern))

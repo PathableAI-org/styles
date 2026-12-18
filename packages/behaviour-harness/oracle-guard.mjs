@@ -25,10 +25,11 @@ export const MARKER = '<!-- oracle-guard -->'
 /**
  * @typedef {{
  *   event: { name: 'pull_request' | 'merge_group', action?: string },
- *   files: string[],
+ *   files: (string | { filename: string, previous_filename?: string })[],
  *   labels: string[],
  *   timeline: { event: 'labeled' | 'unlabeled', label: string, at: string, actorType: string }[],
  *   pushedAt: string,
+ *   forcePushes?: string[],
  *   headSha?: string,
  *   hasComment?: boolean,
  *   behaviourCode?: string[],
@@ -41,13 +42,23 @@ export const MARKER = '<!-- oracle-guard -->'
 export function decide(input) {
   const {
     event,
-    files = [],
+    files: changed = [],
     labels = [],
     timeline = [],
-    pushedAt,
+    forcePushes = [],
     headSha = 'unknown',
     hasComment = false,
   } = input
+  // The latest push is the later of the head's first run and the last force push.
+  const pushedMs = Math.max(
+    Date.parse(input.pushedAt),
+    ...forcePushes.map((at) => Date.parse(at)),
+  )
+  const files = changed.flatMap((file) =>
+    typeof file === 'string'
+      ? [file]
+      : [file.filename, file.previous_filename ?? file.filename],
+  )
   const code = new Set(input.behaviourCode ?? behaviourCode(targets))
   const oracleFiles = [...new Set(files)].filter(
     (file) => oracleMatches(file).length > 0,
@@ -59,12 +70,15 @@ export function decide(input) {
     .filter((entry) => entry.label === APPROVED_LABEL)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
     .at(-1)
+  const synchronizing = event.action === 'synchronize'
+  const afterPush = last !== undefined && Date.parse(last.at) > pushedMs
   const approved =
     flagged &&
+    !synchronizing &&
     present &&
     last?.event === 'labeled' &&
     last.actorType === 'User' &&
-    Date.parse(last.at) > Date.parse(pushedAt)
+    afterPush
   const merging = event.name === 'merge_group'
   const pass = merging || !flagged || approved
 
@@ -75,8 +89,9 @@ export function decide(input) {
       labelsToAdd.push(CHANGE_LABEL)
     if (!flagged && labels.includes(CHANGE_LABEL))
       labelsToRemove.push(CHANGE_LABEL)
-    if (event.action === 'synchronize' && present)
-      labelsToRemove.push(APPROVED_LABEL)
+    // An approval this run does not honour is stale: a new push, or a label added at or before the latest push.
+    const stale = last?.event === 'labeled' && !afterPush
+    if (present && (synchronizing || stale)) labelsToRemove.push(APPROVED_LABEL)
   }
 
   let reason
@@ -85,6 +100,8 @@ export function decide(input) {
     reason = 'no oracle path and behaviour code change together'
   else if (approved)
     reason = `a person added ${APPROVED_LABEL} after the latest push`
+  else if (synchronizing)
+    reason = `a new push removes ${APPROVED_LABEL}; a person must add it again`
   else if (!present) reason = `${APPROVED_LABEL} is not on the pull request`
   else if (last?.actorType !== 'User')
     reason = `${APPROVED_LABEL} was not added by a person`

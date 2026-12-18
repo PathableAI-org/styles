@@ -51,26 +51,36 @@ jobs:
             exit 0
           fi
           gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
-            --jq '.[] | .filename, (.previous_filename // empty)' | jq -R . | jq -s . > "$out/files.json"
+            --jq '.[] | {filename, previous_filename}' | jq -s . > "$out/files.json"
           gh api --paginate "repos/$REPO/issues/$PR_NUMBER/labels?per_page=100" \
             --jq '.[].name' | jq -R . | jq -s . > "$out/labels.json"
           gh api --paginate "repos/$REPO/issues/$PR_NUMBER/events?per_page=100" \
             --jq '.[] | select(.event == "labeled" or .event == "unlabeled") | {event, label: .label.name, at: .created_at, actorType: .actor.type}' \
             | jq -s . > "$out/timeline.json"
-          # The latest push of the head: the earliest run of this workflow for
-          # the head SHA. A run for a new head starts at the push, so a label
-          # event after that time came after the push.
+          # Force pushes of the head: a force push can make an earlier head the
+          # head again, so the guard takes the later of the head's first run
+          # and the last force push as the latest push.
+          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/timeline?per_page=100" \
+            --jq '.[] | select(.event == "head_ref_force_pushed") | .created_at' \
+            | jq -R . | jq -s . > "$out/force-pushes.json"
+          # The earliest run of this workflow for the head SHA. A run for a
+          # new head starts at the push, so a label event after that time came
+          # after the push.
           pushed=$(gh api "repos/$REPO/actions/workflows/oracle-guard.yml/runs?head_sha=$HEAD_SHA&per_page=100" \
             --jq '[.workflow_runs[].created_at] | sort | first // empty')
           if [ -z "$pushed" ]; then pushed=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
+          # Read every comment body before testing it: a pipe into grep -q
+          # would end early and make gh die of SIGPIPE under pipefail.
+          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[].body' > "$out/comment-bodies.txt"
           has_comment=false
-          if gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '.[].body' | grep -q '<!-- oracle-guard -->'; then has_comment=true; fi
+          if grep -qF '<!-- oracle-guard -->' "$out/comment-bodies.txt"; then has_comment=true; fi
           jq -n --arg name "$EVENT_NAME" --arg action "$ACTION" --arg sha "$HEAD_SHA" \
             --arg pushed "$pushed" --argjson hasComment "$has_comment" \
             --slurpfile files "$out/files.json" --slurpfile labels "$out/labels.json" \
             --slurpfile timeline "$out/timeline.json" \
-            '{event: {name: $name, action: $action}, files: $files[0], labels: $labels[0], timeline: $timeline[0], pushedAt: $pushed, headSha: $sha, hasComment: $hasComment}' \
+            --slurpfile forcePushes "$out/force-pushes.json" \
+            '{event: {name: $name, action: $action}, files: $files[0], labels: $labels[0], timeline: $timeline[0], forcePushes: $forcePushes[0], pushedAt: $pushed, headSha: $sha, hasComment: $hasComment}' \
             > "$out/input.json"
 
       - name: Decide
@@ -90,7 +100,13 @@ jobs:
               gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" > /dev/null
             done
             for label in $(jq -r '.labelsToRemove[]' "$out/decision.json"); do
-              gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" > /dev/null || true
+              # Only a 404 (the label is already gone) is tolerated.
+              if ! gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" > /dev/null 2> "$out/delete-error.txt"; then
+                if ! grep -q 'HTTP 404' "$out/delete-error.txt"; then
+                  cat "$out/delete-error.txt" >&2
+                  exit 1
+                fi
+              fi
             done
             if [ "$(jq '.comment != null' "$out/decision.json")" = "true" ]; then
               jq -r .comment "$out/decision.json" > "$out/comment.md"

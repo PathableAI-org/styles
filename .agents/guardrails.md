@@ -66,6 +66,12 @@ so); a rebase, cherry-pick or revert that changes a guardrail file is reported;
 and the after-check does not see what a background command writes once it has
 started.
 
+The hook fails closed: it loads its decision module in a `try`, because the
+guardrail list reaches `@pathableai/behaviour-harness/oracle` by package name
+and a checkout without `pnpm install` cannot resolve it. When loading fails, it
+asks a person before every command and, after one, tells the agent to stop and
+ask, in both cases saying the check could not run and to run `pnpm install`.
+
 If the hook stops you, leave the files as they are and ask a human. Its tests
 run with `pnpm test:tooling`.
 

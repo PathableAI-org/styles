@@ -127,7 +127,10 @@ passes only when a person added `oracle-approved` after the latest push and it
 is still present. A new push removes the label, and a merge group passes. The
 workflow `.github/workflows/oracle-guard.yml` feeds the script and applies its
 result; when a flagged pull request stops being flagged, the sticky comment is
-updated to say so.
+updated to say so. The guard's result is observed through the `ci` evidence
+channel: the `Oracle guard` required check's conclusion, and its job summary,
+on a pull request head SHA
+([`.agents/verification-harness.md`](../../.agents/verification-harness.md)).
 
 ## Commands
 

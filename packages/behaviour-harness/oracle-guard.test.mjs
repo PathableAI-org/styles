@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { decide } from './oracle-guard.mjs'
-import { oraclePaths } from './oracle.mjs'
+import { matchesPattern, oraclePaths } from './oracle.mjs'
 import { behaviourCode, defineTarget } from './target.mjs'
 import { reference, targets } from './targets.mjs'
 
@@ -48,9 +48,63 @@ test('only an oracle path, or only behaviour code, is not flagged', () => {
 test('a rename counts through both paths', () => {
   const result = decide({
     ...base,
-    files: [CODE, 'components/pages/x.feature'],
+    files: [CODE, { filename: 'docs/elsewhere.md', previous_filename: ORACLE }],
   })
   assert.equal(result.flagged, true)
+  assert.deepEqual(result.oracleFiles, [ORACLE])
+})
+
+test('a force push after an approval makes it fail, though the head ran earlier', () => {
+  const result = decide({
+    ...base,
+    pushedAt: T0,
+    labels: ['oracle-approved'],
+    timeline: [approval(T1)],
+    forcePushes: [T2],
+  })
+  assert.equal(result.approved, false)
+  assert.equal(result.pass, false)
+  assert.deepEqual(result.labelsToRemove, ['oracle-approved'])
+  assert.equal(
+    decide({
+      ...base,
+      pushedAt: T0,
+      labels: ['oracle-approved'],
+      timeline: [approval(T2)],
+      forcePushes: [T1],
+    }).pass,
+    true,
+  )
+})
+
+test('a synchronize run never approves and removes the label', () => {
+  const result = decide({
+    ...base,
+    event: { name: 'pull_request', action: 'synchronize' },
+    pushedAt: T0,
+    labels: ['oracle-approved'],
+    timeline: [approval(T2)],
+  })
+  assert.equal(result.approved, false)
+  assert.equal(result.pass, false)
+  assert.deepEqual(result.labelsToRemove, ['oracle-approved'])
+})
+
+test('a labeled run with a stale label removes it', () => {
+  const result = decide({
+    ...base,
+    event: { name: 'pull_request', action: 'labeled' },
+    labels: ['oracle-approved'],
+    timeline: [approval(T0)],
+  })
+  assert.equal(result.pass, false)
+  assert.deepEqual(result.labelsToRemove, ['oracle-approved'])
+})
+
+test('one matcher: a **/ pattern matches a nested path', () => {
+  assert.equal(matchesPattern('a/b/AGENTS.md', '**/AGENTS.md'), true)
+  assert.equal(matchesPattern('AGENTS.md', '**/AGENTS.md'), true)
+  assert.equal(matchesPattern('a/b/README.md', '**/AGENTS.md'), false)
 })
 
 test('a person approving after the latest push passes', () => {

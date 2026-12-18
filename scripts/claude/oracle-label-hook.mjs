@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 
 export const APPROVED_LABEL = 'oracle-approved'
 
-const REASON = `Only a person may add the \`${APPROVED_LABEL}\` label. Ask a person to add it after reviewing the oracle change (.agents/guardrails.md).`
+const REASON = `Only a person may add the \`${APPROVED_LABEL}\` label. Ask a person to add it after reviewing the oracle change (.agents/guardrails.md). When the command only mentions the label in prose (a pull request or issue body, a comment), put that text in a file and pass it with \`-F body=@<file>\`.`
 
 const NAMES_LABEL = new RegExp(APPROVED_LABEL, 'i')
 const GITHUB_ROUTE =

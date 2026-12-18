@@ -12,6 +12,34 @@
 
 import { readFileSync } from 'node:fs'
 
-import { runGuardrailWriteHook } from '../guardrail-write.mjs'
+// The decision module is loaded dynamically so that a failure to load it (the
+// guardrail list reaches `@pathableai/behaviour-harness/oracle` by package
+// name, which needs `pnpm install`) fails closed: a crash exits 1, which
+// Claude Code treats as non-blocking, so every write would run unchecked.
+const input = JSON.parse(readFileSync(0, 'utf8'))
 
-runGuardrailWriteHook(JSON.parse(readFileSync(0, 'utf8')))
+try {
+  const { runGuardrailWriteHook } = await import('../guardrail-write.mjs')
+  runGuardrailWriteHook(input)
+} catch (error) {
+  const event = input?.hook_event_name
+  const detail = String(error?.message ?? error).split('\n')[0]
+  if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
+    process.stderr.write(
+      `Stop: the guardrail check could not run, so this shell command's changes to guardrail files were not checked (${detail}). ` +
+        'Run `pnpm install`, tell the person, and ask them to review the working tree for guardrail changes before you go on.',
+    )
+    process.exitCode = 2
+  } else {
+    process.stdout.write(
+      `${JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'ask',
+          permissionDecisionReason: `The guardrail list could not be loaded (${detail}), so this command was not checked for writes to guardrail files. Run \`pnpm install\`, then approve the command only if it writes no guardrail file.`,
+        },
+      })}\n`,
+    )
+    process.exitCode = 0
+  }
+}
