@@ -90,7 +90,10 @@ denies:
 Reads such as `grep oracle-approved file`, a `gh` call that does not name the
 label and an MCP call that only mentions the label in a body pass. The hook
 binds only Claude Code: Codex, OpenCode, Cursor and people are not bound by it.
-The guard itself accepts only a label a person added after the latest push.
+Like the shell-write hook it reads the command text, so it is a tripwire, not a
+sandbox: a label passed through a file (`--input`) or a shell variable is not
+seen. Never add the label by any route. The guard itself accepts only a label a
+person added after the latest push.
 Its tests run with `pnpm test:tooling`.
 
 ## Denied commands

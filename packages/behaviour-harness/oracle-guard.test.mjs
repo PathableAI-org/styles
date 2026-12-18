@@ -204,6 +204,40 @@ test('the behaviour-code set is the sorted union of the declared modules', () =>
   }
 })
 
+test('behaviourCode derives the set from the targets it is given', () => {
+  const render = async () => {}
+  const one = defineTarget({
+    name: 'one',
+    examples: { a: render },
+    modules: ['src/b.tsx', 'src/a.tsx'],
+  })
+  const two = defineTarget({
+    name: 'two',
+    examples: { a: render },
+    modules: ['src/a.tsx', 'src/c.tsx'],
+  })
+  assert.deepEqual(behaviourCode([one, two, reference]), [
+    'src/a.tsx',
+    'src/b.tsx',
+    'src/c.tsx',
+  ])
+  assert.deepEqual(behaviourCode([reference]), [])
+})
+
+test('with its default set, the guard flags each declared behaviour module', () => {
+  for (const module of [
+    'packages/react/src/components/Accordion/Accordion.tsx',
+    'packages/react/src/components/Accordion/AccordionButton.tsx',
+    'packages/react/src/components/Accordion/AccordionPanel.tsx',
+  ]) {
+    const result = decide({ ...base, files: [ORACLE, module] })
+    assert.equal(result.flagged, true, module)
+    assert.deepEqual(result.codeFiles, [module])
+  }
+  const item = 'packages/react/src/components/Accordion/AccordionItem.tsx'
+  assert.equal(decide({ ...base, files: [ORACLE, item] }).flagged, false)
+})
+
 test('defineTarget validates modules', () => {
   const examples = { A: async () => {} }
   assert.throws(() => defineTarget({ name: 'x', examples }))
