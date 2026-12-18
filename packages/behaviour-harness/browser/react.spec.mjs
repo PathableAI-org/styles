@@ -119,6 +119,11 @@ function singleOpenKeepsOthers() {
   })
 }
 
+// Plants the variant where the DOM does not follow a changed `expanded`. The
+// variant that falls back to the accordion's own state renders the same DOM as
+// a working accordion under any parent that stores what the accordion reports,
+// so no behaviour step can see it; `packages/react/src/components/Accordion/__tests__/Accordion.test.tsx`
+// ('follows expanded and does not change by itself') covers it.
 // Planted after React: whatever the parent's `expanded` value becomes, the
 // accordion keeps showing the state it had before the press.
 function ignoresChangedExpanded() {

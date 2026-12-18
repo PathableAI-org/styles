@@ -129,15 +129,20 @@ const args: Configuration = { panels: 3, open: [] }
 // Stories named after the canonical fixtures' states, each fixing its
 // example's mode and border: `Configured*` take `panels` and `open`; the
 // fixture stories (`Controlled*`) wrap the fixture itself.
-const modes = {
-  default: { multiple: false, bordered: false },
-  'all-collapsed': { multiple: false, bordered: false },
-  'multiple-open': { multiple: true, bordered: false },
-  bordered: { multiple: false, bordered: true },
+// An example's mode and border, read from its fixture element.
+const modeOf = (state: string) => {
+  const props = examples[state].props as {
+    multiple?: boolean
+    bordered?: boolean
+  }
+  return {
+    multiple: props.multiple === true,
+    bordered: props.bordered === true,
+  }
 }
 
 const configured =
-  (state: keyof typeof modes, controlled: boolean) =>
+  (state: string, controlled: boolean) =>
   ({ panels, open }: Configuration) =>
     mount(
       `${controlled ? 'controlled-' : ''}configured-${state}`,
@@ -145,11 +150,11 @@ const configured =
         panels={panels}
         open={open}
         controlled={controlled}
-        {...modes[state]}
+        {...modeOf(state)}
       />,
     )
 
-const controlledFixture = (state: keyof typeof modes) => () =>
+const controlledFixture = (state: string) => () =>
   mount(`controlled-${state}`, <ControlledFixture element={examples[state]} />)
 
 export const ConfiguredDefault = {

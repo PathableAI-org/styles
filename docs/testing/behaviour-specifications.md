@@ -88,10 +88,12 @@ From the repository root:
 - `pnpm --filter @pathableai/behaviour-harness test` runs the unit tests,
   which launch no browser.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the
+  `reference` Playwright project (every spec file except `react.spec.mjs`), the
   specifications on the reference target in a real browser, after
   `pnpm --filter @pathableai/styles build`.
-- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs them
-  on the `react` and `react-controlled` targets, after
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
+  `react` project (`react.spec.mjs`), the specifications on the `react` and
+  `react-controlled` targets, after
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 

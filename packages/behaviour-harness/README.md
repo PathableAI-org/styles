@@ -75,7 +75,12 @@ HTTP from `apps/storybook/storybook-static` and loads in the page
 must exist, or the first render fails and names the build command; `pnpm test`
 and `pnpm check` need no build. `react` holds the state in the accordion
 (`defaultExpanded`); `react-controlled` holds it in a parent
-(`expanded` and `onExpandedChange`).
+(`expanded` and `onExpandedChange`). The planted fault checks the variant where the DOM does not follow a changed
+`expanded`. The variant that falls back to the accordion's own state renders
+the same DOM as a working accordion under any parent that stores what the
+accordion reports, so no behaviour step can see it;
+`packages/react/src/components/Accordion/__tests__/Accordion.test.tsx`
+('follows expanded and does not change by itself') covers it.
 
 With no options, an example loads the story of its canonical fixture: the
 generated story `component-examples-accordion--<state>` for `react`, and
@@ -101,8 +106,9 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
 
 - `pnpm --filter @pathableai/behaviour-harness test` runs the package's tests.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the browser
-  tests of the reference target and the harness's own (Playwright; the styles
-  build must exist). `pnpm test` launches no browser.
+  tests of the `reference` Playwright project: every spec file except
+  `react.spec.mjs`, so a new spec file lands there by default (the styles build
+  must exist). `pnpm test` launches no browser.
 - `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
   specification, the walks and the planted faults on the `react` and
   `react-controlled` targets (the styles build and the Storybook build must

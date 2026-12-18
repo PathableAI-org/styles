@@ -9,8 +9,8 @@
   },
   "scripts": {
     "test": "node --test \"*.test.mjs\"",
-    "test:browser": "playwright test accordion.spec walks.spec",
-    "test:browser:react": "playwright test react.spec",
+    "test:browser": "playwright test --project=reference",
+    "test:browser:react": "playwright test --project=react",
     "check": "node check.mjs"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@cucumber/cucumber-expressions": "^20.2.0",
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.65.1",
+    "serve-handler": "6.1.8"
   }
 }

@@ -6,26 +6,16 @@
  * the folder the build writes, not any code of the Storybook app.
  */
 
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { extname, join, normalize, sep } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import handler from 'serve-handler'
 
 const BUILD = 'pnpm --filter @pathable/storybook build'
 const ROOT = fileURLToPath(
   new URL('../../../apps/storybook/storybook-static', import.meta.url),
 )
-
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-}
 
 /** @type {Promise<string> | undefined} */
 let started
@@ -41,24 +31,9 @@ export function storybookUrl() {
     )
   }
   started ??= new Promise((resolve, reject) => {
-    const server = createServer((request, response) => {
-      const path = decodeURIComponent(
-        new URL(request.url ?? '/', 'http://localhost').pathname,
-      )
-      const file = normalize(join(ROOT, path))
-      if (
-        !file.startsWith(ROOT + sep) ||
-        !existsSync(file) ||
-        !statSync(file).isFile()
-      ) {
-        response.writeHead(404).end()
-        return
-      }
-      response.writeHead(200, {
-        'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-      })
-      createReadStream(file).pipe(response)
-    })
+    const server = createServer((request, response) =>
+      handler(request, response, { public: ROOT, cleanUrls: false }),
+    )
     server.unref()
     server.once('error', reject)
     server.listen(0, '127.0.0.1', () => {

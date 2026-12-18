@@ -264,6 +264,7 @@ jobs:
             # stories, and the styles whose CSS the components import.
             behaviour_harness_react:
               - 'packages/behaviour-harness/**'
+              - 'packages/behaviour-specification/**'
               - 'packages/react/**'
               - 'packages/styles/**'
               - 'apps/storybook/**'

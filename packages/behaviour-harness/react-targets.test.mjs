@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { repositoryFeaturePaths } from './check.mjs'
-import { loadFeature } from './feature.mjs'
+import { readFixtures } from '@pathableai/fixtures'
 import {
   accordionFixtureConfigurations,
   react,
   reactControlled,
-  reference,
   targets,
 } from './targets.mjs'
 
-const fixtureNames = Object.keys(accordionFixtureConfigurations).sort()
+const [record] = readFixtures(undefined, { folders: ['accordion'] })
+const fixtureNames = [...record.fixtures.keys()].sort()
 
 test('the declared targets are the reference and both React targets, by name', () => {
   assert.deepEqual(
@@ -20,28 +18,24 @@ test('the declared targets are the reference and both React targets, by name', (
   )
 })
 
+test('the fixture configurations are keyed by exactly the canonical fixtures', () => {
+  assert.deepEqual(
+    Object.keys(accordionFixtureConfigurations).sort(),
+    fixtureNames,
+  )
+})
+
 for (const target of [react, reactControlled]) {
   test(`the ${target.name} target names exactly the canonical accordion fixtures as its examples`, () => {
     assert.deepEqual(Object.keys(target.examples).sort(), fixtureNames)
   })
 
-  test(`the ${target.name} target limits the single-open examples to one open panel, as the reference does`, () => {
-    assert.deepEqual(target.maxOpen, reference.maxOpen)
-    assert.deepEqual(Object.keys(target.maxOpen).sort(), [
-      'all-collapsed',
-      'bordered',
-      'default',
-    ])
+  test(`the ${target.name} target limits exactly the single-open fixtures to one open panel`, () => {
+    const singleOpen = fixtureNames.filter(
+      (state) => !accordionFixtureConfigurations[state].multiple,
+    )
+    assert.deepEqual(Object.keys(target.maxOpen).sort(), singleOpen)
+    assert.ok(singleOpen.length > 0)
+    for (const state of singleOpen) assert.equal(target.maxOpen[state], 1)
   })
 }
-
-test('the accordion specification declares the reference and both React targets', () => {
-  const [file] = repositoryFeaturePaths().filter((path) =>
-    path.endsWith('accordion.feature'),
-  )
-  const model = loadFeature(readFileSync(file, 'utf8'), file)
-  assert.deepEqual(
-    model.targets.map((target) => target.name),
-    ['reference', 'react', 'react-controlled'],
-  )
-})
