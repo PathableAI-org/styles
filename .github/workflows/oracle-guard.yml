@@ -63,11 +63,12 @@ jobs:
           gh api --paginate "repos/$REPO/issues/$PR_NUMBER/timeline?per_page=100" \
             --jq '.[] | select(.event == "head_ref_force_pushed") | .created_at' \
             | jq -R . | jq -s . > "$out/force-pushes.json"
-          # The earliest run of this workflow for the head SHA. A run for a
-          # new head starts at the push, so a label event after that time came
-          # after the push.
-          pushed=$(gh api "repos/$REPO/actions/workflows/oracle-guard.yml/runs?head_sha=$HEAD_SHA&per_page=100" \
-            --jq '[.workflow_runs[].created_at] | sort | first // empty')
+          # The earliest run of this workflow for the head SHA on this pull
+          # request. A run for a new head starts at the push, so a label event
+          # after that time came after the push. Runs of the same SHA for
+          # another pull request or branch are left out.
+          pushed=$(gh api "repos/$REPO/actions/workflows/oracle-guard.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+            --jq "[.workflow_runs[] | select(any(.pull_requests[]?; .number == $PR_NUMBER)) | .created_at] | sort | first // empty")
           if [ -z "$pushed" ]; then pushed=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
           # Read every comment body before testing it: a pipe into grep -q
           # would end early and make gh die of SIGPIPE under pipefail.

@@ -18,9 +18,11 @@ import { readFileSync } from 'node:fs'
 // Claude Code treats as non-blocking, so every write would run unchecked.
 const input = JSON.parse(readFileSync(0, 'utf8'))
 
+// Only the load is caught: a runtime error in the hook itself is not a
+// missing install and keeps its own message.
+let runGuardrailWriteHook
 try {
-  const { runGuardrailWriteHook } = await import('../guardrail-write.mjs')
-  runGuardrailWriteHook(input)
+  ;({ runGuardrailWriteHook } = await import('../guardrail-write.mjs'))
 } catch (error) {
   const event = input?.hook_event_name
   const detail = String(error?.message ?? error).split('\n')[0]
@@ -43,3 +45,5 @@ try {
     process.exitCode = 0
   }
 }
+
+if (runGuardrailWriteHook) runGuardrailWriteHook(input)
