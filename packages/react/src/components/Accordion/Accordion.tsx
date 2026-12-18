@@ -134,8 +134,10 @@ export function Accordion(props: AccordionProps) {
     children,
     ...rest
   } = props
-  const attributes: Record<string, unknown> = { ...rest }
-  for (const name of GENERATED) delete attributes[name]
+  const generated: readonly string[] = GENERATED
+  const attributes: Record<string, unknown> = Object.fromEntries(
+    Object.entries(rest).filter(([name]) => !generated.includes(name)),
+  )
 
   const isMultiple = multiple === true
   // The mode is fixed at mount: controlled when `expanded` was passed.

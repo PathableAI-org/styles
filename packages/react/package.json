@@ -32,7 +32,7 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json && component-docs react --manifest @pathableai/styles/css/manifest.json --out agent-guidance/pathable-react/references/components",
     "lint": "eslint src --max-warnings=0",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.strict.json",
     "check:package": "publint --pack false",
     "check:types": "attw --pack --profile esm-only --exclude-entrypoints styles.css",
     "test:unit": "vitest run",

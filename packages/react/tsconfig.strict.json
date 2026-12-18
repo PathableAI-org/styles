@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": [],
+  "files": [
+    "src/components/Accordion/Accordion.tsx",
+    "src/components/Accordion/AccordionButton.tsx",
+    "src/components/Accordion/AccordionPanel.tsx"
+  ]
+}
