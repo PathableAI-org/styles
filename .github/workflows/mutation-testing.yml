@@ -1,0 +1,102 @@
+name: Mutation testing
+
+# StrykerJS mutates the behaviour code and only the behaviour harness's
+# specification scenarios and invariant walks on the React targets may kill a
+# mutant (docs/testing/behaviour-specifications.md, "Mutation testing"). A
+# pull request mutates only when it changes behaviour code or an oracle path:
+# the decision is packages/behaviour-harness/mutation-scope.mjs, and this
+# workflow only gathers its input from GitHub's REST API and applies the
+# result. The weekly schedule and a manual dispatch always mutate.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # main requires a merge queue, whose merge groups need the "Mutation testing"
+  # check to report. The pull request's run was checked.
+  merge_group:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-testing-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  mutation-testing:
+    name: Mutation testing
+    runs-on: ubuntu-latest
+    # The 20-minute budget is measured and shown in the job summary, not
+    # enforced by a timeout.
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Mutation testing was checked on the pull request." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up the workspace
+        if: github.event_name != 'merge_group'
+        uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+
+      - name: Decide whether to mutate
+        id: scope
+        if: github.event_name != 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "mutate=true" >> "$GITHUB_OUTPUT"
+            echo "A full run: no scope decision for a $EVENT_NAME." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | {filename, previous_filename}' | jq -s . > "$RUNNER_TEMP/changed-files.json"
+          node packages/behaviour-harness/mutation-scope.mjs "$RUNNER_TEMP/changed-files.json" > "$RUNNER_TEMP/scope.json"
+          cat "$RUNNER_TEMP/scope.json"
+          echo "mutate=$(jq .mutate "$RUNNER_TEMP/scope.json")" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Mutation testing"
+            echo
+            if [ "$(jq .mutate "$RUNNER_TEMP/scope.json")" = "true" ]; then
+              echo "Mutating: $(jq -r .reason "$RUNNER_TEMP/scope.json")."
+            else
+              echo "Skipped: $(jq -r .reason "$RUNNER_TEMP/scope.json")."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build styles
+        if: steps.scope.outputs.mutate == 'true'
+        run: pnpm --filter @pathableai/styles build
+
+      - name: Mutation testing
+        id: stryker
+        if: steps.scope.outputs.mutate == 'true'
+        run: |
+          start=$(date +%s)
+          set +e
+          pnpm --filter @pathableai/behaviour-harness test:mutation
+          status=$?
+          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+          exit $status
+
+      - name: Job summary
+        if: always() && steps.stryker.outcome != 'skipped' && steps.stryker.outcome != ''
+        env:
+          SECONDS_RUN: ${{ steps.stryker.outputs.seconds }}
+        run: |
+          if [ -f reports/mutation/mutation.json ]; then
+            node packages/behaviour-harness/mutation-summary.mjs reports/mutation/mutation.json "${SECONDS_RUN:-0}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Mutation testing wrote no report." >> "$GITHUB_STEP_SUMMARY"
+          fi

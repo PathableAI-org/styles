@@ -92,6 +92,51 @@ The walks have bounds on sequence length, random runs and panel count, set
 with environment variables. The defaults and the cost of raising them are in
 the [harness README](../../packages/behaviour-harness/README.md#bounds).
 
+## Mutation testing
+
+StrykerJS mutates the behaviour code (`behaviourCode(targets)`, today the
+three `Accordion` modules, never `AccordionItem.tsx`) and runs the
+specification against each mutant. Only the behaviour harness kills a mutant:
+the scenarios, the exhaustive walk of each example and the seeded random runs
+on the `react` and `react-controlled` targets, at the bounds of the
+conformance runs (`browser/mutation.spec.mjs`, the `mutation` Playwright
+project, stopping at the first failure). No React unit test and no
+planted-fault self-test runs, and there is no incremental mode. The run
+refuses to start when any bound is below `DEFAULT_BOUNDS` (the seed may
+differ); the error names the variable.
+
+Stryker builds the instrumented Storybook once and the page picks the active
+mutant from `__stryker__.activeMutant`, which the spec sets from
+`__STRYKER_ACTIVE_MUTANT__` before the page loads. It runs in place, from the
+repository root, because pnpm's per-package `node_modules` are not copied to a
+sandbox. Run it after `pnpm --filter @pathableai/styles build` with
+`pnpm --filter @pathableai/behaviour-harness test:mutation`.
+
+The `Mutation testing` workflow:
+
+- On a pull request it mutates only when the pull request changes behaviour
+  code or an oracle path, including a rename from one
+  (`mutation-scope.mjs`); otherwise it passes and the job summary says that no
+  behaviour code or oracle path changed.
+- In a merge group it passes: the pull request's run was checked.
+- It runs in full every week on `main` and on manual dispatch.
+- The job summary (`mutation-summary.mjs`) gives the score, the counts
+  (killed, survived, timeout, no coverage, errors), every surviving mutant and
+  the wall-clock time against a 20-minute budget, over or within. The budget
+  is measured, not enforced by a timeout.
+
+The score must stay at or above `thresholds.break` in
+[`stryker.config.mjs`](../../packages/behaviour-harness/stryker.config.mjs).
+It is `null` until the maintainer sets it from the first full run, as issue
+1168 decided. The configuration is an oracle path, so a person approves a
+change to it. Making the check required is a repository setting, not part of the
+workflow.
+
+An equivalent mutant is recorded only in `equivalentMutants` in that
+configuration, with the file, position, mutator and a reason. An inline
+`Stryker disable` comment is a suppression and is forbidden; a unit test
+fails on one in behaviour code and on an entry with no reason.
+
 ## Running the checks
 
 From the repository root:
@@ -102,7 +147,7 @@ From the repository root:
 - `pnpm --filter @pathableai/behaviour-harness test` runs the unit tests,
   which launch no browser.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the
-  `reference` Playwright project (every spec file except `react.spec.mjs`), the
+  `reference` Playwright project (every spec file except `react.spec.mjs` and `mutation.spec.mjs`), the
   specifications on the reference target in a real browser, after
   `pnpm --filter @pathableai/styles build`.
 - `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the

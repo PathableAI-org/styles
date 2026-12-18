@@ -139,12 +139,18 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
 - `pnpm --filter @pathableai/behaviour-harness test` runs the package's tests.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the browser
   tests of the `reference` Playwright project: every spec file except
-  `react.spec.mjs`, so a new spec file lands there by default (the styles build
+  `react.spec.mjs` and `mutation.spec.mjs`, so a new spec file lands there by default (the styles build
   must exist). `pnpm test` launches no browser.
 - `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
   specification, the walks and the planted faults on the `react` and
   `react-controlled` targets (the styles build and the Storybook build must
   exist).
+- `pnpm --filter @pathableai/behaviour-harness test:mutation` runs StrykerJS
+  on the behaviour code from the repository root (`stryker.config.mjs`), killed
+  only by `browser/mutation.spec.mjs`; it needs the styles build and takes
+  longer than any other check. The `Mutation testing` workflow decides when it
+  runs with `mutation-scope.mjs` and reports with `mutation-summary.mjs`
+  ([Mutation testing](../../docs/testing/behaviour-specifications.md#mutation-testing)).
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the
   `<slug>.feature` of each page interactive in any package, found through

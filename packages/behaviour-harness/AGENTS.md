@@ -22,3 +22,7 @@ there.
 - The markup contract's rules live only in `markup-contract.mjs`; a person
   approves a change to them. They read the fixtures and the built styles; they
   never read the implementation under test, and nothing turns them off.
+- Never write a `Stryker disable` comment. An equivalent mutant goes in
+  `equivalentMutants` in `stryker.config.mjs` with a reason, and a person
+  approves it. Mutants are killed only by `browser/mutation.spec.mjs`, at
+  bounds never below `DEFAULT_BOUNDS`.

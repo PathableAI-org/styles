@@ -1,43 +1,21 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { repositoryFeaturePaths } from '../check.mjs'
-import { loadFeature } from '../feature.mjs'
 import { createRunner } from '../runner.mjs'
 import { createAxeChecker } from '../a11y.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { walkFeature } from '../walk.mjs'
-import { defineTarget } from '../target.mjs'
 import { react, reactControlled } from '../targets.mjs'
 import { walkBounds } from '../walk-config.mjs'
+import {
+  governing,
+  only,
+  repositoryAccordion,
+} from './accordion-specification.mjs'
 import { withFault } from './plant-fault.mjs'
 
 // The React targets load the built Storybook (`pnpm --filter @pathable/storybook
 // build`) over HTTP. Both run the whole accordion specification, as the
 // reference target does in accordion.spec.mjs, split into one test per part for
 // the reason given there. V-001 covers `react`, V-002 `react-controlled`.
-
-/** The repository accordion specification, with every declared target. */
-function repositoryAccordion() {
-  const paths = repositoryFeaturePaths().filter((path) =>
-    path.endsWith('accordion.feature'),
-  )
-  expect(paths).toHaveLength(1)
-  return loadFeature(readFileSync(paths[0], 'utf8'), paths[0])
-}
-
-/** The specification governing `targets` alone. */
-const governing = (...targets) => ({ ...repositoryAccordion(), targets })
-
-/** `target` with only `example`. */
-const only = (target, example) =>
-  defineTarget({
-    name: target.name,
-    modules: target.modules,
-    examples: { [example]: target.examples[example] },
-    maxOpen: Object.hasOwn(target.maxOpen, example)
-      ? { [example]: target.maxOpen[example] }
-      : {},
-  })
 
 for (const [claim, target] of [
   ['V-001', react],

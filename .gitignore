@@ -139,3 +139,7 @@ apps/storybook/generated/
 # source pages in components/ and the React examples in fixtures/
 # (scripts/component-docs/)
 packages/react/agent-guidance/
+
+# StrykerJS mutation testing (packages/behaviour-harness/stryker.config.mjs)
+.stryker-tmp/
+/reports/

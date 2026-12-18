@@ -12,6 +12,7 @@
     "test": "node --test \"*.test.mjs\"",
     "test:browser": "playwright test --project=reference",
     "test:browser:react": "playwright test --project=react",
+    "test:mutation": "cd ../.. && stryker run packages/behaviour-harness/stryker.config.mjs",
     "check": "node check.mjs"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "@axe-core/playwright": "^4.14.0",
     "@cucumber/cucumber-expressions": "^20.2.0",
     "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "10.1.1",
     "serve-handler": "6.1.8"
   }
 }
