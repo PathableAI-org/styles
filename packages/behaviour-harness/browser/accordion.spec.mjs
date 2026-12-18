@@ -124,6 +124,7 @@ for (const example of Object.keys(declared.examples)) {
     const model = repositoryAccordion()
     const only = defineTarget({
       name: declared.name,
+      modules: declared.modules,
       examples: { [example]: declared.examples[example] },
       maxOpen: Object.hasOwn(declared.maxOpen, example)
         ? { [example]: declared.maxOpen[example] }

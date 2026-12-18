@@ -13,8 +13,12 @@ there.
   (Playwright). Plant a fault in a test's own target, never as a branch in
   `reference/` or the harness code.
 - Axe's disabled rules live only in `axe-rules.mjs`; the fixture check
-  (`harness/axe.mjs`) and the walks both import them from there. Nothing else
-  here is exported.
+  (`harness/axe.mjs`) and the walks both import them from there. The oracle
+  path list lives only in `oracle.mjs`, exported as `./oracle` for the root's
+  `guardrailPaths`. Nothing else here is exported.
+- Every target but `reference` names its behaviour `modules`; the oracle guard
+  reads them. A change to an oracle path together with a behaviour module
+  needs a person's `oracle-approved` label.
 - The markup contract's rules live only in `markup-contract.mjs`; a person
   approves a change to them. They read the fixtures and the built styles; they
   never read the implementation under test, and nothing turns them off.

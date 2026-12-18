@@ -112,10 +112,22 @@ function storyExample(state, controlled) {
   }
 }
 
+/**
+ * The behaviour modules of the React accordion: the `Accordion` root and its
+ * two `'use client'` internal parts. `AccordionItem.tsx` is server-safe
+ * markup, so it is not behaviour code.
+ */
+const reactAccordionModules = [
+  'packages/react/src/components/Accordion/Accordion.tsx',
+  'packages/react/src/components/Accordion/AccordionButton.tsx',
+  'packages/react/src/components/Accordion/AccordionPanel.tsx',
+]
+
 /** A React target: the four examples as stories of the built Storybook. */
 function reactTarget(name, controlled) {
   return defineTarget({
     name,
+    modules: reactAccordionModules,
     examples: Object.fromEntries(
       Object.keys(accordionFixtureConfigurations).map((state) => [
         state,

@@ -184,6 +184,17 @@ The list lives in code, in `guardrailPaths` in
 change with it. [`.agents/git-workflow.md`](../../.agents/git-workflow.md#guardrail-paths)
 states the list for agents.
 
+The behaviour oracle is on that list: the behaviour specifications, the step
+registry and definitions, the walk bounds, the target declarations and
+contract, the shared axe rules, and (once they exist) the mutation-testing
+configuration and contract-check rules. They define what every interactive
+implementation is judged against, so a person reviews them. A change that
+touches the oracle and the behaviour code it judges in one pull request is the
+case where an agent could move the goalposts to fit its code, so the Oracle
+guard also blocks it until a person adds the `oracle-approved` label after the
+latest push, and the pull request carries `oracle-change`, which makes it need
+a person at [Merge timing](#merge-timing).
+
 ## The flow
 
 One lead session does the work and runs the reviews as subagents, all on local
@@ -229,6 +240,11 @@ queue needs `CI result` on the merge group itself.
   one. Its `fixtures-*` jobs run every fixture check once, in parallel, when
   the fixtures' inputs change ([Fixtures in CI](../testing/fixtures.md#in-ci)).
   `CI result` requires them and treats a skip as passing.
+- `oracle-guard.yml`: the `Oracle guard` check, on every pull request and
+  merge group. It fails a pull request that changes the behaviour oracle and
+  behaviour code together until a person's `oracle-approved` label, added after
+  the latest push, is on it; the decision is
+  `packages/behaviour-harness/oracle-guard.mjs`.
 - `storybook-quality.yml`: the styles Storybook build, when anything it is
   built from changes. A pass proves the documentation builds, not that it is
   accessible: axe runs on the fixture HTML in `fixtures-axe`.

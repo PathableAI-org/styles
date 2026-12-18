@@ -203,6 +203,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
+      '@pathableai/behaviour-harness':
+        specifier: workspace:*
+        version: link:packages/behaviour-harness
       '@pathableai/component-docs':
         specifier: workspace:*
         version: link:scripts/component-docs

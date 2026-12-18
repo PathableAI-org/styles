@@ -66,8 +66,35 @@ so); a rebase, cherry-pick or revert that changes a guardrail file is reported;
 and the after-check does not see what a background command writes once it has
 started.
 
+The hook fails closed: it loads its decision module in a `try`, because the
+guardrail list reaches `@pathableai/behaviour-harness/oracle` by package name
+and a checkout without `pnpm install` cannot resolve it. When loading fails, it
+asks a person before every command and, after one, tells the agent to stop and
+ask, in both cases saying the check could not run and to run `pnpm install`.
+
 If the hook stops you, leave the files as they are and ask a human. Its tests
 run with `pnpm test:tooling`.
+
+## The `oracle-approved` label
+
+Only a person may add the `oracle-approved` label that clears the Oracle
+guard ([Guardrail paths](git-workflow.md#guardrail-paths)). The hook
+[`scripts/claude/oracle-label-hook.mjs`](../scripts/claude/oracle-label-hook.mjs)
+denies:
+
+- a Bash command that names `oracle-approved` (any letter case) and invokes
+  `gh`, `curl` or `wget`, or names `api.github.com` or `octokit`;
+- a GitHub MCP tool call (a tool whose name contains `github`) whose `labels`,
+  `label` or `name` input names `oracle-approved`.
+
+Reads such as `grep oracle-approved file`, a `gh` call that does not name the
+label and an MCP call that only mentions the label in a body pass. The hook
+binds only Claude Code: Codex, OpenCode, Cursor and people are not bound by it.
+Like the shell-write hook it reads the command text, so it is a tripwire, not a
+sandbox: a label passed through a file (`--input`) or a shell variable is not
+seen. Never add the label by any route. The guard itself accepts only a label a
+person added after the latest push.
+Its tests run with `pnpm test:tooling`.
 
 ## Denied commands
 

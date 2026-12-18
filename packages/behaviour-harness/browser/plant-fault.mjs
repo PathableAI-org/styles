@@ -13,6 +13,7 @@ import { defineTarget } from '../target.mjs'
 export function withFault(base, fault) {
   return defineTarget({
     name: base.name,
+    modules: base.modules,
     examples: Object.fromEntries(
       Object.entries(base.examples).map(([name, render]) => [
         name,

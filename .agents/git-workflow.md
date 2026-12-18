@@ -253,7 +253,9 @@ boundaries). Otherwise its full-pass result carries forward.
 
 A pull request **needs a person** exactly when its tier is High, for any of
 the [Triggers](#triggers) (among them changing a guardrail path or a check)
-or a `major` changeset or a `minor` one marked `**Breaking change**`. Every
+or a `major` changeset or a `minor` one marked `**Breaking change**`, or when
+it carries the `oracle-change` label, which the Oracle guard adds to a pull
+request that changes an oracle path and behaviour code together. Every
 other pull request is **routine**. When unsure whether work is High, it is High. Record
 which it is, and the trigger that matched, under Tier in the pull request
 body.
@@ -461,6 +463,19 @@ code owners cover every guardrail path:
 - `scripts/guardrail-write.mjs` and `scripts/guardrail-paths.mjs`
 - the root `package.json` and the pnpm workspace configuration `pnpm-workspace.yaml`
 - every `AGENTS.md` and `CLAUDE.md`, and `docs/engineering/`
+- the behaviour oracle, listed once in
+  `packages/behaviour-harness/oracle.mjs` and spread into `guardrailPaths`:
+  the behaviour specifications (`components/pages/*.feature`), the step
+  registry and definitions, `walk-config.mjs`, `targets.mjs`, `target.mjs`,
+  `axe-rules.mjs`, the mutation-testing configuration and the contract-check
+  rules; and the oracle's own files, `oracle.mjs` and `oracle-guard.mjs`
+
+The Oracle guard (`.github/workflows/oracle-guard.yml`) also fails a pull
+request that changes an oracle path and behaviour code (the modules the
+declared targets name in `modules`) together, until a person adds the
+`oracle-approved` label after the latest push. A new push removes the label.
+Only a person may add it; the [oracle-label hook](guardrails.md#the-oracle-approved-label)
+denies every Claude Code route to it.
 
 ## Keeping up to date
 
