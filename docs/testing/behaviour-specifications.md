@@ -125,17 +125,24 @@ The `Mutation testing` workflow:
   the wall-clock time against a 20-minute budget, over or within. The budget
   is measured, not enforced by a timeout.
 
-The score must stay at or above `thresholds.break` in
+The score must stay at or above `breakThreshold` in
 [`stryker.config.mjs`](../../packages/behaviour-harness/stryker.config.mjs).
-It is `null` until the maintainer sets it from the first full run, as issue
-1168 decided. The configuration is an oracle path, so a person approves a
-change to it. Making the check required is a repository setting, not part of the
-workflow.
+It is `null` until the maintainer sets it from the first full run (issue 1168);
+while it is `null` the summary says no threshold is set and nothing
+fails on the score. Stryker's own `thresholds.break` stays `null`: the gate is
+`mutation-summary.mjs`, which recomputes the score without the equivalent
+mutants and exits non-zero below `breakThreshold`, failing the job. Stryker's
+own exit still fails a crashed run. The configuration is an oracle path, so a
+person approves a change to it. Making the check required is a repository
+setting, not part of the workflow.
 
 An equivalent mutant is recorded only in `equivalentMutants` in that
-configuration, with the file, position, mutator and a reason. An inline
-`Stryker disable` comment is a suppression and is forbidden; a unit test
-fails on one in behaviour code and on an entry with no reason.
+configuration, as `{ file, mutator, replacement, start, end, reason }` that
+matches exactly one mutant of Stryker's JSON report. The summary leaves a
+matched mutant out of the score and lists it with its reason, and fails when an
+entry matches no mutant (a stale entry) or more than one. An inline
+`Stryker disable` comment is a suppression and is forbidden; a unit test fails
+on one in behaviour code and on an entry with no reason.
 
 ## Running the checks
 

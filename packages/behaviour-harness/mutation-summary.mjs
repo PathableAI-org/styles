@@ -6,7 +6,9 @@
  * summary whether Stryker passed or failed.
  *
  * Run as `node mutation-summary.mjs <report.json> <seconds>`, with the run's
- * wall-clock seconds, it prints the Markdown.
+ * wall-clock seconds, it prints the Markdown and exits 1 when the gate fails
+ * (stale or ambiguous equivalent-mutant entry, or a score below
+ * `breakThreshold` in stryker.config.mjs).
  */
 
 import { readFileSync } from 'node:fs'
@@ -16,10 +18,19 @@ import { fileURLToPath } from 'node:url'
 /** The wall-clock budget of one mutation run, in minutes. */
 export const BUDGET_MINUTES = 20
 
+const SURVIVING = new Set(['Survived', 'NoCoverage'])
+
 /**
+ * The gate. Every entry of `equivalentMutants` must match exactly one mutant
+ * of the report; a matched mutant is left out of the score and listed with its
+ * reason. The score is Stryker's: (killed + timeout) of the valid mutants,
+ * leaving out ignored, compile-error and runtime-error mutants.
+ *
  * @param {any} report A Stryker JSON report.
+ * @param {{ equivalentMutants?: any[], breakThreshold?: number | null }} [config]
  */
-export function summarize(report) {
+export function summarize(report, config = {}) {
+  const { equivalentMutants = [], breakThreshold = null } = config
   const counts = {
     killed: 0,
     survived: 0,
@@ -29,32 +40,49 @@ export function summarize(report) {
     ignored: 0,
   }
   const survivors = []
+  const excluded = []
+  const problems = []
+  const matches = equivalentMutants.map(() => 0)
+  const sameSpot = (a, b) => a.line === b.line && a.column === b.column
   for (const [file, result] of Object.entries(report.files ?? {})) {
     for (const mutant of result.mutants ?? []) {
+      const index = equivalentMutants.findIndex(
+        (entry) =>
+          entry.file === file &&
+          entry.mutator === mutant.mutatorName &&
+          entry.replacement === (mutant.replacement ?? '') &&
+          sameSpot(entry.start, mutant.location.start) &&
+          sameSpot(entry.end, mutant.location.end),
+      )
+      if (index >= 0) {
+        matches[index]++
+        excluded.push({
+          file,
+          line: mutant.location.start.line,
+          mutator: mutant.mutatorName,
+          replacement: mutant.replacement ?? '',
+          reason: equivalentMutants[index].reason,
+        })
+        continue
+      }
+      const where = {
+        file,
+        line: mutant.location.start.line,
+        mutator: mutant.mutatorName,
+        replacement: mutant.replacement ?? '',
+      }
       switch (mutant.status) {
         case 'Killed':
           counts.killed++
           break
-        case 'Survived':
-          counts.survived++
-          survivors.push({
-            file,
-            line: mutant.location.start.line,
-            mutator: mutant.mutatorName,
-            replacement: mutant.replacement ?? '',
-          })
-          break
         case 'Timeout':
           counts.timeout++
           break
+        case 'Survived':
+          counts.survived++
+          break
         case 'NoCoverage':
           counts.noCoverage++
-          survivors.push({
-            file,
-            line: mutant.location.start.line,
-            mutator: mutant.mutatorName,
-            replacement: mutant.replacement ?? '',
-          })
           break
         case 'CompileError':
         case 'RuntimeError':
@@ -63,23 +91,52 @@ export function summarize(report) {
         default:
           counts.ignored++
       }
+      if (SURVIVING.has(mutant.status)) survivors.push(where)
     }
   }
-  // Stryker's score: detected (killed and timed out) of those that count,
-  // which leaves out ignored and errored mutants.
+  equivalentMutants.forEach((entry, index) => {
+    const name = `${entry.file}:${entry.start.line}:${entry.start.column} ${entry.mutator}`
+    if (matches[index] === 0) {
+      problems.push(
+        `stale equivalent-mutant entry, it matches no mutant: ${name}`,
+      )
+    } else if (matches[index] > 1) {
+      problems.push(
+        `equivalent-mutant entry matches ${matches[index]} mutants, it must match one: ${name}`,
+      )
+    }
+  })
   const detected = counts.killed + counts.timeout
   const valid = detected + counts.survived + counts.noCoverage
   const score = valid === 0 ? null : (detected / valid) * 100
+  if (
+    typeof breakThreshold === 'number' &&
+    (score === null || score < breakThreshold)
+  ) {
+    problems.push(
+      `the mutation score ${score === null ? 'is undefined' : `${score.toFixed(2)}%`} is below the break threshold ${breakThreshold}%`,
+    )
+  }
   survivors.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
-  return { score, counts, survivors }
+  return {
+    score,
+    counts,
+    survivors,
+    excluded,
+    problems,
+    pass: problems.length === 0,
+    breakThreshold,
+  }
 }
 
 /**
  * @param {any} report
  * @param {number} seconds The run's wall-clock time.
+ * @param {Parameters<typeof summarize>[1]} [config]
  */
-export function renderSummary(report, seconds) {
-  const { score, counts, survivors } = summarize(report)
+export function renderSummary(report, seconds, config) {
+  const result = summarize(report, config)
+  const { score, counts, survivors, excluded, problems } = result
   const minutes = seconds / 60
   const within = minutes <= BUDGET_MINUTES
   const lines = [
@@ -104,10 +161,29 @@ export function renderSummary(report, seconds) {
       )
     }
   }
+  lines.push('', '### Equivalent mutants left out of the score', '')
+  if (excluded.length === 0) lines.push('None.')
+  for (const { file, line, mutator, replacement, reason } of excluded) {
+    lines.push(
+      `- \`${file}:${line}\` ${mutator}: \`${replacement}\`, ${reason}`,
+    )
+  }
+  lines.push('', '### Threshold', '')
+  lines.push(
+    typeof result.breakThreshold === 'number'
+      ? `Break threshold ${result.breakThreshold}%: ${result.pass ? 'met' : 'not met'}.`
+      : 'No break threshold is set yet; the maintainer sets it from the first full run.',
+  )
+  if (problems.length > 0)
+    lines.push('', '### Failures', '', ...problems.map((p) => `- ${p}`))
   return `${lines.join('\n')}\n`
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { equivalentMutants, breakThreshold } =
+    await import('./stryker.config.mjs')
   const report = JSON.parse(readFileSync(process.argv[2], 'utf8'))
-  process.stdout.write(renderSummary(report, Number(process.argv[3])))
+  const config = { equivalentMutants, breakThreshold }
+  process.stdout.write(renderSummary(report, Number(process.argv[3]), config))
+  if (!summarize(report, config).pass) process.exitCode = 1
 }

@@ -95,6 +95,8 @@ jobs:
         env:
           SECONDS_RUN: ${{ steps.stryker.outputs.seconds }}
         run: |
+          # The gate: a non-zero exit fails the job (stale equivalent-mutant
+          # entry, or a score below breakThreshold in stryker.config.mjs).
           if [ -f reports/mutation/mutation.json ]; then
             node packages/behaviour-harness/mutation-summary.mjs reports/mutation/mutation.json "${SECONDS_RUN:-0}" >> "$GITHUB_STEP_SUMMARY"
           else

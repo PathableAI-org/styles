@@ -1,13 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { createRunner } from '../runner.mjs'
-import { createAxeChecker } from '../a11y.mjs'
-import { runFeature, runScenarios } from '../run.mjs'
-import { walkFeature } from '../walk.mjs'
+import { runFeature } from '../run.mjs'
 import { react, reactControlled } from '../targets.mjs'
-import { walkBounds } from '../walk-config.mjs'
 import {
+  defineConformanceTests,
   governing,
-  only,
   repositoryAccordion,
 } from './accordion-specification.mjs'
 import { withFault } from './plant-fault.mjs'
@@ -25,45 +21,11 @@ for (const [claim, target] of [
     expect(repositoryAccordion().targets).toContain(target)
   })
 
-  test(`${claim}: the repository accordion scenarios pass on the ${target.name} target`, async ({
-    page,
-  }) => {
-    test.setTimeout(1_800_000)
-    expect(await runScenarios(page, governing(target))).toEqual([])
-  })
-
-  for (const example of Object.keys(target.examples)) {
-    test(`${claim}: the exhaustive walk on the "${example}" example passes on the ${target.name} target with default bounds`, async ({
-      page,
-    }) => {
-      test.setTimeout(1_800_000)
-      const services = { runner: createRunner(), axe: createAxeChecker() }
-      expect(
-        await walkFeature(
-          page,
-          governing(only(target, example)),
-          { ...walkBounds(), runs: 0 },
-          services,
-        ),
-      ).toEqual([])
-    })
-  }
-
-  test(`${claim}: the seeded random runs pass on the ${target.name} target with default bounds`, async ({
-    page,
-  }) => {
-    test.setTimeout(1_800_000)
-    // Length 0 walks only each example's initial state, which the exhaustive
-    // walks above cover, so this test adds only the random runs.
-    const services = { runner: createRunner(), axe: createAxeChecker() }
-    expect(
-      await walkFeature(
-        page,
-        governing(target),
-        { ...walkBounds(), length: 0 },
-        services,
-      ),
-    ).toEqual([])
+  defineConformanceTests(target, {
+    scenarios: `${claim}: the repository accordion scenarios pass on the ${target.name} target`,
+    walk: (example) =>
+      `${claim}: the exhaustive walk on the "${example}" example passes on the ${target.name} target with default bounds`,
+    random: `${claim}: the seeded random runs pass on the ${target.name} target with default bounds`,
   })
 }
 

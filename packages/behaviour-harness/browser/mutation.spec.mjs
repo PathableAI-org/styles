@@ -1,13 +1,8 @@
 import process from 'node:process'
-import { test, expect } from '@playwright/test'
-import { createRunner } from '../runner.mjs'
-import { createAxeChecker } from '../a11y.mjs'
-import { runScenarios } from '../run.mjs'
-import { walkFeature } from '../walk.mjs'
+import { test } from '@playwright/test'
 import { react, reactControlled } from '../targets.mjs'
-import { walkBounds } from '../walk-config.mjs'
 import { assertBoundsNotLowered } from '../mutation-bounds.mjs'
-import { governing, only } from './accordion-specification.mjs'
+import { defineConformanceTests } from './accordion-specification.mjs'
 
 // The tests StrykerJS runs against every mutant (`pnpm test:mutation`,
 // stryker.config.mjs): the specification's scenarios, the exhaustive walk of
@@ -34,40 +29,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 for (const target of [react, reactControlled]) {
-  test(`scenarios pass on the ${target.name} target`, async ({ page }) => {
-    test.setTimeout(1_800_000)
-    expect(await runScenarios(page, governing(target))).toEqual([])
-  })
-
-  for (const example of Object.keys(target.examples)) {
-    test(`the exhaustive walk on the "${example}" example passes on the ${target.name} target`, async ({
-      page,
-    }) => {
-      test.setTimeout(1_800_000)
-      const services = { runner: createRunner(), axe: createAxeChecker() }
-      expect(
-        await walkFeature(
-          page,
-          governing(only(target, example)),
-          { ...walkBounds(), runs: 0 },
-          services,
-        ),
-      ).toEqual([])
-    })
-  }
-
-  test(`the seeded random runs pass on the ${target.name} target`, async ({
-    page,
-  }) => {
-    test.setTimeout(1_800_000)
-    const services = { runner: createRunner(), axe: createAxeChecker() }
-    expect(
-      await walkFeature(
-        page,
-        governing(target),
-        { ...walkBounds(), length: 0 },
-        services,
-      ),
-    ).toEqual([])
+  defineConformanceTests(target, {
+    scenarios: `scenarios pass on the ${target.name} target`,
+    walk: (example) =>
+      `the exhaustive walk on the "${example}" example passes on the ${target.name} target`,
+    random: `the seeded random runs pass on the ${target.name} target`,
   })
 }

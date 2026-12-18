@@ -22,19 +22,25 @@ test('no behaviour-code file carries an inline Stryker disable comment', () => {
   }
 })
 
-test('every equivalent-mutant entry names a behaviour-code file, a position, a mutator and a reason', () => {
+test('every equivalent-mutant entry names a behaviour-code file, one mutant and a reason', () => {
   const files = new Set(behaviourCode(targets))
+  const position = (point) =>
+    Number.isInteger(point?.line) &&
+    point.line > 0 &&
+    Number.isInteger(point?.column) &&
+    point.column > 0
   for (const entry of equivalentMutants) {
     assert.ok(files.has(entry.file), `${entry.file} is not behaviour code`)
-    assert.ok(Number.isInteger(entry.line) && entry.line > 0, 'line')
-    assert.ok(Number.isInteger(entry.column) && entry.column > 0, 'column')
+    assert.ok(position(entry.start), 'start')
+    assert.ok(position(entry.end), 'end')
     assert.equal(typeof entry.mutator, 'string')
     assert.notEqual(entry.mutator.trim(), '', 'mutator')
+    assert.equal(typeof entry.replacement, 'string', 'replacement')
     assert.equal(typeof entry.reason, 'string')
     assert.notEqual(
       entry.reason.trim(),
       '',
-      `${entry.file}:${entry.line} needs a reason`,
+      `${entry.file}:${entry.start?.line} needs a reason`,
     )
   }
 })
