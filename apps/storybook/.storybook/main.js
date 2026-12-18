@@ -14,6 +14,8 @@ export default {
     '../generated/*.stories.ts',
     // A React-only page's stories mount its JSX examples live.
     '../generated/*.stories.tsx',
+    // The behaviour harness's React conformance targets load these.
+    '../conformance/*.stories.tsx',
   ],
   addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
   docs: { autodocs: true },

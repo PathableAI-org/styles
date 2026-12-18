@@ -8,7 +8,7 @@ import { createAxeChecker } from '../a11y.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { walkFeature } from '../walk.mjs'
 import { defineTarget } from '../target.mjs'
-import { reference as declared } from '../targets.mjs'
+import { react, reactControlled, reference as declared } from '../targets.mjs'
 import { withFault } from './plant-fault.mjs'
 import { selfTest as reference } from './self-test-target.mjs'
 import { walkBounds } from '../walk-config.mjs'
@@ -64,13 +64,35 @@ function tabDropsFocusFromMiddleButton() {
   })
 }
 
-/** The repository accordion specification, loaded against `targets`. */
-function repositoryAccordion(targets) {
+/**
+ * The whole repository accordion specification, with every target it
+ * declares: `targets` (the reference target, faulty or not) in place of the
+ * declared reference, plus the declared React targets. Loading needs no
+ * Storybook build: a React target starts its server only when it renders.
+ */
+function loadAccordion(targets = [declared]) {
   const paths = repositoryFeaturePaths().filter((path) =>
     path.endsWith('accordion.feature'),
   )
   expect(paths).toHaveLength(1)
-  return loadFeature(readFileSync(paths[0], 'utf8'), paths[0], targets)
+  return loadFeature(readFileSync(paths[0], 'utf8'), paths[0], [
+    ...targets,
+    react,
+    reactControlled,
+  ])
+}
+
+/**
+ * The accordion specification narrowed to the reference-named target. These
+ * tests cover the reference target; the React targets have their own tests
+ * (`react.spec.mjs`), run in their own CI jobs.
+ */
+function repositoryAccordion(targets) {
+  const model = loadAccordion(targets)
+  return {
+    ...model,
+    targets: model.targets.filter((target) => target.name === declared.name),
+  }
 }
 
 // V-001 runs what `runFeature` runs, the scenarios and then the walks, split
@@ -79,7 +101,8 @@ function repositoryAccordion(targets) {
 // for the whole specification grows quadratically: at the default bounds it
 // ran for more than an hour, against about nine minutes outside the runner.
 
-test('V-001: the repository accordion specification declares the reference target over the canonical fixtures', () => {
+test('V-001: the repository accordion specification declares the reference target over the canonical fixtures, beside the two React targets', () => {
+  expect(loadAccordion().targets).toEqual([declared, react, reactControlled])
   expect(repositoryAccordion().targets).toEqual([declared])
 })
 

@@ -47,6 +47,7 @@ jobs:
       component_pages: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.component_pages == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
       behaviour_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.behaviour_harness == 'true' }}
+      behaviour_harness_react: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.behaviour_harness_react == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
@@ -250,6 +251,26 @@ jobs:
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
               - 'packages/styles/scripts/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'patches/**'
+              - '.github/actions/setup/**'
+              - '.node-version'
+              - '.github/workflows/ci-full.yml'
+            # The React targets of the behaviour harness: the harness, the
+            # specifications and fixtures, the React source and the Storybook
+            # app whose build they load, the docs generator that writes its
+            # stories, and the styles whose CSS the components import.
+            behaviour_harness_react:
+              - 'packages/behaviour-harness/**'
+              - 'packages/react/**'
+              - 'packages/styles/**'
+              - 'apps/storybook/**'
+              - 'packages/storybook-contracts/**'
+              - 'scripts/component-docs/**'
+              - 'components/**'
+              - 'fixtures/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -881,6 +902,33 @@ jobs:
       - name: Behaviour harness browser tests
         run: pnpm --filter @pathableai/behaviour-harness test:browser
 
+  # Runs the behaviour specifications' browser tests on each React target
+  # (`react` and `react-controlled`) against the built Storybook, where
+  # `@pathableai/react`'s accordion is mounted by its conformance stories. One
+  # job per target; each test title in react.spec.mjs names exactly one
+  # target ("the <target> target"), so the two greps select disjoint tests that
+  # together make up the file. CI result requires both.
+  behaviour-harness-react:
+    needs: changes
+    if: needs.changes.outputs.behaviour_harness_react == 'true'
+    name: Behaviour harness (${{ matrix.target }} target)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [react, react-controlled]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          install_playwright: 'true'
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Build Storybook
+        run: pnpm --filter @pathable/storybook build
+      - name: Behaviour harness React target tests
+        run: pnpm --filter @pathableai/behaviour-harness test:browser:react --grep "the ${{ matrix.target }} target"
+
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
   ci-result:
@@ -907,6 +955,7 @@ jobs:
       - fixtures-axe
       - fixtures-modules
       - behaviour-harness
+      - behaviour-harness-react
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

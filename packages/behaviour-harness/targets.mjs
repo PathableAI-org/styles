@@ -4,6 +4,7 @@
 
 import { readFixtures } from '@pathableai/fixtures'
 import { defineTarget } from './target.mjs'
+import { storybookUrl } from './browser/storybook-server.mjs'
 import {
   renderAccordionDocument,
   renderReferenceAccordion,
@@ -48,6 +49,17 @@ function fixtureExample(state, fixtures) {
   }
 }
 
+/**
+ * The single-open examples' `maxOpen`, shared by every target that renders the
+ * same four accordions.
+ */
+const singleOpen = () =>
+  Object.fromEntries(
+    Object.entries(accordionFixtureConfigurations)
+      .filter(([, { multiple }]) => !multiple)
+      .map(([state]) => [state, 1]),
+  )
+
 const fixtures = accordionFixtures()
 
 /**
@@ -64,12 +76,67 @@ export const reference = defineTarget({
       fixtureExample(state, fixtures),
     ]),
   ),
-  maxOpen: Object.fromEntries(
-    Object.entries(accordionFixtureConfigurations)
-      .filter(([, { multiple }]) => !multiple)
-      .map(([state]) => [state, 1]),
-  ),
+  maxOpen: singleOpen(),
 })
 
+/**
+ * The example of a React target: a story of the built Storybook, loaded in
+ * the page over HTTP (`pnpm --filter @pathable/storybook build`). With no
+ * options it loads the story for the canonical fixture. Given a walk
+ * configuration (`panels`, `open`) it loads a conformance story of the same
+ * example (`apps/storybook/conformance/accordion.stories.tsx`) that takes them
+ * as story args in the URL (`args=panels:3;open[0]:1`) and renders a real
+ * `Accordion` in the example's mode and border. `controlled` selects the
+ * stories whose parent holds the expanded state.
+ */
+function storyExample(state, controlled) {
+  return async (page, options) => {
+    const configured = options !== undefined
+    const id = configured
+      ? `conformance-accordion--${controlled ? 'controlled-' : ''}configured-${state}`
+      : controlled
+        ? `conformance-accordion--controlled-${state}`
+        : `component-examples-accordion--${state}`
+    const args = []
+    if (configured) {
+      if (options.panels !== undefined) args.push(`panels:${options.panels}`)
+      for (const [index, section] of (options.open ?? []).entries()) {
+        args.push(`open[${index}]:${section}`)
+      }
+    }
+    const query = args.length > 0 ? `&args=${args.join(';')}` : ''
+    await page.goto(
+      `${await storybookUrl()}/iframe.html?viewMode=story&id=${id}${query}`,
+    )
+    await page.locator('.pathable-accordion').waitFor()
+  }
+}
+
+/** A React target: the four examples as stories of the built Storybook. */
+function reactTarget(name, controlled) {
+  return defineTarget({
+    name,
+    examples: Object.fromEntries(
+      Object.keys(accordionFixtureConfigurations).map((state) => [
+        state,
+        storyExample(state, controlled),
+      ]),
+    ),
+    maxOpen: singleOpen(),
+  })
+}
+
+/**
+ * The `react` target: `@pathableai/react`'s `Accordion` holding its own state
+ * (uncontrolled), as the generated stories mount it.
+ */
+export const react = reactTarget('react', false)
+
+/**
+ * The `react-controlled` target: the same accordions with their state held in
+ * a parent (`expanded` and `onExpandedChange`).
+ */
+export const reactControlled = reactTarget('react-controlled', true)
+
 /** @type {import('./target.mjs').Target[]} */
-export const targets = [reference]
+export const targets = [reference, react, reactControlled]

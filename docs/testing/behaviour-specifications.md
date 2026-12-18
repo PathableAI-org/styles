@@ -88,7 +88,14 @@ From the repository root:
 - `pnpm --filter @pathableai/behaviour-harness test` runs the unit tests,
   which launch no browser.
 - `pnpm --filter @pathableai/behaviour-harness test:browser` runs the
-  specifications on their targets in a real browser, after
+  specifications on the reference target in a real browser, after
   `pnpm --filter @pathableai/styles build`.
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs them
+  on the `react` and `react-controlled` targets, after
+  `pnpm --filter @pathableai/styles build` and
+  `pnpm --filter @pathable/storybook build`.
 
-CI runs them in the "Behaviour harness" job, which `CI result` requires.
+CI runs the reference target in the "Behaviour harness" job and each React
+target in its own job ("Behaviour harness (react target)" and "(react-controlled
+target)", about 18 minutes each at the default bounds). `CI result` requires
+them all.

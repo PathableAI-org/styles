@@ -1129,6 +1129,7 @@ function renderReactStories(page, sources) {
     `  title: ${literal(`Component examples/${page.slug}`)},`,
     "  tags: ['!autodocs', '!dev'],",
     "  parameters: { layout: 'fullscreen' },",
+    "  excludeStories: ['examples'],",
     '  decorators: [',
     '    (story: () => Node) => {',
     "      const gutter = document.createElement('div')",
@@ -1157,6 +1158,22 @@ function renderReactStories(page, sources) {
       '}',
     )
   }
+  // The example elements, exported for the conformance stories
+  // (`apps/storybook/conformance`), which wrap them without repeating the
+  // fixtures. `excludeStories` keeps this export out of the stories.
+  lines.push(
+    '',
+    '// The example elements by name; not a story.',
+    'export const examples: Record<string, React.ReactElement> = {',
+  )
+  for (const [state, jsx] of parts) {
+    lines.push(
+      `  ${literal(state)}: (`,
+      ...jsx.split('\n').map((line) => `    ${line}`.trimEnd()),
+      '  ),',
+    )
+  }
+  lines.push('}')
   return `${lines.join('\n')}\n`
 }
 

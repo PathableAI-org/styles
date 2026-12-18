@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "node --test \"*.test.mjs\"",
-    "test:browser": "playwright test",
+    "test:browser": "playwright test accordion.spec walks.spec",
+    "test:browser:react": "playwright test react.spec",
     "check": "node check.mjs"
   },
   "dependencies": {
