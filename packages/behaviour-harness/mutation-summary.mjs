@@ -33,13 +33,19 @@ const SURVIVING = new Set(['Survived', 'NoCoverage'])
  * leaving out ignored, compile-error and runtime-error mutants.
  *
  * @param {any} report A Stryker JSON report.
- * @param {{ equivalentMutants?: any[], breakThreshold?: number | null, mode?: string }} [config]
- *   An entry that matches no mutant is stale only in a `full` run; in a
- *   `scoped` run it is outside the mutated mutants and is skipped. An entry
- *   that matches more than one mutant fails in every mode.
+ * @param {{ equivalentMutants?: any[], breakThreshold?: number | null, mode?: string, allMutants?: Set<string> }} [config]
+ *   An entry that matches no mutant of the report is stale, except in a
+ *   `scoped` run when it is still one of `allMutants` (the unsharded mutants
+ *   of the whole behaviour code): it is then outside this run's mutants and is
+ *   skipped. An entry that matches more than one mutant fails in every mode.
  */
 function summarize(report, config = {}) {
-  const { equivalentMutants = [], breakThreshold = null, mode } = config
+  const {
+    equivalentMutants = [],
+    breakThreshold = null,
+    mode,
+    allMutants,
+  } = config
   const counts = {
     killed: 0,
     survived: 0,
@@ -106,7 +112,15 @@ function summarize(report, config = {}) {
   equivalentMutants.forEach((entry, index) => {
     const name = `${entry.file}:${entry.start.line}:${entry.start.column} ${entry.mutator}`
     if (matches[index] === 0) {
-      if (mode === 'scoped') return
+      // In a scoped run, an entry that is still a mutant of the whole
+      // behaviour code is only outside this run's mutants; one that is not is
+      // stale in every mode.
+      const entryKey = mutantKey(entry.file, {
+        mutatorName: entry.mutator,
+        replacement: entry.replacement,
+        location: { start: entry.start, end: entry.end },
+      })
+      if (mode === 'scoped' && allMutants?.has(entryKey)) return
       problems.push(
         `stale equivalent-mutant entry, it matches no mutant: ${name}`,
       )
@@ -269,7 +283,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mergeReports(paths.map((path) => JSON.parse(readFileSync(path, 'utf8')))),
     await unshardedMutantKeys(mutate),
   )
-  const config = { equivalentMutants, breakThreshold, mode }
+  const config = {
+    equivalentMutants,
+    breakThreshold,
+    mode,
+    allMutants:
+      mode === 'scoped'
+        ? await unshardedMutantKeys(behaviourCode(targets))
+        : undefined,
+  }
   process.stdout.write(
     renderSummary(report, Number(seconds), config, {
       mode,

@@ -163,8 +163,9 @@ An equivalent mutant is recorded only in `equivalentMutants` in that
 configuration, as `{ file, mutator, replacement, start, end, reason }` that
 matches exactly one mutant of Stryker's JSON report. The summary leaves a
 matched mutant out of the score and lists it with its reason, and fails when an
-entry matches no mutant in a full run (a stale entry; in a scoped run it is
-out of scope and skipped) or more than one in any run. An inline
+entry matches no mutant (a stale entry) or more than one. A scoped run skips
+an entry that is still a mutant of the whole behaviour code but outside the
+run's changed lines; an entry that is no longer a mutant fails every run. An inline
 `Stryker disable` comment is a suppression and is forbidden; a unit test fails
 on one in behaviour code and on an entry with no reason.
 

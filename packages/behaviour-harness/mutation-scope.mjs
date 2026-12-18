@@ -21,7 +21,8 @@
  * Run as `node mutation-scope.mjs <changed-files.json> <diff-file> <event>` it
  * prints the plan as JSON. The first file holds the paths, or the
  * `{ filename, previous_filename }` records the pull request files API returns.
- * The second is `git diff --unified=0 <base> <head> -- <behaviour files>`.
+ * The second is `git diff --unified=0 <base>...<head> -- <behaviour files>`,
+ * from the merge base.
  * The event is the GitHub event name; any but `pull_request` is a full run.
  */
 
