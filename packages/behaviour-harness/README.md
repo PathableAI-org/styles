@@ -49,7 +49,9 @@ the pull request, before it merges.
 
 ## Targets
 
-A conformance target is `{ name, examples, maxOpen?, modules }`, where
+A conformance target is `{ name, package, examples, maxOpen?, modules }`
+(see [Packages and conformance coverage](#packages-and-conformance-coverage)
+for `package`), where
 `examples` maps an example name to a function that renders it in a page and
 `modules` lists the repository-relative POSIX paths of the behaviour modules
 the target implements (see [The oracle and its guard](#the-oracle-and-its-guard)). `strict-scope.mjs`
@@ -107,6 +109,27 @@ A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
 (`the "Name" example`) that a declared target does not provide.
+
+### Packages and conformance coverage
+
+Every target but `reference` declares the `package` it belongs to, such as
+`@pathableai/react`; `reference` ships in no package and declares none.
+`defineTarget` throws for a missing or empty package, and `pnpm check` fails a
+target whose `modules` are owned by another package (the nearest
+`package.json` above each module names its owner).
+
+`pnpm check` also reads each component page's implementations through the
+component pages reader and fails a page whose interactive implementation, in a
+package that ships behaviour code, has no declared target of that package among
+the targets its behaviour specification tags. The packages that ship no
+behaviour code are the constant `PACKAGES_WITHOUT_BEHAVIOUR_CODE` in
+[`target.mjs`](target.mjs), today only `@pathableai/styles`, which ships no
+JavaScript. Removing an entry is the deliberate step when that package gains
+JavaScript; target.mjs is an oracle path, so a person approves it.
+
+A package joins by declaring targets through `defineTarget` in
+[`targets.mjs`](targets.mjs), with its `package`, and tagging the
+specification with `@target:<name>` for each.
 
 ## The oracle and its guard
 

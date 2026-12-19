@@ -4,8 +4,9 @@
  */
 
 import { checkFeature, formatProblem } from './check.mjs'
-import { parseFeature, featureTags } from '@pathableai/behaviour-specification'
+import { parseFeature } from '@pathableai/behaviour-specification'
 import { createRunner } from './runner.mjs'
+import { targetTags } from './target.mjs'
 import { registry } from './registry.mjs'
 import { patternKinds } from './steps.mjs'
 import { targets as declaredTargets } from './targets.mjs'
@@ -46,9 +47,7 @@ export function loadFeature(text, file, targets = declaredTargets) {
   }
   const { feature } = parseFeature(text, file).document
   const runner = createRunner()
-  const named = featureTags(feature)
-    .filter((tag) => tag.name.startsWith('@target:'))
-    .map((tag) => tag.name.slice('@target:'.length))
+  const named = targetTags(feature).map(({ name }) => name)
   const found = []
   collect(feature.children, [], found)
   const toStep = (step) => ({ text: step.text, line: step.location.line })

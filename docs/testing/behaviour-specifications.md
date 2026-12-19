@@ -49,16 +49,24 @@ is the worked example.
 A conformance target renders the examples a feature names. Define one with
 `defineTarget` in
 [`target.mjs`](../../packages/behaviour-harness/target.mjs) as
-`{ name, examples, maxOpen?, modules }`, where `examples` maps an example name
-to a function that renders it in a Playwright page and `modules` lists the
-repository-relative paths of the behaviour modules the target implements (the
-`reference` target names none), and add it to
+`{ name, package, examples, maxOpen?, modules }`, where `examples` maps an
+example name to a function that renders it in a Playwright page, `package` is
+the npm package the target belongs to and `modules` lists the
+repository-relative paths of the behaviour modules the target implements, which
+must belong to that package (the `reference` target names neither), and add it to
 [`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
 opts in with `@target:<name>`. The `reference` target is the harness's
 reference accordion behaviour; its examples are named after the canonical
 accordion fixtures and render them. A test that needs a faulty target builds
 one with `defineTarget` in the test itself and never changes the reference
 target or harness code.
+
+A package joins the conformance coverage the same way: declare its targets
+through `defineTarget` with its `package`, and tag the specification with them.
+The check fails a page whose interactive implementation, in a package outside
+`PACKAGES_WITHOUT_BEHAVIOUR_CODE` (today only `@pathableai/styles`, which ships
+no JavaScript), has no declared target of that package among the targets the
+specification tags.
 
 ## Adding or changing a step
 
