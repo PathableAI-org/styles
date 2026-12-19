@@ -3429,8 +3429,8 @@ packages:
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
 
-  electron-to-chromium@1.5.512:
-    resolution: {integrity: sha512-0dl47+f8BGjZse1z12oRD2YjM5aCVNc0XNyH9iTcE17cjQk3q5RMcvM5tdaplBsB7Ttpk2Rk4K0Jm6h8GmkeZw==}
+  electron-to-chromium@1.5.513:
+    resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
 
   emittery@0.13.1:
     resolution: {integrity: sha512-DeWwawk6r5yR9jFgnDKYt4sLS0LmHJJi3ZOnb5/JdbYwj3nW+FxQnHIjhBKz8YLC7oRNPVM9NQ47I3CVx34eqQ==}
@@ -9062,7 +9062,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.45
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.512
+      electron-to-chromium: 1.5.513
       node-releases: 2.0.69
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
@@ -9510,7 +9510,7 @@ snapshots:
 
   ee-first@1.1.1: {}
 
-  electron-to-chromium@1.5.512: {}
+  electron-to-chromium@1.5.513: {}
 
   emittery@0.13.1: {}
 
