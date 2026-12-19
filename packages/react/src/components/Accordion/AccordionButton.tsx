@@ -1,5 +1,7 @@
 'use client'
 
+// Demonstration change for #1523 V-004: never merged.
+
 import { use, type ReactNode } from 'react'
 import { AccordionContext, type AccordionHeadingLevel } from './Accordion.js'
 
