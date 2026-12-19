@@ -46,8 +46,7 @@ jobs:
       react_unit: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.react_unit == 'true' }}
       component_pages: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.component_pages == 'true' }}
       claims: ${{ github.event_name != 'pull_request' || steps.filter.outputs.claims == 'true' }}
-      behaviour_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.behaviour_harness == 'true' }}
-      behaviour_harness_react: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.behaviour_harness_react == 'true' }}
+      conformance: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.conformance == 'true' }}
       fixtures: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixtures == 'true' }}
       fixture_harness: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' || steps.filter.outputs.fixture_harness == 'true' }}
     steps:
@@ -244,29 +243,14 @@ jobs:
               - '.github/actions/setup/**'
               - '.node-version'
               - '.github/workflows/ci-full.yml'
-            # The behaviour harness, the behaviour specifications and the
-            # component pages it finds them through, the canonical fixtures
-            # its examples render, and the styles source whose built CSS the
-            # reference accordion renders with.
-            behaviour_harness:
-              - 'packages/behaviour-harness/**'
-              - 'components/**'
-              - 'fixtures/**'
-              - 'packages/styles/src/**'
-              - 'packages/styles/package.json'
-              - 'packages/styles/scripts/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'patches/**'
-              - '.github/actions/setup/**'
-              - '.node-version'
-              - '.github/workflows/ci-full.yml'
-            # The React targets of the behaviour harness: the harness, the
-            # specifications and fixtures, the React source and the Storybook
-            # app whose build they load, the docs generator that writes its
-            # stories, and the styles whose CSS the components import.
-            behaviour_harness_react:
+            # Everything that can affect a conformance result: the behaviour
+            # harness, the behaviour specifications, the component pages and
+            # fixtures its examples render, the styles whose CSS they render
+            # with, the React source and the Storybook app whose build the
+            # React targets load, the docs generator that writes its stories,
+            # and the workflow and actions that run them. Every target runs
+            # when any of these changes, because they share the specification.
+            conformance:
               - 'packages/behaviour-harness/**'
               - 'packages/behaviour-specification/**'
               - 'packages/react/**'
@@ -281,6 +265,7 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'patches/**'
               - '.github/actions/setup/**'
+              - '.github/actions/conformance-time/**'
               - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The fixtures, the component pages and the styles scripts and
@@ -888,45 +873,139 @@ jobs:
       - name: Modules
         run: pnpm --filter @pathableai/harness check:modules
 
+  # Decides whether the conformance jobs run and builds their matrices. It
+  # holds the only conformance settings: the hard timeout, the soft budget and
+  # each target's shard count (Playwright's built-in --shard). Raise a
+  # target's shard count when it outgrows the soft budget. Its summary says
+  # whether conformance runs and why. CI result requires it.
+  conformance-plan:
+    needs: changes
+    name: Conformance plan
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      reference: ${{ steps.plan.outputs.reference }}
+      react: ${{ steps.plan.outputs.react }}
+    steps:
+      - name: Plan conformance
+        id: plan
+        env:
+          TIMEOUT_MINUTES: 30
+          SOFT_BUDGET_MINUTES: 20
+          REFERENCE_SHARDS: 1
+          REACT_SHARDS: 1
+          REACT_CONTROLLED_SHARDS: 1
+          RUN: ${{ needs.changes.outputs.conformance }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          for name in REFERENCE_SHARDS REACT_SHARDS REACT_CONTROLLED_SHARDS; do
+            value="${!name}"
+            if ! [[ "$value" =~ ^[1-9][0-9]*$ ]]; then
+              echo "$name must be a positive integer, got '$value'." >&2
+              exit 1
+            fi
+          done
+          include() {
+            # include <target or empty> <shards>
+            local target="$1" shards="$2" out="" shard
+            for shard in $(seq 1 "$shards"); do
+              [ -n "$out" ] && out="$out,"
+              if [ -n "$target" ]; then
+                out="$out{\"target\":\"$target\",\"shard\":$shard,\"shards\":$shards,\"timeout\":$TIMEOUT_MINUTES,\"budget\":$SOFT_BUDGET_MINUTES}"
+              else
+                out="$out{\"shard\":$shard,\"shards\":$shards,\"timeout\":$TIMEOUT_MINUTES,\"budget\":$SOFT_BUDGET_MINUTES}"
+              fi
+            done
+            printf '%s' "$out"
+          }
+          # The matrices are written even when conformance skips, so a
+          # matrix is never empty.
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "reference={\"include\":[$(include '' "$REFERENCE_SHARDS")]}" >> "$GITHUB_OUTPUT"
+          echo "react={\"include\":[$(include react "$REACT_SHARDS"),$(include react-controlled "$REACT_CONTROLLED_SHARDS")]}" >> "$GITHUB_OUTPUT"
+          if [ "$RUN" = "true" ]; then
+            {
+              echo "### Conformance runs"
+              echo
+              echo "A changed path can affect conformance, so every target runs."
+              echo
+              echo "- Hard timeout: ${TIMEOUT_MINUTES} minutes"
+              echo "- Soft budget: ${SOFT_BUDGET_MINUTES} minutes (a warning, never a failure)"
+              echo "- Shards: reference ${REFERENCE_SHARDS}, react ${REACT_SHARDS}, react-controlled ${REACT_CONTROLLED_SHARDS}"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Conformance skipped"
+              echo
+              if [ "$EVENT" = "push" ]; then
+                echo "A push to main runs only the claims matrix; no paths are checked."
+              else
+                echo "No changed path can affect conformance: behaviour code, behaviour specifications, oracle paths, the behaviour harness and the stories it renders are all unchanged."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   # Checks the step registry and every behaviour specification, runs the
   # behaviour harness's own tests, then runs the specifications and the
   # harness's browser tests against the reference accordion, which renders
-  # with the built styles CSS. CI result requires it.
+  # with the built styles CSS. A 30-minute hard timeout bounds it and its
+  # summary reports the wall-clock time against the soft budget. CI result
+  # requires it.
   behaviour-harness:
-    needs: changes
-    if: needs.changes.outputs.behaviour_harness == 'true'
-    name: Behaviour harness
+    needs: [changes, conformance-plan]
+    if: needs.conformance-plan.outputs.run == 'true'
+    name: Behaviour harness (shard ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.conformance-plan.outputs.reference) }}
     steps:
+      - name: Record start time
+        run: echo "CONFORMANCE_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           install_playwright: 'true'
       - name: Behaviour specifications and registry check
+        if: matrix.shard == 1
         run: pnpm --filter @pathableai/behaviour-harness check
       - name: Behaviour harness tests
+        if: matrix.shard == 1
         run: pnpm --filter @pathableai/behaviour-harness test
       - name: Build styles
         run: pnpm --filter @pathableai/styles build
       - name: Behaviour harness browser tests
-        run: pnpm --filter @pathableai/behaviour-harness test:browser
+        run: pnpm --filter @pathableai/behaviour-harness test:browser --shard=${{ matrix.shard }}/${{ matrix.shards }} --fully-parallel
+      - name: Report wall-clock time
+        if: always()
+        uses: ./.github/actions/conformance-time
+        with:
+          start_epoch: ${{ env.CONFORMANCE_START }}
+          budget_minutes: ${{ matrix.budget }}
+          timeout_minutes: ${{ matrix.timeout }}
+          label: Behaviour harness (shard ${{ matrix.shard }}/${{ matrix.shards }})
 
   # Runs the behaviour specifications' browser tests on each React target
   # (`react` and `react-controlled`) against the built Storybook, where
   # `@pathableai/react`'s accordion is mounted by its conformance stories. One
-  # job per target; each test title in react.spec.mjs names exactly one
-  # target ("the <target> target"), so the two greps select disjoint tests that
-  # together make up the file. CI result requires both.
+  # job per target and shard; each test title in react.spec.mjs names exactly
+  # one target ("the <target> target"), so the two greps select disjoint tests
+  # that together make up the file. A 30-minute hard timeout bounds each job
+  # and its summary reports the wall-clock time against the soft budget. CI
+  # result requires them.
   behaviour-harness-react:
-    needs: changes
-    if: needs.changes.outputs.behaviour_harness_react == 'true'
-    name: Behaviour harness (${{ matrix.target }} target)
+    needs: [changes, conformance-plan]
+    if: needs.conformance-plan.outputs.run == 'true'
+    name: Behaviour harness (${{ matrix.target }} target, shard ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      matrix:
-        target: [react, react-controlled]
+      matrix: ${{ fromJSON(needs.conformance-plan.outputs.react) }}
     steps:
+      - name: Record start time
+        run: echo "CONFORMANCE_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
@@ -936,7 +1015,15 @@ jobs:
       - name: Build Storybook
         run: pnpm --filter @pathable/storybook build
       - name: Behaviour harness React target tests
-        run: pnpm --filter @pathableai/behaviour-harness test:browser:react --grep "the ${{ matrix.target }} target"
+        run: pnpm --filter @pathableai/behaviour-harness test:browser:react --grep "the ${{ matrix.target }} target" --shard=${{ matrix.shard }}/${{ matrix.shards }} --fully-parallel
+      - name: Report wall-clock time
+        if: always()
+        uses: ./.github/actions/conformance-time
+        with:
+          start_epoch: ${{ env.CONFORMANCE_START }}
+          budget_minutes: ${{ matrix.budget }}
+          timeout_minutes: ${{ matrix.timeout }}
+          label: Behaviour harness (${{ matrix.target }} target, shard ${{ matrix.shard }}/${{ matrix.shards }})
 
   # One aggregate check for the branch ruleset to require. It passes when
   # every needed job succeeded or was skipped by its path filter.
@@ -963,6 +1050,7 @@ jobs:
       - fixtures-harness
       - fixtures-axe
       - fixtures-modules
+      - conformance-plan
       - behaviour-harness
       - behaviour-harness-react
     runs-on: ubuntu-latest
