@@ -102,6 +102,14 @@ component's own classes.
 pnpm build
 ```
 
+### Mutation testing
+
+Every pull request gets a `Mutation testing` check that mutates the source of
+the units it touches and requires each added or changed unit test to kill at
+least one mutant. See [Mutation testing](../../docs/testing/mutation-testing.md)
+for the rules. To mutate one unit locally, build the styles package, then run
+`MUTATION_UNIT=components/Accordion pnpm test:mutation` in this package.
+
 ### Internal classes
 
 A class that belongs to an internal implementation is not public API and is not
