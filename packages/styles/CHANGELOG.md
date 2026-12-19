@@ -1,5 +1,20 @@
 # @pathableai/styles
 
+## 0.8.1
+
+### Patch Changes
+
+- [#1455](https://github.com/PathableAI-org/styles/pull/1455) [`ca22cd3`](https://github.com/PathableAI-org/styles/commit/ca22cd3b014dec31881e66f8bb387063c87aa341) - The internal file `dist/internal/accordion.css` now holds the styles of the
+  accordion in place of the placeholder rule: a single-open and a multiple-open
+  accordion, with a bordered variant, and the plus and minus icon at the end of
+  each heading button. It is not part of `styles.css`, `components.css` or any
+  entry point, and consumers should not use it.
+
+- [#1457](https://github.com/PathableAI-org/styles/pull/1457) [`7ff182c`](https://github.com/PathableAI-org/styles/commit/7ff182c064bcab6c3df1a68289d91ea50a482ed4) - The component pages in the installed guidance now say `kind: component` where they said `kind: static`, and `components/index.md` labels each component `(component)` instead of `(static)`. The pages' content and the CSS are unchanged.
+
+- [#1463](https://github.com/PathableAI-org/styles/pull/1463) [`b622939`](https://github.com/PathableAI-org/styles/commit/b622939381f54a1f037c2c79a836fbff0daeb66b) - The installed component guidance now lists the accordion as available only
+  through `@pathableai/react`.
+
 ## 0.8.0
 
 ### Minor Changes
