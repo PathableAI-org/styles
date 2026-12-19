@@ -937,10 +937,10 @@ jobs:
             {
               echo "### Conformance skipped"
               echo
-              echo "No changed path can affect conformance: behaviour code, behaviour specifications, oracle paths, the behaviour harness and the stories it renders are all unchanged."
               if [ "$EVENT" = "push" ]; then
-                echo
-                echo "A push to main runs only the claims matrix."
+                echo "A push to main runs only the claims matrix; no paths are checked."
+              else
+                echo "No changed path can affect conformance: behaviour code, behaviour specifications, oracle paths, the behaviour harness and the stories it renders are all unchanged."
               fi
             } >> "$GITHUB_STEP_SUMMARY"
           fi

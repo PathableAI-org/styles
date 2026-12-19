@@ -125,9 +125,9 @@ From the repository root:
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 
-CI runs the reference target in the "Behaviour harness (shard 1/1)" job and each React
-target in its own job ("Behaviour harness (react target, shard 1/1)" and
-"(react-controlled target, shard 1/1)"). `CI result` requires them all.
+CI runs the reference target in the `Behaviour harness (shard <n>/<count>)`
+jobs and each React target in its own `Behaviour harness (<target> target,
+shard <n>/<count>)` jobs, one per shard. `CI result` requires them all.
 
 Every conformance job has a hard 30-minute timeout. Its job summary reports
 its wall-clock time against a 20-minute soft budget; going over adds a warning

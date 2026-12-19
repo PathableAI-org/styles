@@ -156,8 +156,9 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   prints `file:line: message` for each problem.
 
 `test` and `check` run in `pnpm test:tooling`; `test:browser` runs in CI in
-the "Behaviour harness (shard 1/1)" job and `test:browser:react` in the "Behaviour harness"
-jobs of the React targets, one per target and shard, which build the styles
+the `Behaviour harness (shard <n>/<count>)` jobs and `test:browser:react` in
+the `Behaviour harness (<target> target, shard <n>/<count>)` jobs of the React
+targets, one per target and shard, which build the styles
 and Storybook first and select the target's tests with
 `--grep "the <target> target"` (every title in `react.spec.mjs` names one
 target). `CI result` requires them all. Each job has a hard 30-minute timeout
