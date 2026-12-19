@@ -79,14 +79,17 @@ A pull request that adds or changes a behaviour rule, scenario or invariant
 shows, as evidence in the pull request, that each new or changed scenario
 can fail:
 
-1. it runs red against a planted fault: a test target, built with
-   `defineTarget` as [Declaring a target](#declaring-a-target) says, whose
-   behaviour breaks what the scenario observes;
+1. it runs red against a planted fault: a test target whose behaviour breaks
+   what the scenario observes, best built from a real target with `withFault`
+   in
+   [`browser/plant-fault.mjs`](../../packages/behaviour-harness/browser/plant-fault.mjs);
 2. then it runs green on every real target the feature names.
 
 The pull request records both runs and the fault each one planted. The fault
-target is not committed, and there is no permanent suite of planted faults.
-A new or changed scenario that no planted fault turns red observes nothing,
+target planted for this evidence is not committed, and the rule adds no
+permanent suite of planted faults. The harness's own planted-fault tests,
+which check the harness and the committed specifications, are separate and
+stay. A new or changed scenario that no planted fault turns red observes nothing,
 and is fixed before it merges. The code reviewer checks the other side: that
 every branch new behaviour code adds is observed by some scenario or
 invariant.
