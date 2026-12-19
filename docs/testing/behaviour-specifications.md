@@ -73,6 +73,37 @@ observes it. The runner records every `action` step on the world as
 --filter @pathableai/behaviour-harness check` fails an entry with no
 definition, a definition with no entry, or a missing meaning or kind.
 
+## Showing that a scenario can fail
+
+A pull request that adds or changes a behaviour rule, scenario or invariant
+shows, as evidence in the pull request, that each new or changed scenario
+can fail:
+
+1. it runs red against a planted fault: a test target, built with
+   `defineTarget` as [Declaring a target](#declaring-a-target) says, whose
+   behaviour breaks what the scenario observes;
+2. then it runs green on every real target the feature names.
+
+The pull request records both runs and the fault each one planted. The fault
+target is not committed, and there is no permanent suite of planted faults.
+A new or changed scenario that no planted fault turns red observes nothing,
+and is fixed before it merges. The code reviewer checks the other side: that
+every branch new behaviour code adds is observed by some scenario or
+invariant.
+
+### No mutation testing against the specification
+
+Mutation testing is not run against the browser specification, on pull
+requests, on demand or on a schedule. The specification is the definition of
+behaviour shared by every package and is checked as conformance; it is not
+the oracle a package's mutation testing runs against. A package's mutation
+testing is killed by that package's own framework tests, without a browser,
+and no CI job may take hours, which rerunning the browser specification for
+every mutant would. The planted-fault rule above finds specification gaps
+instead. The decision is recorded in
+[#1519](https://github.com/PathableAI-org/styles/issues/1519), which links the
+measurements behind it.
+
 ## Who approves
 
 A person approves every behaviour specification and every new or changed step

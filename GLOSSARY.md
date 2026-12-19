@@ -131,6 +131,17 @@ _Avoid_: Private, hidden
 An implementation of an interactive component, in one package, that its
 behaviour specification is run against.
 
+**Behaviour conformance**:
+The guarantee that every conformance target a behaviour specification
+declares passes all its scenarios and invariant walks, and that every
+interactive implementation in a package that ships behaviour code has a
+conformance target. It checks each target against the specification and
+never compares targets with each other. It is not markup parity, which is
+what parity means in this repository: rendered markup matching the canonical
+fixtures, as the React markup parity check compares each React example with
+its fixture.
+_Avoid_: Behaviour parity, parity (for this guarantee)
+
 **Step vocabulary**:
 The fixed set of steps a behaviour specification may use, each of which every
 conformance target binds to its own test driver.
