@@ -124,14 +124,21 @@ The `Mutation testing` workflow:
   changed), when it changes only behaviour code.
 - In a merge group it passes: the pull request's run was checked.
 - It runs in full every week on `main` and on manual dispatch.
-- A run is sharded by mutator kind, never by line range, because Stryker keeps
-  a mutant only when its node lies wholly inside a mutated range and a range
-  boundary would silently drop the mutants that cross it. The plan counts the
-  run's mutants per mutator name with Stryker's own instrumenter (a scoped run
-  counts only mutants wholly inside a changed range) and packs the names into
-  at most six groups balanced by mutant count. Every shard mutates the same
-  lines and only its own group of mutators, in its own parallel job with two
-  Stryker workers. A scoped run with no mutant on the changed lines skips. The shard
+- A run is sharded by mutator kind, and no shard holds more than 15 mutants (a
+  shard of 30 hit GitHub's 6-hour job limit; shards of 13 to 17 finished in
+  2.5 to 5 hours). The plan counts the run's mutants per mutator name with
+  Stryker's own instrumenter (a scoped run counts only mutants wholly inside a
+  changed range) and packs the names into groups balanced by mutant count, as
+  many as the total and the cap need. A mutator with more than 15 mutants is
+  split into shards that each carry only it and line ranges cut where none of
+  its mutants crosses, because Stryker keeps a mutant only when its node lies
+  wholly inside a mutated range: each mutant then lies in exactly one range. If
+  no such cut brings a piece under 15, the plan keeps the smallest piece
+  possible and says so in its reason. The plan also gives the run's own
+  patterns (the whole behaviour code, or the changed ranges), which the summary
+  judges against. Every shard mutates its own patterns and mutators, in its own
+  parallel job with two Stryker workers. A scoped run with no mutant on the
+  changed lines skips. The shard
   reports are merged into the one `Mutation testing` check, which fails when
   any shard job fails or the merged gate fails. The merge keeps each mutant
   once, the copy a shard ran, and judges only the mutants an unsharded run of

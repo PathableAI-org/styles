@@ -11,12 +11,16 @@
  *   the lines it changes are mutated.
  *
  * Each shard is `{ mutate, mutators, mutants }`: the Stryker `mutate` patterns
- * (a whole file, or `path:start-end`, the 1-based inclusive line range) and a
- * group of mutator names, balanced by mutant count. Splitting a run by mutator
- * name, not by line range, keeps every mutant: Stryker keeps a mutant only
- * when its node lies wholly inside a `mutate` range, so a line-range chunk
- * boundary would drop the mutants that cross it. A scoped run keeps only the
- * mutants wholly inside a changed range and is a skip when there are none.
+ * (a whole file, or `path:start-end`, the 1-based inclusive line range), a
+ * group of mutator names, balanced by mutant count, and the mutants it holds,
+ * never more than `MAX_MUTANTS_PER_SHARD`. The plan's own `mutate` is the
+ * run's patterns: the whole behaviour code for a full run, the changed ranges
+ * for a scoped one. Splitting by mutator name keeps every mutant. A mutator
+ * with more mutants than the cap is split into shards of its own that each
+ * carry only it and line ranges cut where none of its mutants crosses: Stryker
+ * keeps a mutant only when its node lies wholly inside a `mutate` range, so
+ * such a cut drops none. A scoped run keeps only the mutants wholly inside a
+ * changed range and is a skip when there are none.
  *
  * Run as `node mutation-scope.mjs <changed-files.json> <diff-file> <event>` it
  * prints the plan as JSON. The first file holds the paths, or the
@@ -34,8 +38,12 @@ import { oracleMatches } from './oracle.mjs'
 import { behaviourCode } from './target.mjs'
 import { targets } from './targets.mjs'
 
-/** The most parallel jobs a run is split across. */
-const SHARDS = 6
+/**
+ * The most mutants one shard holds. A shard of 30 mutants hit GitHub's
+ * 6-hour job limit after 20 were tested; shards of 13 to 17 finished in 2.5 to
+ * 5 hours. The number of shards follows from the mutant total and this cap.
+ */
+const MAX_MUTANTS_PER_SHARD = 15
 
 /**
  * The fewest mutants a scoped run gives each shard. Every shard pays for its
@@ -193,65 +201,173 @@ export async function unshardedMutantKeys(mutate) {
 }
 
 /**
- * The mutants of the given files, by mutator name, as Stryker's own
- * instrumenter generates them.
+ * The mutants of the given files, as Stryker's own instrumenter generates
+ * them: the count per mutator name, and the 1-based inclusive line span of
+ * each mutant per mutator name.
  *
  * @param {string[]} files
  * @param {Range[] | null} ranges
- * @returns {Promise<Map<string, number>>}
+ * @returns {Promise<{ counts: Map<string, number>, spans: Map<string, Range[]> }>}
  */
-async function countMutants(files, ranges) {
+async function collectMutants(files, ranges) {
   const counts = new Map()
+  const spans = new Map()
   for (const mutant of await instrument(files, ranges, [])) {
-    counts.set(mutant.mutatorName, (counts.get(mutant.mutatorName) ?? 0) + 1)
+    const name = mutant.mutatorName
+    counts.set(name, (counts.get(name) ?? 0) + 1)
+    if (!spans.has(name)) spans.set(name, [])
+    spans.get(name).push({
+      file: mutant.fileName,
+      start: mutant.location.start.line + 1,
+      end: mutant.location.end.line + 1,
+    })
   }
-  return counts
+  return { counts, spans }
 }
 
 /**
- * Pack the mutator names into at most `count` groups balanced by mutant
- * count: largest first, each into the lightest group. A name with no mutants
- * goes into the lightest group too, so the groups together name every mutator
- * and a mutator Stryker adds later is still mutated.
+ * Pack the mutator names into groups balanced by mutant count: largest first,
+ * each into the lightest group, a new group when it would not fit under
+ * `MAX_MUTANTS_PER_SHARD`. A mutator whose own count exceeds the cap is
+ * returned in `oversized` to be split by line range. A name with no mutants
+ * goes into the lightest group too, so the groups and `oversized` together
+ * name every mutator and a mutator Stryker adds later is still mutated.
  *
  * @param {Map<string, number>} counts mutant count per mutator name
  * @param {string[]} names every mutator name
- * @param {number} count
- * @returns {{ mutators: string[], mutants: number }[]}
+ * @param {number} perShard the mutants a group aims to hold
+ * @returns {{ groups: { mutators: string[], mutants: number }[], oversized: string[] }}
  */
-function groupMutators(counts, names, count) {
+function groupMutators(counts, names, perShard) {
   const unknown = [...counts.keys()].filter((name) => !names.includes(name))
   if (unknown.length > 0) {
     throw new Error(`unknown mutator name: ${unknown.join(', ')}`)
   }
+  const count = (name) => counts.get(name) ?? 0
+  const oversized = names
+    .filter((name) => count(name) > MAX_MUTANTS_PER_SHARD)
+    .sort((a, b) => count(b) - count(a) || a.localeCompare(b))
   const withMutants = names
-    .filter((name) => (counts.get(name) ?? 0) > 0)
-    .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b))
-  const groups = Array.from(
-    { length: Math.min(count, withMutants.length) },
-    () => ({ mutators: [], mutants: 0 }),
+    .filter((name) => count(name) > 0 && count(name) <= MAX_MUTANTS_PER_SHARD)
+    .sort((a, b) => count(b) - count(a) || a.localeCompare(b))
+  const total = withMutants.reduce((sum, name) => sum + count(name), 0)
+  const target = Math.min(
+    withMutants.length,
+    Math.max(1, Math.ceil(total / perShard)),
   )
+  const groups = Array.from({ length: target }, () => ({
+    mutators: [],
+    mutants: 0,
+  }))
   const lightest = () =>
     groups.reduce((a, b) => (b.mutants < a.mutants ? b : a))
   for (const name of withMutants) {
-    const group = lightest()
-    group.mutators.push(name)
-    group.mutants += counts.get(name)
-  }
-  if (groups.length > 0) {
-    for (const name of names.filter((n) => !withMutants.includes(n))) {
-      lightest().mutators.push(name)
+    let group = lightest()
+    if (group.mutants + count(name) > MAX_MUTANTS_PER_SHARD) {
+      group = { mutators: [], mutants: 0 }
+      groups.push(group)
     }
-    const union = groups.flatMap((group) => group.mutators).sort()
-    if (union.join() !== [...names].sort().join()) {
+    group.mutators.push(name)
+    group.mutants += count(name)
+  }
+  const empty = names.filter((name) => count(name) === 0)
+  if (empty.length > 0 && (groups.length > 0 || oversized.length > 0)) {
+    if (groups.length === 0) groups.push({ mutators: [], mutants: 0 })
+    for (const name of empty) lightest().mutators.push(name)
+  }
+  const union = [...groups.flatMap((group) => group.mutators), ...oversized]
+  if (union.sort().join() !== [...names].sort().join()) {
+    if (groups.length > 0 || oversized.length > 0) {
       throw new Error('the mutator groups do not cover every mutator')
     }
   }
-  return groups
+  return { groups, oversized }
+}
+
+/**
+ * Split one mutator's mutants into pieces of at most `MAX_MUTANTS_PER_SHARD`,
+ * each a list of line ranges. A cut between line k and k+1 is allowed only
+ * when no mutant of the mutator starts at or before k and ends after k, so
+ * each mutant lies wholly inside exactly one piece's ranges. The mutants
+ * between two allowed cuts are a block no piece can divide. The fewest pieces
+ * come from filling pieces in order, then the pieces are evened out under the
+ * smallest limit that still gives that many.
+ *
+ * @param {Range[]} spans the line span of each of the mutator's mutants
+ * @returns {{ ranges: Range[], mutants: number }[]}
+ */
+export function splitByLines(spans) {
+  /** @type {{ file: string, start: number, end: number, mutants: number }[]} */
+  const blocks = []
+  const sorted = [...spans].sort(
+    (a, b) =>
+      a.file.localeCompare(b.file) || a.start - b.start || a.end - b.end,
+  )
+  for (const span of sorted) {
+    const last = blocks.at(-1)
+    if (last && last.file === span.file && span.start <= last.end) {
+      last.end = Math.max(last.end, span.end)
+      last.mutants += 1
+    } else blocks.push({ ...span, mutants: 1 })
+  }
+  const pack = (limit) => {
+    const pieces = []
+    for (const block of blocks) {
+      const piece = pieces.at(-1)
+      if (piece && piece.mutants + block.mutants <= limit) {
+        piece.blocks.push(block)
+        piece.mutants += block.mutants
+      } else pieces.push({ blocks: [block], mutants: block.mutants })
+    }
+    return pieces
+  }
+  const largest = Math.max(...blocks.map((block) => block.mutants))
+  const fewest = pack(Math.max(MAX_MUTANTS_PER_SHARD, largest)).length
+  let limit = Math.max(largest, Math.ceil(spans.length / fewest))
+  while (pack(limit).length > fewest) limit += 1
+  return pack(limit).map((piece) => ({
+    ranges: merge(
+      piece.blocks.map(({ file, start, end }) => ({ file, start, end })),
+    ),
+    mutants: piece.mutants,
+  }))
 }
 
 const patterns = (ranges) =>
   ranges.map(({ file, start, end }) => `${file}:${start}-${end}`)
+
+/**
+ * The shards of a run: the mutator groups over the run's own patterns, then
+ * each oversized mutator split by line range into shards of its own.
+ *
+ * @param {{ counts: Map<string, number>, spans: Map<string, Range[]> }} found
+ * @param {string[]} names
+ * @param {string[]} mutate the run's patterns
+ * @param {number} perShard
+ * @returns {{ shards: { mutate: string[], mutators: string[], mutants: number }[], notes: string[] }}
+ */
+function buildShards({ counts, spans }, names, mutate, perShard) {
+  const { groups, oversized } = groupMutators(counts, names, perShard)
+  const shards = groups.map((group) => ({ mutate, ...group }))
+  const notes = []
+  for (const name of oversized) {
+    const pieces = splitByLines(spans.get(name))
+    const worst = Math.max(...pieces.map((piece) => piece.mutants))
+    if (worst > MAX_MUTANTS_PER_SHARD) {
+      notes.push(
+        `${name} cannot be cut under ${MAX_MUTANTS_PER_SHARD} mutants: its smallest piece holds ${worst}`,
+      )
+    }
+    for (const piece of pieces) {
+      shards.push({
+        mutate: patterns(piece.ranges),
+        mutators: [name],
+        mutants: piece.mutants,
+      })
+    }
+  }
+  return { shards, notes }
+}
 
 /**
  * @param {{
@@ -262,6 +378,7 @@ const patterns = (ranges) =>
  * @returns {Promise<{
  *   mode: 'skip' | 'full' | 'scoped',
  *   reason: string,
+ *   mutate: string[],
  *   shards: { mutate: string[], mutators: string[], mutants: number }[],
  *   behaviourCode: string[],
  *   oracle: string[],
@@ -275,17 +392,26 @@ async function plan(input) {
   const wholeFile = (file) => ({ file, start: 1, end: lineCount(file) })
 
   const fullShards = async () => {
-    const groups = groupMutators(await countMutants(code, null), names, SHARDS)
-    if (groups.length === 0)
+    const { shards, notes } = buildShards(
+      await collectMutants(code, null),
+      names,
+      code,
+      MAX_MUTANTS_PER_SHARD,
+    )
+    if (shards.length === 0)
       throw new Error('the behaviour code has no mutants')
-    return groups.map((group) => ({ mutate: code, ...group }))
+    return { shards, notes }
   }
+  const withNotes = (reason, notes) =>
+    notes.length > 0 ? `${reason}; ${notes.join('; ')}` : reason
 
   if (event !== 'pull_request') {
+    const { shards, notes } = await fullShards()
     return {
       mode: 'full',
-      reason: `a full run: no scope decision for a ${event}`,
-      shards: await fullShards(),
+      reason: withNotes(`a full run: no scope decision for a ${event}`, notes),
+      mutate: code,
+      shards,
       behaviourCode: code,
       oracle: [],
     }
@@ -310,16 +436,19 @@ async function plan(input) {
     return {
       mode: 'skip',
       reason: 'no behaviour code or oracle path changed',
+      mutate: [],
       shards: [],
       behaviourCode: [],
       oracle: [],
     }
   }
   if (oracleFiles.length > 0) {
+    const { shards, notes } = await fullShards()
     return {
       mode: 'full',
-      reason: 'the pull request changes an oracle path',
-      shards: await fullShards(),
+      reason: withNotes('the pull request changes an oracle path', notes),
+      mutate: code,
+      shards,
       behaviourCode: codeFiles,
       oracle: oracleFiles,
     }
@@ -349,30 +478,35 @@ async function plan(input) {
     .map(wholeFile)
   const ranges = merge([...fromDiff, ...whole])
   const lines = ranges.reduce((sum, r) => sum + r.end - r.start + 1, 0)
-  const counts = await countMutants(
-    [...new Set(ranges.map((range) => range.file))],
-    ranges,
-  )
-  const found = [...counts.values()].reduce((sum, n) => sum + n, 0)
-  const groups = groupMutators(
-    counts,
+  const mutate = patterns(ranges)
+  const { shards, notes } = buildShards(
+    await collectMutants(
+      [...new Set(ranges.map((range) => range.file))],
+      ranges,
+    ),
     names,
-    Math.min(SHARDS, Math.max(1, Math.ceil(found / MUTANTS_PER_SCOPED_SHARD))),
+    mutate,
+    MUTANTS_PER_SCOPED_SHARD,
   )
-  if (groups.length === 0) {
+  if (shards.length === 0) {
     return {
       mode: 'skip',
       reason: 'no mutant falls on the changed lines',
+      mutate: [],
       shards: [],
       behaviourCode: codeFiles,
       oracle: [],
     }
   }
-  const total = groups.reduce((sum, group) => sum + group.mutants, 0)
+  const total = shards.reduce((sum, shard) => sum + shard.mutants, 0)
   return {
     mode: 'scoped',
-    reason: `the pull request changes behaviour code only: ${total} mutants on ${lines} changed lines are mutated`,
-    shards: groups.map((group) => ({ mutate: patterns(ranges), ...group })),
+    reason: withNotes(
+      `the pull request changes behaviour code only: ${total} mutants on ${lines} changed lines are mutated`,
+      notes,
+    ),
+    mutate,
+    shards,
     behaviourCode: codeFiles,
     oracle: [],
   }
