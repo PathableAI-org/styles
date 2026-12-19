@@ -14,7 +14,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { packageDir, showAt, testCases } from './lib.mjs'
+import {
+  classifyAgainst,
+  classify,
+  git,
+  packageDir,
+  packagePrefix,
+  showAt,
+} from './lib.mjs'
 
 const identity = (file, name) => `${file}\u0000${name}`
 
@@ -88,18 +95,43 @@ export const scoreOf = (report) => {
   }
 }
 
+const helperCache = new Map()
+
+/** Whether a helper file in the unit's __tests__ differs from the base. */
+const helperChanged = (file, baseRef) => {
+  const found = classify(file)
+  if (!found) return false
+  const key = `${baseRef}\u0000${found.unit}`
+  if (!helperCache.has(key)) {
+    const changed = git([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      baseRef,
+      '--',
+      `src/${found.unit}/__tests__`,
+    ])
+      .split('\n')
+      .filter(Boolean)
+      .map((path) => path.slice(packagePrefix.length + 1))
+      .some((path) => !/\.test\.tsx?$/.test(path))
+    helperCache.set(key, changed)
+  }
+  return helperCache.get(key)
+}
+
 /** Whether a head test case is added, changed or unchanged against the base. */
 const classifyCase = (file, name, baseRef) => {
   if (!baseRef) return 'unchanged'
   const baseText = showAt(baseRef, file)
   if (baseText === null) return 'added'
-  const headText = readFileSync(join(packageDir, file), 'utf8')
-  if (baseText.toString('utf8') === headText) return 'unchanged'
-  const head = testCases(file, headText)
-  const base = testCases(file, baseText.toString('utf8'))
-  if (!head.cases.has(name)) return 'changed'
-  if (!base.cases.has(name)) return base.unresolved ? 'changed' : 'added'
-  return head.cases.get(name) === base.cases.get(name) ? 'unchanged' : 'changed'
+  if (helperChanged(file, baseRef)) return 'changed'
+  return classifyAgainst(
+    file,
+    name,
+    baseText.toString('utf8'),
+    readFileSync(join(packageDir, file), 'utf8'),
+  )
 }
 
 /**

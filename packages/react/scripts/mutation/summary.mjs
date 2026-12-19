@@ -60,8 +60,13 @@ if (values['plan-result'] !== 'success') {
       continue
     }
     const result = JSON.parse(readFileSync(path, 'utf8'))
+    const skipped = base
+      ? ''
+      : values.mode === 'units'
+        ? ' (not needed: only tests changed)'
+        : ' (not run: manual dispatch compares nothing)'
     lines.push(
-      `Base run: ${result.baseNote}${base ? '' : ' (not needed: only tests changed)'}.`,
+      `Base run: ${result.baseNote}${skipped}.`,
       `Wall-clock: ${result.seconds}s of the ${result.budgetSeconds}s soft budget${result.overBudget ? ' (**over budget**)' : ''}.`,
       `Score: ${result.score ?? 'n/a'}% (killed ${result.killed}, timeout ${result.timeout}, survived ${result.survived}, no coverage ${result.noCoverage}, errors ${result.errors}). No threshold applies.`,
       '',

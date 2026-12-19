@@ -110,6 +110,16 @@ const baseRun = (reportPath) => {
   }
 }
 
+if (values['base-run']) {
+  const dirty = git(['status', '--porcelain', '--', 'src']).trim()
+  if (dirty) {
+    console.error(
+      `unit: --base-run restores src to the merge base and would overwrite uncommitted changes; commit or revert them first:\n${dirty}`,
+    )
+    process.exit(1)
+  }
+}
+
 const started = Date.now()
 const headReport = stryker(join(outDir, 'head.json'))
 let baseReport = null
