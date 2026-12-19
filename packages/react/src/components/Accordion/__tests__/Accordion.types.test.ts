@@ -1,3 +1,4 @@
+// Demonstration edit for #1512 V-001; closed unmerged.
 import { describe, expectTypeOf, it } from 'vitest'
 import type { AccordionProps } from '../Accordion'
 import type { AccordionItemProps } from '../AccordionItem'

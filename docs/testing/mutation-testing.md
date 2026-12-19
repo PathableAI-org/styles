@@ -115,3 +115,5 @@ Stryker writes its JSON report to `packages/react/reports/mutation/`, which is
 not committed. The configuration is `packages/react/stryker.config.mjs`, an
 oracle path ([Behaviour specifications](behaviour-specifications.md#who-approves)).
 The plan, unit and summary scripts are in `packages/react/scripts/mutation/`.
+
+<!-- Demonstration edit for #1512 V-001; closed unmerged. -->

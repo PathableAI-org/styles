@@ -1,3 +1,4 @@
+// Demonstration edit for #1512 V-001; closed unmerged.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
