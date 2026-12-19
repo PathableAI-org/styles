@@ -96,3 +96,5 @@ and React, then runs the check and the tests. It runs when the change filter
 `pnpm-workspace.yaml`, the setup action, the Node version file
 (`.node-version`) and the workflow itself. The
 `ci-result` job gates on it, so a failure blocks the merge.
+
+Demonstration change for #1523 V-004: never merged.
