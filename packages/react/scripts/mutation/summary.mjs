@@ -48,11 +48,19 @@ if (values['plan-result'] !== 'success') {
     )
   }
   for (const { unit, base } of planned) {
-    const path = join(
+    // download-artifact extracts each artifact into its own folder, except
+    // when the pattern matches a single artifact, which it extracts straight
+    // into the results folder.
+    const ownFolder = join(
       values['results-dir'],
       `mutation-${unitSlug(unit)}`,
       'result.json',
     )
+    const single = join(values['results-dir'], 'result.json')
+    const path =
+      !existsSync(ownFolder) && planned.length === 1 && existsSync(single)
+        ? single
+        : ownFolder
     lines.push(`## ${unit}`, '')
     if (!existsSync(path)) {
       problems.push(`${unit}: no result was produced.`)
