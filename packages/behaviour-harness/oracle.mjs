@@ -43,8 +43,12 @@ export const oraclePaths = [
     kind: 'shared accessibility rule definition',
   },
   {
-    pattern: 'packages/behaviour-harness/stryker.config.mjs',
-    kind: 'mutation-testing configuration and threshold',
+    pattern: 'packages/react/stryker.config.mjs',
+    kind: 'mutation-testing configuration',
+  },
+  {
+    pattern: 'packages/react/vitest.mutation.config.ts',
+    kind: 'mutation-testing test configuration',
   },
   {
     pattern: 'packages/behaviour-harness/markup-contract.mjs',

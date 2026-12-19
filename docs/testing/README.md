@@ -15,6 +15,9 @@ This documentation describes how this project tests components.
 - [Behaviour specifications](behaviour-specifications.md) describes how to
   write a feature file for an interactive component, declare a target, add a
   step and run the behaviour harness.
+- [Mutation testing](mutation-testing.md) describes the `Mutation testing`
+  check that validates the React unit tests: its units, triggers, kill rule,
+  time limits and job summary.
 - [Bundler smoke builds](bundler-smoke.md) describes the Vite and webpack
   builds of the packed packages and the CSS they must emit.
 
