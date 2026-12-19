@@ -47,12 +47,21 @@ if (values['plan-result'] !== 'success') {
       `The unit jobs finished as ${values['unit-result'] || 'not run'}; a failed unit job also fails this check.`,
     )
   }
+  // download-artifact extracts each artifact into its own folder, except
+  // when the pattern matches a single artifact, which it extracts straight
+  // into the results folder. That result names its unit.
+  const singlePath = join(values['results-dir'], 'result.json')
+  const singleUnit = existsSync(singlePath)
+    ? JSON.parse(readFileSync(singlePath, 'utf8')).unit
+    : null
   for (const { unit, base } of planned) {
-    const path = join(
+    const ownFolder = join(
       values['results-dir'],
       `mutation-${unitSlug(unit)}`,
       'result.json',
     )
+    const path =
+      !existsSync(ownFolder) && singleUnit === unit ? singlePath : ownFolder
     lines.push(`## ${unit}`, '')
     if (!existsSync(path)) {
       problems.push(`${unit}: no result was produced.`)
