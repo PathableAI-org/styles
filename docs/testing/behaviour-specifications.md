@@ -125,7 +125,18 @@ From the repository root:
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 
-CI runs the reference target in the "Behaviour harness" job and each React
-target in its own job ("Behaviour harness (react target)" and "(react-controlled
-target)", about 18 minutes each at the default bounds). `CI result` requires
-them all.
+CI runs the reference target in the "Behaviour harness (shard 1/1)" job and each React
+target in its own job ("Behaviour harness (react target, shard 1/1)" and
+"(react-controlled target, shard 1/1)"). `CI result` requires them all.
+
+Every conformance job has a hard 30-minute timeout. Its job summary reports
+its wall-clock time against a 20-minute soft budget; going over adds a warning
+annotation and does not fail the job. The timeout, the budget and each
+target's shard count are set once, in the `Conformance plan` job of
+`.github/workflows/ci-full.yml`. A shard count is 1 for every target and uses
+Playwright's built-in `--shard`; raise a target's count when its job's
+wall-clock time goes over the soft budget (the warning says so). The jobs run
+on every pull request and merge-queue run whose changed paths can affect
+conformance, and all targets run together because they share the
+specification; any other pull request skips them and the `Conformance plan`
+summary says why.
