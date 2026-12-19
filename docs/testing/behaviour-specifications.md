@@ -59,7 +59,9 @@ The accordion's toggle rules are observed in both modes, on every target:
   accordion leaves the others".
 - A controlled accordion (the `react-controlled` target) runs the same
   scenarios under a parent that stores each change it reports, so the
-  accordion must show each reported change.
+  accordion must show each reported change. One that renders its own state
+  instead of `expanded`, starting from no expanded section or never updating
+  it, fails them.
 
 Behaviour steps observe only what renders, so they cannot see these
 differences in `@pathableai/react`'s `Accordion`, which leave the DOM the
@@ -69,8 +71,10 @@ same:
 - a single-open accordion whose collapse records an ID that no section has;
 - an accordion with no `onExpandedChange` that calls it anyway and throws
   after its state is already set;
-- a controlled accordion that falls back to its own state, under a parent that
-  stores what it reports.
+- a controlled accordion that renders its own copy of the state, seeded from
+  `expanded` and updated with each change it reports: under a parent that
+  stores each report, the copy always equals `expanded`. Only a parent that
+  refuses or rewrites a change would show it.
 
 They belong to React's own unit tests, which kill a package's mutants without
 a browser ([#1512](https://github.com/PathableAI-org/styles/issues/1512)), not
