@@ -3,6 +3,27 @@
  */
 
 import { featureTags } from '@pathableai/behaviour-specification'
+import { interactivePackages } from '@pathableai/component-pages'
+
+/**
+ * The packages that ship no behaviour code, so their interactive
+ * implementations need no conformance target. Today only the styles package:
+ * it ships CSS and no JavaScript. Removing an entry is the deliberate step when
+ * that package gains JavaScript; a person approves it, because this file is an
+ * oracle path.
+ */
+export const PACKAGES_WITHOUT_BEHAVIOUR_CODE = Object.freeze([
+  '@pathableai/styles',
+])
+
+/**
+ * The npm package of a component page's `implementations` key: the key is the
+ * package's name under `@pathableai/`.
+ *
+ * @param {string} key
+ * @returns {string}
+ */
+export const packageOfImplementation = (key) => `@pathableai/${key}`
 
 /**
  * @typedef {{
@@ -10,6 +31,7 @@ import { featureTags } from '@pathableai/behaviour-specification'
  *   examples: Record<string, (page: any, options?: { panels?: number, open?: number[] }) => Promise<void>>,
  *   maxOpen?: Record<string, number>,
  *   modules?: string[],
+ *   package?: string,
  * }} Target
  *
  * An example renders its default configuration when it gets no options; an
@@ -20,6 +42,9 @@ import { featureTags } from '@pathableai/behaviour-specification'
  * the target implements. Every target but `reference` names at least one;
  * `reference` names none, because its script is a harness self-test. The
  * oracle guard reads the declared targets' modules as the behaviour code.
+ * `package` is the npm package the target belongs to. Every target but
+ * `reference` declares one, and its modules must belong to it; `reference`
+ * ships in no package and declares none.
  */
 
 /**
@@ -56,8 +81,32 @@ export function defineTarget(target) {
       )
     }
   }
+  validatePackage(target)
   validateModules(target)
   return target
+}
+
+/**
+ * Checks the target's `package`: the `reference` target declares none; every
+ * other target declares a non-empty string.
+ *
+ * @param {Target} target
+ */
+function validatePackage(target) {
+  const { name, package: packageName } = target
+  if (name === 'reference') {
+    if (packageName !== undefined) {
+      throw new Error(
+        'the target "reference" must not declare a package: it ships in none',
+      )
+    }
+    return
+  }
+  if (typeof packageName !== 'string' || packageName === '') {
+    throw new Error(
+      `the target "${name}" needs a package naming the npm package it belongs to`,
+    )
+  }
 }
 
 /**
@@ -151,6 +200,59 @@ export function checkTargetContract(feature, file, examples, targets) {
           file,
           line: example.line,
           message: `the example "${example.name}" is not provided by the target "${name}"`,
+        })
+      }
+    }
+  }
+  return problems
+}
+
+/**
+ * Checks that each target's behaviour modules belong to its declared package.
+ *
+ * @param {Target[]} targets
+ * @param {(path: string) => string | undefined} packageOf The name of the
+ *   package that owns a repository-relative path.
+ * @returns {{ message: string }[]}
+ */
+export function checkTargetPackages(targets, packageOf) {
+  const problems = []
+  for (const target of targets) {
+    for (const module of target.modules ?? []) {
+      const found = packageOf(module)
+      if (found !== target.package) {
+        problems.push({
+          message: `the module "${module}" of the target "${target.name}" belongs to ${found ?? 'no package'}, not its declared package ${target.package}`,
+        })
+      }
+    }
+  }
+  return problems
+}
+
+/**
+ * Checks conformance coverage: each interactive implementation of a page, in a
+ * package that ships behaviour code, has a declared target of that package
+ * among the targets the page's behaviour specification tags.
+ *
+ * @param {{ page: any, file: string, targets: string[] }[]} specifications
+ * @param {Target[]} targets
+ * @returns {{ file: string, message: string }[]}
+ */
+export function checkCoverage(specifications, targets) {
+  const problems = []
+  for (const { page, file, targets: tagged } of specifications) {
+    for (const key of interactivePackages(page)) {
+      const packageName = packageOfImplementation(key)
+      if (PACKAGES_WITHOUT_BEHAVIOUR_CODE.includes(packageName)) continue
+      const covered = targets.some(
+        (target) =>
+          tagged.includes(target.name) && target.package === packageName,
+      )
+      if (!covered) {
+        problems.push({
+          file,
+          message: `the page "${page.slug}" has an interactive implementation "${key}" in ${packageName}, but its behaviour specification tags no declared target of that package: declare a target with package ${packageName} and tag the specification with it`,
         })
       }
     }

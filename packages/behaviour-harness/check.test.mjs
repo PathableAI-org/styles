@@ -18,6 +18,7 @@ const CHECK = fileURLToPath(new URL('./check.mjs', import.meta.url))
 
 const target = defineTarget({
   name: 'synthetic',
+  package: '@pathableai/behaviour-harness',
   modules: ['packages/behaviour-harness/reference/accordion.mjs'],
   examples: { Basic: async () => {} },
 })

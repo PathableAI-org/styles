@@ -208,11 +208,13 @@ test('behaviourCode derives the set from the targets it is given', () => {
   const render = async () => {}
   const one = defineTarget({
     name: 'one',
+    package: '@pathableai/behaviour-harness',
     examples: { a: render },
     modules: ['src/b.tsx', 'src/a.tsx'],
   })
   const two = defineTarget({
     name: 'two',
+    package: '@pathableai/behaviour-harness',
     examples: { a: render },
     modules: ['src/a.tsx', 'src/c.tsx'],
   })
@@ -251,7 +253,14 @@ test('defineTarget validates modules', () => {
     defineTarget({ name: 'reference', examples, modules: ['a'] }),
   )
   assert.equal(reference.modules, undefined)
-  assert.ok(defineTarget({ name: 'x', examples, modules: ['a/b.mjs'] }))
+  assert.ok(
+    defineTarget({
+      name: 'x',
+      package: '@pathableai/behaviour-harness',
+      examples,
+      modules: ['a/b.mjs'],
+    }),
+  )
 })
 
 test('every oracle path names its kind', () => {

@@ -127,6 +127,7 @@ const reactAccordionModules = [
 function reactTarget(name, controlled) {
   return defineTarget({
     name,
+    package: '@pathableai/react',
     modules: reactAccordionModules,
     examples: Object.fromEntries(
       Object.keys(accordionFixtureConfigurations).map((state) => [
