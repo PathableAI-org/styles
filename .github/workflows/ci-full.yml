@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - demo/1523-base
   # Every push to main runs only the claims matrix, as a backstop that blocks
   # nothing.
   push:
@@ -893,7 +894,7 @@ jobs:
           TIMEOUT_MINUTES: 30
           SOFT_BUDGET_MINUTES: 20
           REFERENCE_SHARDS: 1
-          REACT_SHARDS: 1
+          REACT_SHARDS: 2
           REACT_CONTROLLED_SHARDS: 1
           RUN: ${{ needs.changes.outputs.conformance }}
           EVENT: ${{ github.event_name }}
