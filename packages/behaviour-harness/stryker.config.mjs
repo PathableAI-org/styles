@@ -67,7 +67,8 @@ for (const pattern of mutate) {
 
 // `STRYKER_MUTATORS` (a JSON array of mutator names) is a shard's own group of
 // mutators; every other mutator Stryker knows is excluded. Shards split a run
-// by mutator, never by line range, so no mutant is lost at a range's edge.
+// by mutator; a mutator over the shard cap is split further by line ranges cut
+// where none of its mutants crosses, so no mutant is lost at a range's edge.
 const knownMutators = allMutatorNames()
 const mutators = process.env.STRYKER_MUTATORS
   ? JSON.parse(process.env.STRYKER_MUTATORS)

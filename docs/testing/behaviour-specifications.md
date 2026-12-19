@@ -129,12 +129,17 @@ The `Mutation testing` workflow:
   2.5 to 5 hours). The plan counts the run's mutants per mutator name with
   Stryker's own instrumenter (a scoped run counts only mutants wholly inside a
   changed range) and packs the names into groups balanced by mutant count, as
-  many as the total and the cap need. A mutator with more than 15 mutants is
+  many as the total and the cap need. It then instruments each group as it
+  will run, with every other mutator excluded, because Stryker can then keep a
+  few mutants an unsharded run drops. A group whose real count exceeds 15
+  gives up mutators to a new group until it fits, and each shard reports its
+  real count. A mutator with more than 15 mutants is
   split into shards that each carry only it and line ranges cut where none of
   its mutants crosses, because Stryker keeps a mutant only when its node lies
-  wholly inside a mutated range: each mutant then lies in exactly one range. If
-  no such cut brings a piece under 15, the plan keeps the smallest piece
-  possible and says so in its reason. The plan also gives the run's own
+  wholly inside a mutated range: each mutant then lies in exactly one range.
+  Overlapping mutants form a block no cut can divide; a block of more than 15
+  gets a shard of its own, the other blocks stay within 15, and the plan's
+  reason names the oversized shard and its real count. The plan also gives the run's own
   patterns (the whole behaviour code, or the changed ranges), which the summary
   judges against. Every shard mutates its own patterns and mutators, in its own
   parallel job with two Stryker workers. A scoped run with no mutant on the
