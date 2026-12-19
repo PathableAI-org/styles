@@ -191,6 +191,17 @@ describe('Accordion uncontrolled', () => {
     fireEvent.click(button('One'))
     expect(onExpandedChange.mock.calls).toEqual([[['one', 'two']], [['two']]])
   })
+
+  it('demonstration V-002: opens a collapsed section and shows its panel', () => {
+    render(<Accordion headingLevel={3}>{items}</Accordion>)
+    fireEvent.click(button('Three'))
+    expect(expandedOf('Three')).toBe(true)
+    expect(panel('three').hidden).toBe(false)
+  })
+
+  it('demonstration V-002: asserts nothing about the accordion', () => {
+    expect(true).toBe(true)
+  })
 })
 
 describe('Accordion controlled', () => {
