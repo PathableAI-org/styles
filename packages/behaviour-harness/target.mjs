@@ -162,6 +162,19 @@ export function behaviourCode(targets) {
 }
 
 /**
+ * The targets a feature declares with feature-level `@target:<name>` tags, in
+ * order: the one place the tag is read.
+ *
+ * @param {any} feature
+ * @returns {{ name: string, line: number }[]}
+ */
+export function targetTags(feature) {
+  return featureTags(feature)
+    .filter((tag) => tag.name.startsWith('@target:'))
+    .map((tag) => ({ name: tag.name.slice('@target:'.length), line: tag.line }))
+}
+
+/**
  * Checks a feature against the declared targets: each `@target:<name>` names a
  * declared target, the feature declares one, and each target provides every
  * example the feature's steps name.
@@ -173,9 +186,7 @@ export function behaviourCode(targets) {
  */
 export function checkTargetContract(feature, file, examples, targets) {
   const problems = []
-  const declared = featureTags(feature)
-    .filter((tag) => tag.name.startsWith('@target:'))
-    .map((tag) => ({ name: tag.name.slice('@target:'.length), line: tag.line }))
+  const declared = targetTags(feature)
   if (declared.length === 0) {
     problems.push({
       file,

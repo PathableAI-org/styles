@@ -56,6 +56,27 @@ test('V-001: coverage fails when the declared target is not tagged by the specif
   assert.equal(problems.length, 1)
 })
 
+test('V-001: coverage fails when the only tagged target belongs to another package', () => {
+  const other = defineTarget({
+    name: 'synthetic-other',
+    package: '@pathableai/other',
+    modules: ['packages/other/a.mjs'],
+    examples: { A: render },
+  })
+  const problems = checkCoverage(
+    [
+      {
+        page: page({ react: interactive }),
+        file: 'synthetic.feature',
+        targets: ['synthetic-other'],
+      },
+    ],
+    [reactTarget, other],
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /@pathableai\/react/)
+})
+
 test('V-001: coverage passes when a tagged target declares the package', () => {
   const problems = checkCoverage(
     [

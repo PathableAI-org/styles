@@ -16,7 +16,7 @@ import {
   readPages,
 } from '@pathableai/component-pages'
 import { definitions as realDefinitions } from './definitions.mjs'
-import { featureTags, lintFeature } from '@pathableai/behaviour-specification'
+import { lintFeature } from '@pathableai/behaviour-specification'
 import {
   parameterTypes as realParameterTypes,
   registry as realRegistry,
@@ -26,6 +26,7 @@ import {
   checkCoverage,
   checkTargetContract,
   checkTargetPackages,
+  targetTags,
 } from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
 
@@ -152,15 +153,11 @@ export function packageOf(path, root = repositoryRoot) {
  */
 export function repositorySpecifications(pages = readPages(), dir = pagesDir) {
   return behaviourSpecificationPaths(pages, dir).map(({ page, path }) => {
-    const names = []
+    let names = []
     if (existsSync(path)) {
       const { document } = lintFeature(readFileSync(path, 'utf8'), path)
       if (document?.feature) {
-        for (const tag of featureTags(document.feature)) {
-          if (tag.name.startsWith('@target:')) {
-            names.push(tag.name.slice('@target:'.length))
-          }
-        }
+        names = targetTags(document.feature).map(({ name }) => name)
       }
     }
     return { page, file: relative(process.cwd(), path), targets: names }
