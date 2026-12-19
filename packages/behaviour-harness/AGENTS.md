@@ -27,5 +27,7 @@ there.
   approves it. Mutants are killed only by `browser/mutation.spec.mjs`, at
   bounds never below `DEFAULT_BOUNDS`. `mutation-scope.mjs` plans skip,
   scoped or full runs and their shards, split by mutator name (`mutator-names.mjs`
-  reads the names from the installed instrumenter, never a typed list); `mutation-summary.mjs` merges the
+  reads the names from the installed instrumenter, never a typed list); a
+  mutator over the shard cap is split further into line-range shards, cut where
+  none of its mutants crosses; `mutation-summary.mjs` merges the
   shard reports into the one gate.

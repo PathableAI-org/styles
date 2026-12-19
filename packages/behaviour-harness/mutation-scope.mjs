@@ -170,16 +170,7 @@ export function mutantKey(file, mutant) {
  * @returns {Promise<Set<string>>}
  */
 export async function unshardedMutantKeys(mutate) {
-  /** @type {Range[]} */
-  const ranges = []
-  for (const pattern of mutate) {
-    const match = /^(.*?)(?::(\d+)-(\d+))?$/.exec(pattern)
-    ranges.push({
-      file: match[1],
-      start: match[2] ? Number(match[2]) : 1,
-      end: match[3] ? Number(match[3]) : Number.MAX_SAFE_INTEGER - 1,
-    })
-  }
+  const ranges = rangesOf(mutate)
   const files = [...new Set(ranges.map((range) => range.file))]
   const mutants = await instrument(files, ranges, [])
   // The instrumenter counts lines and columns from 0; the report from 1.
@@ -285,18 +276,20 @@ function groupMutators(counts, names, perShard) {
 }
 
 /**
- * Split one mutator's mutants into pieces of at most `MAX_MUTANTS_PER_SHARD`,
- * each a list of line ranges. A cut between line k and k+1 is allowed only
- * when no mutant of the mutator starts at or before k and ends after k, so
- * each mutant lies wholly inside exactly one piece's ranges. The mutants
- * between two allowed cuts are a block no piece can divide. The fewest pieces
+ * Split one mutator's mutants into pieces of at most `limit` mutants, each a
+ * list of line ranges. A cut between line k and k+1 is allowed only when no
+ * mutant of the mutator starts at or before k and ends after k, so each mutant
+ * lies wholly inside exactly one piece's ranges. The mutants between two
+ * allowed cuts are a block no piece can divide. A block larger than `limit`
+ * is a piece of its own and raises no other piece's size. The fewest pieces
  * come from filling pieces in order, then the pieces are evened out under the
  * smallest limit that still gives that many.
  *
  * @param {Range[]} spans the line span of each of the mutator's mutants
- * @returns {{ ranges: Range[], mutants: number }[]}
+ * @param {number} limit
+ * @returns {{ ranges: Range[], mutants: number, blocks: number }[]}
  */
-export function splitByLines(spans) {
+function splitByLines(spans, limit) {
   /** @type {{ file: string, start: number, end: number, mutants: number }[]} */
   const blocks = []
   const sorted = [...spans].sort(
@@ -310,26 +303,35 @@ export function splitByLines(spans) {
       last.mutants += 1
     } else blocks.push({ ...span, mutants: 1 })
   }
-  const pack = (limit) => {
+  const pack = (size) => {
     const pieces = []
+    let open = null
     for (const block of blocks) {
-      const piece = pieces.at(-1)
-      if (piece && piece.mutants + block.mutants <= limit) {
-        piece.blocks.push(block)
-        piece.mutants += block.mutants
-      } else pieces.push({ blocks: [block], mutants: block.mutants })
+      if (block.mutants > size) {
+        pieces.push({ blocks: [block], mutants: block.mutants })
+        open = null
+      } else if (open && open.mutants + block.mutants <= size) {
+        open.blocks.push(block)
+        open.mutants += block.mutants
+      } else {
+        open = { blocks: [block], mutants: block.mutants }
+        pieces.push(open)
+      }
     }
     return pieces
   }
-  const largest = Math.max(...blocks.map((block) => block.mutants))
-  const fewest = pack(Math.max(MAX_MUTANTS_PER_SHARD, largest)).length
-  let limit = Math.max(largest, Math.ceil(spans.length / fewest))
-  while (pack(limit).length > fewest) limit += 1
-  return pack(limit).map((piece) => ({
+  const fewest = pack(limit).length
+  const big = blocks.filter((block) => block.mutants > limit)
+  const small =
+    spans.length - big.reduce((sum, block) => sum + block.mutants, 0)
+  let size = Math.max(1, Math.ceil(small / Math.max(1, fewest - big.length)))
+  while (size < limit && pack(size).length > fewest) size += 1
+  return pack(Math.min(size, limit)).map((piece) => ({
     ranges: merge(
       piece.blocks.map(({ file, start, end }) => ({ file, start, end })),
     ),
     mutants: piece.mutants,
+    blocks: piece.blocks.length,
   }))
 }
 
@@ -337,33 +339,107 @@ const patterns = (ranges) =>
   ranges.map(({ file, start, end }) => `${file}:${start}-${end}`)
 
 /**
+ * The ranges of Stryker `mutate` patterns: `path` or `path:start-end`.
+ *
+ * @param {string[]} mutate
+ * @returns {Range[]}
+ */
+function rangesOf(mutate) {
+  return mutate.map((pattern) => {
+    const match = /^(.*?)(?::(\d+)-(\d+))?$/.exec(pattern)
+    return {
+      file: match[1],
+      start: match[2] ? Number(match[2]) : 1,
+      end: match[3] ? Number(match[3]) : Number.MAX_SAFE_INTEGER - 1,
+    }
+  })
+}
+
+/**
+ * The mutants a shard really runs: Stryker's instrumenter on the shard's own
+ * patterns with every other mutator excluded, minus the ignored ones. With
+ * the others excluded Stryker's sibling-looking filters can keep mutants an
+ * unsharded run drops, so this can exceed the planned count.
+ *
+ * @param {string[]} mutate
+ * @param {string[]} mutators
+ * @param {string[]} names every mutator name
+ * @returns {Promise<number>}
+ */
+async function realCount(mutate, mutators, names) {
+  const ranges = rangesOf(mutate)
+  const mutants = await instrument(
+    [...new Set(ranges.map((range) => range.file))],
+    ranges,
+    names.filter((name) => !mutators.includes(name)),
+  )
+  return mutants.filter((mutant) => mutant.status !== 'Ignored').length
+}
+
+/**
  * The shards of a run: the mutator groups over the run's own patterns, then
- * each oversized mutator split by line range into shards of its own.
+ * each mutator too big for one shard split by line range into shards of its
+ * own. Every shard's `mutants` is what it really runs, and a group whose real
+ * count is over the cap gives up a mutator until it fits.
  *
  * @param {{ counts: Map<string, number>, spans: Map<string, Range[]> }} found
  * @param {string[]} names
  * @param {string[]} mutate the run's patterns
  * @param {number} perShard
- * @returns {{ shards: { mutate: string[], mutators: string[], mutants: number }[], notes: string[] }}
+ * @returns {Promise<{ shards: { mutate: string[], mutators: string[], mutants: number }[], notes: string[] }>}
  */
-function buildShards({ counts, spans }, names, mutate, perShard) {
+async function buildShards({ counts, spans }, names, mutate, perShard) {
   const { groups, oversized } = groupMutators(counts, names, perShard)
-  const shards = groups.map((group) => ({ mutate, ...group }))
+  const count = (name) => counts.get(name) ?? 0
+  const shards = []
   const notes = []
-  for (const name of oversized) {
-    const pieces = splitByLines(spans.get(name))
-    const worst = Math.max(...pieces.map((piece) => piece.mutants))
-    if (worst > MAX_MUTANTS_PER_SHARD) {
-      notes.push(
-        `${name} cannot be cut under ${MAX_MUTANTS_PER_SHARD} mutants: its smallest piece holds ${worst}`,
+  const split = [...oversized]
+  const queue = groups.map((group) => group.mutators)
+  while (queue.length > 0) {
+    const mutators = queue.shift()
+    const mutants = await realCount(mutate, mutators, names)
+    const movable = mutators.filter((name) => count(name) > 0)
+    if (mutants > MAX_MUTANTS_PER_SHARD && movable.length > 1) {
+      const out = movable.at(-1)
+      queue.push(
+        [out],
+        mutators.filter((name) => name !== out),
       )
+    } else if (mutants > MAX_MUTANTS_PER_SHARD && movable.length === 1) {
+      split.push(movable[0])
+      const rest = mutators.filter((name) => name !== movable[0])
+      if (rest.length > 0) queue.push(rest)
+    } else shards.push({ mutate, mutators, mutants })
+  }
+  for (const name of split) {
+    let limit = MAX_MUTANTS_PER_SHARD
+    let pieces
+    for (;;) {
+      pieces = []
+      for (const piece of splitByLines(spans.get(name), limit)) {
+        const pieceMutate = patterns(piece.ranges)
+        pieces.push({
+          mutate: pieceMutate,
+          mutators: [name],
+          planned: piece.mutants,
+          blocks: piece.blocks,
+          mutants: await realCount(pieceMutate, [name], names),
+        })
+      }
+      const bad = pieces.filter(
+        (piece) => piece.mutants > MAX_MUTANTS_PER_SHARD,
+      )
+      // A smaller limit helps only a piece of several blocks.
+      if (bad.every((piece) => piece.blocks === 1) || limit <= 1) break
+      limit -= 1
     }
-    for (const piece of pieces) {
-      shards.push({
-        mutate: patterns(piece.ranges),
-        mutators: [name],
-        mutants: piece.mutants,
-      })
+    for (const { mutate: pieceMutate, mutators, mutants, planned } of pieces) {
+      if (mutants > MAX_MUTANTS_PER_SHARD) {
+        notes.push(
+          `${name} has a block no cut divides: a shard of ${mutants} mutants (${planned} planned) on ${pieceMutate.join(', ')} stays over ${MAX_MUTANTS_PER_SHARD}`,
+        )
+      }
+      shards.push({ mutate: pieceMutate, mutators, mutants })
     }
   }
   return { shards, notes }
@@ -392,7 +468,7 @@ async function plan(input) {
   const wholeFile = (file) => ({ file, start: 1, end: lineCount(file) })
 
   const fullShards = async () => {
-    const { shards, notes } = buildShards(
+    const { shards, notes } = await buildShards(
       await collectMutants(code, null),
       names,
       code,
@@ -479,7 +555,7 @@ async function plan(input) {
   const ranges = merge([...fromDiff, ...whole])
   const lines = ranges.reduce((sum, r) => sum + r.end - r.start + 1, 0)
   const mutate = patterns(ranges)
-  const { shards, notes } = buildShards(
+  const { shards, notes } = await buildShards(
     await collectMutants(
       [...new Set(ranges.map((range) => range.file))],
       ranges,
