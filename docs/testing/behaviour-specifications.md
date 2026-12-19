@@ -44,6 +44,42 @@ contributors who write or change a specification, a target or a step.
 [`components/pages/accordion.feature`](../../components/pages/accordion.feature)
 is the worked example.
 
+## What the accordion specification observes
+
+The accordion's toggle rules are observed in both modes, on every target:
+
+- In a single-open accordion, opening a section closes the others, and the
+  expanded section can be collapsed.
+- In a multiple-open accordion, opening a section leaves the other expanded
+  sections open, and closing one collapses and hides only that section: the
+  other expanded sections stay expanded and visible, and the collapsed ones
+  stay collapsed. Opening it again expands it beside them. A change that
+  closes every section, keeps the pressed one open, or closes all but the
+  pressed one fails the scenario "Closing a section in a multiple-open
+  accordion leaves the others".
+- A controlled accordion (the `react-controlled` target) runs the same
+  scenarios under a parent that stores each change it reports, so the
+  accordion must show each reported change. One that renders its own state
+  instead of `expanded`, starting from no expanded section or never updating
+  it, fails them.
+
+Behaviour steps observe only what renders, so they cannot see these
+differences in `@pathableai/react`'s `Accordion`, which leave the DOM the
+same:
+
+- a controlled accordion that also updates its own unused state;
+- a single-open accordion whose collapse records an ID that no section has;
+- an accordion with no `onExpandedChange` that calls it anyway and throws
+  after its state is already set;
+- a controlled accordion that renders its own copy of the state, seeded from
+  `expanded` and updated with each change it reports: under a parent that
+  stores each report, the copy always equals `expanded`. Only a parent that
+  refuses or rewrites a change would show it.
+
+They belong to React's own unit tests, which kill a package's mutants without
+a browser ([#1512](https://github.com/PathableAI-org/styles/issues/1512)), not
+to the specification.
+
 ## Declaring a target
 
 A conformance target renders the examples a feature names. Define one with

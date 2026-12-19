@@ -74,6 +74,21 @@ Feature: Accordion
     And the "How to appeal a decision" panel is expanded
     And the "How to appeal a decision" panel is visible
 
+  Scenario: Closing a section in a multiple-open accordion leaves the others
+    Given the "multiple-open" example
+    When I press the "Eligibility" button
+    Then the "Eligibility" panel is collapsed
+    And the "Eligibility" panel is hidden
+    And the "Documents to bring" panel is expanded
+    And the "Documents to bring" panel is visible
+    And the "How to appeal a decision" panel is collapsed
+    And the "How to appeal a decision" panel is hidden
+    When I press the "Eligibility" button
+    Then the "Eligibility" panel is expanded
+    And the "Eligibility" panel is visible
+    And the "Documents to bring" panel is expanded
+    And the "Documents to bring" panel is visible
+
   Scenario: The expanded section of a single-open accordion can be collapsed
     Given the "default" example
     When I press the "Eligibility" button
