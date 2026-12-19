@@ -175,6 +175,16 @@ export function storyNames(slug, states) {
   return new Map([...byName].map(([name, state]) => [state, name]))
 }
 
+/**
+ * A React example as readers see it: the fixture source without the `;` that
+ * opens its JSX expression. Prettier writes that `;` (the repository formats
+ * without semicolons, and a line starting with `<` needs one before it), but
+ * an example copied on its own needs none.
+ */
+function shownExample(source) {
+  return source.replace(/^;(?=<)/mu, '')
+}
+
 /** A fenced code block whose fence is longer than any backtick run inside. */
 export function fence(language, code) {
   const longest = Math.max(
@@ -835,7 +845,7 @@ function renderMarkdown(source, target, sources) {
 
   const code = (state) =>
     target === 'react'
-      ? fence('jsx', sources.examples.get(state))
+      ? fence('jsx', shownExample(sources.examples.get(state)))
       : fence('html', sources.fixtures.get(state).html)
 
   const blocks = (items) =>
@@ -1028,7 +1038,9 @@ function renderStories(page, sources) {
       '    componentDocs: {',
       `      html: ${literal(fixture.html)},`,
       ...(sources.examples
-        ? [`      react: ${literal(sources.examples.get(state))},`]
+        ? [
+            `      react: ${literal(shownExample(sources.examples.get(state)))},`,
+          ]
         : []),
       '    },',
       '  },',
@@ -1152,7 +1164,7 @@ function renderReactStories(page, sources) {
       '    ),',
       '  parameters: {',
       '    componentDocs: {',
-      `      react: ${literal(sources.examples.get(state))},`,
+      `      react: ${literal(shownExample(sources.examples.get(state)))},`,
       '    },',
       '  },',
       '}',

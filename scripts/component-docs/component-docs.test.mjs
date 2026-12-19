@@ -90,9 +90,11 @@ const fixtures = new Map([
   ['quiet', { description: undefined, html: '<p class="w">Hi</p>\n' }],
 ])
 const examples = new Map([
-  ['loud', "import { W } from 'w'\n\n<W loud>Hi</W>\n"],
-  ['quiet', "import { W } from 'w'\n\n<W>Hi</W>\n"],
+  ['loud', "import { W } from 'w'\n\n;<W loud>Hi</W>\n"],
+  ['quiet', "import { W } from 'w'\n\n;<W>Hi</W>\n"],
 ])
+/** An example as readers see it: without the `;` Prettier opens it with. */
+const shown = (source) => source.replace('\n;<', '\n<')
 const guarantees =
   '### React guarantees\n\nShared guarantees.\n\n- **One**: a.\n'
 const stylesPage =
@@ -146,15 +148,18 @@ describe('component docs: placeholders', () => {
     )
   })
 
-  it('puts every .jsx example verbatim in a jsx block, with no HTML example', () => {
+  it("puts every .jsx example in a jsx block without Prettier's opening `;`, with no HTML example", () => {
     const output = render(
       page(`${body}\n## Guarantees\n\nOne.\n`),
       'react',
       covered,
     )
     for (const source of examples.values()) {
-      assert.ok(output.includes(`\`\`\`jsx\n${source.trimEnd()}\n\`\`\``))
+      assert.ok(
+        output.includes(`\`\`\`jsx\n${shown(source).trimEnd()}\n\`\`\``),
+      )
     }
+    assert.ok(!output.includes(';<'))
     assert.ok(!output.includes('```html'))
     assert.ok(!output.includes('<p class'))
   })
@@ -296,14 +301,14 @@ describe('component docs: Storybook', () => {
     assert.ok(!stories.includes('react'))
   })
 
-  it("adds each state's React example verbatim after its HTML when the folder has React examples", () => {
+  it("adds each state's React example, without Prettier's opening `;`, after its HTML when the folder has React examples", () => {
     const { stories } = render(page(body), 'storybook', covered)
     for (const [state, source] of examples) {
       const name = state === 'loud' ? 'Loud' : 'Quiet'
       const html = JSON.stringify(fixtures.get(state).html)
       assert.ok(
         stories.includes(
-          `export const ${name} = {\n  render: () => ${html},\n  parameters: {\n    componentDocs: {\n      html: ${html},\n      react: ${JSON.stringify(source)},\n    },`,
+          `export const ${name} = {\n  render: () => ${html},\n  parameters: {\n    componentDocs: {\n      html: ${html},\n      react: ${JSON.stringify(shown(source))},\n    },`,
         ),
       )
     }
