@@ -1,6 +1,7 @@
 'use client'
 
 import { use, type ReactNode } from 'react'
+import { requireAccordion } from '../../internal/accordion/require-accordion.js'
 import { AccordionContext } from './Accordion.js'
 
 type AccordionPanelProps = {
@@ -15,10 +16,7 @@ type AccordionPanelProps = {
  * the panel wrapper, hidden while its section is collapsed.
  */
 export function AccordionPanel({ id, children }: AccordionPanelProps) {
-  const accordion = use(AccordionContext)
-  if (accordion === null) {
-    throw new Error('AccordionItem must be rendered inside an Accordion')
-  }
+  const accordion = requireAccordion(use(AccordionContext))
   return (
     <div
       id={id}

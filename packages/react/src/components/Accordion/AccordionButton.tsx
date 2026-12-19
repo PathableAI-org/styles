@@ -1,6 +1,7 @@
 'use client'
 
 import { use, type ReactNode } from 'react'
+import { requireAccordion } from '../../internal/accordion/require-accordion.js'
 import { AccordionContext, type AccordionHeadingLevel } from './Accordion.js'
 
 type AccordionButtonProps = {
@@ -17,10 +18,7 @@ type AccordionButtonProps = {
  * and Space activate it as for any button; it moves no focus.
  */
 export function AccordionButton({ id, children }: AccordionButtonProps) {
-  const accordion = use(AccordionContext)
-  if (accordion === null) {
-    throw new Error('AccordionItem must be rendered inside an Accordion')
-  }
+  const accordion = requireAccordion(use(AccordionContext))
   const Heading =
     `h${String(accordion.headingLevel)}` as `h${AccordionHeadingLevel}`
   return (

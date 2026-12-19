@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react'
-import { AccordionButton } from './AccordionButton.js'
-import { AccordionPanel } from './AccordionPanel.js'
 
 export type AccordionItemProps = {
   /**
@@ -20,18 +18,4 @@ export type AccordionItemProps = {
   hidden?: never
 }
 
-/**
- * One section of an `Accordion`: a heading with a button, and the panel it
- * shows or hides. It is server-safe: the heading and panel content render on
- * the server, and only the two internal parts that render the button's state
- * and the panel's visibility are client code. Attributes it generates are
- * never taken from props.
- */
-export function AccordionItem({ id, heading, children }: AccordionItemProps) {
-  return (
-    <>
-      <AccordionButton id={id}>{heading}</AccordionButton>
-      <AccordionPanel id={id}>{children}</AccordionPanel>
-    </>
-  )
-}
+export { AccordionItem } from '../../internal/accordion/accordion-item.js'
