@@ -44,21 +44,65 @@ contributors who write or change a specification, a target or a step.
 [`components/pages/accordion.feature`](../../components/pages/accordion.feature)
 is the worked example.
 
+## What the accordion specification observes
+
+The accordion's toggle rules are observed in both modes, on every target:
+
+- In a single-open accordion, opening a section closes the others, and the
+  expanded section can be collapsed.
+- In a multiple-open accordion, opening a section leaves the other expanded
+  sections open, and closing one collapses and hides only that section: the
+  other expanded sections stay expanded and visible, and the collapsed ones
+  stay collapsed. Opening it again expands it beside them. A change that
+  closes every section, keeps the pressed one open, or closes all but the
+  pressed one fails the scenario "Closing a section in a multiple-open
+  accordion leaves the others".
+- A controlled accordion (the `react-controlled` target) runs the same
+  scenarios under a parent that stores each change it reports, so the
+  accordion must show each reported change. One that renders its own state
+  instead of `expanded`, starting from no expanded section or never updating
+  it, fails them.
+
+Behaviour steps observe only what renders, so they cannot see these
+differences in `@pathableai/react`'s `Accordion`, which leave the DOM the
+same:
+
+- a controlled accordion that also updates its own unused state;
+- a single-open accordion whose collapse records an ID that no section has;
+- an accordion with no `onExpandedChange` that calls it anyway and throws
+  after its state is already set;
+- a controlled accordion that renders its own copy of the state, seeded from
+  `expanded` and updated with each change it reports: under a parent that
+  stores each report, the copy always equals `expanded`. Only a parent that
+  refuses or rewrites a change would show it.
+
+They belong to React's own unit tests, which kill a package's mutants without
+a browser ([#1512](https://github.com/PathableAI-org/styles/issues/1512)), not
+to the specification.
+
 ## Declaring a target
 
 A conformance target renders the examples a feature names. Define one with
 `defineTarget` in
 [`target.mjs`](../../packages/behaviour-harness/target.mjs) as
-`{ name, examples, maxOpen?, modules }`, where `examples` maps an example name
-to a function that renders it in a Playwright page and `modules` lists the
-repository-relative paths of the behaviour modules the target implements (the
-`reference` target names none), and add it to
+`{ name, package, examples, maxOpen?, modules }`, where `examples` maps an
+example name to a function that renders it in a Playwright page, `package` is
+the npm package the target belongs to and `modules` lists the
+repository-relative paths of the behaviour modules the target implements, which
+must belong to that package (the `reference` target names neither), and add it to
 [`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
 opts in with `@target:<name>`. The `reference` target is the harness's
 reference accordion behaviour; its examples are named after the canonical
 accordion fixtures and render them. A test that needs a faulty target builds
 one with `defineTarget` in the test itself and never changes the reference
 target or harness code.
+
+A package joins the conformance coverage the same way: declare its targets
+through `defineTarget` with its `package`, and tag the specification with them.
+The check fails a page whose interactive implementation, in a package outside
+`PACKAGES_WITHOUT_BEHAVIOUR_CODE` (today only `@pathableai/styles`, which ships
+no JavaScript), has no declared target of that package among the targets the
+specification tags.
 
 ## Adding or changing a step
 
@@ -72,6 +116,40 @@ observes it. The runner records every `action` step on the world as
 `lastAction`, so an assertion can reason about the action before it. `pnpm
 --filter @pathableai/behaviour-harness check` fails an entry with no
 definition, a definition with no entry, or a missing meaning or kind.
+
+## Showing that a scenario can fail
+
+A pull request that adds or changes a behaviour rule, scenario or invariant
+shows, as evidence in the pull request, that each new or changed scenario
+can fail:
+
+1. it runs red against a planted fault: a test target whose behaviour breaks
+   what the scenario observes, best built from a real target with `withFault`
+   in
+   [`browser/plant-fault.mjs`](../../packages/behaviour-harness/browser/plant-fault.mjs);
+2. then it runs green on every real target the feature names.
+
+The pull request records both runs and the fault each one planted. The fault
+target planted for this evidence is not committed, and the rule adds no
+permanent suite of planted faults. The harness's own planted-fault tests,
+which check the harness and the committed specifications, are separate and
+stay. A new or changed scenario that no planted fault turns red observes nothing,
+and is fixed before it merges. The code reviewer checks the other side: that
+every branch new behaviour code adds is observed by some scenario or
+invariant.
+
+### No mutation testing against the specification
+
+Mutation testing is not run against the browser specification, on pull
+requests, on demand or on a schedule. The specification is the definition of
+behaviour shared by every package and is checked as conformance; it is not
+the oracle a package's mutation testing runs against. A package's mutation
+testing is killed by that package's own framework tests, without a browser,
+and no CI job may take hours, which rerunning the browser specification for
+every mutant would. The planted-fault rule above finds specification gaps
+instead. The decision is recorded in
+[#1519](https://github.com/PathableAI-org/styles/issues/1519), which links the
+measurements behind it.
 
 ## Who approves
 
@@ -125,7 +203,18 @@ From the repository root:
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 
-CI runs the reference target in the "Behaviour harness" job and each React
-target in its own job ("Behaviour harness (react target)" and "(react-controlled
-target)", about 18 minutes each at the default bounds). `CI result` requires
-them all.
+CI runs the reference target in the `Behaviour harness (shard <n>/<count>)`
+jobs and each React target in its own `Behaviour harness (<target> target,
+shard <n>/<count>)` jobs, one per shard. `CI result` requires them all.
+
+Every conformance job has a hard 30-minute timeout. Its job summary reports
+its wall-clock time against a 20-minute soft budget; going over adds a warning
+annotation and does not fail the job. The timeout, the budget and each
+target's shard count are set once, in the `Conformance plan` job of
+`.github/workflows/ci-full.yml`. A shard count is 1 for every target and uses
+Playwright's built-in `--shard`; raise a target's count when its job's
+wall-clock time goes over the soft budget (the warning says so). The jobs run
+on every pull request and merge-queue run whose changed paths can affect
+conformance, and all targets run together because they share the
+specification; any other pull request skips them and the `Conformance plan`
+summary says why.

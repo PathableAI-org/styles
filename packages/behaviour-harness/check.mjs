@@ -1,12 +1,13 @@
 /**
  * The behaviour harness check. It always checks the step registry against its
- * definitions; it also lints the feature files, checks their steps and runs
- * the target contract check: those given as paths, or with none the
- * repository's own behaviour specifications.
+ * definitions, that each target's modules belong to its declared package and
+ * the conformance coverage of the repository's pages; it also lints the
+ * feature files, checks their steps and runs the target contract check: those
+ * given as paths, or with none the repository's own behaviour specifications.
  */
 
-import { readFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import {
@@ -21,7 +22,12 @@ import {
   registry as realRegistry,
 } from './registry.mjs'
 import { checkInvariantSteps, checkSteps, compilePatterns } from './steps.mjs'
-import { checkTargetContract } from './target.mjs'
+import {
+  checkCoverage,
+  checkTargetContract,
+  checkTargetPackages,
+  targetTags,
+} from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
 
 /** The kinds of step: naming an example, acting, or asserting. */
@@ -121,9 +127,50 @@ export function repositoryFeaturePaths(pages = readPages(), dir = pagesDir) {
   return behaviourSpecificationPaths(pages, dir).map(({ path }) => path)
 }
 
+const repositoryRoot = resolve(fileURLToPath(import.meta.url), '../../..')
+
+/**
+ * The name of the package that owns a repository-relative path: that of the
+ * nearest `package.json` above it, within the repository.
+ */
+export function packageOf(path, root = repositoryRoot) {
+  let dir = dirname(resolve(root, path))
+  while (dir.startsWith(root)) {
+    const manifest = join(dir, 'package.json')
+    if (existsSync(manifest)) {
+      return JSON.parse(readFileSync(manifest, 'utf8')).name
+    }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return undefined
+}
+
+/**
+ * The behaviour specification of each interactive page and the target names it
+ * tags; a missing feature file tags none.
+ */
+export function repositorySpecifications(pages = readPages(), dir = pagesDir) {
+  return behaviourSpecificationPaths(pages, dir).map(({ page, path }) => {
+    let names = []
+    if (existsSync(path)) {
+      const { document } = lintFeature(readFileSync(path, 'utf8'), path)
+      if (document?.feature) {
+        names = targetTags(document.feature).map(({ name }) => name)
+      }
+    }
+    return { page, file: relative(process.cwd(), path), targets: names }
+  })
+}
+
 function main(args) {
   const paths = args.length > 0 ? args : repositoryFeaturePaths()
-  const problems = checkRegistry()
+  const problems = [
+    ...checkRegistry(),
+    ...checkTargetPackages(realTargets, (path) => packageOf(path)),
+    ...checkCoverage(repositorySpecifications(), realTargets),
+  ]
   for (const path of paths) {
     const shown = args.length > 0 ? path : relative(process.cwd(), path)
     problems.push(...checkFeature(readFileSync(path, 'utf8'), shown))

@@ -17,6 +17,7 @@ test("every declared target's behaviour modules are inside the strict scope", as
 test('the scope test fails for a synthetic target whose behaviour module is outside the strict scope', async () => {
   const synthetic = defineTarget({
     name: 'synthetic',
+    package: '@pathableai/react',
     examples: {},
     // A path no declared target names, so the test does not depend on
     // which real modules are in the scope.
