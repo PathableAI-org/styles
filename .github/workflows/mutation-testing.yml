@@ -1,0 +1,125 @@
+name: Mutation testing
+
+# Mutation testing of the @pathableai/react unit tests
+# (docs/testing/mutation-testing.md). A pull request mutates the units it
+# touches, or every unit when the check's own inputs change. Every job has a
+# hard 20-minute timeout; a unit job warns, and never fails, when it runs past
+# the 5-minute soft budget.
+on:
+  # No branches filter, so a pull request based on any branch runs.
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Mutation plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      reason: ${{ steps.plan.outputs.reason }}
+      merge_base: ${{ steps.plan.outputs.merge_base }}
+      units: ${{ steps.plan.outputs.units }}
+    steps:
+      # The whole history, so the merge base of the pull request exists.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Plan
+        id: plan
+        working-directory: packages/react
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node scripts/mutation/plan.mjs --event "$EVENT_NAME" ${BASE_SHA:+--base "$BASE_SHA"}
+
+  unit:
+    name: Mutate ${{ matrix.unit }}
+    needs: plan
+    if: needs.plan.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.units) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # Component source imports the compiled styles CSS.
+      - name: Build styles
+        run: pnpm --filter @pathableai/styles build
+      - name: Mutate the unit
+        working-directory: packages/react
+        env:
+          UNIT: ${{ matrix.unit }}
+          BASE_RUN: ${{ matrix.base }}
+          MERGE_BASE: ${{ needs.plan.outputs.merge_base }}
+        run: |
+          args=(--unit "$UNIT")
+          if [ -n "$MERGE_BASE" ]; then
+            args+=(--merge-base "$MERGE_BASE" --count-changes)
+          fi
+          if [ "$BASE_RUN" = "true" ]; then
+            args+=(--base-run)
+          fi
+          node scripts/mutation/unit.mjs "${args[@]}"
+      - name: Name the result
+        if: always()
+        id: name
+        env:
+          UNIT: ${{ matrix.unit }}
+        run: echo "slug=${UNIT//\//-}" >> "$GITHUB_OUTPUT"
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mutation-${{ steps.name.outputs.slug }}
+          path: |
+            packages/react/reports/mutation/${{ steps.name.outputs.slug }}/result.json
+            packages/react/reports/mutation/${{ steps.name.outputs.slug }}/head.json
+            packages/react/reports/mutation/${{ steps.name.outputs.slug }}/base.json
+          if-no-files-found: ignore
+
+  # The one required check: it always reports, and fails when the plan or a
+  # planned unit job failed, or a test case fails the kill rule.
+  result:
+    name: Mutation testing
+    needs: [plan, unit]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.mode != 'skip'
+        with:
+          pattern: mutation-*
+          path: results
+      - name: Summarise
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+          REASON: ${{ needs.plan.outputs.reason }}
+          UNITS: ${{ needs.plan.outputs.units }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
+        run: |
+          node packages/react/scripts/mutation/summary.mjs \
+            --mode "$MODE" --reason "$REASON" --units "${UNITS:-[]}" \
+            --plan-result "$PLAN_RESULT" --unit-result "$UNIT_RESULT" \
+            --results-dir results

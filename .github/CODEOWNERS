@@ -17,7 +17,8 @@
 /packages/behaviour-harness/targets.mjs @j-shilling
 /packages/behaviour-harness/target.mjs @j-shilling
 /packages/behaviour-harness/axe-rules.mjs @j-shilling
-/packages/behaviour-harness/stryker.config.mjs @j-shilling
+/packages/react/stryker.config.mjs @j-shilling
+/packages/react/vitest.mutation.config.ts @j-shilling
 /packages/behaviour-harness/markup-contract.mjs @j-shilling
 /packages/behaviour-harness/oracle.mjs @j-shilling
 /packages/behaviour-harness/oracle-guard.mjs @j-shilling
