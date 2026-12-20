@@ -1,0 +1,47 @@
+name: Conformance time
+description: >-
+  Writes a conformance job's wall-clock time to its job summary against the
+  soft budget and the hard timeout. Going over the soft budget adds a warning
+  annotation and never fails the job.
+inputs:
+  start_epoch:
+    description: Seconds since the epoch when the job started.
+    required: true
+  budget_minutes:
+    description: The soft budget in minutes.
+    required: true
+  timeout_minutes:
+    description: The hard job timeout in minutes.
+    required: true
+  label:
+    description: The name of the job, for the summary heading.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Report wall-clock time
+      shell: bash
+      env:
+        START_EPOCH: ${{ inputs.start_epoch }}
+        BUDGET_MINUTES: ${{ inputs.budget_minutes }}
+        TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
+        LABEL: ${{ inputs.label }}
+      run: |
+        elapsed=$(( $(date +%s) - START_EPOCH ))
+        minutes=$(( elapsed / 60 ))
+        seconds=$(( elapsed % 60 ))
+        # The annotation repeats the summary so the API can read it too.
+        if [ "$elapsed" -gt $(( BUDGET_MINUTES * 60 )) ]; then
+          status="over the soft budget"
+          echo "::warning title=Conformance over soft budget::${LABEL} took ${minutes}m ${seconds}s, over the ${BUDGET_MINUTES}-minute soft budget (hard timeout ${TIMEOUT_MINUTES} minutes). Raise the target's shard count in the conformance-plan job."
+        else
+          status="within the soft budget"
+          echo "::notice title=Conformance time::${LABEL} took ${minutes}m ${seconds}s, within the ${BUDGET_MINUTES}-minute soft budget (hard timeout ${TIMEOUT_MINUTES} minutes)."
+        fi
+        {
+          echo "### ${LABEL}"
+          echo
+          echo "- Wall-clock time: ${minutes}m ${seconds}s (${status})"
+          echo "- Soft budget: ${BUDGET_MINUTES} minutes (a warning, never a failure)"
+          echo "- Hard timeout: ${TIMEOUT_MINUTES} minutes"
+        } >> "$GITHUB_STEP_SUMMARY"

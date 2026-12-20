@@ -179,11 +179,17 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   prints `file:line: message` for each problem.
 
 `test` and `check` run in `pnpm test:tooling`; `test:browser` runs in CI in
-the "Behaviour harness" job and `test:browser:react` in the "Behaviour harness"
-jobs of the React targets, one per target, which build the styles and
-Storybook first and select the target's tests with
+the `Behaviour harness (shard <n>/<count>)` jobs and `test:browser:react` in
+the `Behaviour harness (<target> target, shard <n>/<count>)` jobs of the React
+targets, one per target and shard, which build the styles
+and Storybook first and select the target's tests with
 `--grep "the <target> target"` (every title in `react.spec.mjs` names one
-target). `CI result` requires them all. Contributor guide:
+target). `CI result` requires them all. Each job has a hard 30-minute timeout
+and a summary of its wall-clock time against a 20-minute soft budget (over it
+warns and does not fail). Shard counts are set in the workflow's
+`Conformance plan` job (1 for every target) and passed to Playwright's
+`--shard` with `--fully-parallel`; raise a target's count when its job goes
+over the soft budget. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).
 
 ## Running a feature
