@@ -2,9 +2,10 @@
 
 This repository is the PathAble design system. Current delivery work centers
 on the `@pathableai/styles` CSS package, its human product documentation and
-the consumer agent guidance that ships with it and is being completed. The existing
-`@pathableai/react` package remains in the repository but is not a current
-refactor target. See [README.md](README.md) for setup and
+the consumer agent guidance that ships with it and is being completed. The
+`@pathableai/react` package is not retained but deferred (see
+[`GLOSSARY.md`](GLOSSARY.md)): a delivery changes its public API or consumer
+guidance only when its issue puts one in scope. See [README.md](README.md) for setup and
 commands.
 
 This file is a routing table. Read the owning document for the task in front of
@@ -43,11 +44,13 @@ design-system JavaScript, and `@pathableai/styles` ships no JavaScript.
 Styling belongs to the styles classes; behaviour is implemented and verified
 separately in each package, as the page's per-package
 [`implementations`](components/README.md#component-pages-and-their-implementations)
-say. Unless a task explicitly puts the `packages/react/` public API or its
-consumer guidance in scope, do not modernize, expand or remove it, and do not
-use its current behavior to redefine the styles target. A shared-source change may still require a mechanical
-generated React-guidance update or an existing check to pass; that does not
-make React behavior part of the change.
+say. The React package is not retained but deferred: styling belongs to the styles
+classes, and behaviour is implemented and verified separately in each package.
+Change the `packages/react/` public API or its consumer guidance only when the
+task explicitly puts one in scope, and do not use React's current behavior to
+redefine the styles target. A shared-source change may still require a
+mechanical generated React-guidance update or an existing check to pass; that
+does not make React behavior part of the change.
 
 ## Where the rules live
 

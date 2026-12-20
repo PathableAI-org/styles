@@ -1,20 +1,23 @@
 name: Storybook Quality
 
+# CI Full calls this workflow for a pull request to main, a merge group and a
+# manual run, and CI result requires its aggregate. It also runs on its own
+# when dispatched by hand.
 on:
-  pull_request:
-    branches:
-      - main
+  workflow_call:
   workflow_dispatch:
 
+# A literal prefix: in a called workflow `github.workflow` is the caller's
+# name, which would equal CI Full's group and deadlock.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: storybook-quality-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # The workflow runs on every pull request so its aggregate check always
+  # The workflow runs for every pull request to main so its aggregate always
   # reports. This job decides which Storybook jobs need to run:
   #   html_storybook   the HTML (styles) Storybook build
   #   component_pages  the component-pages job, which checks component
@@ -158,9 +161,9 @@ jobs:
       - name: Guarantee ids the stories executed name guarantees on a page
         run: pnpm --filter @pathableai/styles check:component-pages:executed
 
-  # One aggregate check for the branch ruleset to require. It passes when
-  # every needed job succeeded or was skipped by the path filters in the
-  # changes job.
+  # The aggregate of this workflow. It passes when every needed job succeeded
+  # or was skipped by the path filters in the changes job. The ruleset does not
+  # require it; CI result requires the calling job in CI Full.
   storybook-result:
     name: Storybook result
     if: always()

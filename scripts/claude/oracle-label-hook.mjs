@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Claude Code PreToolUse hook for Bash and the GitHub MCP tools.
 //
-// Only a person may add the `oracle-approved` label: the Oracle guard
-// (.github/workflows/oracle-guard.yml) passes a pull request that changes the
+// Only a person may add the `oracle-approved` label: the Oracle guard job
+// of CI Full (.github/workflows/ci-full.yml) passes a pull request that changes the
 // behaviour oracle and behaviour code together only when a person added it
 // after the latest push. This hook denies every agent route to adding it that
 // Claude Code can see:

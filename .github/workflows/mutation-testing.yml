@@ -4,15 +4,21 @@ name: Mutation testing
 # (docs/testing/mutation-testing.md). A pull request mutates the units it
 # touches, or every unit when the check's own inputs change. Every job has a
 # hard 20-minute timeout; a unit job warns, and never fails, when it runs past
-# the 5-minute soft budget.
+# the 5-minute soft budget. A pull request to main, a merge group and a manual
+# run of CI Full run it through that workflow's Mutation testing job, which CI
+# result requires; this workflow runs on its own only for a pull request based
+# on another branch, and when dispatched by hand.
 on:
-  # No branches filter, so a pull request based on any branch runs.
   pull_request:
-  merge_group:
+    branches-ignore:
+      - main
   workflow_dispatch:
+  workflow_call:
 
+# A literal prefix: in a called workflow `github.workflow` is the caller's
+# name, which would equal CI Full's group and deadlock.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: mutation-testing-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -93,8 +99,8 @@ jobs:
             packages/react/reports/mutation/${{ steps.name.outputs.slug }}/base.json
           if-no-files-found: ignore
 
-  # The one required check: it always reports, and fails when the plan or a
-  # planned unit job failed, or a test case fails the kill rule.
+  # It always reports, and fails when the plan or a planned unit job failed,
+  # or a test case fails the kill rule. CI Full requires it through CI result.
   result:
     name: Mutation testing
     needs: [plan, unit]

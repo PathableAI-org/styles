@@ -154,9 +154,14 @@ measurements behind it.
 ## Who approves
 
 A person approves every behaviour specification and every new or changed step
-before it merges. Code owners enforce this on `components/pages/*.feature`,
+before it merges. The approval is recorded under the agent guardrails
+([`.agents/guardrails.md`](../../.agents/guardrails.md), the oracle-label hook)
+and by the `Oracle guard` check, which `CI result` requires. Code owners for
+`components/pages/*.feature`,
 [`registry.mjs`](../../packages/behaviour-harness/registry.mjs) and
-[`definitions.mjs`](../../packages/behaviour-harness/definitions.mjs).
+[`definitions.mjs`](../../packages/behaviour-harness/definitions.mjs) are
+listed in `.github/CODEOWNERS`, but required code-owner review is off, so
+GitHub does not enforce it.
 
 These and the rest of the behaviour oracle, listed once in
 [`oracle.mjs`](../../packages/behaviour-harness/oracle.mjs), are guardrail

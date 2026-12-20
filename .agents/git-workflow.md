@@ -453,7 +453,8 @@ Changing any of these makes work High ([Triggers](#triggers)), so the pull
 request needs a person. The list in code is `guardrailPaths` in
 `scripts/guardrail-paths.mjs`, which `.github/CODEOWNERS` mirrors. A change
 to the list changes `.github/CODEOWNERS` in the same pull request, so that
-code owners cover every guardrail path:
+its entries record the owner of every guardrail path. GitHub does not enforce
+review from them, because required code-owner review is off:
 
 - `.claude/`, `scripts/claude/` and `.agents/`
 - the ESLint, stylelint, markdownlint, Prettier, lint-staged, Husky and
@@ -470,10 +471,13 @@ code owners cover every guardrail path:
   `axe-rules.mjs`, the mutation-testing configuration and the contract-check
   rules; and the oracle's own files, `oracle.mjs` and `oracle-guard.mjs`
 
-The Oracle guard (`.github/workflows/oracle-guard.yml`) also fails a pull
-request that changes an oracle path and behaviour code (the modules the
-declared targets name in `modules`) together, until a person adds the
-`oracle-approved` label after the latest push. A new push removes the label.
+The Oracle guard, a job of CI Full (`.github/workflows/ci-full.yml`) that
+`CI result` requires, also fails a pull request that changes an oracle path
+and behaviour code (the modules the declared targets name in `modules`)
+together, until a person adds the
+`oracle-approved` label after the latest push. A new push removes the label,
+and the label workflow (`.github/workflows/oracle-guard.yml`) re-runs the job
+when the label changes.
 Only a person may add it; the [oracle-label hook](guardrails.md#the-oracle-approved-label)
 denies every Claude Code route to it.
 

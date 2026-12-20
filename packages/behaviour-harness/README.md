@@ -150,10 +150,12 @@ name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
 request that changes an oracle path and behaviour code together is flagged and
 passes only when a person added `oracle-approved` after the latest push and it
 is still present. A new push removes the label, and a merge group passes. The
-workflow `.github/workflows/oracle-guard.yml` feeds the script and applies its
-result; when a flagged pull request stops being flagged, the sticky comment is
+`Oracle guard` job of `.github/workflows/ci-full.yml` feeds the script and
+applies its result; `CI result` requires that job. The `oracle-guard.yml`
+workflow ("Oracle guard label") re-runs the job when `oracle-approved` changes.
+When a flagged pull request stops being flagged, the sticky comment is
 updated to say so. The guard's result is observed through the `ci` evidence
-channel: the `Oracle guard` required check's conclusion, and its job summary,
+channel: the `Oracle guard` job's conclusion, and its job summary,
 on a pull request head SHA
 ([`.agents/verification-harness.md`](../../.agents/verification-harness.md)).
 
