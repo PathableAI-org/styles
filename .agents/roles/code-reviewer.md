@@ -32,6 +32,8 @@ Review these as well as the core categories.
   How to look: read `components/react/`, `components/entry-point.md`, the covered pages in `components/pages/` and the React examples in `fixtures/`, or what `pnpm --filter @pathableai/react build` writes to `packages/react/agent-guidance/pathable-react/`.
 - `ownership`: code in the wrong package or layer: framework code in `@pathableai/styles`, a styles concern defined in React, or a consumer asked to import `@pathableai/styles` itself.
   How to look: check which package each new piece of code lands in.
+- `behaviour-observed`: a branch that new or changed behaviour code (the `modules` of the declared conformance targets) adds that no scenario or invariant in its behaviour specification observes.
+  How to look: for each new branch in those modules, find the scenario or `@invariant` assertion in `components/pages/<slug>.feature` whose result would change if the branch were removed or inverted; raise a finding for each branch with none.
 
 For `duplication`, search both packages (`rg` for the name, the literal and
 the behaviour) for an existing helper, token or mixin. For `contract-drift`,
