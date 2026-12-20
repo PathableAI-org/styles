@@ -30,11 +30,13 @@ runs:
         elapsed=$(( $(date +%s) - START_EPOCH ))
         minutes=$(( elapsed / 60 ))
         seconds=$(( elapsed % 60 ))
+        # The annotation repeats the summary so the API can read it too.
         if [ "$elapsed" -gt $(( BUDGET_MINUTES * 60 )) ]; then
           status="over the soft budget"
-          echo "::warning title=Conformance over soft budget::${LABEL} took ${minutes}m ${seconds}s, over the ${BUDGET_MINUTES}-minute soft budget. Raise the target's shard count in the conformance-plan job."
+          echo "::warning title=Conformance over soft budget::${LABEL} took ${minutes}m ${seconds}s, over the ${BUDGET_MINUTES}-minute soft budget (hard timeout ${TIMEOUT_MINUTES} minutes). Raise the target's shard count in the conformance-plan job."
         else
           status="within the soft budget"
+          echo "::notice title=Conformance time::${LABEL} took ${minutes}m ${seconds}s, within the ${BUDGET_MINUTES}-minute soft budget (hard timeout ${TIMEOUT_MINUTES} minutes)."
         fi
         {
           echo "### ${LABEL}"
