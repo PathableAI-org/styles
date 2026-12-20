@@ -55,7 +55,11 @@ file, tests included:
 The declared dependencies form no cycle: no workspace other than the root
 depends on `@pathableai/harness`, and the docs generator, `@pathableai/component-docs`,
 depends only on the component pages, the fixture data and the behaviour
-specification reader, a leaf that depends on no workspace. pnpm's
+specification reader, a leaf that depends on no workspace.
+`@pathableai/behaviour-harness` depends on `@pathableai/component-docs`
+(`markup-contract.mjs` imports `@pathableai/component-docs/css-modules`),
+which keeps the graph acyclic because the docs generator depends on no
+harness. pnpm's
 `disallowWorkspaceCycles` setting in `pnpm-workspace.yaml` makes every
 `pnpm install` fail on a cycle and name it. `pnpm build` runs pnpm's recursive
 build, which builds each workspace after its dependencies.

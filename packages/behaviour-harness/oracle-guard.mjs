@@ -3,9 +3,9 @@
  * oracle path (`oracle.mjs`) and behaviour code (the modules the declared
  * targets name) together. A flagged pull request passes only when a person
  * added the `oracle-approved` label after the latest push and the label is
- * still present. The `Oracle guard` workflow
- * (.github/workflows/oracle-guard.yml) gathers the inputs from GitHub's REST
- * API, runs this, and applies the result.
+ * still present. The `Oracle guard` job of CI Full
+ * (.github/workflows/ci-full.yml) gathers the inputs from GitHub's REST API,
+ * runs this, and applies the result.
  *
  * Run as `node oracle-guard.mjs <input.json>` it prints the decision as JSON.
  */

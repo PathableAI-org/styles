@@ -1,126 +1,122 @@
-name: Oracle guard
+name: Oracle guard label
 
-# Fails a pull request that changes the behaviour oracle and behaviour code
-# together until a person adds the `oracle-approved` label after the latest
-# push. The decision is packages/behaviour-harness/oracle-guard.mjs; this
-# workflow only gathers its inputs from GitHub's REST API and applies its
-# result. Never `pull_request_target`: the job runs the head's code with a
-# token that can write labels and comments, and only that. Pull requests from
-# forks are not supported: their token cannot write labels or comments and
-# their runs name no pull request, so a flagged fork pull request fails
-# closed and never passes.
+# Re-runs the Oracle guard job of CI Full when the `oracle-approved` label
+# changes. The guard lives in CI Full so that `CI result` covers it, but a
+# label event starts no CI Full run, so a person's approval would otherwise
+# leave the check failed until the next push. This workflow finds the pull
+# request's latest CI Full run for the head, waits for it to finish, and
+# re-runs only its `Oracle guard` job (and the jobs that need it, which
+# include `CI result`). A person can also re-run the failed jobs of the run by
+# hand. The decision itself is packages/behaviour-harness/oracle-guard.mjs,
+# run by the job in CI Full; this workflow decides nothing.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
-  # main requires a merge queue, whose merge groups need the "Oracle guard"
-  # check to report. Approval was checked on the pull request.
-  merge_group:
+    types: [labeled, unlabeled]
+    branches: [main]
 
+# Keyed by the label as well as the pull request: the job's label filter is
+# evaluated after the run joins its group, so an event for any other label
+# must not cancel a waiting oracle-approved re-run.
 concurrency:
-  group: oracle-guard-${{ github.event.pull_request.number || github.run_id }}
+  group: oracle-guard-label-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
-  actions: read
-  checks: read
+  actions: write
 
 jobs:
-  oracle-guard:
-    name: Oracle guard
+  rerun:
+    name: Re-run the Oracle guard
+    if: github.event.label.name == 'oracle-approved'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-
-      - name: Gather the pull request
+      - name: Find the CI Full run for the head
+        id: run
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/oracle-guard"
-          out="$RUNNER_TEMP/oracle-guard"
-          if [ "$EVENT_NAME" = "merge_group" ]; then
-            jq -n --arg sha "$HEAD_SHA" \
-              '{event: {name: "merge_group"}, files: [], labels: [], timeline: [], pushedAt: "1970-01-01T00:00:00Z", headSha: $sha}' \
-              > "$out/input.json"
+          # Poll for up to about 10 minutes: the run for a new head may not
+          # have been created yet.
+          run_id=""
+          for _ in $(seq 1 20); do
+            run_id=$(gh api "repos/$REPO/actions/workflows/ci-full.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq "[.workflow_runs[] | select(any(.pull_requests[]?; .number == $PR_NUMBER))] | sort_by(.created_at) | last | .id // empty")
+            if [ -n "$run_id" ]; then break; fi
+            sleep 30
+          done
+          if [ -z "$run_id" ]; then
+            echo "::notice title=No CI Full run::No CI Full run for the head appeared within 10 minutes. When it starts, it reads the labels itself."
+            echo "No CI Full run for the head appeared within 10 minutes. When it starts, the Oracle guard job reads the labels itself, so nothing needs re-running." >> "$GITHUB_STEP_SUMMARY"
+            echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
-            --jq '.[] | {filename, previous_filename}' | jq -s . > "$out/files.json"
-          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/labels?per_page=100" \
-            --jq '.[].name' | jq -R . | jq -s . > "$out/labels.json"
-          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/events?per_page=100" \
-            --jq '.[] | select(.event == "labeled" or .event == "unlabeled") | {event, label: .label.name, at: .created_at, actorType: .actor.type}' \
-            | jq -s . > "$out/timeline.json"
-          # Force pushes of the head: a force push can make an earlier head the
-          # head again, so the guard takes the later of the head's first run
-          # and the last force push as the latest push.
-          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/timeline?per_page=100" \
-            --jq '.[] | select(.event == "head_ref_force_pushed") | .created_at' \
-            | jq -R . | jq -s . > "$out/force-pushes.json"
-          # The earliest run of this workflow for the head SHA on this pull
-          # request. A run for a new head starts at the push, so a label event
-          # after that time came after the push. Runs of the same SHA for
-          # another pull request or branch are left out.
-          pushed=$(gh api "repos/$REPO/actions/workflows/oracle-guard.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
-            --jq "[.workflow_runs[] | select(any(.pull_requests[]?; .number == $PR_NUMBER)) | .created_at] | sort | first // empty")
-          if [ -z "$pushed" ]; then pushed=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
-          # Read every comment body before testing it: a pipe into grep -q
-          # would end early and make gh die of SIGPIPE under pipefail.
-          gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '.[].body' > "$out/comment-bodies.txt"
-          has_comment=false
-          if grep -qF '<!-- oracle-guard -->' "$out/comment-bodies.txt"; then has_comment=true; fi
-          jq -n --arg name "$EVENT_NAME" --arg action "$ACTION" --arg sha "$HEAD_SHA" \
-            --arg pushed "$pushed" --argjson hasComment "$has_comment" \
-            --slurpfile files "$out/files.json" --slurpfile labels "$out/labels.json" \
-            --slurpfile timeline "$out/timeline.json" \
-            --slurpfile forcePushes "$out/force-pushes.json" \
-            '{event: {name: $name, action: $action}, files: $files[0], labels: $labels[0], timeline: $timeline[0], forcePushes: $forcePushes[0], pushedAt: $pushed, headSha: $sha, hasComment: $hasComment}' \
-            > "$out/input.json"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
-      - name: Decide
-        run: node packages/behaviour-harness/oracle-guard.mjs "$RUNNER_TEMP/oracle-guard/input.json" > "$RUNNER_TEMP/oracle-guard/decision.json"
-
-      - name: Apply the decision
+      - name: Wait for the run to finish
+        id: wait
+        if: steps.run.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ steps.run.outputs.run_id }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/oracle-guard"
-          jq -r .summary "$out/decision.json" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$PR_NUMBER" ]; then
-            for label in $(jq -r '.labelsToAdd[]' "$out/decision.json"); do
-              gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" > /dev/null
-            done
-            for label in $(jq -r '.labelsToRemove[]' "$out/decision.json"); do
-              # Only a 404 (the label is already gone) is tolerated.
-              if ! gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" > /dev/null 2> "$out/delete-error.txt"; then
-                if ! grep -q 'HTTP 404' "$out/delete-error.txt"; then
-                  cat "$out/delete-error.txt" >&2
-                  exit 1
-                fi
-              fi
-            done
-            if [ "$(jq '.comment != null' "$out/decision.json")" = "true" ]; then
-              jq -r .comment "$out/decision.json" > "$out/comment.md"
-              existing=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
-                --jq '[.[] | select(.body | contains("<!-- oracle-guard -->")) | .id] | first // empty')
-              if [ -n "$existing" ]; then
-                gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$out/comment.md" > /dev/null
-              else
-                gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F "body=@$out/comment.md" > /dev/null
-              fi
+          # A job can be re-run only once its run has completed. A new push
+          # makes this head stale: its run is cancelled, and re-running it
+          # would join CI Full's concurrency group and cancel the new head's
+          # run. The new head's own run reads the labels itself.
+          while true; do
+            current=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+            if [ "$current" != "$HEAD_SHA" ]; then
+              echo "The pull request's head moved from $HEAD_SHA to $current, so its CI Full run decides the guard; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+              echo "rerun=false" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
+            read -r status conclusion < <(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '"\(.status) \(.conclusion)"')
+            if [ "$status" = "completed" ]; then break; fi
+            sleep 30
+          done
+          if [ "$conclusion" = "cancelled" ]; then
+            echo "CI Full run $RUN_ID was cancelled, so a newer run decides the guard; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+            echo "rerun=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          test "$(jq .pass "$out/decision.json")" = "true"
+          echo "rerun=true" >> "$GITHUB_OUTPUT"
+
+      - name: Re-run the Oracle guard job
+        if: steps.wait.outputs.rerun == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ steps.run.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          # Check the head once more, right before the re-run.
+          current=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "The pull request's head moved to $current; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          job_id=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | select(.name == "Oracle guard") | .id' | head -n 1)
+          if [ -z "$job_id" ]; then
+            echo "CI Full run $RUN_ID has no job named Oracle guard." >&2
+            exit 1
+          fi
+          gh api -X POST "repos/$REPO/actions/jobs/$job_id/rerun" > /dev/null
+          {
+            echo "### Oracle guard re-run"
+            echo
+            echo "The \`oracle-approved\` label changed, so the \`Oracle guard\` job (${job_id}) of CI Full run ${RUN_ID} was re-run, with the jobs that need it."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -225,10 +225,12 @@ explains the queue.
 
 ## CI checks
 
-`ci-full.yml` and `storybook-quality.yml` run on every pull request to `main`
-(and on demand), and `docs-deploy.yml` on pushes to `main` only. `ci-full.yml`
+`ci-full.yml` runs on every pull request to `main` (and on demand), and
+`docs-deploy.yml` and `publish.yml` on pushes to `main` only. `ci-full.yml`
 also runs for each merge-queue merge group, where every job runs, because the
-queue needs `CI result` on the merge group itself.
+queue needs `CI result` on the merge group itself. It calls
+`mutation-testing.yml` and `storybook-quality.yml` as jobs, so they run as part
+of it.
 
 - `ci-full.yml`: ESLint and the repository tooling tests, Markdownlint,
   stylelint with the token lint, and Prettier, each (except Markdownlint) only
@@ -240,14 +242,25 @@ queue needs `CI result` on the merge group itself.
   one. Its `fixtures-*` jobs run every fixture check once, in parallel, when
   the fixtures' inputs change ([Fixtures in CI](../testing/fixtures.md#in-ci)).
   `CI result` requires them and treats a skip as passing.
-- `oracle-guard.yml`: the `Oracle guard` check, on every pull request and
-  merge group. It fails a pull request that changes the behaviour oracle and
+- The `Oracle guard` job of `ci-full.yml`, on every pull request to `main`
+  and merge group. A pull request to another branch is not guarded; the pull
+  request that later brings its changes to `main` is. It fails a pull request that changes the behaviour oracle and
   behaviour code together until a person's `oracle-approved` label, added after
   the latest push, is on it; the decision is
-  `packages/behaviour-harness/oracle-guard.mjs`.
-- `storybook-quality.yml`: the styles Storybook build, when anything it is
-  built from changes. A pass proves the documentation builds, not that it is
-  accessible: axe runs on the fixture HTML in `fixtures-axe`.
+  `packages/behaviour-harness/oracle-guard.mjs`. A label event starts no CI
+  Full run, so `oracle-guard.yml` ("Oracle guard label") waits for the head's
+  CI Full run to finish when `oracle-approved` is added or removed, then
+  re-runs only that job and the jobs that need it. A person can also re-run
+  the failed jobs by hand.
+- The `Mutation testing` job: `mutation-testing.yml`, called by CI Full on every
+  pull request to `main`, merge group and manual run
+  ([Mutation testing](../testing/mutation-testing.md)). The workflow runs on
+  its own only for a pull request based on another branch.
+- The `Storybook quality` job: `storybook-quality.yml`, called by CI Full on
+  the same events, runs the styles Storybook build when anything it is built
+  from changes (and always on a merge group or manual run). A pass proves the
+  documentation builds, not that it is accessible: axe runs on the fixture HTML
+  in `fixtures-axe`.
 - `docs-deploy.yml`: on `main`, the token lint and the styles Storybook build,
   published to GitHub Pages with the `/styles/` base path.
 
@@ -270,11 +283,12 @@ and `react-parity` ([the parity check](../testing/fixtures.md#the-parity-check),
 workflow lists the paths that trigger each, and `CI result` requires them.
 
 The `main` ruleset requires one check, the aggregate job `CI result`, which
-covers every other job in `ci-full.yml` and treats skipped jobs as passing.
-`Storybook result` aggregates `storybook-quality.yml` the same way but is not
-required: that workflow runs on pull requests only, so requiring it would also
-need a `merge_group` trigger, or every merge group would wait for it until the
-queue times out.
+covers every other job in `ci-full.yml`, including `Oracle guard`,
+`Mutation testing` and `Storybook quality`, and treats skipped jobs as
+passing. The jobs it leaves out run after a merge and cannot gate one (Docs
+Deploy and Publish), or are kept disabled by a maintainer (the Component pages
+job of `storybook-quality.yml`). The guard, mutation and Storybook jobs keep
+their own skip rules. Required code-owner review is off.
 
 ## Corrections
 

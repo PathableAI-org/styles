@@ -89,7 +89,8 @@ the job.
 
 ## Reading the job summary
 
-`Mutation testing` is the one check to require. It always reports, and fails
+`Mutation testing` runs inside CI Full, and `CI result` requires it. It always
+reports, and fails
 when the plan job failed, a planned unit job failed or left no result, or any
 test case fails the kill rule. Its summary starts with the outcome and its
 reason. A skip says why nothing was mutated. For each unit it shows:
