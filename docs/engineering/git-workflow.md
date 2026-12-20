@@ -242,8 +242,9 @@ of it.
   one. Its `fixtures-*` jobs run every fixture check once, in parallel, when
   the fixtures' inputs change ([Fixtures in CI](../testing/fixtures.md#in-ci)).
   `CI result` requires them and treats a skip as passing.
-- The `Oracle guard` job of `ci-full.yml`, on every pull request and merge
-  group. It fails a pull request that changes the behaviour oracle and
+- The `Oracle guard` job of `ci-full.yml`, on every pull request to `main`
+  and merge group. A pull request to another branch is not guarded; the pull
+  request that later brings its changes to `main` is. It fails a pull request that changes the behaviour oracle and
   behaviour code together until a person's `oracle-approved` label, added after
   the latest push, is on it; the decision is
   `packages/behaviour-harness/oracle-guard.mjs`. A label event starts no CI

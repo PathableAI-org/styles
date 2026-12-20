@@ -14,8 +14,11 @@ on:
     types: [labeled, unlabeled]
     branches: [main]
 
+# Keyed by the label as well as the pull request: the job's label filter is
+# evaluated after the run joins its group, so an event for any other label
+# must not cancel a waiting oracle-approved re-run.
 concurrency:
-  group: oracle-guard-label-${{ github.event.pull_request.number }}
+  group: oracle-guard-label-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
@@ -57,28 +60,54 @@ jobs:
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Wait for the run to finish
+        id: wait
         if: steps.run.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ steps.run.outputs.run_id }}
         run: |
           set -euo pipefail
-          # A job can be re-run only once its run has completed.
+          # A job can be re-run only once its run has completed. A new push
+          # makes this head stale: its run is cancelled, and re-running it
+          # would join CI Full's concurrency group and cancel the new head's
+          # run. The new head's own run reads the labels itself.
           while true; do
-            status=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .status)
+            current=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+            if [ "$current" != "$HEAD_SHA" ]; then
+              echo "The pull request's head moved from $HEAD_SHA to $current, so its CI Full run decides the guard; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+              echo "rerun=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            read -r status conclusion < <(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '"\(.status) \(.conclusion)"')
             if [ "$status" = "completed" ]; then break; fi
             sleep 30
           done
+          if [ "$conclusion" = "cancelled" ]; then
+            echo "CI Full run $RUN_ID was cancelled, so a newer run decides the guard; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+            echo "rerun=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "rerun=true" >> "$GITHUB_OUTPUT"
 
       - name: Re-run the Oracle guard job
-        if: steps.run.outputs.found == 'true'
+        if: steps.wait.outputs.rerun == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ steps.run.outputs.run_id }}
         run: |
           set -euo pipefail
+          # Check the head once more, right before the re-run.
+          current=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "The pull request's head moved to $current; nothing is re-run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           job_id=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
             --jq '.jobs[] | select(.name == "Oracle guard") | .id' | head -n 1)
           if [ -z "$job_id" ]; then

@@ -44,9 +44,7 @@ design-system JavaScript, and `@pathableai/styles` ships no JavaScript.
 Styling belongs to the styles classes; behaviour is implemented and verified
 separately in each package, as the page's per-package
 [`implementations`](components/README.md#component-pages-and-their-implementations)
-say. The React package is not retained but deferred: styling belongs to the styles
-classes, and behaviour is implemented and verified separately in each package.
-Change the `packages/react/` public API or its consumer guidance only when the
+say. This applies to `@pathableai/react` as to every package. Change the `packages/react/` public API or its consumer guidance only when the
 task explicitly puts one in scope, and do not use React's current behavior to
 redefine the styles target. A shared-source change may still require a
 mechanical generated React-guidance update or an existing check to pass; that
