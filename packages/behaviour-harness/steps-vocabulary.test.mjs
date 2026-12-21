@@ -4,24 +4,20 @@ import { createRunner } from './runner.mjs'
 
 const { match } = createRunner()
 
+const valuesOf = (found) => found.args.map((arg) => arg.getValue(null))
+
 test('the Escape key matches exactly one registry entry', () => {
   assert.equal(match('I press Escape').pattern, 'I press {key}')
   const named = match('I press Escape on the "Section 1" button')
   assert.equal(named.pattern, 'I press {key} on the {string} button')
-  assert.deepEqual(
-    named.args.map((arg) => arg.getValue(null)),
-    ['Escape', 'Section 1'],
-  )
+  assert.deepEqual(valuesOf(named), ['Escape', 'Section 1'])
 })
 
 test('focus containment matches exactly one entry for each container', () => {
-  for (const role of ['dialog', 'navigation']) {
+  for (const role of ['dialog', 'navigation', 'group', 'grid']) {
     const found = match(`focus is inside the "Settings" ${role}`)
     assert.equal(found.pattern, 'focus is inside the {string} {container}')
-    assert.deepEqual(
-      found.args.map((arg) => arg.getValue(null)),
-      ['Settings', role],
-    )
+    assert.deepEqual(valuesOf(found), ['Settings', role])
   }
 })
 
@@ -31,8 +27,6 @@ test('focus containment matches no entry for another container', () => {
     /matches 0 registry entries/u,
   )
 })
-
-const valuesOf = (found) => found.args.map((arg) => arg.getValue(null))
 
 test('each arrow key, Home and End match exactly one entry for each key step', () => {
   for (const key of [
@@ -49,14 +43,6 @@ test('each arrow key, Home and End match exactly one entry for each key step', (
     const named = match(`I press ${key} on the "1" button`)
     assert.equal(named.pattern, 'I press {key} on the {string} button')
     assert.deepEqual(valuesOf(named), [key, '1'])
-  }
-})
-
-test('focus containment matches exactly one entry for a group and a grid', () => {
-  for (const role of ['group', 'grid']) {
-    const found = match(`focus is inside the "Dates" ${role}`)
-    assert.equal(found.pattern, 'focus is inside the {string} {container}')
-    assert.deepEqual(valuesOf(found), ['Dates', role])
   }
 })
 
