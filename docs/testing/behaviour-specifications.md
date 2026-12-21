@@ -117,6 +117,17 @@ observes it. The runner records every `action` step on the world as
 --filter @pathableai/behaviour-harness check` fails an entry with no
 definition, a definition with no entry, or a missing meaning or kind.
 
+### Keyboard dismissal and focus containment
+
+A scenario can press `Escape` with the existing key steps and assert
+`focus is inside the "<name>" dialog` or `... navigation`. The assertion
+holds when the focused element is the one element with that role and exactly
+that accessible name, or is inside it. A person approves these two additions
+in the pull request that adds them. The self-test in
+[`browser/escape-focus.spec.mjs`](../../packages/behaviour-harness/browser/escape-focus.spec.mjs)
+shows that the steps pass on a working dialog and fail when it does not
+contain focus or ignores Escape.
+
 ## Showing that a scenario can fail
 
 A pull request that adds or changes a behaviour rule, scenario or invariant

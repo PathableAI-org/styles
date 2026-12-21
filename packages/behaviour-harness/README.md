@@ -47,6 +47,20 @@ To add or change a step, change the entry in `registry.mjs` and its definition
 in `definitions.mjs` together. A person approves every new or changed step, in
 the pull request, before it merges.
 
+### Keyboard dismissal and focus containment
+
+The `key` parameter type accepts `Escape` besides Enter, Space, Tab and
+Shift+Tab, so `I press Escape` and `I press Escape on the "<name>" button` use
+the existing key steps. The assertion `focus is inside the "<name>"
+{container}`, where the container is `dialog` or `navigation`, passes when the
+focused element is the one element with that role and exactly that accessible
+name, or is inside it. It fails when no such element or several exist, when
+the body has focus, and when focus is outside it, and its message names what
+has focus instead. A person approves both additions. The walk does not press
+Escape. [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
+their self-test: it passes on a test-owned dialog and fails when the dialog
+does not contain Tab or ignores Escape.
+
 ## Targets
 
 A conformance target is `{ name, package, examples, maxOpen?, modules }`
