@@ -61,6 +61,25 @@ Escape. [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
 their self-test: it passes on a test-owned dialog and fails when the dialog
 does not contain Tab or ignores Escape.
 
+### Roving focus and arrow-key grids
+
+The `key` parameter type also accepts `ArrowUp`, `ArrowDown`, `ArrowLeft`,
+`ArrowRight`, `Home` and `End`, so the key steps move through a composite
+widget, and the `container` parameter type also accepts `group` and `grid`.
+Two assertions observe a roving tab stop. `the "<name>" {container} has one
+tab stop` passes when exactly one element inside the container is tabbable:
+rendered, not disabled and focusable with a tab index of 0 or more, as for
+`focus is not lost`. The container itself does not count.
+`the tab stop of the "<name>" {container} is the "<name>" button` also
+requires that element to be the one button inside the container with
+exactly that accessible name.
+Both fail when no such container or several exist, and name the number of
+containers or the tabbable elements found. The walk does not press the arrow
+keys, Home or End. [`browser/roving-focus.spec.mjs`](browser/roving-focus.spec.mjs)
+is their self-test: it passes on a test-owned grid and fails when the grid
+ignores the arrow keys, its tab stop does not follow focus, or every button
+is a tab stop.
+
 ## Targets
 
 A conformance target is `{ name, package, examples, maxOpen?, modules }`

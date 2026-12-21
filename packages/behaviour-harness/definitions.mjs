@@ -36,6 +36,58 @@ async function button(page, name) {
   return found
 }
 
+/** The one element with `role` whose accessible name is exactly `name`. */
+async function container(page, role, name) {
+  const found = page.getByRole(role, { name, exact: true })
+  const count = await found.count()
+  assert.equal(
+    count,
+    1,
+    `expected exactly one ${role} named "${name}", found ${count}`,
+  )
+  return found
+}
+
+/**
+ * The one tabbable element inside the container, as a handle. Tabbable is the
+ * rule of `focusFacts` (focus-facts.mjs), which runs in the page and so cannot
+ * share it: keep the two the same.
+ */
+async function tabStop(found, role, name) {
+  const stops = await found.evaluateHandle((root) =>
+    [...root.querySelectorAll('*')].filter(
+      (element) =>
+        element.tabIndex >= 0 &&
+        !element.matches(':disabled') &&
+        !element.closest('[inert]') &&
+        !(
+          element.matches('a, area') &&
+          !element.hasAttribute('href') &&
+          !element.hasAttribute('tabindex')
+        ) &&
+        element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== 'hidden',
+    ),
+  )
+  const labels = await stops.evaluate((elements) =>
+    elements.map(
+      (element) =>
+        `<${element.localName}>${
+          element.getAttribute('aria-label') ?? element.textContent.trim()
+        }`,
+    ),
+  )
+  assert.equal(
+    labels.length,
+    1,
+    `expected one tab stop in the ${role} named "${name}", found ${labels.length}${
+      labels.length ? `: ${labels.join(', ')}` : ''
+    }`,
+  )
+  const element = await stops.evaluateHandle((elements) => elements[0])
+  return { element, label: labels[0] }
+}
+
 /** The one element the button named `name` controls through aria-controls. */
 async function panel(page, name) {
   const control = await button(page, name)
@@ -145,13 +197,7 @@ export const definitions = {
   },
 
   'focus is inside the {string} {container}': async ({ page }, name, role) => {
-    const found = page.getByRole(role, { name, exact: true })
-    const count = await found.count()
-    assert.equal(
-      count,
-      1,
-      `expected exactly one ${role} named "${name}", found ${count}`,
-    )
+    const found = await container(page, role, name)
     const state = await found.evaluate((element) => {
       const active = element.ownerDocument.activeElement
       if (!active || active === element.ownerDocument.body) {
@@ -167,6 +213,31 @@ export const definitions = {
     assert.ok(
       state.inside,
       `expected focus inside the ${role} named "${name}", but focus is on ${state.focus}`,
+    )
+  },
+
+  'the {string} {container} has one tab stop': async ({ page }, name, role) => {
+    await tabStop(await container(page, role, name), role, name)
+  },
+
+  'the tab stop of the {string} {container} is the {string} button': async (
+    { page },
+    name,
+    role,
+    buttonName,
+  ) => {
+    const found = await container(page, role, name)
+    const stop = await tabStop(found, role, name)
+    const named = found.getByRole('button', { name: buttonName, exact: true })
+    const isNamed =
+      (await named.count()) === 1 &&
+      (await named.evaluate(
+        (element, other) => element === other,
+        stop.element,
+      ))
+    assert.ok(
+      isNamed,
+      `expected the tab stop of the ${role} named "${name}" to be the button named "${buttonName}", but it is ${stop.label}`,
     )
   },
 

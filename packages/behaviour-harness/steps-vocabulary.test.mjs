@@ -4,24 +4,20 @@ import { createRunner } from './runner.mjs'
 
 const { match } = createRunner()
 
+const valuesOf = (found) => found.args.map((arg) => arg.getValue(null))
+
 test('the Escape key matches exactly one registry entry', () => {
   assert.equal(match('I press Escape').pattern, 'I press {key}')
   const named = match('I press Escape on the "Section 1" button')
   assert.equal(named.pattern, 'I press {key} on the {string} button')
-  assert.deepEqual(
-    named.args.map((arg) => arg.getValue(null)),
-    ['Escape', 'Section 1'],
-  )
+  assert.deepEqual(valuesOf(named), ['Escape', 'Section 1'])
 })
 
 test('focus containment matches exactly one entry for each container', () => {
-  for (const role of ['dialog', 'navigation']) {
+  for (const role of ['dialog', 'navigation', 'group', 'grid']) {
     const found = match(`focus is inside the "Settings" ${role}`)
     assert.equal(found.pattern, 'focus is inside the {string} {container}')
-    assert.deepEqual(
-      found.args.map((arg) => arg.getValue(null)),
-      ['Settings', role],
-    )
+    assert.deepEqual(valuesOf(found), ['Settings', role])
   }
 })
 
@@ -30,4 +26,46 @@ test('focus containment matches no entry for another container', () => {
     () => match('focus is inside the "Settings" region'),
     /matches 0 registry entries/u,
   )
+})
+
+test('each arrow key, Home and End match exactly one entry for each key step', () => {
+  for (const key of [
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+  ]) {
+    const bare = match(`I press ${key}`)
+    assert.equal(bare.pattern, 'I press {key}')
+    assert.deepEqual(valuesOf(bare), [key])
+    const named = match(`I press ${key} on the "1" button`)
+    assert.equal(named.pattern, 'I press {key} on the {string} button')
+    assert.deepEqual(valuesOf(named), [key, '1'])
+  }
+})
+
+test('each tab stop assertion matches exactly one entry for each container', () => {
+  for (const role of ['dialog', 'navigation', 'group', 'grid']) {
+    const one = match(`the "Dates" ${role} has one tab stop`)
+    assert.equal(one.pattern, 'the {string} {container} has one tab stop')
+    assert.deepEqual(valuesOf(one), ['Dates', role])
+    const named = match(`the tab stop of the "Dates" ${role} is the "1" button`)
+    assert.equal(
+      named.pattern,
+      'the tab stop of the {string} {container} is the {string} button',
+    )
+    assert.deepEqual(valuesOf(named), ['Dates', role, '1'])
+  }
+})
+
+test('the tab stop assertions match no entry for another container', () => {
+  for (const text of [
+    'the "Dates" region has one tab stop',
+    'the tab stop of the "Dates" region is the "1" button',
+    'focus is inside the "Dates" gridcell',
+  ]) {
+    assert.throws(() => match(text), /matches 0 registry entries/u)
+  }
 })

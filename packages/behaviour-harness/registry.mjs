@@ -24,15 +24,16 @@ export const parameterTypes = [
   },
   {
     name: 'key',
-    regexp: /Enter|Space|Shift\+Tab|Tab|Escape/,
+    regexp:
+      /Enter|Space|Shift\+Tab|Tab|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End/,
     meaning:
-      'A key on the keyboard: Enter, Space, Escape, Tab, or Tab with Shift held (Shift+Tab).',
+      'A key on the keyboard: Enter, Space, Escape, Tab, Tab with Shift held (Shift+Tab), an arrow key (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), Home or End.',
   },
   {
     name: 'container',
-    regexp: /dialog|navigation/,
+    regexp: /dialog|navigation|group|grid/,
     meaning:
-      'The ARIA role of a container that holds focus: dialog or navigation.',
+      'The ARIA role of a container that holds focus: dialog, navigation, group or grid.',
   },
 ]
 
@@ -71,7 +72,19 @@ export const registry = [
     pattern: 'focus is inside the {string} {container}',
     kind: 'assertion',
     meaning:
-      'The focused element is the one element with the given role (dialog or navigation) whose accessible name is exactly the given text, or is inside it.',
+      'The focused element is the one element with the given role (dialog, navigation, group or grid) whose accessible name is exactly the given text, or is inside it.',
+  },
+  {
+    pattern: 'the {string} {container} has one tab stop',
+    kind: 'assertion',
+    meaning:
+      'Exactly one element inside the one element with the given role whose accessible name is exactly the given text is tabbable: rendered, not disabled and focusable with a tab index of 0 or more. The container itself does not count.',
+  },
+  {
+    pattern: 'the tab stop of the {string} {container} is the {string} button',
+    kind: 'assertion',
+    meaning:
+      'The one element with the given role and exactly the given accessible name has exactly one tabbable element inside it, as in `has one tab stop`, and it is the one button inside that element whose accessible name is exactly the given text.',
   },
   {
     pattern: 'the {string} panel is expanded',
