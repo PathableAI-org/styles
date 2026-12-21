@@ -242,6 +242,22 @@ workflow, and on every manual run and merge-queue merge group, and
 passing). The harness tests use plain-element examples
 and a fake package, so they need no React build.
 
+#### The pre-hydration mode
+
+`check:react-parity` also runs `node react-parity.mjs --pre-hydration`
+(`harness/react-pre-hydration.mjs`, `checkPreHydrationParity`), which compares
+the markup a server sends before an example's client part hydrates with its
+static fixture. It renders each example as a React Server Component with
+React's Flight renderer exactly as the server-safe check does, so an allowed
+client module becomes a client reference. In a normal Node process it then
+decodes that output with `react-server-dom-parcel`'s Node client, resolving
+each client reference to the real built module, and renders it to HTML with
+`react-dom/server`. Nothing hydrates and no effect runs. That HTML is compared
+with the fixture by the parity comparison rules; a failure reads
+`<folder>/<state>.jsx (pre-hydration): <mismatch>`, and a render error from
+the Flight step is a failure of the mode. A component that gains behaviour
+shows here that it still reads as its static fixture without JavaScript.
+
 ### The server-safe check
 
 `pnpm --filter @pathableai/harness check:react-server`

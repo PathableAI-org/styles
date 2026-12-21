@@ -6,20 +6,20 @@ and `@pathableai/react`, and their tests.
 
 ## What each check needs
 
-| Check                 | Script                  | Needs                                              |
-| --------------------- | ----------------------- | -------------------------------------------------- |
-| Contract              | `check:contract`        | The built styles package (for its utility classes) |
-| Axe                   | `check:axe`             | The built styles package and a Playwright browser  |
-| Modules               | `check:modules`         | The built styles package and a Playwright browser  |
-| Dark background       | `check:dark-background` | The built styles package and a Playwright browser  |
-| Accessibility claims  | `check:claims`          | The built styles package and a Playwright browser  |
-| Claims affected       | `affected:claims`       | Two built styles packages, unless `--paths-only`   |
-| Claims merge          | `merge:claims`          | Claims reports to merge                            |
-| React parity          | `check:react-parity`    | The built React package                            |
-| React server safety   | `check:react-server`    | The built React package                            |
-| React CSS coverage    | `check:react-css`       | The built React and styles packages                |
-| `check`               | all four fixture checks | The built styles package and a Playwright browser  |
-| `test`, `test:claims` | the harness's own tests | The same builds as the checks they run             |
+| Check                 | Script                  | Needs                                                |
+| --------------------- | ----------------------- | ---------------------------------------------------- |
+| Contract              | `check:contract`        | The built styles package (for its utility classes)   |
+| Axe                   | `check:axe`             | The built styles package and a Playwright browser    |
+| Modules               | `check:modules`         | The built styles package and a Playwright browser    |
+| Dark background       | `check:dark-background` | The built styles package and a Playwright browser    |
+| Accessibility claims  | `check:claims`          | The built styles package and a Playwright browser    |
+| Claims affected       | `affected:claims`       | Two built styles packages, unless `--paths-only`     |
+| Claims merge          | `merge:claims`          | Claims reports to merge                              |
+| React parity          | `check:react-parity`    | The built React package; also runs `--pre-hydration` |
+| React server safety   | `check:react-server`    | The built React package                              |
+| React CSS coverage    | `check:react-css`       | The built React and styles packages                  |
+| `check`               | all four fixture checks | The built styles package and a Playwright browser    |
+| `test`, `test:claims` | the harness's own tests | The same builds as the checks they run               |
 
 Build the styles package with `pnpm --filter @pathableai/styles build` and
 React with `pnpm --filter @pathableai/react build`. A check that finds the

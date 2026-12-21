@@ -3,6 +3,8 @@
  * fixture.
  *
  *   node harness/react-parity.mjs [folder …]    default: every component folder
+ *   node harness/react-parity.mjs --pre-hydration [folder …]
+ *                       the pre-hydration mode (react-pre-hydration.mjs)
  *
  * Each `fixtures/<folder>/<state>.jsx` is parsed by the same TypeScript parse
  * as the format rules (react-examples.mjs), compiled with the TypeScript
@@ -261,6 +263,22 @@ export function checkReactParity(
 }
 
 async function main(argv) {
+  if (argv.includes('--pre-hydration')) {
+    const { checkPreHydrationParity } =
+      await import('./react-pre-hydration.mjs')
+    const rest = argv.filter((arg) => arg !== '--pre-hydration')
+    const { checked, errors } = await checkPreHydrationParity(
+      foldersFromArgv(rest),
+      { root: fixturesFromArgv(rest) },
+    )
+    for (const error of errors)
+      process.stderr.write(`[fixtures:react-parity] ${error}\n`)
+    process.stdout.write(
+      `[fixtures:react-parity] ${checked} example(s) rendered before hydration; ${errors.length} problem(s)\n`,
+    )
+    if (errors.length > 0) process.exitCode = 1
+    return
+  }
   const named = foldersFromArgv(argv)
   const {
     checked,

@@ -377,6 +377,9 @@ function renderInChild(modules, root, resultFile, clientModules) {
  *   `'use client'` must equal `allowedClientModules` (default: true);
  * - `outputs`: an object the check fills with each example's server output,
  *   keyed `<folder>/<state>.jsx`;
+ * - `clientModuleFiles`: an array the check fills with the absolute paths of
+ *   the allowed client modules it rendered as client references;
+ * - `scan`: whether to run the `'use client'` scan (default: true);
  * - `packageBuilt`: whether to treat `@pathableai/react` as built, which only
  *   decides the not-built failure (default: whether findBuiltPackageEntry()
  *   finds a built entry from `moduleDir`).
@@ -391,6 +394,8 @@ export async function checkReactServer(
     allowedClientModules = ALLOWED_CLIENT_MODULES,
     checkClientModuleSet = true,
     outputs = {},
+    clientModuleFiles = [],
+    scan = true,
   } = {},
 ) {
   const examples = readFixtures(root, { folders }).flatMap(
@@ -431,7 +436,7 @@ export async function checkReactServer(
         for (const error of compiled.errors) errors.push(`${where}: ${error}`)
         continue
       }
-      if (realEntry) {
+      if (realEntry && scan) {
         errors.push(
           ...scanExample(
             where,
@@ -452,6 +457,7 @@ export async function checkReactServer(
         .map((file) => join(root, file))
         .filter((file) => existsSync(file))
         .map((file) => ({ path: file, exports: exportedNames(file) }))
+      clientModuleFiles.push(...clientModules.map(({ path }) => path))
       const rendered = renderInChild(
         modules,
         root,
