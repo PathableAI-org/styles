@@ -371,6 +371,35 @@ The `TextInput` component is the pilot.
   `fixtures/`. A fixture folder with `.jsx` React examples is covered and gets
   a generated React page.
 
+#### Interactive components
+
+An interactive component keeps the conventions above and these. The accordion
+is the pilot.
+
+- Export it as flat named exports from the main entry point (`src/index.ts`),
+  such as `Accordion` and `AccordionItem`.
+- Take state as props: uncontrolled with `defaultX`, controlled with `x` and
+  `onXChange`. The types refuse a controlled and an uncontrolled prop together:
+  the accordion takes `defaultExpanded`, or `expanded` with
+  `onExpandedChange`.
+- Refuse in the types (`never`) and strip at runtime the attributes the
+  component generates, such as ARIA state, derived IDs and `hidden`; the
+  accordion refuses `aria-expanded`, `aria-controls` and `hidden`.
+- Use the smallest client boundary that works and render content on the server
+  wherever the component allows. Each page records its exception to the
+  server-safe guarantee.
+- Follow the pre-hydration rule: a component that renders its client part
+  before hydration renders the markup of its static fixture or initial state,
+  and never markup that hydration then changes. Only interaction changes the
+  markup afterwards.
+- Depend on the exact `@pathableai/styles` version. This is the React package's
+  own decision, not a rule for every package.
+- Add no runtime dependency without the maintainer's decision. Use native
+  platform APIs, such as the Popover API and `Intl`, first.
+- Express viewport or timing behaviour (placement, hover delay, scrolling) as
+  DOM or ARIA state where possible, and otherwise record it as a deviation. New
+  steps join the step vocabulary only with a person's approval.
+
 For the page and fixture rules, see the
 [component pages guide](https://github.com/PathableAI-org/styles/blob/main/components/README.md)
 and the

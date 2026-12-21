@@ -104,7 +104,8 @@ _Avoid_: Target state (for the contract itself)
 A component whose defining behaviour needs no design-system JavaScript in a
 package. Native HTML controls count as static. It is a property of one package,
 declared in the page's `implementations` (`behaviour: static`); a component can
-be static in one package and interactive in another.
+be static in one package and interactive in another. Behaviour may land in
+one package before the others.
 _Avoid_: JS-free component
 
 **Interactive component**:
@@ -112,19 +113,28 @@ A component whose defining behaviour needs JavaScript in a package
 (`behaviour: interactive` in the page's `implementations`). Its component page
 is `kind: component`; its behaviour is specified once and implemented and
 verified separately in each package that has an implementation. A package's
-implementation is public or internal.
+implementation is public or internal. A component may be implemented in the
+packages in any order: every component is meant to reach every package
+eventually, not all at once, and may be left out of a package where it makes
+no sense.
 _Avoid_: Dynamic component, JS component
 
 **Behaviour specification**:
 The `<slug>.feature` file beside the page of a component that is interactive in any package, which states
-its behaviour in a form every implementation is checked against.
+its behaviour in a form every conformance target it declares (its `@target:`
+tags) is checked against. It governs only those targets: an implementation that
+is not a declared target, such as a static, public styles implementation, is
+outside it.
 _Avoid_: Test file, feature test
 
 **Implementation visibility**:
 Whether a package's implementation of a component is public, which
 makes it consumer API, or internal, which makes it a building block that
 consumers never name. A page declares it per package in `implementations` (with the package's behaviour), and
-an internal implementation lives in a folder named `internal`.
+an internal implementation lives in a folder named `internal`. The styling of
+a component and of its interactive states lives in `@pathableai/styles` SCSS:
+public when a static consumer can render the state, an internal styles
+implementation when only PathAble's own packages consume it.
 _Avoid_: Private, hidden
 
 **Conformance target**:
@@ -147,10 +157,11 @@ The fixed set of steps a behaviour specification may use, each of which every
 conformance target binds to its own test driver.
 
 **Catalog**:
-The exact set of components the styles package supports: each is static and
-public in styles (its page's `implementations.styles`), but not every such
-component is in the catalog: one may be excluded for product fit, with the reason recorded in the
-[catalog scope table](components/README.md#catalog-scope).
+The exact set of components the design system supports, each listed as
+included in the [catalog scope table](components/README.md#catalog-scope). An
+included component may be static in one package and interactive in another;
+its row shows its per-package state. Not every component is in the catalog: one
+may be excluded for product fit, with the reason recorded in that table.
 _Avoid_: Supported contract, component list
 
 **Component class**:

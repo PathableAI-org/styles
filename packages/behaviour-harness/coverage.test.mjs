@@ -5,6 +5,7 @@ import {
   PACKAGES_WITHOUT_BEHAVIOUR_CODE,
   checkCoverage,
   checkTargetPackages,
+  checkTargetsTagged,
   defineTarget,
 } from './target.mjs'
 import { targets } from './targets.mjs'
@@ -142,4 +143,30 @@ test('V-001: the real accordion has no coverage or ownership problems', () => {
   const specifications = repositorySpecifications()
   assert.ok(specifications.some(({ page: { slug } }) => slug === 'accordion'))
   assert.deepEqual(checkCoverage(specifications, targets), [])
+})
+
+test('a declared target tagged by no behaviour specification fails', () => {
+  const problems = checkTargetsTagged(
+    [{ page: page({}), file: 'synthetic.feature', targets: [] }],
+    [reactTarget],
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0].message, /"synthetic-react"/)
+  assert.match(problems[0].message, /tagged by no behaviour specification/)
+})
+
+test('every declared target tagged by a behaviour specification passes', () => {
+  assert.deepEqual(
+    checkTargetsTagged(
+      [
+        {
+          page: page({}),
+          file: 'synthetic.feature',
+          targets: ['synthetic-react'],
+        },
+      ],
+      [reactTarget],
+    ),
+    [],
+  )
 })

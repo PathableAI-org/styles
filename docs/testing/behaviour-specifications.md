@@ -14,8 +14,10 @@ contributors who write or change a specification, a target or a step.
   has `accordion.feature`. The component page check fails a page that is interactive in any package
   (`implementations`) without it.
 - Tag the feature with one `@target:<name>` for each conformance target it
-  governs. The check fails a feature with no target tag or one that names an
-  undeclared target.
+  governs. The specification governs only those targets: an implementation in a
+  package it declares no target for, such as a static, public styles
+  implementation, is outside it. The check fails a feature with no target tag
+  or one that names an undeclared target.
 - Use `Scenario`, `Background` and `Rule`. Do not use `Scenario Outline`,
   `Examples` or data tables; the lint fails them.
 - Write each step in the registry's vocabulary. A step that matches no
@@ -102,7 +104,8 @@ through `defineTarget` with its `package`, and tag the specification with them.
 The check fails a page whose interactive implementation, in a package outside
 `PACKAGES_WITHOUT_BEHAVIOUR_CODE` (today only `@pathableai/styles`, which ships
 no JavaScript), has no declared target of that package among the targets the
-specification tags.
+specification tags. It also fails a declared target that no behaviour
+specification tags, because that target would never be run.
 
 ## Adding or changing a step
 
