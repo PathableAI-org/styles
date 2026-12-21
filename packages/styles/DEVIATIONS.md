@@ -1313,11 +1313,11 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 ## DEV-123: Modal overlay is the outermost element
 
 - **Component:** modal
-- **Claim family:** keyboard
+- **Claim family:** focus-visible
 - **Override:** packages/styles/src/internal/modal/_wrapper.scss
 - **USWDS does:** Its script wraps the overlay in `.usa-modal-wrapper`, which is shown and hidden by class and holds the stacking order and centred text. A forced-action overlay takes `pointer-events: none`, and the wrapper around it still receives the clicks.
-- **PathAble changes:** There is no wrapper element. The overlay takes the wrapper's `z-index` and centred text, is hidden by `hidden`, and keeps its pointer events when it has `data-force-action="true"`.
-- **Reason:** PathAble styles ship no JavaScript and key on attributes, not script classes. Without the wrapper, `pointer-events: none` would let a click on the scrim of a forced-action modal reach the page behind it.
+- **PathAble changes:** There is no wrapper element. The overlay takes the wrapper's `z-index`, is hidden by `hidden`, and keeps its pointer events when it has `data-force-action="true"`.
+- **Reason:** PathAble styles ship no JavaScript and key on attributes, not script classes. Without the wrapper, `pointer-events: none` would let a click on the scrim of a forced-action modal reach the page behind it. The stacking order keeps a focused control of the dialog from being covered by page content.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-modal/src/styles/_usa-modal.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -1383,17 +1383,17 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Override:** packages/styles/src/internal/modal/_wrapper.scss
 - **USWDS does:** Puts the close button flush with the dialog's top and end edges.
 - **PathAble changes:** The button sits 0.5rem inside both edges.
-- **Reason:** The focus ring reaches 8px past the button, so flush with the edges it is drawn on the dark scrim, where it cannot be seen.
+- **Reason:** The 2px focus ring is offset 0.25rem, so it reaches 6px past the button (at a 16px root font size); flush with the edges it is drawn on the dark scrim, where it cannot be seen. The 0.5rem inset holds the whole ring on the white dialog at any root font size from 8px.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-modal/src/styles/_usa-modal.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-130: Modal long words wrap
+## DEV-130: Modal at large text on narrow screens
 
 - **Component:** modal
 - **Claim family:** text-resize
 - **Override:** packages/styles/src/internal/modal/_wrapper.scss
-- **USWDS does:** Leaves the dialog's text to break only at spaces, while the overlay hides sideways overflow.
-- **PathAble changes:** The dialog takes `overflow-wrap: anywhere`.
-- **Reason:** At 200% text on a narrow screen a long word is wider than the dialog and is clipped by the overlay.
+- **USWDS does:** Pads the overlay and the dialog's main part in rem at any width, breaks the dialog's text only at spaces, and hides the overlay's sideways overflow.
+- **PathAble changes:** The overlay's side padding is at most 7.5vw and the main part's at most 10vw, which changes nothing at default text size from 320px. The main part is at most as wide as the dialog, and the dialog takes `overflow-wrap: break-word`, so only a word that cannot fit breaks. A footer button is at most as wide as the dialog and takes `overflow-wrap: anywhere`, which lets its label shrink.
+- **Reason:** At 200% text on a narrow screen the rem padding leaves too little width, so words are broken or clipped and the content reaches past the dialog.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-modal/src/styles/_usa-modal.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

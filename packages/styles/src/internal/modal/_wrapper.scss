@@ -43,7 +43,9 @@
 }
 
 // The size USWDS gives its icon in the close button, for the PathAble icon.
-.pathable-modal__close .pathable-icon {
+// This file names no class outside the modal's own: the React CSS check reads
+// every class in an internal stylesheet as one that file defines.
+.pathable-modal__close svg {
   height: units(4);
   margin: units(2px) units(2px) 0 0;
   width: units(4);
@@ -91,15 +93,33 @@
   margin-block: auto;
 }
 
-// A word wider than the dialog breaks inside it: the overlay clips sideways,
-// so at large text sizes the end of the word would be lost.
+// At large text sizes USWDS's rem padding leaves a narrow screen's dialog too
+// little room for a word. The side padding is capped by the viewport width, so
+// it is unchanged at default text size from 320px; a word still wider than the
+// dialog breaks, and the content stays inside it.
 // USWDS deviation DEV-130.
+.pathable-modal-overlay {
+  padding-inline: min(#{units(3)}, 7.5vw);
+}
+
+.pathable-modal__main {
+  max-width: 100%;
+  padding-inline: min(#{units(4)}, 10vw);
+}
+
 .pathable-modal {
+  overflow-wrap: break-word;
+}
+
+// A button label is a flex item, which `break-word` does not let shrink;
+// `anywhere` does, and here it too breaks only a word that cannot fit.
+.pathable-modal__footer :is(a, button) {
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 // The close button sits far enough inside the dialog for its focus ring
-// (4px wide, 4px out) to be drawn on the white dialog, not on the scrim.
+// (2px wide at a 0.25rem offset, so 6px past the button) to be drawn on the white dialog, not on the scrim.
 // USWDS deviation DEV-129.
 .pathable-modal__close {
   margin: units(-3) units(1) 0 auto;
