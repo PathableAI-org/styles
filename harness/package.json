@@ -19,7 +19,7 @@
     "affected:claims": "node claims-affected.mjs",
     "merge:claims": "node claims-merge.mjs",
     "test:claims": "node --test \"claims*.test.mjs\"",
-    "check:react-parity": "node react-parity.mjs",
+    "check:react-parity": "node react-parity.mjs && node react-parity.mjs --pre-hydration",
     "check:react-server": "node react-server.mjs",
     "check:react-css": "node react-css.mjs",
     "test": "node --test \"!(claims)*.test.mjs\""
