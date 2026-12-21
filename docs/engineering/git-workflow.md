@@ -138,14 +138,17 @@ including those decisions. A
 release pull request, the `hold` label and a person's request to wait are
 vetoes no agent merges past.
 
-The profile also opts in to the plugin's plan-approved merging, in shadow mode.
-Routine work is approved as above. High work still needs the person's approval
-in shadow mode and is scored on the plugin's six items; the plugin's default
-person-only classes still apply. Moving to mode `on` must first decide which
-High classes stay person-only. In shadow mode the lead only records
-whether plan approval would have let it self-merge, so the record can show
-later whether part of High work could move to plan approval. Nothing merges on
-that record.
+The profile also opts in to the plugin's plan-approved merging, with its mode
+`on`. Routine work is approved as above. High work whose plan a person
+approved before it started, marked with the `merge:agent` label and a
+`Plan approval:` line on its issue or epic, merges without the person's
+approval at its head when the plugin's six items hold: the work stayed in
+scope, its evidence is intact and nothing stopped for the person. Some High
+work always needs the person: the plugin's default person-only classes (among
+them guardrail-path changes, new runtime dependencies, contract changes the
+issue did not accept and release pull requests), plus changes to how a check
+runs and pull requests that need a major changeset. The Oracle guard's
+`oracle-approved` label is still a person's.
 [Merge timing](../../.agents/git-workflow.md#merge-timing) states the rules.
 
 The lead that owns a pull request enqueues it itself and follows it until it

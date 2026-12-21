@@ -189,7 +189,7 @@ Every tier runs the local code review and scope review, and a visual review
 when the classifier requires one, until clean, before the first push. High
 work adds the verifier, which may finish after the push and gates the merge
 approval. Merging follows [Merge timing](#merge-timing); High
-always needs a person.
+needs a person unless [plan approval](#plan-approval) approves it.
 
 ### Visual-only styles work
 
@@ -251,14 +251,15 @@ boundaries). Otherwise its full-pass result carries forward.
 
 ### Routine or needs a person
 
-A pull request **needs a person** exactly when its tier is High, for any of
+A pull request **needs a person** when its tier is High, for any of
 the [Triggers](#triggers) (among them changing a guardrail path or a check)
 or a `major` changeset or a `minor` one marked `**Breaking change**`, or when
 it carries the `oracle-change` label, which the Oracle guard adds to a pull
 request that changes an oracle path and behaviour code together. Every
 other pull request is **routine**. When unsure whether work is High, it is High. Record
 which it is, and the trigger that matched, under Tier in the pull request
-body.
+body. A High pull request that [plan approval](#plan-approval) approves
+needs no person at its head.
 
 A `Contract change` the delivery issue did not already accept, an
 escalation the lead cannot settle under a documented rule and every other
@@ -273,8 +274,9 @@ decided and recorded under
 
 Every pull request is approved for the head it enqueues, before it enqueues:
 
-- **Needs a person (High).** The person approves the named head SHA with
-  one of:
+- **Needs a person (High).** When [plan approval](#plan-approval) approves
+  the named head, that approval replaces the person's. Otherwise the person
+  approves the named head SHA with one of:
   - an approving review by a person on the pull request whose commit is the
     named head SHA (`commit_id` equals it and `state` is `APPROVED`);
   - because agents open pull requests under the person's own account and
@@ -341,19 +343,42 @@ sets; otherwise ask again.
 
 The profile uses the plugin's
 [plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/cd2763050831165918f86c2bc6de53752c34e97e/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
-in shadow mode. A routine (Standard or Light) pull request keeps the
-[routine approval](#approval) above, unchanged. High (needs a person) is not
-named a person-only class: in shadow mode a High pull request still needs the
-person's approval as [Approval](#approval) sets, and is scored on the plugin's
-six items. The plugin's
-[person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/cd2763050831165918f86c2bc6de53752c34e97e/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes)
-all apply by default, among them guardrail, CI, hook and permission files,
-release pull requests, new runtime dependencies and contract changes the issue
-did not accept. Switching `plan-approval.mode` to `on`
-must first decide which High classes stay person-only.
+with `plan-approval.mode` set to `on`. A routine (Standard or Light) pull
+request keeps the [routine approval](#approval) above, unchanged.
 
-In shadow mode the lead records the `Plan approval:` Evidence line as the
-plugin's shadow mode sets, and plan approval never merges a pull request.
+A High pull request is approved by plan approval when the issue it closes, or
+the epic it is a sub-issue of, carries the `merge:agent` label and a
+`Plan approval:` line, and the plugin's six items hold for its named head.
+The approver is the coordinating session, or the lead with none, as for
+routine approval. The approver replies `approved <head SHA>`; the lead
+records `Approved by <session> at <SHA>` and
+`Plan approval: merged by plan approval` in the pull request body, then
+enqueues. When any item fails, the lead records
+`Plan approval: would self-merge no` with the first failing item, and the
+pull request needs the person's approval as [Approval](#approval) sets.
+
+These classes are person-only: a pull request in any of them is never
+plan-approved.
+
+- The plugin's
+  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/cd2763050831165918f86c2bc6de53752c34e97e/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
+  among them any change to a [guardrail path](#guardrail-paths), CI, hook or
+  permission file, a new runtime dependency, a contract change the issue did
+  not accept and a release pull request.
+- A change to how a check runs or what it accepts, the last row of
+  [Triggers](#triggers).
+- A pull request that needs a major changeset.
+
+Plan approval does not lift the Oracle guard
+([Guardrail paths](#guardrail-paths)): a pull request
+that changes an oracle path and behaviour code together still waits for a
+person's `oracle-approved` label. It does not lift the [vetoes](#vetoes)
+either.
+
+Only a planning skill adds or removes the `merge:agent` label or an issue's
+`Plan approval:` line, when the person approves the plan. Reverting a pull
+request merged by plan approval sets the mode back to `shadow` in the same
+pull request, as the plugin says.
 
 ### Vetoes
 
