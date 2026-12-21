@@ -1,0 +1,137 @@
+// packages/styles/src/internal/modal/_wrapper.scss
+//
+// Wraps usa-modal as pathable-modal, for the internal modal implementation.
+// Loaded by ../_modal.scss inside the pathable.components layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden` and `data-force-action` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+@use 'usa-modal/src/styles';
+
+.pathable-modal-overlay {
+  @extend .usa-modal-overlay;
+}
+
+.pathable-modal {
+  @extend .usa-modal;
+}
+
+.pathable-modal--lg {
+  @extend .usa-modal--lg;
+}
+
+.pathable-modal__content {
+  @extend .usa-modal__content;
+}
+
+.pathable-modal__main {
+  @extend .usa-modal__main;
+}
+
+.pathable-modal__heading {
+  @extend .usa-modal__heading;
+}
+
+.pathable-modal__footer {
+  @extend .usa-modal__footer;
+}
+
+.pathable-modal__close {
+  @extend .usa-modal__close;
+}
+
+// The size USWDS gives its icon in the close button, for the PathAble icon.
+.pathable-modal__close .pathable-icon {
+  height: units(4);
+  margin: units(2px) units(2px) 0 0;
+  width: units(4);
+}
+
+// USWDS colours the close icon with its `base` colour, which the PathAble
+// theme sets to a pale grey that is under 3:1 on the white dialog.
+// USWDS deviation DEV-127.
+.pathable-modal__close {
+  color: var(--pathable-color-text);
+}
+
+// USWDS wraps the overlay in `.usa-modal-wrapper`, which its script shows and
+// hides. Here the overlay is the outermost element, shown unless it has
+// `hidden`, so it takes the wrapper's stacking order.
+// USWDS deviation DEV-123.
+.pathable-modal-overlay {
+  z-index: z-index('top');
+}
+
+// The wrapper also stops a click on a forced-action overlay from reaching the
+// page behind it. USWDS turns the overlay's pointer events off, which without
+// the wrapper would let the click through, so they stay on.
+// USWDS deviation DEV-123.
+.pathable-modal-overlay[data-force-action='true'] {
+  pointer-events: auto;
+}
+
+// USWDS centres the dialog as an inline block beside a full-height strut,
+// which a full-width dialog wraps below, off the screen. A flex column centres
+// it with automatic margins, which never push its start out of the scroll area.
+// USWDS deviation DEV-128.
+.pathable-modal-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  &::before {
+    display: none;
+  }
+}
+
+.pathable-modal {
+  flex-shrink: 0;
+  margin-block: auto;
+}
+
+// A word wider than the dialog breaks inside it: the overlay clips sideways,
+// so at large text sizes the end of the word would be lost.
+// USWDS deviation DEV-130.
+.pathable-modal {
+  overflow-wrap: anywhere;
+}
+
+// The close button sits far enough inside the dialog for its focus ring
+// (4px wide, 4px out) to be drawn on the white dialog, not on the scrim.
+// USWDS deviation DEV-129.
+.pathable-modal__close {
+  margin: units(-3) units(1) 0 auto;
+}
+
+.pathable-modal-overlay[hidden] {
+  display: none;
+}
+
+// USWDS sizes these boxes with its global border-box rule, which this package
+// does not ship.
+// USWDS deviation DEV-124.
+.pathable-modal-overlay,
+.pathable-modal,
+.pathable-modal__content,
+.pathable-modal__main,
+.pathable-modal--lg .pathable-modal__main,
+.pathable-modal__close {
+  box-sizing: border-box;
+}
+
+// The heading typeface ships only Regular, so no synthesised bold.
+// USWDS deviation DEV-125.
+.pathable-modal__heading {
+  font-weight: var(--pathable-font-weight-normal);
+}
+
+// Forced colours paint the scrim and the dialog the same colour, so a border
+// marks the dialog's edge.
+// USWDS deviation DEV-126.
+@media (forced-colors: active) {
+  .pathable-modal {
+    border: 2px solid CanvasText;
+  }
+}
