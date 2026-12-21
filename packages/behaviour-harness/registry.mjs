@@ -24,9 +24,15 @@ export const parameterTypes = [
   },
   {
     name: 'key',
-    regexp: /Enter|Space|Shift\+Tab|Tab/,
+    regexp: /Enter|Space|Shift\+Tab|Tab|Escape/,
     meaning:
-      'A key on the keyboard: Enter, Space, Tab, or Tab with Shift held (Shift+Tab).',
+      'A key on the keyboard: Enter, Space, Escape, Tab, or Tab with Shift held (Shift+Tab).',
+  },
+  {
+    name: 'container',
+    regexp: /dialog|navigation/,
+    meaning:
+      'The ARIA role of a container that holds focus: dialog or navigation.',
   },
 ]
 
@@ -60,6 +66,12 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'The focused element is the button whose accessible name is exactly the given text.',
+  },
+  {
+    pattern: 'focus is inside the {string} {container}',
+    kind: 'assertion',
+    meaning:
+      'The focused element is the one element with the given role (dialog or navigation) whose accessible name is exactly the given text, or is inside it.',
   },
   {
     pattern: 'the {string} panel is expanded',

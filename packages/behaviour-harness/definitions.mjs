@@ -144,6 +144,32 @@ export const definitions = {
     assert.ok(focused, `expected focus on the button named "${name}"`)
   },
 
+  'focus is inside the {string} {container}': async ({ page }, name, role) => {
+    const found = page.getByRole(role, { name, exact: true })
+    const count = await found.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one ${role} named "${name}", found ${count}`,
+    )
+    const state = await found.evaluate((element) => {
+      const active = element.ownerDocument.activeElement
+      if (!active || active === element.ownerDocument.body) {
+        return { inside: false, focus: 'nothing (the body)' }
+      }
+      return {
+        inside: element.contains(active),
+        focus: `<${active.localName}>${
+          active.getAttribute('aria-label') ?? active.textContent.trim()
+        }`,
+      }
+    })
+    assert.ok(
+      state.inside,
+      `expected focus inside the ${role} named "${name}", but focus is on ${state.focus}`,
+    )
+  },
+
   'the {string} panel is expanded': async ({ page }, name) => {
     assert.equal(
       await expanded(page, name),
