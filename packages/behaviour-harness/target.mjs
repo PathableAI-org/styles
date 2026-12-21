@@ -270,3 +270,26 @@ export function checkCoverage(specifications, targets) {
   }
   return problems
 }
+
+/**
+ * Checks that each declared target is tagged by at least one behaviour
+ * specification, so that no declared target is never run.
+ *
+ * @param {{ page: any, file: string, targets: string[] }[]} specifications
+ * @param {Target[]} targets
+ * @returns {{ message: string }[]}
+ */
+export function checkTargetsTagged(specifications, targets) {
+  const problems = []
+  for (const target of targets) {
+    const tagged = specifications.some((specification) =>
+      specification.targets.includes(target.name),
+    )
+    if (!tagged) {
+      problems.push({
+        message: `the target "${target.name}" is tagged by no behaviour specification, so it would never be run: tag a specification with @target:${target.name} or remove the target`,
+      })
+    }
+  }
+  return problems
+}

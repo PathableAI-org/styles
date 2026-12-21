@@ -26,6 +26,7 @@ import {
   checkCoverage,
   checkTargetContract,
   checkTargetPackages,
+  checkTargetsTagged,
   targetTags,
 } from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
@@ -170,6 +171,7 @@ function main(args) {
     ...checkRegistry(),
     ...checkTargetPackages(realTargets, (path) => packageOf(path)),
     ...checkCoverage(repositorySpecifications(), realTargets),
+    ...checkTargetsTagged(repositorySpecifications(), realTargets),
   ]
   for (const path of paths) {
     const shown = args.length > 0 ? path : relative(process.cwd(), path)

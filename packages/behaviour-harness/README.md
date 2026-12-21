@@ -127,6 +127,10 @@ behaviour code are the constant `PACKAGES_WITHOUT_BEHAVIOUR_CODE` in
 JavaScript. Removing an entry is the deliberate step when that package gains
 JavaScript; target.mjs is an oracle path, so a person approves it.
 
+`pnpm check` also fails a declared target, an entry of `targets` in
+[`targets.mjs`](targets.mjs), that no behaviour specification tags, because it
+would never be run.
+
 A package joins by declaring targets through `defineTarget` in
 [`targets.mjs`](targets.mjs), with its `package`, and tagging the
 specification with `@target:<name>` for each.

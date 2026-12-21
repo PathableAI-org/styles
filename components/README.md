@@ -274,6 +274,14 @@ check against the compiled CSS, and it is listed in the styles `index.md`. Its
 rejected otherwise; a page with no React implementation has no React examples
 (`fixtures/<slug>/*.jsx`), props or guidance.
 
+Static or interactive is per package, and behaviour may land in one package
+before the others. A component may be implemented in the packages in any
+order: every component is meant to reach every package eventually, not all at
+once, and may be left out of a package where it makes no sense. Styling of a
+component and of its interactive states lives in `@pathableai/styles` SCSS:
+public when a static consumer can render the state, an internal styles
+implementation when only PathAble's own packages consume it.
+
 ## Interactive pages
 
 A component interactive in some package has its behaviour specified once and
@@ -288,7 +296,9 @@ implemented and verified separately in each package that has an implementation.
   after the title and a paragraph that starts with the summary.
 - **Behaviour specification**: the file `<slug>.feature` in the pages folder,
   beside the page, required exactly when some package's `behaviour` is
-  `interactive`. The page check fails when it is missing. The behaviour
+  `interactive`. It governs only the conformance targets it declares (its
+  `@target:` tags): an implementation in a package it declares no target for,
+  such as a static, public styles implementation, is outside it. The page check fails when it is missing. The behaviour
   harness check lints it and checks its steps and targets
   ([Behaviour specifications](../docs/testing/behaviour-specifications.md)).
 - **Behaviour marker**: the HTML comment `<!-- behaviour -->` appears exactly
@@ -457,14 +467,14 @@ Pages follow USWDS 3.14.0.
 
 ## Catalog scope
 
-Every component in the USWDS component overview is classified here. Included
-components are static: their defining behaviour needs no JavaScript. A static
-component may still be excluded for product fit when PathAble has no use for
-it; its row says so.
+Every component in the USWDS component overview is classified here. An included
+component may be interactive in a package, its row showing its per-package
+state. A component may still be excluded for product fit when PathAble has no
+use for it; its row says so.
 
 | USWDS component     | Scope                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |
-| Accordion           | Interactive, with an internal styles implementation (`accordion`)         |
+| Accordion           | Included (`accordion`): interactive in React, internal in styles          |
 | Alert               | Included (`alert`)                                                        |
 | Banner              | Excluded: defining behaviour needs JavaScript                             |
 | Breadcrumb          | Included (`breadcrumb`)                                                   |
