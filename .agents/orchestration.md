@@ -89,13 +89,17 @@ how the shared ones apply here. Stop for the person when:
   the one this guidance names, or its version cannot be read
   ([Plugin version](#plugin-version)).
 - A pull request that needs a person (High,
-  `.agents/git-workflow.md#merge-timing`) is ready for review: the person's
+  `.agents/git-workflow.md#merge-timing`), and that
+  [plan approval](git-workflow.md#plan-approval) does not approve, is ready
+  for review: the person's
   approval of the named head SHA, including the Evidence section's
   `Decided without asking` entries, is asked once, by one session, as
   [Approval](git-workflow.md#approval) sets. Before asking, record the
-  `Plan approval: would self-merge …` Evidence line
-  ([Plan approval](git-workflow.md#plan-approval)); once the person answers,
-  add whether they changed anything. A routine pull request is not a
+  `Plan approval: would self-merge no` Evidence line with the first failing
+  item ([Plan approval](git-workflow.md#plan-approval)); once the person
+  answers, add whether they changed anything. A High pull request that plan
+  approval approves is not a stop point: it is approved and enqueued like a
+  routine one. A routine pull request is not a
   stop point: once CI passes on its head, get its
   [approval](git-workflow.md#approval) from your coordinating session, or
   give it yourself when none coordinates you, enqueue it

@@ -103,15 +103,18 @@ models:
     model: opus
     effort: high
 
-# Plan-approved merging in shadow mode: routine (Standard and Light) pull
-# requests keep routine self-merge, High still needs the person's approval and
-# is scored on the six items, and the lead only records what plan approval
-# would have decided. .agents/git-workflow.md#merge-timing
-# states the rules.
+# Plan-approved merging, on: routine (Standard and Light) pull requests keep
+# routine self-merge, and a High pull request whose plan a person marked
+# merges by plan approval when the six items hold; otherwise it needs the
+# person's approval. The person-only classes below add to the plugin's
+# defaults. .agents/git-workflow.md#merge-timing states the rules.
 merge: plan-approved
 plan-approval:
-  mode: shadow
+  mode: on
   marker: merge:agent
+  person-only:
+    - a change to how a check runs or what it accepts (.agents/git-workflow.md#triggers)
+    - a pull request that needs a major changeset
 merge-rules: .agents/git-workflow.md#merge-timing
 merge-route: queue
 

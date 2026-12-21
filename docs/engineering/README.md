@@ -27,8 +27,9 @@ page first; each step below links to the page that gives the reasons.
    and [Visual review](visual-review.md).
 5. **The lead opens one pull request** once every review is clean, with a
    changeset when a published package changes.
-6. **Approval and the merge queue.** A person approves High work; routine work
-   is approved by the coordinating session or the lead. The lead enqueues the
+6. **Approval and the merge queue.** A person approves High work, unless the
+   person approved its plan beforehand and plan approval's checks hold;
+   routine work is approved by the coordinating session or the lead. The lead enqueues the
    pull request in GitHub's merge queue and follows it until it merges. See
    [Merge timing](git-workflow.md#merge-timing).
 7. **A release.** The `ci: version packages` pull request publishes to npm
