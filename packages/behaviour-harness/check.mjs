@@ -167,11 +167,12 @@ export function repositorySpecifications(pages = readPages(), dir = pagesDir) {
 
 function main(args) {
   const paths = args.length > 0 ? args : repositoryFeaturePaths()
+  const specifications = repositorySpecifications()
   const problems = [
     ...checkRegistry(),
     ...checkTargetPackages(realTargets, (path) => packageOf(path)),
-    ...checkCoverage(repositorySpecifications(), realTargets),
-    ...checkTargetsTagged(repositorySpecifications(), realTargets),
+    ...checkCoverage(specifications, realTargets),
+    ...checkTargetsTagged(specifications, realTargets),
   ]
   for (const path of paths) {
     const shown = args.length > 0 ? path : relative(process.cwd(), path)
