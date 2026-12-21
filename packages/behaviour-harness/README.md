@@ -56,7 +56,7 @@ the existing key steps. The assertion `focus is inside the "<name>"
 focused element is the one element with that role and exactly that accessible
 name, or is inside it. It fails when no such element or several exist, when
 the body has focus, and when focus is outside it, and its message names what
-has focus instead. A person approves both additions. The walk does not press
+has focus instead. The walk does not press
 Escape. [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
 their self-test: it passes on a test-owned dialog and fails when the dialog
 does not contain Tab or ignores Escape.
