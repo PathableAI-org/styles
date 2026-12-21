@@ -11,7 +11,10 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 
 import { packageRoot } from './fixtures-root.mjs'
-import { checkPreHydrationParity } from './react-pre-hydration.mjs'
+import {
+  checkPreHydrationParity,
+  renderFlightToHtml,
+} from './react-pre-hydration.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'react-pre-hydration-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -106,4 +109,20 @@ test('a Flight render error fails the mode', async () => {
   )
   assert.equal(errors.length, 1)
   assert.match(errors[0], /^thing\/state\.jsx: .*boom/u)
+})
+
+test('passes for a long multibyte text that Flight sends as a text row', async () => {
+  const text = 'é€😀a'.repeat(400)
+  const { errors } = await run(
+    clientRendering(`createElement('p', null, children)`),
+    `<p>${text}</p>`,
+    `import { Client } from '@pathableai/react'
+<Client>{${JSON.stringify(text)}}</Client>`,
+  )
+  assert.deepEqual(errors, [])
+})
+
+test('a malformed Flight payload rejects instead of crashing', async () => {
+  const flight = `0:T400,${'a'.repeat(10)}\n`
+  await assert.rejects(renderFlightToHtml(flight))
 })

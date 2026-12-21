@@ -14,25 +14,20 @@
  * (compare.mjs). A Flight render error is a failure of the mode.
  */
 
-import { Readable } from 'node:stream'
+import { Buffer } from 'node:buffer'
 import { pathToFileURL } from 'node:url'
 
 import { readFixtures } from '@pathableai/fixtures'
 import { registerCssHooks } from '@pathableai/component-docs/css-imports'
 import { render } from '@pathableai/component-docs/react-render'
-import { createFromNodeStream } from 'react-server-dom-parcel/client.node'
+import { createFromReadableStream } from 'react-server-dom-parcel/client.node'
 
 import { compareToFixture } from './compare.mjs'
 import { checkReactServer } from './react-server.mjs'
 
-let cssHooks = false
-
 /** Makes each client module resolvable by the id (file URL) its references use. */
 async function installClientModules(files) {
-  if (!cssHooks) {
-    registerCssHooks()
-    cssHooks = true
-  }
+  registerCssHooks()
   const loaded = new Map()
   for (const file of files) {
     const url = pathToFileURL(file).href
@@ -43,16 +38,16 @@ async function installClientModules(files) {
     if (!found) throw new Error(`client module not loaded: ${id}`)
     return found
   }
-  parcelRequire.extendImportMap = () => {}
-  parcelRequire.load = () => Promise.resolve()
   parcelRequire.meta = { publicUrl: '/' }
   globalThis.parcelRequire = parcelRequire
 }
 
 /** The pre-hydration HTML of one example's Flight output. */
 export async function renderFlightToHtml(flight) {
-  const tree = await createFromNodeStream(Readable.from([flight]))
-  return render(tree)
+  // Bytes, as sent: a long text row is length-prefixed in bytes. The reader
+  // path reports a decode error as a rejection of the root promise.
+  const stream = ReadableStream.from([Buffer.from(flight, 'utf8')])
+  return render(await createFromReadableStream(stream))
 }
 
 /**
