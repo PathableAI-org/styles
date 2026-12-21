@@ -130,6 +130,19 @@ that accessible name, or is inside it. The self-test in
 shows that the steps pass on a working dialog and fail when it does not
 contain focus or ignores Escape.
 
+### Roving focus and arrow-key grids
+
+A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`
+and `End` with the existing key steps, name a `group` or a `grid` wherever it
+names a container, and assert where the tab stop is:
+`the "<name>" grid has one tab stop` and
+`the tab stop of the "<name>" grid is the "<name>" button`. The walk does not
+press the arrow keys, Home or End, so a plain scenario must press them. The
+self-test in
+[`browser/roving-focus.spec.mjs`](../../packages/behaviour-harness/browser/roving-focus.spec.mjs)
+shows that the steps pass on a working grid and fail when it ignores the arrow
+keys, its tab stop does not follow focus, or every button is a tab stop.
+
 ## Showing that a scenario can fail
 
 A pull request that adds or changes a behaviour rule, scenario or invariant
