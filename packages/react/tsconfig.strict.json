@@ -10,6 +10,8 @@
   "files": [
     "src/components/Accordion/Accordion.tsx",
     "src/components/Accordion/AccordionButton.tsx",
-    "src/components/Accordion/AccordionPanel.tsx"
+    "src/components/Accordion/AccordionPanel.tsx",
+    "src/internal/controllable-state/controllable-state.tsx",
+    "src/internal/generated-attributes/generated-attributes.tsx"
   ]
 }

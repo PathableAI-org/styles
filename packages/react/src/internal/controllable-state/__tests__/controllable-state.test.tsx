@@ -52,12 +52,26 @@ describe('useControllableState', () => {
       { initialProps: base },
     )
     rerender({ ...base, value: 'x' })
+    rerender(base)
     rerender({ ...base, value: 'y' })
     expect(result.current[0]).toBe('a')
     expect(error).toHaveBeenCalledTimes(1)
     expect(error).toHaveBeenCalledWith(
       'Thing: switched from uncontrolled to controlled after mount. It keeps its first mode; pass `value` on every render or on none.',
     )
+  })
+
+  it('calls the latest onChange after it changes between renders', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const { result, rerender } = renderHook(
+      (props: Options) => useControllableState(props),
+      { initialProps: { ...base, onChange: first } },
+    )
+    rerender({ ...base, onChange: second })
+    act(() => result.current[1]('b'))
+    expect(second).toHaveBeenCalledWith('b')
+    expect(first).not.toHaveBeenCalled()
   })
 
   it('logs the controlled to uncontrolled switch', () => {
