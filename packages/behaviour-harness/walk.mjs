@@ -34,8 +34,8 @@ const KEY_STEPS = [
 
 /**
  * The action alphabet of the rendered page: a press step for each button with
- * aria-expanded or aria-pressed (by accessible name, as the browser computes
- * it), then the key steps.
+ * aria-expanded or aria-pressed and each button inside a column header (by
+ * accessible name, as the browser computes it), then the key steps.
  */
 export async function actionAlphabet(page) {
   const cdp = await page.context().newCDPSession(page)

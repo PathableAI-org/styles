@@ -23,10 +23,13 @@ export function mulberry32(seed) {
 
 /**
  * The accessible names of the buttons a walk presses: each node that is not
- * ignored, has the role button and has an `expanded` or a `pressed` property,
- * in the tree's order.
+ * ignored, has the role button and either has an `expanded` or a `pressed`
+ * property or has an ancestor with the role columnheader (a sort button), in
+ * the tree's order.
  *
  * @param {Array<{
+ *   nodeId?: string,
+ *   parentId?: string,
  *   ignored?: boolean,
  *   role?: { value?: string },
  *   name?: { value?: string },
@@ -35,15 +38,26 @@ export function mulberry32(seed) {
  * @returns {string[]}
  */
 export function pressableButtonNames(nodes) {
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]))
+  const inColumnHeader = (node) => {
+    let parent = node
+    while (parent.parentId !== undefined) {
+      parent = byId.get(parent.parentId)
+      if (!parent) return false
+      if (parent.role?.value === 'columnheader') return true
+    }
+    return false
+  }
   return nodes
     .filter(
       (node) =>
         !node.ignored &&
         node.role?.value === 'button' &&
-        node.properties?.some(
+        (node.properties?.some(
           (property) =>
             property.name === 'expanded' || property.name === 'pressed',
-        ),
+        ) ||
+          inColumnHeader(node)),
     )
     .map((node) => node.name?.value ?? '')
 }

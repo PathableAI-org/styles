@@ -94,6 +94,35 @@ walk presses toggle buttons (see [Running a feature](#running-a-feature)).
 passes on test-owned toggle buttons and fails when a toggle does not flip or
 takes an invalid value.
 
+### Sortable table columns
+
+A column is named by its header cell: the one `th` in a table head whose text
+content, with runs of whitespace collapsed to one space and trimmed, is exactly
+the given text. A step that names a column fails when no such cell or more than
+one is on the page. Four assertions observe it:
+
+- `the "<name>" column is sorted ascending` passes when the header cell has
+  `aria-sort="ascending"`, and `the "<name>" column is sorted descending` when
+  it has `aria-sort="descending"`.
+- `the "<name>" column is not sorted` passes when it has no `aria-sort` or has
+  `aria-sort="none"`.
+- `the cells of the "<name>" column read "<texts>"` passes when the texts of the
+  cells at the header cell's position in every row of that table's bodies, top
+  to bottom, each collapsed and trimmed, joined with a comma and a space, are
+  exactly the given text. A row with no cell there fails the step.
+
+Two invariant steps hold in every state: `at most one column of each table is
+sorted` allows one header cell per table with `ascending` or `descending`, and
+`every column header's sort state is ascending, descending or none` fails on any
+other `aria-sort` value in a table head, and names the column and the value. A
+scenario presses a sort button with `I press the "<name>" button`, and the walk
+presses the buttons inside column headers (see
+[Running a feature](#running-a-feature)).
+[`browser/sortable-table.spec.mjs`](browser/sortable-table.spec.mjs) is their
+self-test: it passes on a test-owned sortable table and fails when the rows are
+not reordered, the sort state is not set, two columns are sorted at once or a
+header takes another value.
+
 ### Live regions
 
 A live region is an element whose role, explicit (with fallback) or implicit,
@@ -382,8 +411,9 @@ Steps run through the registry's definitions, with the world
   then checks every applicable invariant, the markup contract and axe, in the
   initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
-  for each button with `aria-expanded` or `aria-pressed`, plus `I press Enter`,
-  `I press Space`, `I press Tab` and `I press Shift+Tab`.
+  for each button with `aria-expanded` or `aria-pressed` and each button inside
+  a column header, plus `I press Enter`, `I press Space`, `I press Tab` and
+  `I press Shift+Tab`.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.
