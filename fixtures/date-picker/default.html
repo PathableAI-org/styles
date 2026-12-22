@@ -1,0 +1,33 @@
+<!-- description: A closed, empty date picker. -->
+<label class="pathable-label" for="date-picker-default-input"
+  >Appointment date</label
+>
+<span class="pathable-hint" id="date-picker-default-hint">mm/dd/yyyy</span>
+<div class="pathable-date-picker">
+  <div class="pathable-date-picker__wrapper">
+    <input
+      class="pathable-input pathable-date-picker__external-input"
+      id="date-picker-default-input"
+      type="text"
+      autocomplete="off"
+      aria-describedby="date-picker-default-hint"
+    />
+    <button
+      type="button"
+      class="pathable-date-picker__button"
+      aria-label="Toggle calendar"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="date-picker-default-calendar"
+    ></button>
+    <div
+      class="pathable-date-picker__calendar"
+      id="date-picker-default-calendar"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose date"
+      hidden
+    ></div>
+    <div class="pathable-sr-only" role="status"></div>
+  </div>
+</div>

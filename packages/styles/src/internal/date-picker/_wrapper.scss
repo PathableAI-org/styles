@@ -1,0 +1,364 @@
+// packages/styles/src/internal/date-picker/_wrapper.scss
+//
+// Wraps usa-date-picker as pathable-date-picker, for the internal date picker
+// implementation. Loaded by ../_date-picker.scss inside the pathable.components
+// layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden`, `disabled`, `aria-selected`,
+// `aria-current` and the `--previous-month` and `--next-month` modifiers)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as *;
+
+@use 'usa-date-picker/src/styles';
+
+.pathable-date-picker__wrapper {
+  @extend .usa-date-picker__wrapper;
+}
+
+.pathable-date-picker__button {
+  @extend .usa-date-picker__button;
+}
+
+.pathable-date-picker__calendar {
+  @extend .usa-date-picker__calendar;
+}
+
+.pathable-date-picker__calendar__table {
+  @extend .usa-date-picker__calendar__table;
+}
+
+.pathable-date-picker__calendar__row {
+  @extend .usa-date-picker__calendar__row;
+}
+
+.pathable-date-picker__calendar__cell {
+  @extend .usa-date-picker__calendar__cell;
+}
+
+.pathable-date-picker__calendar__cell--center-items {
+  @extend .usa-date-picker__calendar__cell--center-items;
+}
+
+.pathable-date-picker__calendar__previous-year {
+  @extend .usa-date-picker__calendar__previous-year;
+}
+
+.pathable-date-picker__calendar__previous-month {
+  @extend .usa-date-picker__calendar__previous-month;
+}
+
+.pathable-date-picker__calendar__next-month {
+  @extend .usa-date-picker__calendar__next-month;
+}
+
+.pathable-date-picker__calendar__next-year {
+  @extend .usa-date-picker__calendar__next-year;
+}
+
+.pathable-date-picker__calendar__month-label {
+  @extend .usa-date-picker__calendar__month-label;
+}
+
+.pathable-date-picker__calendar__month-selection {
+  @extend .usa-date-picker__calendar__month-selection;
+}
+
+.pathable-date-picker__calendar__year-selection {
+  @extend .usa-date-picker__calendar__year-selection;
+}
+
+.pathable-date-picker__calendar__day-of-week {
+  @extend .usa-date-picker__calendar__day-of-week;
+}
+
+.pathable-date-picker__calendar__date {
+  @extend .usa-date-picker__calendar__date;
+}
+
+.pathable-date-picker__calendar__date--previous-month {
+  @extend .usa-date-picker__calendar__date--previous-month;
+}
+
+.pathable-date-picker__calendar__date--next-month {
+  @extend .usa-date-picker__calendar__date--next-month;
+}
+
+.pathable-date-picker__calendar__month-picker {
+  @extend .usa-date-picker__calendar__month-picker;
+}
+
+.pathable-date-picker__calendar__month {
+  @extend .usa-date-picker__calendar__month;
+}
+
+.pathable-date-picker__calendar__year-picker {
+  @extend .usa-date-picker__calendar__year-picker;
+}
+
+.pathable-date-picker__calendar__year {
+  @extend .usa-date-picker__calendar__year;
+}
+
+.pathable-date-picker__calendar__previous-year-chunk {
+  @extend .usa-date-picker__calendar__previous-year-chunk;
+}
+
+.pathable-date-picker__calendar__next-year-chunk {
+  @extend .usa-date-picker__calendar__next-year-chunk;
+}
+
+$-icon-buttons: (
+  'button': 'calendar_today',
+  'calendar__previous-year': 'navigate_far_before',
+  'calendar__previous-month': 'navigate_before',
+  'calendar__next-month': 'navigate_next',
+  'calendar__next-year': 'navigate_far_next',
+  'calendar__previous-year-chunk': 'navigate_before',
+  'calendar__next-year-chunk': 'navigate_next',
+);
+
+.pathable-date-picker {
+  font-family: var(--pathable-font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+// USWDS shows the wrapper and places the calendar from its script. Here the
+// wrapper is always shown and the calendar sits under it, clear of the focus
+// ring of the input, with a boundary of its own.
+// USWDS deviation DEV-151.
+.pathable-date-picker__wrapper {
+  display: flex;
+}
+
+.pathable-date-picker__external-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pathable-date-picker__calendar {
+  background-color: color('base-lightest');
+  border: 1px solid color('base-dark');
+  box-sizing: border-box;
+  color: var(--pathable-color-text);
+  margin-top: 4px;
+  top: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Buttons do not take the page's font or its text size by default.
+.pathable-date-picker__calendar button {
+  color: inherit;
+  font: inherit;
+}
+
+// The toggle and the calendar navigation buttons are at least 44px wide and
+// high. USWDS makes them smaller.
+// USWDS deviation DEV-152.
+@each $element, $icon in $-icon-buttons {
+  .pathable-date-picker__#{$element} {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.pathable-date-picker__button {
+  box-sizing: border-box;
+  color: inherit;
+  flex: none;
+  padding: 0;
+  width: 44px;
+}
+
+.pathable-date-picker__calendar__previous-year,
+.pathable-date-picker__calendar__previous-month,
+.pathable-date-picker__calendar__next-month,
+.pathable-date-picker__calendar__next-year,
+.pathable-date-picker__calendar__previous-year-chunk,
+.pathable-date-picker__calendar__next-year-chunk {
+  height: auto;
+  padding: 0;
+}
+
+// USWDS draws the icons as background images, leaves a disabled button without
+// one, and in forced colours masks the button itself, which cuts off its focus
+// ring. Each icon is a masked pseudo-element of its button instead.
+// USWDS deviation DEV-153.
+@each $element, $icon in $-icon-buttons {
+  .pathable-date-picker .pathable-date-picker__#{$element} {
+    background-image: none;
+    mask-image: none;
+    position: relative;
+
+    &::before {
+      background-color: currentcolor;
+      content: '';
+      inset: 0;
+      mask-image: url('#{$theme-image-path}/usa-icons/#{$icon}.svg');
+      mask-position: center;
+      mask-repeat: no-repeat;
+      mask-size: 24px 24px;
+      position: absolute;
+    }
+
+    @media (forced-colors: active) {
+      background-color: transparent;
+
+      &::before {
+        @include graphic-fill(ButtonText);
+
+        display: block;
+        height: auto;
+        width: auto;
+      }
+
+      &:disabled::before {
+        @include graphic-fill(GrayText);
+      }
+
+      // USWDS places a second icon after the year buttons.
+      &::after {
+        content: none;
+      }
+    }
+  }
+}
+
+// The toggle is as wide as its icon's target in every state, with no fill, so
+// its ring keeps its contrast with the surface behind the field.
+.pathable-date-picker .pathable-date-picker__button {
+  width: 44px;
+
+  &:hover,
+  &:active,
+  &:focus {
+    background-color: transparent;
+  }
+}
+
+// The buttons that step through the years take only their own width, so the
+// years have room for large text on a narrow screen.
+// USWDS deviation DEV-152.
+.pathable-date-picker__calendar__year-picker
+  > .pathable-date-picker__calendar__table
+  > tbody
+  > tr
+  > td:not([colspan]) {
+  width: 44px;
+}
+
+.pathable-date-picker__calendar__month-selection,
+.pathable-date-picker__calendar__year-selection {
+  height: auto;
+  min-height: 44px;
+}
+
+.pathable-date-picker__calendar__date,
+.pathable-date-picker__calendar__month,
+.pathable-date-picker__calendar__year {
+  min-height: 44px;
+  position: relative;
+}
+
+// USWDS keeps three months in a row until the screen is narrow, so large text
+// runs the names into each other. Here a row wraps when its months no longer
+// fit, at any screen width.
+// USWDS deviation DEV-158.
+.pathable-date-picker .pathable-date-picker__calendar__month-picker tr {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+
+  > td {
+    flex: 1 1 6rem;
+  }
+}
+
+// USWDS marks the chosen date, month and year with a class its script adds, by
+// colour alone. Here `aria-selected` on the grid cell holds the state, and a bar
+// under the text shows it without colour.
+// USWDS deviation DEV-154.
+.pathable-date-picker__calendar__table td[aria-selected='true'] > button {
+  &,
+  &:hover,
+  &:active,
+  &:focus {
+    background-color: color('primary-vivid');
+    color: color('white');
+  }
+
+  &::after {
+    border-bottom: 3px solid;
+    bottom: 6px;
+    content: '';
+    left: 25%;
+    position: absolute;
+    right: 25%;
+  }
+
+  @media (forced-colors: active) {
+    &::after {
+      border-bottom-color: Highlight;
+    }
+  }
+}
+
+// USWDS does not mark today. Here the date with `aria-current="date"` has a
+// border.
+// USWDS deviation DEV-155.
+.pathable-date-picker__calendar__date[aria-current='date'] {
+  border: 2px solid;
+  padding-bottom: 8px;
+  padding-top: 8px;
+}
+
+// USWDS fades a disabled button. Unavailable dates, months and years are struck
+// through and unfaded, so a focus ring on one keeps its colour.
+// USWDS deviation DEV-156.
+.pathable-date-picker__calendar__date,
+.pathable-date-picker__calendar__month,
+.pathable-date-picker__calendar__year {
+  &:disabled,
+  &[aria-disabled='true'] {
+    color: color('base-dark');
+    opacity: 1;
+    text-decoration: line-through;
+
+    @media (forced-colors: active) {
+      background-color: transparent;
+      color: GrayText;
+    }
+  }
+}
+
+// USWDS relies on its global focus outline, which this package does not ship.
+// The ring is inside each button, in a colour that shows on what is under it.
+// USWDS deviation DEV-157.
+.pathable-date-picker__button:focus-visible {
+  outline: 2px solid
+    var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+  outline-offset: -4px;
+}
+
+.pathable-date-picker__calendar button:focus-visible {
+  outline: 2px solid color('primary');
+  outline-offset: -4px;
+}
+
+.pathable-date-picker__calendar__table
+  td[aria-selected='true']
+  > button:focus-visible {
+  outline-color: color('white');
+}
+
+@media (forced-colors: active) {
+  .pathable-date-picker .pathable-date-picker__button:focus-visible,
+  .pathable-date-picker .pathable-date-picker__calendar button:focus-visible {
+    outline-color: Highlight;
+  }
+}
