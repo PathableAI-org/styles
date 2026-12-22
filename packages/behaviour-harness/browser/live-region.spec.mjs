@@ -13,7 +13,8 @@ import { withFault } from './plant-fault.mjs'
 /**
  * Puts the controls before the accordion and runs their behaviour. "Progress"
  * is named through aria-labelledby and visually hidden, as a screen-reader-only
- * region is.
+ * region is. "Upload progress" is named by two elements together, and "Total"
+ * is a live region by the implicit role of its element.
  */
 function regionsBefore() {
   const bar = document.createElement('div')
@@ -25,6 +26,9 @@ function regionsBefore() {
     '<div role="log" aria-live="off" aria-label="History"></div>',
     '<span id="progress-name">Progress</span>',
     '<div role="status" aria-labelledby="progress-name" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">\n  Step 1\n  of 2\n</div>',
+    '<span id="upload-name">Upload</span> <span id="upload-part">progress</span>',
+    '<div role="status" aria-labelledby="upload-name upload-part">Half done</div>',
+    '<output aria-label="Total">3</output>',
   ].join('')
   bar.querySelector('button').addEventListener('click', () => {
     bar.querySelector('[aria-label="Updates"]').textContent = 'Saved'
@@ -130,6 +134,15 @@ Feature: Live regions
     Given the "Live regions" example
     Then the "Progress" live region is polite
     And the "Progress" live region says "Step 1 of 2"
+
+  Scenario: A region named by two elements together
+    Given the "Live regions" example
+    Then the "Upload progress" live region says "Half done"
+
+  Scenario: An output element is a polite region
+    Given the "Live regions" example
+    Then the "Total" live region is polite
+    And the "Total" live region says "3"
 `
 
 const contract = createMarkupContract('accordion')
@@ -158,6 +171,26 @@ test('the working live-region target passes the scenarios', async ({
   page,
 }) => {
   expect(await run(page, regions)).toEqual([])
+})
+
+test('part of a name built from two elements finds no region', async ({
+  page,
+}) => {
+  const partial = `@target:reference
+Feature: Part of a name
+
+  Scenario: One of two naming elements
+    Given the "Live regions" example
+    Then the "Upload" live region is polite
+`
+  const failures = await runScenarios(
+    page,
+    loadFeature(partial, 'live-region-part.feature', [regions]),
+    createRunner(),
+    contract,
+  )
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('found no live region named "Upload"')
 })
 
 test('a button that writes nothing fails the text step', async ({ page }) => {

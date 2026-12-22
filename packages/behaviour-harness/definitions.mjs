@@ -88,66 +88,51 @@ async function tabStop(found, role, name) {
   return { element, label: labels[0] }
 }
 
+/** The live-region roles, each with its implicit politeness. */
+const LIVE_ROLES = {
+  status: 'polite',
+  alert: 'assertive',
+  log: 'polite',
+  marquee: 'off',
+  timer: 'off',
+}
+
 /**
  * The one live region whose accessible name is exactly `name` and which is not
  * hidden, with its text (whitespace collapsed and trimmed) and politeness. A
- * live region has an aria-live attribute or a live-region role, the first token
- * of `role`. A visually hidden (clipped) region is not hidden.
+ * live region is an element with one of the live-region roles, explicit or
+ * implicit, as Playwright's role queries compute it.
  */
 async function liveRegion(page, name) {
-  // getByLabel matches aria-label and aria-labelledby on any element, and
-  // hidden ones too, so a hidden region is reported as hidden.
-  const named = await page
-    .getByLabel(name, { exact: true })
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const implicit = {
-          alert: 'assertive',
-          status: 'polite',
-          log: 'polite',
-          marquee: 'off',
-          timer: 'off',
-        }
-        const role = element.getAttribute('role')?.trim().split(/\s+/)[0]
-        const politeness =
-          element.getAttribute('aria-live') ??
-          (Object.hasOwn(implicit, role) ? implicit[role] : null)
-        // display does not inherit, so each ancestor is asked, through any
-        // shadow host.
-        let hidden = getComputedStyle(element).visibility === 'hidden'
-        for (
-          let node = element;
-          node;
-          node = node.parentElement ?? node.getRootNode().host
-        ) {
-          hidden ||=
-            node.hasAttribute('hidden') ||
-            node.getAttribute('aria-hidden') === 'true' ||
-            getComputedStyle(node).display === 'none'
-        }
-        return {
-          politeness,
-          hidden,
-          text: element.textContent.replace(/\s+/g, ' ').trim(),
-        }
-      }),
-    )
-  const found = named.filter(({ politeness }) => politeness !== null)
+  const found = []
+  for (const role of Object.keys(LIVE_ROLES)) {
+    const options = { name, exact: true }
+    const all = page.getByRole(role, { ...options, includeHidden: true })
+    for (const region of await all.all()) {
+      found.push({ role, region, shown: page.getByRole(role, options) })
+    }
+  }
   assert.ok(
     found.length > 0,
-    `found no live region named "${name}"${
-      named.length
-        ? `; ${named.length} element(s) with that name are not live regions`
-        : ''
-    }`,
+    `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
   )
   assert.equal(
     found.length,
     1,
     `expected exactly one live region named "${name}", found ${found.length}`,
   )
-  assert.ok(!found[0].hidden, `the live region named "${name}" is hidden`)
-  return found[0]
+  const [{ role, region, shown }] = found
+  // Without includeHidden the query leaves out what is hidden from the
+  // accessibility tree.
+  assert.equal(
+    await shown.count(),
+    1,
+    `the live region named "${name}" is hidden`,
+  )
+  return {
+    politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
+    text: (await region.textContent()).replace(/\s+/g, ' ').trim(),
+  }
 }
 
 /** The one element the button named `name` controls through aria-controls. */

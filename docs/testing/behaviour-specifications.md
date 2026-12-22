@@ -150,8 +150,13 @@ what a screen reader announces:
 `the "<name>" live region says "<text>"`,
 `the "<name>" live region is empty` and
 `the "<name>" live region is polite` (or `assertive` or `off`). The
+name is the region's accessible name, and a live region is an element with the
+role `status`, `alert`, `log`, `marquee` or `timer`, explicit or implicit. It
+must not be hidden from the accessibility tree: by the `hidden` attribute,
+`aria-hidden="true"` on it or an ancestor, `display: none` or
+`visibility: hidden`. The
 [harness README](../../packages/behaviour-harness/README.md#live-regions)
-defines a live region, its politeness and when the steps fail. The self-test in
+gives its politeness and when the steps fail. The self-test in
 [`browser/live-region.spec.mjs`](../../packages/behaviour-harness/browser/live-region.spec.mjs)
 shows that the steps pass on working live regions and fail when the behaviour
 they check is broken.

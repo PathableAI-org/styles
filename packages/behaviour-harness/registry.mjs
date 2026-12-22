@@ -113,19 +113,19 @@ export const registry = [
     pattern: 'the {string} live region says {string}',
     kind: 'assertion',
     meaning:
-      'The one live region whose accessible name is exactly the first text, and which is not hidden, has text content exactly the second text, after collapsing runs of whitespace to one space and trimming. A live region is an element with an aria-live attribute, or with the role status, alert, log, marquee or timer.',
+      'The one live region whose accessible name is exactly the first text has text content exactly the second text, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. It must not be hidden from the accessibility tree: by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden.',
   },
   {
     pattern: 'the {string} live region is empty',
     kind: 'assertion',
     meaning:
-      'The one live region whose accessible name is exactly the given text, and which is not hidden, has no text content, after collapsing runs of whitespace to one space and trimming.',
+      'The one live region whose accessible name is exactly the given text has no text content, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. It must not be hidden from the accessibility tree: by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden.',
   },
   {
     pattern: 'the {string} live region is {politeness}',
     kind: 'assertion',
     meaning:
-      'The one live region whose accessible name is exactly the given text, and which is not hidden, has the given politeness: its aria-live value when it has that attribute, and otherwise assertive for the role alert, polite for status and log, and off for marquee and timer.',
+      'The one live region whose accessible name is exactly the given text has the given politeness: its aria-live value when it has that attribute, and otherwise assertive for the role alert, polite for status and log, and off for marquee and timer. A live region is an element with one of those roles, explicit or implicit. It must not be hidden from the accessibility tree: by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden.',
   },
   {
     pattern: 'the {string} panel is expanded',
