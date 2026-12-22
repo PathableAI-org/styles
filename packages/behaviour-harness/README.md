@@ -125,6 +125,43 @@ self-test: it passes on test-owned live regions and fails when the text is not
 written or goes elsewhere, the politeness changes, the region is hidden or
 duplicated, or it loses its live-region role.
 
+### Popups and portals
+
+A popup is an element with the role `dialog`, `listbox`, `menu` or `tooltip`
+(the `popup` parameter type), and its owner is a `button` or a `combobox` (the
+`owner` parameter type). The steps find a popup wherever it is rendered: inside
+the component, in the top layer, or in a portal appended to `document.body`.
+
+Five assertions observe popups and their owners:
+
+- `the "<name>" {owner} controls the "<name>" {popup}` passes when the owner
+  names exactly one id in `aria-controls`, exactly one element in the document
+  has that id, and that element has the popup role and accessible name. The
+  popup may be hidden.
+- `the "<name>" {owner} is described by the "<name>" tooltip` passes when the
+  owner lists in `aria-describedby` the id of the one element with the role
+  `tooltip` and that accessible name, and no other element has that id. The
+  tooltip may be hidden.
+- `the "<name>" {popup} is open` passes when, among popups of that role not
+  hidden from the accessibility tree, exactly one has the name and it is
+  visible. When only a hidden one has the name, the step fails as closed.
+- `the "<name>" {popup} is closed` passes when no element with that role and
+  name is visible. The popup may be absent from the page.
+- `the "<name>" {popup} is in the top layer` passes when the popup, found as
+  for `is open`, is a shown popover (`:popover-open`) or a dialog opened with
+  `showModal` (`:modal`).
+
+The owner must not be hidden from the accessibility tree; the step fails when
+none or several have the name. An element is hidden from the accessibility tree
+as for the live-region steps. No step hovers over an element or clicks outside
+a popup, and the walk does not check these steps unless a feature uses them in
+an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
+their self-test: it passes on test-owned popups and fails when an
+`aria-controls` or `aria-describedby` reference is missing or wrong, an id is
+duplicated, the popup has another role or name, never opens, opens outside the
+top layer, is hidden with `aria-hidden` or stays visible when closed, or the
+owner is missing or duplicated.
+
 ## Targets
 
 A conformance target is

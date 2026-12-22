@@ -139,6 +139,72 @@ async function liveRegion(page, name) {
   }
 }
 
+/**
+ * The one element with the owner `role` and the accessible name `name`, not
+ * hidden from the accessibility tree. `subject` names, for the message, what
+ * the step relates it to.
+ */
+async function owner(page, role, name, subject) {
+  const found = page.getByRole(role, { name, exact: true })
+  const count = await found.count()
+  assert.equal(
+    count,
+    1,
+    `expected exactly one ${role} named "${name}", the owner of ${subject}, found ${count === 0 ? 'none' : count}`,
+  )
+  return found
+}
+
+/** The ids an element lists in the id-reference attribute `attribute`. */
+async function idReferences(element, attribute) {
+  return ((await element.getAttribute(attribute)) ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+/**
+ * Each element with `role` and exactly that accessible name, hidden or not,
+ * wherever it is rendered. A shown element's name is read without hidden
+ * content; only a hidden one's counts it.
+ */
+async function namedElements(page, role, name) {
+  const found = await page.getByRole(role, { name, exact: true }).all()
+  const all = page.getByRole(role, { name, exact: true, includeHidden: true })
+  for (const element of await all.all()) {
+    if ((await element.and(page.getByRole(role)).count()) === 0) {
+      found.push(element)
+    }
+  }
+  return found
+}
+
+/**
+ * The one visible element with the popup `role` and the accessible name `name`,
+ * among those not hidden from the accessibility tree.
+ */
+async function openPopup(page, role, name) {
+  const found = page.getByRole(role, { name, exact: true })
+  const count = await found.count()
+  if (count === 0) {
+    const hidden = await namedElements(page, role, name)
+    assert.fail(
+      hidden.length > 0
+        ? `the ${role} named "${name}" is closed: it is hidden from the accessibility tree`
+        : `found no ${role} named "${name}"`,
+    )
+  }
+  assert.equal(
+    count,
+    1,
+    `expected exactly one ${role} named "${name}", found ${count}`,
+  )
+  assert.ok(
+    await found.isVisible(),
+    `expected the ${role} named "${name}" to be open, but it is not visible`,
+  )
+  return found
+}
+
 /** The one element the button named `name` controls through aria-controls. */
 async function panel(page, name) {
   const control = await button(page, name)
@@ -359,6 +425,91 @@ export const definitions = {
       region.politeness,
       politeness,
       `expected the live region named "${name}" to be ${politeness}, but it is "${region.politeness}"`,
+    )
+  },
+
+  'the {string} {owner} controls the {string} {popup}': async (
+    { page },
+    name,
+    ownerRole,
+    popupName,
+    popupRole,
+  ) => {
+    const popup = `the ${popupRole} named "${popupName}"`
+    const control = await owner(page, ownerRole, name, popup)
+    const subject = `the ${ownerRole} named "${name}"`
+    const ids = await idReferences(control, 'aria-controls')
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one id in aria-controls, that of ${popup}, found ${ids.length}`,
+    )
+    const controlled = page.locator(`id=${ids[0]}`)
+    const count = await controlled.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", which ${subject} names as ${popup}, found ${count}`,
+    )
+    let matches = false
+    for (const element of await namedElements(page, popupRole, popupName)) {
+      matches ||= (await element.and(controlled).count()) === 1
+    }
+    assert.ok(
+      matches,
+      `expected the element with id "${ids[0]}", which ${subject} controls, to be ${popup}`,
+    )
+  },
+
+  'the {string} {owner} is described by the {string} tooltip': async (
+    { page },
+    name,
+    ownerRole,
+    tooltipName,
+  ) => {
+    const tooltip = `the tooltip named "${tooltipName}"`
+    const control = await owner(page, ownerRole, name, tooltip)
+    const tooltips = await namedElements(page, 'tooltip', tooltipName)
+    assert.equal(
+      tooltips.length,
+      1,
+      `expected exactly one tooltip named "${tooltipName}" to describe the ${ownerRole} named "${name}", found ${tooltips.length}`,
+    )
+    const id = await tooltips[0].getAttribute('id')
+    const ids = await idReferences(control, 'aria-describedby')
+    assert.ok(
+      id && ids.includes(id),
+      `expected the ${ownerRole} named "${name}" to list the id of ${tooltip} ("${id ?? ''}") in aria-describedby, but it lists "${ids.join(' ')}"`,
+    )
+    const count = await page.locator(`id=${id}`).count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${id}", ${tooltip}, found ${count}`,
+    )
+  },
+
+  'the {string} {popup} is open': async ({ page }, name, role) => {
+    await openPopup(page, role, name)
+  },
+
+  'the {string} {popup} is closed': async ({ page }, name, role) => {
+    for (const element of await namedElements(page, role, name)) {
+      assert.ok(
+        !(await element.isVisible()),
+        `expected the ${role} named "${name}" to be closed, but it is visible`,
+      )
+    }
+  },
+
+  'the {string} {popup} is in the top layer': async ({ page }, name, role) => {
+    const found = await openPopup(page, role, name)
+    const inTopLayer = await found.evaluate((element) =>
+      element.matches(':popover-open, :modal'),
+    )
+    assert.ok(
+      inTopLayer,
+      `expected the ${role} named "${name}" to be in the top layer, but it is neither a shown popover nor a modal dialog`,
     )
   },
 

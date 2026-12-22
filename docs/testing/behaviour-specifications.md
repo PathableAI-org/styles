@@ -162,6 +162,23 @@ gives its politeness and when the steps fail. The self-test in
 shows that the steps pass on working live regions and fail when the behaviour
 they check is broken.
 
+### Popups and portals
+
+A scenario can assert how a popup relates to the control that owns it and
+whether it is open, wherever it is rendered, including the top layer and a
+portal appended to `document.body`. The popup is a `dialog`, `listbox`, `menu`
+or `tooltip`, and the owner a `button` or `combobox`:
+`the "<name>" button controls the "<name>" menu`,
+`the "<name>" button is described by the "<name>" tooltip`,
+`the "<name>" dialog is open`, `the "<name>" dialog is closed` and
+`the "<name>" dialog is in the top layer`. All find elements by role and
+accessible name. The
+[harness README](../../packages/behaviour-harness/README.md#popups-and-portals)
+gives when each passes. The self-test in
+[`browser/popup.spec.mjs`](../../packages/behaviour-harness/browser/popup.spec.mjs)
+shows that the steps pass on working popups and fail when the behaviour they
+check is broken.
+
 ## Showing that a scenario can fail
 
 A pull request that adds or changes a behaviour rule, scenario or invariant
