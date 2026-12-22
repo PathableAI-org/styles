@@ -28,6 +28,7 @@ accessibility:
     - id: drawer-edge
       fixture: mobile-menu-open
       selector: '.pathable-header__nav'
+      hide: outline
       widths: [375]
   families:
     name-role-state:

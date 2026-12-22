@@ -273,8 +273,11 @@
 // Inside the submenu and the primary items the ring is drawn inside the
 // control, so the row divider, the neighbouring row and the megamenu panel do
 // not cover it. USWDS's own focus rules there are more specific, so these
-// selectors name the list too. USWDS deviation DEV-134.
-.pathable-header__submenu a:focus-visible,
+// selectors name the list and the item too. USWDS deviation DEV-134.
+.pathable-header__primary
+  .pathable-header__primary-item
+  .pathable-header__submenu
+  a:focus-visible,
 .pathable-header__primary
   .pathable-header__primary-item
   > a.pathable-header__link:focus-visible,
@@ -287,10 +290,23 @@
   }
 }
 
-// The megamenu columns drop the links' outer padding, so there the ring is
-// drawn outside the link, on the dark panel. USWDS deviation DEV-134.
-.pathable-header__megamenu .pathable-header__submenu-item a:focus-visible {
-  outline-offset: 2px;
+// At desktop widths the megamenu columns drop the links' outer padding, so
+// there the ring is drawn outside the link, on the dark panel.
+// USWDS deviation DEV-134.
+@include at-media($theme-header-min-width) {
+  .pathable-header__primary
+    .pathable-header__megamenu
+    .pathable-header__submenu-item
+    a:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+// The menu button ends at the screen's edge, which cuts off its focus ring, so
+// it sits in from the edge by more than the ring reaches.
+// USWDS deviation DEV-134.
+.pathable-header__menu-button {
+  margin-inline-end: units(1);
 }
 
 // USWDS colours the secondary links with the theme `base` colour, which the
@@ -314,13 +330,14 @@
   }
 }
 
-// Forced colours paint the drawer and the page behind it the same colour, so a
-// border marks the drawer's edge.
+// Forced colours paint the drawer and the page behind it the same colour, so an
+// outline drawn inside the drawer's box marks its edge.
 // USWDS deviation DEV-137.
 @media (forced-colors: active) {
   @include at-media-max($theme-header-min-width) {
     .pathable-header__nav {
-      border-inline-start: 2px solid CanvasText;
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
     }
   }
 }
@@ -334,6 +351,15 @@
     box-shadow: 0 0 0 100vmax color('primary-darker');
     clip-path: inset(0 -100vmax);
 
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  // USWDS adds them again, more specifically, in the extended header.
+  .pathable-header--extended
+    .pathable-header__megamenu.pathable-header__submenu {
     &::before,
     &::after {
       content: none;

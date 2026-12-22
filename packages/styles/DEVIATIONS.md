@@ -1437,8 +1437,8 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** focus-visible
 - **Override:** packages/styles/src/internal/header/_wrapper.scss
 - **USWDS does:** Draws a 0.25rem ring with no offset on focused buttons and primary links, leaves other links to its global focus outline, and relies on its base button font.
-- **PathAble changes:** Header links and buttons take a 2px PathAble focus ring (`Highlight` in forced colours), inset in the submenu and primary items, and buttons inherit the header font.
-- **Reason:** The global styles are not shipped, so other links would draw the browser default ring, and a ring with no offset lies on a row divider or under the megamenu panel.
+- **PathAble changes:** Header links and buttons take a 2px PathAble focus ring (`Highlight` in forced colours), inset in the submenu and primary items (outside the link in the desktop megamenu), buttons inherit the header font, and the menu button sits 0.5rem in from the end of the bar.
+- **Reason:** The global styles are not shipped, so other links would draw the browser default ring, and a ring with no offset lies on a row divider or under the megamenu panel. Flush with the edge of the screen, the menu button's ring is cut off.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-nav/src/styles/_usa-nav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
@@ -1470,7 +1470,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** forced-colours
 - **Override:** packages/styles/src/internal/header/_wrapper.scss
 - **USWDS does:** Sets the drawer apart from the overlay by background colour only.
-- **PathAble changes:** In forced colours the drawer has a 2px `CanvasText` border on its inner edge.
+- **PathAble changes:** In forced colours the drawer has a 2px `CanvasText` outline just inside its box.
 - **Reason:** Forced colours replace both backgrounds, so the drawer has no visible edge.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-nav/src/styles/_usa-nav.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
