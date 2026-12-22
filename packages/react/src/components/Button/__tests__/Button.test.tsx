@@ -147,8 +147,14 @@ describe('Button toggle', () => {
   })
 
   it('strips an aria-pressed passed in toggle mode', () => {
-    const props = { defaultPressed: false, 'aria-pressed': true }
-    const el = setup(<Button {...(props as unknown as ButtonProps)} />)
+    const props = {
+      defaultPressed: false,
+      'aria-pressed': true,
+    } as unknown as ButtonProps
+    // The client part sets aria-pressed after its props, so only what Button
+    // hands it shows that Button stripped the attribute.
+    expect(Button(props).props).not.toHaveProperty('aria-pressed')
+    const el = setup(<Button {...props} />)
     expect(pressedOf(el)).toBe('false')
     press(el)
     expect(pressedOf(el)).toBe('true')

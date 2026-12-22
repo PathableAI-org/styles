@@ -72,11 +72,26 @@ export const isInternalOnly = (page) => {
 }
 
 /**
+ * Whether the page's React and Storybook outputs show its Behaviour section:
+ * its React implementation is public and interactive. A React-only page is one
+ * such page; so is a page whose styles implementation is static and public.
+ */
+export const showsReactBehaviour = (page) =>
+  isPublicIn(page, 'react') && isInteractiveIn(page, 'react')
+
+/**
+ * Whether the page's styles output notes that its behaviour is React only: the
+ * styles implementation is static and public, and the page shows a React
+ * Behaviour section.
+ */
+export const notesReactBehaviour = (page) =>
+  isStaticPublic(page, 'styles') && showsReactBehaviour(page)
+
+/**
  * Whether the page is a React-only page: its React implementation is public
  * and interactive and its styles implementation is internal, so the styles
  * package ships no page for it.
  */
 export const isReactOnly = (page) =>
-  isPublicIn(page, 'react') &&
-  isInteractiveIn(page, 'react') &&
+  showsReactBehaviour(page) &&
   implementationOf(page, 'styles')?.visibility === 'internal'

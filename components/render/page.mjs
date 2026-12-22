@@ -109,6 +109,8 @@ import {
   isPublicIn,
   isReactOnly,
   isStaticPublic,
+  notesReactBehaviour,
+  showsReactBehaviour,
 } from '../implementations.mjs'
 import { renderBehaviour } from './behaviour.mjs'
 import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
@@ -435,21 +437,6 @@ function misplacedAccessibility(markdown) {
     )
     .map((node) => node.position.start.line)
 }
-
-/**
- * Whether the page's React and Storybook outputs show its Behaviour section:
- * its React implementation is public and interactive. A React-only page is one
- * such page; so is a page whose styles implementation is static and public.
- */
-const showsBehaviour = (page) =>
-  isPublicIn(page, 'react') && isInteractiveIn(page, 'react')
-
-/**
- * Whether the page's styles output notes that its behaviour is React only: the
- * styles implementation is static and public, and React's is interactive.
- */
-const notesReactBehaviour = (page) =>
-  isStaticPublic(page, 'styles') && showsBehaviour(page)
 
 /** What a styles page shows where its source has the behaviour marker. */
 const REACT_BEHAVIOUR_NOTE =
@@ -849,7 +836,7 @@ function renderMarkdown(source, target, sources) {
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
-    ...(target === 'react' && showsBehaviour(page)
+    ...(target === 'react' && showsReactBehaviour(page)
       ? behaviourProblems(page, sources)
       : []),
     ...(target === 'react' && sources.examples && isPublicIn(page, 'react')
@@ -1015,7 +1002,7 @@ export function guaranteesFor(page, block) {
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
   const reactOnly = isReactOnly(page)
-  const withBehaviour = showsBehaviour(page)
+  const withBehaviour = showsReactBehaviour(page)
     ? insertBehaviour(output, behaviourSectionOf(page, sources))
     : output
   const withProps =
@@ -1324,7 +1311,7 @@ function renderMdx(page, name, sources) {
   const problems = [
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
-    ...(showsBehaviour(page) ? behaviourProblems(page, sources) : []),
+    ...(showsReactBehaviour(page) ? behaviourProblems(page, sources) : []),
   ]
   if (problems.length > 0) throw new ComponentDocsError(problems)
   const resolved = resolveAll(segments, page.slug, 'storybook', sources)
@@ -1335,7 +1322,7 @@ function renderMdx(page, name, sources) {
     }
   }
 
-  const behaviourSection = showsBehaviour(page)
+  const behaviourSection = showsReactBehaviour(page)
     ? behaviourSectionOf(page, sources)
     : undefined
   const withBehaviour = (text) =>

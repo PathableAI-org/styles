@@ -170,8 +170,6 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
-  isInteractiveIn,
-  isPublicIn,
   isReactOnly,
   isStaticPublic,
   isStylesBinding,
@@ -183,6 +181,7 @@ import {
   pageProblems,
   parseFrontMatter,
   readPages,
+  showsReactBehaviour,
 } from '@pathableai/component-pages'
 
 const packageRoot = resolve(import.meta.dirname, '..')
@@ -1130,13 +1129,11 @@ async function main() {
       }
       // A static page interactive in React renders its Behaviour section on
       // its React and Storybook pages, so it reads its specification too.
-      const showsBehaviour =
-        isPublicIn(page, 'react') && isInteractiveIn(page, 'react')
       const rendered = await pageSources(page, coverage, () => manifest).then(
         (sources) =>
           renderForCheck(
             page,
-            showsBehaviour
+            showsReactBehaviour(page)
               ? { ...sources, behaviour: behaviourOfPage(page) }
               : sources,
           ),

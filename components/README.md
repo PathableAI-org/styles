@@ -244,9 +244,13 @@ from a utility, token or settings page; what the component is in each package is
 the required `implementations` field. Nothing reads `kind` to answer a
 per-package question: code asks the helpers the workspace exports
 (`isStaticPublic(page, pkg)`, `isInteractiveIn(page, pkg)`,
-`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `isReactOnly(page)`, `implementationOf(page, pkg)`
+`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `isReactOnly(page)`,
+`showsReactBehaviour(page)`, `notesReactBehaviour(page)`, `implementationOf(page, pkg)`
 and `isComponentPage(page)`), so each check, renderer and gate asks about its own
-package.
+package. `showsReactBehaviour` is whether the React implementation is public and
+interactive, so the React and Storybook outputs show a Behaviour section;
+`notesReactBehaviour` is that and a static, public styles implementation, so the
+styles page notes that the behaviour is React only.
 
 ```yaml
 implementations:

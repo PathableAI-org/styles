@@ -22,8 +22,6 @@ import { join } from 'node:path'
 import { behaviourOf } from '@pathableai/behaviour-specification'
 import {
   behaviourSpecificationPaths,
-  isInteractiveIn,
-  isPublicIn,
   isStaticPublic,
   needsReactExamples,
   pagesDir as sourcePagesDir,
@@ -31,6 +29,7 @@ import {
   readPages,
   readReactSources,
   renderTarget as renderTargetFiles,
+  showsReactBehaviour,
   storybookOnly,
 } from '@pathableai/component-pages'
 
@@ -202,9 +201,7 @@ export async function gatherTarget(
       ...gathered,
       // The React and Storybook pages of a page interactive in React show its
       // behaviour.
-      ...(target !== 'styles' &&
-      isPublicIn(page, 'react') &&
-      isInteractiveIn(page, 'react')
+      ...(target !== 'styles' && showsReactBehaviour(page)
         ? { behaviour: behaviourOfPage(page, pagesDir) }
         : {}),
       problems: reactRuleProblems(page, gathered.fixtures, gathered.examples),

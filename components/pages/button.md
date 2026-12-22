@@ -274,7 +274,7 @@ react:
     - name: pressed
       description: 'Makes the button a toggle whose state the application holds: whether it is pressed now. Use it instead of `defaultPressed`, with `onPressedChange`. Not allowed with `href`.'
     - name: onPressedChange
-      description: 'Called with the new state each time a toggle button is pressed, whether the button or the application holds the state.'
+      description: 'Called with the new state each time a toggle button is pressed, whether the button or the application holds the state. Not called, and the toggle does not change, when your `onClick` calls `preventDefault()`.'
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right from a viewport width of 30em, no margin below 30em and no margin elsewhere.
@@ -462,6 +462,13 @@ pixel figures on this page assume a 16 px root font size.
 - Where a button starts slow work, the application shows progress.
 - A toggle button renders `aria-pressed`. Keep its label the same in both
   states, and give it `type="button"`.
+- Client code is only in the toggle's internal client part, which Button
+  renders only when `defaultPressed` or `pressed` is set. Without them Button
+  is a server component with no client code. Before hydration the toggle
+  renders its initial `aria-pressed`, so it reads correctly without
+  JavaScript, and it turns on and off once hydrated. A controlled toggle
+  (`pressed` with `onPressedChange`) needs a client component to hold the
+  state.
 
 <!-- /package -->
 
@@ -537,5 +544,7 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
 - A toggle's label. Keep it the same in both states: the button shows the
   pressed state with a ring as well as a darker colour, and with a highlight
   border in forced colours.
+- Stopping a toggle. When your own `onClick` calls `preventDefault()`, the
+  toggle does not change and `onPressedChange` is not called.
 
 <!-- /package -->

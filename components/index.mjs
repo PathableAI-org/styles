@@ -56,6 +56,8 @@ export {
   isReactOnly,
   isStaticPublic,
   needsReactExamples,
+  notesReactBehaviour,
+  showsReactBehaviour,
 } from './implementations.mjs'
 export { renderBehaviour } from './render/behaviour.mjs'
 export {

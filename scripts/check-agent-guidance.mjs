@@ -23,10 +23,8 @@ import { readFixtures } from '@pathableai/fixtures'
 import { ALLOWED_CLIENT_MODULES } from '@pathableai/harness/client-modules'
 import {
   implementationOf,
-  isInteractiveIn,
-  isPublicIn,
   isReactOnly,
-  isStaticPublic,
+  notesReactBehaviour,
   readEntryPoint,
   readPages,
   renderTarget,
@@ -511,12 +509,7 @@ export async function checkPackedGuidance({
   // on its React page, so the packed page must have the generated section.
   for (const page of sources?.pages ?? []) {
     const { slug } = page
-    if (
-      !packedSlugs.has(slug) ||
-      !isStaticPublic(page, 'styles') ||
-      !isPublicIn(page, 'react') ||
-      !isInteractiveIn(page, 'react')
-    ) {
+    if (!packedSlugs.has(slug) || !notesReactBehaviour(page)) {
       continue
     }
     const file = `${prefix}${slug}.md`

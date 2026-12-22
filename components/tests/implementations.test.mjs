@@ -24,6 +24,8 @@ import {
   reactProblems,
   renderClassNamePage,
   renderIndex,
+  notesReactBehaviour,
+  showsReactBehaviour,
 } from '../index.mjs'
 
 const entry = (behaviour, visibility) => ({ behaviour, visibility })
@@ -62,6 +64,26 @@ test('the helpers answer for one package at a time', () => {
   assert.equal(isStaticPublic(staticInternal, 'styles'), false)
 })
 
+test('a public, interactive React implementation shows its behaviour, noted on a static public styles page', () => {
+  const styles = entry('static', 'public')
+  const react = entry('interactive', 'public')
+  const cases = [
+    [{ styles, react }, true, true],
+    [{ styles: entry('static', 'internal'), react }, true, false],
+    [{ styles: entry('interactive', 'public'), react }, true, false],
+    [{ react }, true, false],
+    [{ styles, react: entry('static', 'public') }, false, false],
+    [{ styles, react: entry('interactive', 'internal') }, false, false],
+    [{ styles }, false, false],
+  ]
+  for (const [implementations, shows, notes] of cases) {
+    const page = withImplementations(implementations)
+    const label = JSON.stringify(implementations)
+    assert.equal(showsReactBehaviour(page), shows, label)
+    assert.equal(notesReactBehaviour(page), notes, label)
+  }
+})
+
 test('the helpers are safe on malformed data and other kinds', () => {
   const malformed = [
     undefined,
@@ -87,6 +109,8 @@ test('the helpers are safe on malformed data and other kinds', () => {
     }
     assert.equal(isInteractiveAnywhere(page), false)
     assert.equal(isInternalOnly(page), false)
+    assert.equal(showsReactBehaviour(page), false)
+    assert.equal(notesReactBehaviour(page), false)
   }
   assert.equal(isComponentPage({ data: { kind: 'static' } }), false)
   assert.equal(isComponentPage(undefined), false)
