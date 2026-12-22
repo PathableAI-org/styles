@@ -117,12 +117,13 @@ async function liveRegions(page, name, includeHidden) {
 async function liveRegion(page, name) {
   const found = await liveRegions(page, name, false)
   if (found.length === 0) {
-    // Hidden regions choose the message only. Their names are computed with
-    // hidden content, so they never choose the region a step reads.
+    // These queries choose the message only, never the region a step reads.
+    // Their names count hidden content, so they also find a shown region whose
+    // name matches only with its hidden part.
     const hidden = await liveRegions(page, name, true)
     assert.fail(
       hidden.length > 0
-        ? `the live region named "${name}" is hidden`
+        ? `the live region named "${name}" is hidden, or has that name only when hidden content is counted`
         : `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
     )
   }

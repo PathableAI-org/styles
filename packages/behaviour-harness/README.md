@@ -117,7 +117,9 @@ the one whose accessible name is exactly the given text. They fail when none or
 several have that name. A region is hidden by the `hidden` attribute,
 `aria-hidden="true"` on it or an ancestor, `display: none` or
 `visibility: hidden`; when only a hidden region has the name, the step fails as
-hidden. A visually hidden, clipped region is not hidden. The walk is unchanged.
+hidden, and its message says that a shown region whose name matches only with
+its hidden content (such as an `aria-hidden` part of its label) fails the same
+way. A visually hidden, clipped region is not hidden. The walk is unchanged.
 [`browser/live-region.spec.mjs`](browser/live-region.spec.mjs) is their
 self-test: it passes on test-owned live regions and fails when the text is not
 written or goes elsewhere, the politeness changes, the region is hidden or
