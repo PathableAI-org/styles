@@ -143,6 +143,25 @@ self-test in
 shows that the steps pass on a working grid and fail when it ignores the arrow
 keys, its tab stop does not follow focus, or every button is a tab stop.
 
+### Live regions
+
+A scenario can assert what a named live region holds, as DOM state rather than
+what a screen reader announces:
+`the "<name>" live region says "<text>"`,
+`the "<name>" live region is empty` and
+`the "<name>" live region is polite` (or `assertive` or `off`). The
+name is the region's accessible name, and a live region is an element with the
+role `status`, `alert`, `log`, `marquee` or `timer`, explicit or implicit. The
+steps look only among regions not hidden from the accessibility tree: by the
+`hidden` attribute, `aria-hidden="true"` on it or an ancestor, `display: none`
+or `visibility: hidden`. When only a hidden region has the name, they fail as
+hidden. The
+[harness README](../../packages/behaviour-harness/README.md#live-regions)
+gives its politeness and when the steps fail. The self-test in
+[`browser/live-region.spec.mjs`](../../packages/behaviour-harness/browser/live-region.spec.mjs)
+shows that the steps pass on working live regions and fail when the behaviour
+they check is broken.
+
 ## Showing that a scenario can fail
 
 A pull request that adds or changes a behaviour rule, scenario or invariant

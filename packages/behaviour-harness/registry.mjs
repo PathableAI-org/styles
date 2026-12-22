@@ -35,6 +35,11 @@ export const parameterTypes = [
     meaning:
       'The ARIA role of a container that holds focus: dialog, navigation, group or grid.',
   },
+  {
+    name: 'politeness',
+    regexp: /polite|assertive|off/,
+    meaning: 'The politeness of a live region: polite, assertive or off.',
+  },
 ]
 
 /** The step vocabulary, in the order the documentation lists it. */
@@ -103,6 +108,24 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'Every button with an aria-pressed attribute has aria-pressed="true" or aria-pressed="false".',
+  },
+  {
+    pattern: 'the {string} live region says {string}',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the first text has text content exactly the second text, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
+  },
+  {
+    pattern: 'the {string} live region is empty',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the given text has no text content, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
+  },
+  {
+    pattern: 'the {string} live region is {politeness}',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the given text has the given politeness: its aria-live value when it has that attribute, and otherwise assertive for the role alert, polite for status and log, and off for marquee and timer. A live region is an element with one of those roles, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
   },
   {
     pattern: 'the {string} panel is expanded',

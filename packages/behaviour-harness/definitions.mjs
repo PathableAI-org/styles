@@ -88,6 +88,57 @@ async function tabStop(found, role, name) {
   return { element, label: labels[0] }
 }
 
+/** The live-region roles, each with its implicit politeness. */
+const LIVE_ROLES = {
+  status: 'polite',
+  alert: 'assertive',
+  log: 'polite',
+  marquee: 'off',
+  timer: 'off',
+}
+
+/** Each element with a live-region role and exactly that accessible name. */
+async function liveRegions(page, name, includeHidden) {
+  const found = []
+  for (const role of Object.keys(LIVE_ROLES)) {
+    const query = page.getByRole(role, { name, exact: true, includeHidden })
+    for (const region of await query.all()) found.push({ role, region })
+  }
+  return found
+}
+
+/**
+ * The one live region, among those not hidden from the accessibility tree,
+ * whose accessible name is exactly `name`, with its text (whitespace collapsed
+ * and trimmed) and politeness. A live region is an element with one of the
+ * live-region roles, explicit or implicit, as Playwright's role queries compute
+ * it.
+ */
+async function liveRegion(page, name) {
+  const found = await liveRegions(page, name, false)
+  if (found.length === 0) {
+    // These queries choose the message only, never the region a step reads.
+    // Their names count hidden content, so they also find a shown region whose
+    // name matches only with its hidden part.
+    const hidden = await liveRegions(page, name, true)
+    assert.fail(
+      hidden.length > 0
+        ? `the live region named "${name}" is hidden, or has that name only when hidden content is counted`
+        : `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
+    )
+  }
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one live region named "${name}", found ${found.length}`,
+  )
+  const [{ role, region }] = found
+  return {
+    politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
+    text: (await region.textContent()).replace(/\s+/g, ' ').trim(),
+  }
+}
+
 /** The one element the button named `name` controls through aria-controls. */
 async function panel(page, name) {
   const control = await button(page, name)
@@ -278,6 +329,37 @@ export const definitions = {
         `expected every button with aria-pressed to have aria-pressed="true" or "false", but the button "${name}" has aria-pressed="${value}"`,
       )
     }
+  },
+
+  'the {string} live region says {string}': async ({ page }, name, text) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      text,
+      `expected the live region named "${name}" to say "${text}", but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is empty': async ({ page }, name) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      '',
+      `expected the live region named "${name}" to be empty, but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is {politeness}': async (
+    { page },
+    name,
+    politeness,
+  ) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.politeness,
+      politeness,
+      `expected the live region named "${name}" to be ${politeness}, but it is "${region.politeness}"`,
+    )
   },
 
   'the {string} panel is expanded': async ({ page }, name) => {

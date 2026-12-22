@@ -92,6 +92,39 @@ walk presses toggle buttons (see [Running a feature](#running-a-feature)).
 passes on test-owned toggle buttons and fails when a toggle does not flip or
 takes an invalid value.
 
+### Live regions
+
+A live region is an element whose role, explicit (with fallback) or implicit,
+is `status`, `alert`, `log`, `marquee` or `timer`; an `<output>` element is one
+by its implicit role `status`. An element with `aria-live` and no such role is
+not found by these steps. A region's politeness is its `aria-live` value when
+it has the attribute, and otherwise `assertive` for `alert`, `polite` for
+`status` and `log` and `off` for `marquee` and `timer`. The `politeness`
+parameter type accepts `polite`, `assertive` and `off`.
+
+Three assertions observe a live region as DOM state, not what a screen reader
+announces:
+
+- `the "<name>" live region says "<text>"` passes when the region's text
+  content, with runs of whitespace collapsed to one space and trimmed, is
+  exactly that text.
+- `the "<name>" live region is empty` passes when that text is empty.
+- `the "<name>" live region is {politeness}` passes when the region has that
+  politeness. An `aria-live` value other than the three never does.
+
+Each looks, among the live regions not hidden from the accessibility tree, for
+the one whose accessible name is exactly the given text. They fail when none or
+several have that name. A region is hidden by the `hidden` attribute,
+`aria-hidden="true"` on it or an ancestor, `display: none` or
+`visibility: hidden`; when only a hidden region has the name, the step fails as
+hidden, and its message says that a shown region whose name matches only with
+its hidden content (such as an `aria-hidden` part of its label) fails the same
+way. A visually hidden, clipped region is not hidden. The walk is unchanged.
+[`browser/live-region.spec.mjs`](browser/live-region.spec.mjs) is their
+self-test: it passes on test-owned live regions and fails when the text is not
+written or goes elsewhere, the politeness changes, the region is hidden or
+duplicated, or it loses its live-region role.
+
 ## Targets
 
 A conformance target is
