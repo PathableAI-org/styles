@@ -96,9 +96,9 @@
   }
 }
 
-// The buttons are 44px square at every text size, so they leave the value room
-// at large text, and the input is tall enough to hold them. USWDS makes them
-// narrower and shorter than 44px.
+// The buttons are 44px wide and at least 44px high at every text size, so they
+// leave the value room at large text, and the input is tall enough to hold
+// them. USWDS makes them narrower and shorter than 44px.
 // USWDS deviation DEV-146.
 .pathable-combo-box__input {
   height: auto;

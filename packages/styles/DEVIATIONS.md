@@ -1569,7 +1569,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Claim family:** target-size
 - **Override:** packages/styles/src/internal/combo-box/_wrapper.scss
 - **USWDS does:** Makes the toggle and clear buttons narrower and shorter than 44px, sized in rem and em.
-- **PathAble changes:** Both buttons are 44px square at every text size, and the input is at least 46px high and padded to match.
+- **PathAble changes:** Both buttons are 44px wide and at least 44px high at every text size, and the input is at least 46px high and padded to match.
 - **Reason:** The buttons are too small a target for touch, and buttons that grow with the text leave the value no room.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-combo-box/src/styles/_usa-combo-box.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

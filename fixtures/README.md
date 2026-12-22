@@ -263,7 +263,8 @@ off, turns one on and narrows three:
 - `prefer-native-element` excludes the `listbox` role only, so the list of a
   combo box can be a `<ul role="listbox">`, which the WAI-ARIA combobox pattern
   needs and a native `<select>` cannot replace. Every other role that has a
-  native element still fails. A maintainer chose this in issue #1194.
+  native element still fails. A maintainer chose this for the combo box
+  (issue #1194), as the pull request that closes it records.
 
 html-validate is pinned to 11.4.0, the newest release whose `engines` covers
 the repository's Node range (`^24.0.0 || >=26.0.0`); from 11.5.0 it needs

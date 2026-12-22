@@ -116,9 +116,10 @@ with the React implementation later; the styles provide none of that behaviour.
 ## Guarantees
 
 The field has a button that opens the list and, when it has `hidden` removed, a
-button that clears the value, each 44 by 44 pixels. A list with `hidden` is not
-shown. The option with `aria-selected="true"` is filled and ringed. A list with
-no match shows a message, and a disabled field and its button are dimmed.
+button that clears the value, each 44 pixels wide and at least 44 pixels high.
+A list with `hidden` is not shown. The option with `aria-selected="true"` is
+filled and ringed. A list with no match shows a message, and a disabled field
+and its button are dimmed.
 
 <!-- accessibility -->
 
