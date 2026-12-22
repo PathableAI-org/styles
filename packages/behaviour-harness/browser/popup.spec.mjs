@@ -211,11 +211,15 @@ for (const [how, fault, message] of [
   ['with a duplicate id', duplicateId, 'found 2'],
   ['with another popup role', wrongRole, 'to be the menu named'],
   ['with another popup name', wrongName, 'to be the menu named'],
-  ['with no owner of that name', noOwner, 'found none'],
+  [
+    'with no owner of that name',
+    noOwner,
+    'expected exactly one button named "Actions", found 0',
+  ],
   [
     'with two owners of that name',
     secondOwner,
-    'the owner of the menu named "Actions menu", found 2',
+    'expected exactly one button named "Actions", found 2',
   ],
 ]) {
   test(`a menu owner ${how} fails the controls step`, async ({ page }) => {
@@ -245,6 +249,54 @@ test('a menu that never opens fails the open step', async ({ page }) => {
     'the menu named "Actions menu" is closed',
   )
 })
+
+// Planted: the menu takes another name as it opens.
+function renamedOnOpen() {
+  document.addEventListener('click', () => {
+    document.getElementById('actions-menu').setAttribute('aria-label', 'Other')
+  })
+}
+
+// Planted: the menu opens in the accessibility tree with no size.
+function zeroSize() {
+  const menu = document.getElementById('actions-menu')
+  menu.replaceChildren()
+  Object.assign(menu.style, { width: '0', height: '0', overflow: 'hidden' })
+}
+
+// Planted: opening the menu shows a second one with the same name.
+function secondMenu() {
+  document.addEventListener('click', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div role="menu" aria-label="Actions menu"><div role="menuitem">Paste</div></div>',
+    )
+  })
+}
+
+for (const [how, fault, message] of [
+  ['renamed as it opens', renamedOnOpen, 'found no menu named "Actions menu"'],
+  [
+    'with no size',
+    zeroSize,
+    'expected the menu named "Actions menu" to be open, but it is not visible',
+  ],
+  [
+    'shown twice',
+    secondMenu,
+    'expected exactly one menu named "Actions menu", found 2',
+  ],
+]) {
+  test(`a menu ${how} fails the open step`, async ({ page }) => {
+    await expectFailure(
+      page,
+      fault,
+      MENU,
+      'the "Actions menu" menu is open',
+      message,
+    )
+  })
+}
 
 // Planted: the menu opens hidden from the accessibility tree.
 function ariaHidden() {
@@ -334,8 +386,54 @@ function duplicateTooltipId() {
 }
 
 test('a tooltip whose id is duplicated fails', async ({ page }) => {
-  await expectFailure(page, duplicateTooltipId, TOOLTIP, DESCRIBED, 'found 2')
+  await expectFailure(
+    page,
+    duplicateTooltipId,
+    TOOLTIP,
+    DESCRIBED,
+    'expected exactly one element with id "help-tip"',
+  )
 })
+
+// Planted: each way the description step can lose its one tooltip or its id.
+function tooltipNoRole() {
+  document.getElementById('help-tip').removeAttribute('role')
+}
+
+function tooltipRenamed() {
+  document.getElementById('help-tip').textContent = 'Other'
+}
+
+function secondTooltip() {
+  document
+    .querySelector('main')
+    .insertAdjacentHTML(
+      'beforeend',
+      '<div role="tooltip" hidden>More about help</div>',
+    )
+}
+
+function tooltipNoId() {
+  document.getElementById('help-tip').removeAttribute('id')
+}
+
+const ONE_TOOLTIP =
+  'expected exactly one tooltip named "More about help" to describe the button named "Help"'
+
+for (const [how, fault, message] of [
+  ['that lost its role', tooltipNoRole, `${ONE_TOOLTIP}, found 0`],
+  ['that was renamed', tooltipRenamed, `${ONE_TOOLTIP}, found 0`],
+  ['whose name a second one shares', secondTooltip, `${ONE_TOOLTIP}, found 2`],
+  [
+    'with no id',
+    tooltipNoId,
+    'to list the id of the tooltip named "More about help" ("")',
+  ],
+]) {
+  test(`a tooltip ${how} fails the description step`, async ({ page }) => {
+    await expectFailure(page, fault, TOOLTIP, DESCRIBED, message)
+  })
+}
 
 // Planted: the combobox names no popup.
 function comboboxControlsNothing() {

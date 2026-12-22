@@ -159,7 +159,8 @@ an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
 their self-test: it passes on test-owned popups and fails when an
 `aria-controls` or `aria-describedby` reference is missing or wrong, an id is
 duplicated, the popup has another role or name, never opens, opens outside the
-top layer, is hidden with `aria-hidden` or stays visible when closed, or the
+top layer, opens without being visible or twice, is hidden with `aria-hidden`
+or stays visible when closed, a tooltip has no id or shares its name, or the
 owner is missing or duplicated.
 
 ## Targets

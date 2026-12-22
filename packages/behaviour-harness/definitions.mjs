@@ -139,22 +139,6 @@ async function liveRegion(page, name) {
   }
 }
 
-/**
- * The one element with the owner `role` and the accessible name `name`, not
- * hidden from the accessibility tree. `subject` names, for the message, what
- * the step relates it to.
- */
-async function owner(page, role, name, subject) {
-  const found = page.getByRole(role, { name, exact: true })
-  const count = await found.count()
-  assert.equal(
-    count,
-    1,
-    `expected exactly one ${role} named "${name}", the owner of ${subject}, found ${count === 0 ? 'none' : count}`,
-  )
-  return found
-}
-
 /** The ids an element lists in the id-reference attribute `attribute`. */
 async function idReferences(element, attribute) {
   return ((await element.getAttribute(attribute)) ?? '')
@@ -436,7 +420,7 @@ export const definitions = {
     popupRole,
   ) => {
     const popup = `the ${popupRole} named "${popupName}"`
-    const control = await owner(page, ownerRole, name, popup)
+    const control = await container(page, ownerRole, name)
     const subject = `the ${ownerRole} named "${name}"`
     const ids = await idReferences(control, 'aria-controls')
     assert.equal(
@@ -468,7 +452,7 @@ export const definitions = {
     tooltipName,
   ) => {
     const tooltip = `the tooltip named "${tooltipName}"`
-    const control = await owner(page, ownerRole, name, tooltip)
+    const control = await container(page, ownerRole, name)
     const tooltips = await namedElements(page, 'tooltip', tooltipName)
     assert.equal(
       tooltips.length,
