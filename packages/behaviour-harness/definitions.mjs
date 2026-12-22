@@ -97,38 +97,41 @@ const LIVE_ROLES = {
   timer: 'off',
 }
 
-/**
- * The one live region whose accessible name is exactly `name` and which is not
- * hidden, with its text (whitespace collapsed and trimmed) and politeness. A
- * live region is an element with one of the live-region roles, explicit or
- * implicit, as Playwright's role queries compute it.
- */
-async function liveRegion(page, name) {
+/** Each element with a live-region role and exactly that accessible name. */
+async function liveRegions(page, name, includeHidden) {
   const found = []
   for (const role of Object.keys(LIVE_ROLES)) {
-    const options = { name, exact: true }
-    const all = page.getByRole(role, { ...options, includeHidden: true })
-    for (const region of await all.all()) {
-      found.push({ role, region, shown: page.getByRole(role, options) })
-    }
+    const query = page.getByRole(role, { name, exact: true, includeHidden })
+    for (const region of await query.all()) found.push({ role, region })
   }
-  assert.ok(
-    found.length > 0,
-    `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
-  )
+  return found
+}
+
+/**
+ * The one live region, among those not hidden from the accessibility tree,
+ * whose accessible name is exactly `name`, with its text (whitespace collapsed
+ * and trimmed) and politeness. A live region is an element with one of the
+ * live-region roles, explicit or implicit, as Playwright's role queries compute
+ * it.
+ */
+async function liveRegion(page, name) {
+  const found = await liveRegions(page, name, false)
+  if (found.length === 0) {
+    // Hidden regions choose the message only. Their names are computed with
+    // hidden content, so they never choose the region a step reads.
+    const hidden = await liveRegions(page, name, true)
+    assert.fail(
+      hidden.length > 0
+        ? `the live region named "${name}" is hidden`
+        : `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
+    )
+  }
   assert.equal(
     found.length,
     1,
     `expected exactly one live region named "${name}", found ${found.length}`,
   )
-  const [{ role, region, shown }] = found
-  // Without includeHidden the query leaves out what is hidden from the
-  // accessibility tree.
-  assert.equal(
-    await shown.count(),
-    1,
-    `the live region named "${name}" is hidden`,
-  )
+  const [{ role, region }] = found
   return {
     politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
     text: (await region.textContent()).replace(/\s+/g, ' ').trim(),

@@ -14,7 +14,8 @@ import { withFault } from './plant-fault.mjs'
  * Puts the controls before the accordion and runs their behaviour. "Progress"
  * is named through aria-labelledby and visually hidden, as a screen-reader-only
  * region is. "Upload progress" is named by two elements together, and "Total"
- * is a live region by the implicit role of its element.
+ * is a live region by the implicit role of its element. "Queue" is named by an
+ * element with an aria-hidden part, beside a hidden region of the same name.
  */
 function regionsBefore() {
   const bar = document.createElement('div')
@@ -29,6 +30,9 @@ function regionsBefore() {
     '<span id="upload-name">Upload</span> <span id="upload-part">progress</span>',
     '<div role="status" aria-labelledby="upload-name upload-part">Half done</div>',
     '<output aria-label="Total">3</output>',
+    '<span id="queue-name">Queue<span aria-hidden="true"> (3)</span></span>',
+    '<div role="status" aria-labelledby="queue-name">Visible text</div>',
+    '<div hidden><div role="status" aria-live="assertive" aria-label="Queue">Stale hidden text</div></div>',
   ].join('')
   bar.querySelector('button').addEventListener('click', () => {
     bar.querySelector('[aria-label="Updates"]').textContent = 'Saved'
@@ -143,6 +147,11 @@ Feature: Live regions
     Given the "Live regions" example
     Then the "Total" live region is polite
     And the "Total" live region says "3"
+
+  Scenario: A visible name leaves out the hidden part
+    Given the "Live regions" example
+    Then the "Queue" live region is polite
+    And the "Queue" live region says "Visible text"
 `
 
 const contract = createMarkupContract('accordion')
