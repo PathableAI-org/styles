@@ -120,58 +120,92 @@ describe('pressableButtonNames', () => {
   })
 })
 
-/** A node with a place in the tree, as CDP gives `nodeId` and `parentId`. */
+/**
+ * A node with a place in the tree, as CDP gives `nodeId` and `parentId`, and
+ * the DOM node it stands for.
+ */
 const inTree = (nodeId, parentId, role, name, ignored = false) => ({
   ...node(role, name, ['focusable'], ignored),
   nodeId,
   parentId,
+  backendDOMNodeId: Number(nodeId),
 })
 
 describe('pressableButtonNames for sort buttons', () => {
-  it('names a button inside a column header, through ignored and generic nodes', () => {
+  it('names a button inside a thead th, through ignored and generic nodes', () => {
     assert.deepEqual(
-      pressableButtonNames([
-        inTree('1', undefined, 'columnheader', 'Name'),
-        inTree('2', '1', 'button', 'Name'),
-        inTree('3', undefined, 'columnheader', 'Age'),
-        inTree('4', '3', 'none', '', true),
-        inTree('5', '4', 'generic', ''),
-        inTree('6', '5', 'button', 'Age'),
-      ]),
+      pressableButtonNames(
+        [
+          inTree('1', undefined, 'columnheader', 'Name'),
+          inTree('2', '1', 'button', 'Name'),
+          inTree('3', undefined, 'columnheader', 'Age'),
+          inTree('4', '3', 'none', '', true),
+          inTree('5', '4', 'generic', ''),
+          inTree('6', '5', 'button', 'Age'),
+        ],
+        [1, 3],
+      ),
       ['Name', 'Age'],
     )
   })
 
-  it('leaves out a plain button outside a column header', () => {
+  it('leaves out a button under a columnheader that is no thead th', () => {
     assert.deepEqual(
-      pressableButtonNames([
-        inTree('1', undefined, 'table', ''),
-        inTree('2', '1', 'columnheader', 'Name'),
-        inTree('3', '1', 'cell', ''),
-        inTree('4', '3', 'button', 'Delete'),
-        inTree('5', undefined, 'rowheader', 'Ana'),
-        inTree('6', '5', 'button', 'Open'),
-      ]),
+      pressableButtonNames(
+        [
+          inTree('1', undefined, 'grid', ''),
+          inTree('2', '1', 'columnheader', 'Name'),
+          inTree('3', '2', 'button', 'Name'),
+        ],
+        [9],
+      ),
       [],
     )
   })
 
-  it('leaves out an ignored button inside a column header', () => {
+  it('leaves out a plain button outside a header cell', () => {
     assert.deepEqual(
-      pressableButtonNames([
-        inTree('1', undefined, 'columnheader', 'Name'),
-        inTree('2', '1', 'button', 'Name', true),
-      ]),
+      pressableButtonNames(
+        [
+          inTree('1', undefined, 'table', ''),
+          inTree('2', '1', 'columnheader', 'Name'),
+          inTree('3', '1', 'cell', ''),
+          inTree('4', '3', 'button', 'Delete'),
+          inTree('5', undefined, 'rowheader', 'Ana'),
+          inTree('6', '5', 'button', 'Open'),
+        ],
+        [2],
+      ),
+      [],
+    )
+  })
+
+  it('leaves out an ignored button inside a thead th', () => {
+    assert.deepEqual(
+      pressableButtonNames(
+        [
+          inTree('1', undefined, 'columnheader', 'Name'),
+          inTree('2', '1', 'button', 'Name', true),
+        ],
+        [1],
+      ),
       [],
     )
   })
 
   it('names a sort button that also has a pressed property once', () => {
     assert.deepEqual(
-      pressableButtonNames([
-        inTree('1', undefined, 'columnheader', 'Name'),
-        { ...node('button', 'Name', ['pressed']), nodeId: '2', parentId: '1' },
-      ]),
+      pressableButtonNames(
+        [
+          inTree('1', undefined, 'columnheader', 'Name'),
+          {
+            ...node('button', 'Name', ['pressed']),
+            nodeId: '2',
+            parentId: '1',
+          },
+        ],
+        [1],
+      ),
       ['Name'],
     )
   })

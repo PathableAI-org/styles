@@ -24,27 +24,31 @@ export function mulberry32(seed) {
 /**
  * The accessible names of the buttons a walk presses: each node that is not
  * ignored, has the role button and either has an `expanded` or a `pressed`
- * property or has an ancestor with the role columnheader (a sort button), in
- * the tree's order.
+ * property or has an ancestor that is a header cell of a table head (a sort
+ * button), in the tree's order.
  *
  * @param {Array<{
  *   nodeId?: string,
  *   parentId?: string,
+ *   backendDOMNodeId?: number,
  *   ignored?: boolean,
  *   role?: { value?: string },
  *   name?: { value?: string },
  *   properties?: Array<{ name: string }>,
  * }>} nodes The nodes of CDP's `Accessibility.getFullAXTree`.
+ * @param {number[]} [headerCellIds] The backend DOM node ids of the `th`
+ *   elements in a `thead`.
  * @returns {string[]}
  */
-export function pressableButtonNames(nodes) {
+export function pressableButtonNames(nodes, headerCellIds = []) {
   const byId = new Map(nodes.map((node) => [node.nodeId, node]))
-  const inColumnHeader = (node) => {
+  const headerCells = new Set(headerCellIds)
+  const inHeaderCell = (node) => {
     let parent = node
     while (parent.parentId !== undefined) {
       parent = byId.get(parent.parentId)
       if (!parent) return false
-      if (parent.role?.value === 'columnheader') return true
+      if (headerCells.has(parent.backendDOMNodeId)) return true
     }
     return false
   }
@@ -57,7 +61,7 @@ export function pressableButtonNames(nodes) {
           (property) =>
             property.name === 'expanded' || property.name === 'pressed',
         ) ||
-          inColumnHeader(node)),
+          inHeaderCell(node)),
     )
     .map((node) => node.name?.value ?? '')
 }

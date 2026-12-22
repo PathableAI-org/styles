@@ -105,6 +105,13 @@ function otherSortState() {
   })
 }
 
+// Planted: a body cell that spans both columns.
+function spanningCell() {
+  document
+    .querySelector('tbody')
+    .insertAdjacentHTML('beforeend', '<tr><td colspan="2">Total</td></tr>')
+}
+
 const FEATURE = `@target:reference
 Feature: Sortable table columns
 
@@ -200,6 +207,20 @@ test('a sort state that is not set fails each scenario that sorts', async ({
     ['A press sorts a column ascending', state('Name', 'ascending')],
     ['A second press sorts it descending', state('Name', 'descending')],
     ['Sorting another column clears the first', state('Age', 'ascending')],
+  ])
+})
+
+test('a spanning cell fails each scenario that reads a column', async ({
+  page,
+}) => {
+  const failures = await run(page, withFault(sortable, spanningCell))
+  const spans = (column) =>
+    `cannot read the cells of the "${column}" column: its table has a cell with colspan or rowspan greater than 1`
+  expectFailures(failures, [
+    ['No column starts sorted', spans('Name')],
+    ['A press sorts a column ascending', spans('Name')],
+    ['A second press sorts it descending', spans('Name')],
+    ['Sorting another column clears the first', spans('Age')],
   ])
 })
 

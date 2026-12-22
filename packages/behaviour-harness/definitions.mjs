@@ -474,10 +474,22 @@ export const definitions = {
     text,
   ) => {
     const header = await columnHeader(page, name)
-    const cells = await header.evaluate((cell) =>
-      [...cell.closest('table').tBodies]
-        .flatMap((body) => [...body.rows])
-        .map((row) => row.cells[cell.cellIndex]?.textContent ?? null),
+    const { spans, cells } = await header.evaluate((cell) => {
+      const table = cell.closest('table')
+      const bodyRows = [...table.tBodies].flatMap((body) => [...body.rows])
+      return {
+        // A rowSpan of 0 spans the rest of its row group.
+        spans: [...(table.tHead?.rows ?? []), ...bodyRows]
+          .flatMap((row) => [...row.cells])
+          .some((each) => each.colSpan > 1 || each.rowSpan !== 1),
+        cells: bodyRows.map(
+          (row) => row.cells[cell.cellIndex]?.textContent ?? null,
+        ),
+      }
+    })
+    assert.ok(
+      !spans,
+      `cannot read the cells of the "${name}" column: its table has a cell with colspan or rowspan greater than 1 (or rowspan 0), so a cell's position does not give its column`,
     )
     const missing = cells.indexOf(null)
     assert.equal(

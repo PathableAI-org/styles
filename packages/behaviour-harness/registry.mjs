@@ -149,7 +149,7 @@ export const registry = [
     pattern: 'the cells of the {string} column read {string}',
     kind: 'assertion',
     meaning:
-      'The header cell is found as in `is sorted ascending`. The texts of the cells at its position in every row of the bodies of its table, top to bottom, each with runs of whitespace collapsed to one space and trimmed, joined with ", ", are exactly the second text. A body row with no cell there fails the step.',
+      'The header cell is found as in `is sorted ascending`. The texts of the cells at its position in every row of the bodies of its table, top to bottom, each with runs of whitespace collapsed to one space and trimmed, joined with ", ", are exactly the second text. A body row with no cell there fails the step, as does any cell in the head or bodies of the table with colspan or rowspan greater than 1, or rowspan 0.',
   },
   {
     pattern: 'at most one column of each table is sorted',
