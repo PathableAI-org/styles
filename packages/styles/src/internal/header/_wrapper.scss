@@ -1,0 +1,377 @@
+// packages/styles/src/internal/header/_wrapper.scss
+//
+// Wraps usa-header and usa-nav as pathable-header, for the internal header
+// implementation. Loaded by ../_header.scss inside the pathable.components
+// layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden` and `aria-expanded` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+@use 'usa-header/src/styles' as header;
+@use 'usa-nav/src/styles' as nav;
+
+// Header
+.pathable-header {
+  @extend .usa-header;
+}
+
+.pathable-header--basic {
+  @extend .usa-header--basic;
+}
+
+.pathable-header--extended {
+  @extend .usa-header--extended;
+}
+
+.pathable-header--megamenu {
+  @extend .usa-header--megamenu;
+}
+
+.pathable-header__overlay {
+  @extend .usa-overlay;
+}
+
+.pathable-header__nav-container {
+  @extend .usa-nav-container;
+}
+
+.pathable-header__navbar {
+  @extend .usa-navbar;
+}
+
+.pathable-header__logo {
+  @extend .usa-logo;
+}
+
+.pathable-header__logo-text {
+  @extend .usa-logo__text;
+}
+
+.pathable-header__menu-button {
+  @extend .usa-menu-btn;
+}
+
+// Navigation
+.pathable-header__nav {
+  @extend .usa-nav;
+}
+
+.pathable-header__nav-inner {
+  @extend .usa-nav__inner;
+}
+
+.pathable-header__close {
+  @extend .usa-nav__close;
+}
+
+.pathable-header__primary {
+  @extend .usa-nav__primary;
+}
+
+.pathable-header__primary-item {
+  @extend .usa-nav__primary-item;
+}
+
+.pathable-header__link {
+  @extend .usa-nav__link;
+}
+
+.pathable-header__toggle {
+  @extend .usa-accordion__button;
+  @extend .usa-nav__link;
+}
+
+.pathable-header__submenu {
+  @extend .usa-nav__submenu;
+}
+
+.pathable-header__submenu-item {
+  @extend .usa-nav__submenu-item;
+}
+
+.pathable-header__submenu-list {
+  @extend .usa-nav__submenu-list;
+}
+
+.pathable-header__megamenu {
+  @extend .usa-megamenu;
+}
+
+.pathable-header__megamenu-column {
+  @extend .usa-col;
+}
+
+.pathable-header__secondary {
+  @extend .usa-nav__secondary;
+}
+
+.pathable-header__secondary-links {
+  @extend .usa-nav__secondary-links;
+}
+
+.pathable-header__secondary-item {
+  @extend .usa-nav__secondary-item;
+}
+
+// Where the search form sits in the navigation. The search itself takes its
+// look from its own classes.
+.pathable-header__search {
+  @extend .usa-search;
+}
+
+// The header is a light surface: it paints its own white, and the dark
+// container's text, link and focus ring properties do not reach into it, so it
+// reads the same inside `pathable-dark-background` (DEV-120).
+// USWDS deviation DEV-143.
+.pathable-header {
+  background-color: color('white');
+  color: var(--pathable-color-text);
+  --pathable-surface-focus-ring: initial;
+  --pathable-surface-text: currentColor;
+  --pathable-on-dark-link: initial;
+  --pathable-on-dark-link-visited: initial;
+  --pathable-on-dark-link-hover: initial;
+  --pathable-on-dark-link-active: initial;
+  --pathable-on-dark-text: initial;
+}
+
+// USWDS lays the megamenu columns out with its grid classes, which this file
+// does not ship.
+// USWDS deviation DEV-131.
+.pathable-header__megamenu-row {
+  display: flex;
+  flex-direction: column;
+
+  @include at-media($theme-header-min-width) {
+    flex-direction: row;
+    gap: units(4);
+    padding-inline: units(2);
+  }
+}
+
+// A closed submenu or megamenu has `hidden`. The mobile nav list styles set
+// `display`, so it is restated.
+.pathable-header__submenu[hidden] {
+  display: none;
+}
+
+// USWDS opens the drawer and the overlay with a script that adds
+// `.is-visible`. Here the menu button's `aria-expanded` holds the state. The
+// drawer does not slide in, and the bar under the overlay is hidden, as the
+// drawer and overlay cover it and nothing in it can be used.
+// USWDS deviation DEV-132.
+@include at-media-max($theme-header-min-width) {
+  .pathable-header:has(.pathable-header__menu-button[aria-expanded='true']) {
+    .pathable-header__overlay {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .pathable-header__nav {
+      display: flex;
+    }
+
+    .pathable-header__navbar {
+      visibility: hidden;
+    }
+  }
+}
+
+// USWDS shrinks the logo below the desktop breakpoint, which text set larger
+// also crosses, so doubled text leaves the logo far under double its size. The
+// logo keeps its desktop size at every width.
+// USWDS deviation DEV-138.
+.pathable-header__logo {
+  font-size: font-size($theme-header-font-family, 'lg');
+}
+
+.pathable-header--extended .pathable-header__logo {
+  font-size: font-size($theme-header-font-family, 'xl');
+}
+
+// USWDS relies on its normalize for plain lists, which this package does not
+// ship, so the navigation lists would draw bullets and browser margins.
+// USWDS deviation DEV-139.
+.pathable-header__primary,
+.pathable-header__submenu-list,
+.pathable-header__submenu {
+  list-style: none;
+  margin-block: 0;
+  padding-inline-start: 0;
+}
+
+// The close button sits inside the drawer's padding, so its focus ring is not
+// cut off by the drawer's scrolling edge.
+// USWDS deviation DEV-140.
+.pathable-header__close {
+  margin: 0 0 units(1) auto;
+}
+
+// USWDS sizes the drawer and the bar in rem at any width, so at large text on
+// a narrow screen the drawer is wider than the screen and the logo is clipped.
+// USWDS deviation DEV-133.
+.pathable-header__nav {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.pathable-header__navbar {
+  height: auto;
+  min-height: units($size-touch-target);
+  padding-block: units(1);
+}
+
+.pathable-header__logo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pathable-header__menu-button {
+  height: auto;
+  min-height: units($size-touch-target);
+}
+
+// USWDS relies on its global focus outline and button font, which this package
+// does not ship. The ring is Bright Blue Brooks, at least 3:1 on the white bar
+// and on the dark submenu.
+// USWDS deviation DEV-134.
+.pathable-header__toggle,
+.pathable-header__menu-button,
+.pathable-header__close {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.pathable-header__logo a,
+.pathable-header__link,
+.pathable-header__toggle,
+.pathable-header__submenu a,
+.pathable-header__secondary-links a,
+.pathable-header__menu-button,
+.pathable-header__close {
+  &:focus-visible {
+    outline: 2px solid var(--pathable-color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// A button does not inherit the text size without the normalize.
+// USWDS deviation DEV-134.
+.pathable-header__toggle {
+  font-size: 100%;
+}
+
+// Inside the submenu and the primary items the ring is drawn inside the
+// control, so the row divider, the neighbouring row and the megamenu panel do
+// not cover it. USWDS's own focus rules there are more specific, so these
+// selectors name the list and the item too. USWDS deviation DEV-134.
+.pathable-header__primary
+  .pathable-header__primary-item
+  .pathable-header__submenu
+  a:focus-visible,
+.pathable-header__primary
+  .pathable-header__primary-item
+  > a.pathable-header__link:focus-visible,
+.pathable-header__primary .pathable-header__toggle:focus-visible {
+  outline: 2px solid var(--pathable-color-focus-ring);
+  outline-offset: -4px;
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}
+
+// At desktop widths the megamenu columns drop the links' outer padding, so
+// there the ring is drawn outside the link, on the dark panel.
+// USWDS deviation DEV-134.
+@include at-media($theme-header-min-width) {
+  .pathable-header__primary
+    .pathable-header__megamenu
+    .pathable-header__submenu-item
+    a:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+// The menu button ends at the screen's edge, which cuts off its focus ring, so
+// it sits in from the edge by more than the ring reaches.
+// USWDS deviation DEV-134.
+.pathable-header__menu-button {
+  margin-inline-end: units(1);
+}
+
+// USWDS colours the secondary links with the theme `base` colour, which the
+// PathAble theme sets to a pale grey that fails on white.
+// USWDS deviation DEV-135.
+.pathable-header__secondary-links a {
+  color: color('base-dark');
+}
+
+// The close button's icon is the PathAble icon, which follows the text colour
+// in forced colours, so the icon USWDS draws there is not added.
+// USWDS deviation DEV-136.
+.pathable-header__close svg {
+  height: units(3);
+  width: units(3);
+}
+
+@media (forced-colors: active) {
+  .pathable-header__close::before {
+    content: none;
+  }
+}
+
+// Forced colours paint the drawer and the page behind it the same colour, so an
+// outline drawn inside the drawer's box marks its edge.
+// USWDS deviation DEV-137.
+@media (forced-colors: active) {
+  @include at-media-max($theme-header-min-width) {
+    .pathable-header__nav {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
+}
+
+// USWDS fills the sides of the panel with two positioned pseudo-elements,
+// which leave a contrast checker unable to tell what colour is behind the
+// links. A shadow spread and clipped to the panel's height draws the same
+// fill. USWDS deviation DEV-141.
+@include at-media($theme-header-min-width) {
+  .pathable-header__megamenu.pathable-header__submenu {
+    box-shadow: 0 0 0 100vmax color('primary-darker');
+    clip-path: inset(0 -100vmax);
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  // USWDS adds them again, more specifically, in the extended header.
+  .pathable-header--extended
+    .pathable-header__megamenu.pathable-header__submenu {
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+}
+
+// USWDS floats the search form at desktop widths. In the secondary navigation
+// it is a flex item, where a float has no effect on layout but still makes a
+// contrast checker place the bar above the field. USWDS deviation DEV-142.
+@include at-media($theme-header-min-width) {
+  .pathable-header__secondary .pathable-header__search {
+    float: none;
+  }
+}
