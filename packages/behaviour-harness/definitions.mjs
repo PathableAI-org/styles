@@ -88,6 +88,68 @@ async function tabStop(found, role, name) {
   return { element, label: labels[0] }
 }
 
+/**
+ * The one live region whose accessible name is exactly `name` and which is not
+ * hidden, with its text (whitespace collapsed and trimmed) and politeness. A
+ * live region has an aria-live attribute or a live-region role, the first token
+ * of `role`. A visually hidden (clipped) region is not hidden.
+ */
+async function liveRegion(page, name) {
+  // getByLabel matches aria-label and aria-labelledby on any element, and
+  // hidden ones too, so a hidden region is reported as hidden.
+  const named = await page
+    .getByLabel(name, { exact: true })
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const implicit = {
+          alert: 'assertive',
+          status: 'polite',
+          log: 'polite',
+          marquee: 'off',
+          timer: 'off',
+        }
+        const role = element.getAttribute('role')?.trim().split(/\s+/)[0]
+        const politeness =
+          element.getAttribute('aria-live') ??
+          (Object.hasOwn(implicit, role) ? implicit[role] : null)
+        // display does not inherit, so each ancestor is asked, through any
+        // shadow host.
+        let hidden = getComputedStyle(element).visibility === 'hidden'
+        for (
+          let node = element;
+          node;
+          node = node.parentElement ?? node.getRootNode().host
+        ) {
+          hidden ||=
+            node.hasAttribute('hidden') ||
+            node.getAttribute('aria-hidden') === 'true' ||
+            getComputedStyle(node).display === 'none'
+        }
+        return {
+          politeness,
+          hidden,
+          text: element.textContent.replace(/\s+/g, ' ').trim(),
+        }
+      }),
+    )
+  const found = named.filter(({ politeness }) => politeness !== null)
+  assert.ok(
+    found.length > 0,
+    `found no live region named "${name}"${
+      named.length
+        ? `; ${named.length} element(s) with that name are not live regions`
+        : ''
+    }`,
+  )
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one live region named "${name}", found ${found.length}`,
+  )
+  assert.ok(!found[0].hidden, `the live region named "${name}" is hidden`)
+  return found[0]
+}
+
 /** The one element the button named `name` controls through aria-controls. */
 async function panel(page, name) {
   const control = await button(page, name)
@@ -278,6 +340,37 @@ export const definitions = {
         `expected every button with aria-pressed to have aria-pressed="true" or "false", but the button "${name}" has aria-pressed="${value}"`,
       )
     }
+  },
+
+  'the {string} live region says {string}': async ({ page }, name, text) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      text,
+      `expected the live region named "${name}" to say "${text}", but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is empty': async ({ page }, name) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      '',
+      `expected the live region named "${name}" to be empty, but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is {politeness}': async (
+    { page },
+    name,
+    politeness,
+  ) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.politeness,
+      politeness,
+      `expected the live region named "${name}" to be ${politeness}, but it is "${region.politeness}"`,
+    )
   },
 
   'the {string} panel is expanded': async ({ page }, name) => {

@@ -35,6 +35,11 @@ export const parameterTypes = [
     meaning:
       'The ARIA role of a container that holds focus: dialog, navigation, group or grid.',
   },
+  {
+    name: 'politeness',
+    regexp: /polite|assertive|off/,
+    meaning: 'The politeness of a live region: polite, assertive or off.',
+  },
 ]
 
 /** The step vocabulary, in the order the documentation lists it. */
@@ -103,6 +108,24 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'Every button with an aria-pressed attribute has aria-pressed="true" or aria-pressed="false".',
+  },
+  {
+    pattern: 'the {string} live region says {string}',
+    kind: 'assertion',
+    meaning:
+      'The one live region whose accessible name is exactly the first text, and which is not hidden, has text content exactly the second text, after collapsing runs of whitespace to one space and trimming. A live region is an element with an aria-live attribute, or with the role status, alert, log, marquee or timer.',
+  },
+  {
+    pattern: 'the {string} live region is empty',
+    kind: 'assertion',
+    meaning:
+      'The one live region whose accessible name is exactly the given text, and which is not hidden, has no text content, after collapsing runs of whitespace to one space and trimming.',
+  },
+  {
+    pattern: 'the {string} live region is {politeness}',
+    kind: 'assertion',
+    meaning:
+      'The one live region whose accessible name is exactly the given text, and which is not hidden, has the given politeness: its aria-live value when it has that attribute, and otherwise assertive for the role alert, polite for status and log, and off for marquee and timer.',
   },
   {
     pattern: 'the {string} panel is expanded',

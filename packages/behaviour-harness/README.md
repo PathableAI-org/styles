@@ -92,6 +92,36 @@ walk presses toggle buttons (see [Running a feature](#running-a-feature)).
 passes on test-owned toggle buttons and fails when a toggle does not flip or
 takes an invalid value.
 
+### Live regions
+
+A live region is an element with an `aria-live` attribute, or whose role (the
+first token of `role`) is `status`, `alert`, `log`, `marquee` or `timer`. Its
+politeness is its `aria-live` value when it has the attribute, and otherwise
+`assertive` for `alert`, `polite` for `status` and `log` and `off` for
+`marquee` and `timer`. The `politeness` parameter type accepts `polite`,
+`assertive` and `off`.
+
+Three assertions observe a live region as DOM state, not what a screen reader
+announces:
+
+- `the "<name>" live region says "<text>"` passes when the region's text
+  content, with runs of whitespace collapsed to one space and trimmed, is
+  exactly that text.
+- `the "<name>" live region is empty` passes when that text is empty.
+- `the "<name>" live region is {politeness}` passes when the region has that
+  politeness. An `aria-live` value other than the three never does.
+
+Each looks for the live region whose accessible name, from `aria-label` or
+`aria-labelledby`, is exactly the given text. They fail when no live region or
+several have that name, and when the region is hidden: it or an ancestor has
+the `hidden` attribute, `aria-hidden="true"` or `display: none`, or it has
+`visibility: hidden`. A visually hidden, clipped region is not hidden. The walk
+is unchanged.
+[`browser/live-region.spec.mjs`](browser/live-region.spec.mjs) is their
+self-test: it passes on test-owned live regions and fails when the text is not
+written or goes elsewhere, the politeness changes, the region is hidden or
+duplicated, or it loses its live-region role.
+
 ## Targets
 
 A conformance target is

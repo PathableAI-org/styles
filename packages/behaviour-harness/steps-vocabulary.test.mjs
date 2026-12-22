@@ -84,3 +84,27 @@ test('each pressed-state step matches exactly one registry entry', () => {
     'every toggle button is pressed or not pressed',
   )
 })
+
+test('each live-region text step matches exactly one registry entry', () => {
+  const says = match('the "Updates" live region says "Saved"')
+  assert.equal(says.pattern, 'the {string} live region says {string}')
+  assert.deepEqual(valuesOf(says), ['Updates', 'Saved'])
+  const empty = match('the "Updates" live region is empty')
+  assert.equal(empty.pattern, 'the {string} live region is empty')
+  assert.deepEqual(valuesOf(empty), ['Updates'])
+})
+
+test('the politeness step matches exactly one entry for each politeness', () => {
+  for (const politeness of ['polite', 'assertive', 'off']) {
+    const found = match(`the "Updates" live region is ${politeness}`)
+    assert.equal(found.pattern, 'the {string} live region is {politeness}')
+    assert.deepEqual(valuesOf(found), ['Updates', politeness])
+  }
+})
+
+test('the politeness step matches no entry for another value', () => {
+  assert.throws(
+    () => match('the "Updates" live region is loud'),
+    /matches 0 registry entries/u,
+  )
+})

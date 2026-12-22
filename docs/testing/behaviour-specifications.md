@@ -143,6 +143,19 @@ self-test in
 shows that the steps pass on a working grid and fail when it ignores the arrow
 keys, its tab stop does not follow focus, or every button is a tab stop.
 
+### Live regions
+
+A scenario can assert what a named live region holds, as DOM state rather than
+what a screen reader announces:
+`the "<name>" live region says "<text>"`,
+`the "<name>" live region is empty` and
+`the "<name>" live region is polite` (or `assertive` or `off`). The
+[harness README](../../packages/behaviour-harness/README.md#live-regions)
+defines a live region, its politeness and when the steps fail. The self-test in
+[`browser/live-region.spec.mjs`](../../packages/behaviour-harness/browser/live-region.spec.mjs)
+shows that the steps pass on working live regions and fail when the behaviour
+they check is broken.
+
 ## Showing that a scenario can fail
 
 A pull request that adds or changes a behaviour rule, scenario or invariant
