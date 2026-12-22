@@ -1705,3 +1705,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** With large text the month names are cut off, overlap and run off a narrow screen.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-158: Date picker hover and press in forced colours
+
+- **Component:** date picker
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **USWDS does:** In forced colours, fills a calendar button on hover and press with `ButtonText`, or `GrayText` when disabled.
+- **PathAble changes:** The calendar buttons have no fill on hover or press, and an enabled one has a `ButtonText` outline inside it unless it shows its focus ring.
+- **Reason:** The fill is the colour of the button's text or icon, which disappears.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

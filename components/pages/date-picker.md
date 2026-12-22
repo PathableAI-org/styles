@@ -21,6 +21,14 @@ accessibility:
       fixture: calendar-open
       selector: '.pathable-date-picker__calendar__previous-month'
       inset: 8
+    - id: disabled-previous-year-icon
+      fixture: restricted-range
+      selector: '.pathable-date-picker__calendar__previous-year'
+      inset: 8
+    - id: disabled-previous-month-icon
+      fixture: restricted-range
+      selector: '.pathable-date-picker__calendar__previous-month'
+      inset: 8
     - id: next-month-icon
       fixture: calendar-open
       selector: '.pathable-date-picker__calendar__next-month'
@@ -147,6 +155,8 @@ accessibility:
         - next-year-icon
         - previous-years-icon
         - next-years-icon
+        - disabled-previous-year-icon
+        - disabled-previous-month-icon
       distinct:
         - [selected-date, plain-date]
         - [today-date, other-date]
