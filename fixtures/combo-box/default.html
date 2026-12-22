@@ -1,0 +1,67 @@
+<!-- description: A closed combo box with no value chosen. -->
+<label
+  class="pathable-label"
+  id="combo-box-default-label"
+  for="combo-box-default-input"
+  >Learning pathway</label
+>
+<div class="pathable-combo-box">
+  <input
+    class="pathable-combo-box__input"
+    id="combo-box-default-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="false"
+    aria-controls="combo-box-default-list"
+    autocomplete="off"
+  />
+  <button
+    type="button"
+    class="pathable-combo-box__clear-input"
+    aria-label="Clear the select contents"
+    hidden
+  ></button>
+  <span class="pathable-combo-box__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-combo-box__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="false"
+    aria-controls="combo-box-default-list"
+  ></button>
+  <ul
+    class="pathable-combo-box__list"
+    id="combo-box-default-list"
+    role="listbox"
+    aria-labelledby="combo-box-default-label"
+    tabindex="-1"
+    hidden
+  >
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-default-option-healthcare"
+      role="option"
+      aria-selected="false"
+    >
+      Healthcare
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-default-option-it-support"
+      role="option"
+      aria-selected="false"
+    >
+      IT support
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-default-option-logistics"
+      role="option"
+      aria-selected="false"
+    >
+      Logistics
+    </li>
+  </ul>
+  <div class="pathable-sr-only" role="status"></div>
+</div>
