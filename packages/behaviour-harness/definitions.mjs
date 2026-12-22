@@ -21,6 +21,39 @@
 import assert from 'node:assert/strict'
 import { focusFacts } from './focus-facts.mjs'
 
+/**
+ * The viewport sizes, in CSS pixels, that examples render in. The Given steps
+ * set one before each render; walks use only the default.
+ */
+export const VIEWPORTS = Object.freeze({
+  default: Object.freeze({ width: 1280, height: 720 }),
+  narrow: Object.freeze({ width: 320, height: 720 }),
+})
+
+/**
+ * Renders the named example in a viewport of the given size, set first so that
+ * a component reading the width as it initialises sees it.
+ */
+async function renderExample(world, example, viewport) {
+  const render = world.target.examples[example]
+  assert.ok(
+    render,
+    `the target "${world.target.name}" does not provide the example "${example}"`,
+  )
+  await world.page.setViewportSize(viewport)
+  await render(world.page)
+  const focused = await world.page.evaluate(() => {
+    const active = document.activeElement
+    return active && active !== document.body ? active.outerHTML : null
+  })
+  assert.equal(
+    focused,
+    null,
+    `the example "${example}" of the target "${world.target.name}" must render with nothing focused`,
+  )
+  world.example = example
+}
+
 // Each `{key}` value the registry accepts is already Playwright's name for
 // that key, so definitions pass it to `page.keyboard.press` unchanged.
 
@@ -255,24 +288,11 @@ async function pressed(page, name) {
 }
 
 export const definitions = {
-  'the {example} example': async (world, example) => {
-    const render = world.target.examples[example]
-    assert.ok(
-      render,
-      `the target "${world.target.name}" does not provide the example "${example}"`,
-    )
-    await render(world.page)
-    const focused = await world.page.evaluate(() => {
-      const active = document.activeElement
-      return active && active !== document.body ? active.outerHTML : null
-    })
-    assert.equal(
-      focused,
-      null,
-      `the example "${example}" of the target "${world.target.name}" must render with nothing focused`,
-    )
-    world.example = example
-  },
+  'the {example} example': (world, example) =>
+    renderExample(world, example, VIEWPORTS.default),
+
+  'the {example} example at a narrow viewport': (world, example) =>
+    renderExample(world, example, VIEWPORTS.narrow),
 
   'I press the {string} button': async ({ page }, name) => {
     await (await button(page, name)).click()

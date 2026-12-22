@@ -14,6 +14,7 @@
  * order among those of that length.
  */
 
+import { VIEWPORTS } from './definitions.mjs'
 import { contractForFeature } from './markup-contract.mjs'
 import {
   drawConfiguration,
@@ -50,9 +51,14 @@ export async function actionAlphabet(page) {
   }
 }
 
-/** Renders `example` of `target` in `page` and returns the world. */
+/**
+ * Renders `example` of `target` in `page`, in the default viewport, and returns
+ * the world. The scenarios run first on the same page, so a narrow one must not
+ * leave its width behind.
+ */
 async function render(page, target, example, options) {
   const world = { page, target, example: undefined }
+  await page.setViewportSize(VIEWPORTS.default)
   await target.examples[example](page, options)
   world.example = example
   return world
