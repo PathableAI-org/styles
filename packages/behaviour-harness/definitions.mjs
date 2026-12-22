@@ -263,15 +263,15 @@ export const definitions = {
   },
 
   'every toggle button is pressed or not pressed': async ({ page }) => {
-    const toggles = await page
-      .locator('button[aria-pressed]')
-      .evaluateAll((elements) =>
-        elements.map((element) => ({
+    const toggles = await page.getByRole('button').evaluateAll((elements) =>
+      elements
+        .filter((element) => element.hasAttribute('aria-pressed'))
+        .map((element) => ({
           name:
             element.getAttribute('aria-label') ?? element.textContent.trim(),
           value: element.getAttribute('aria-pressed'),
         })),
-      )
+    )
     for (const { name, value } of toggles) {
       assert.ok(
         value === 'true' || value === 'false',

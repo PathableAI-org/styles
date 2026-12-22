@@ -67,6 +67,16 @@ function invalidAfterPress() {
   })
 }
 
+// Planted: a toggle button by role alone, in a state that is neither value.
+function mixedRoleButton() {
+  document
+    .querySelector('main')
+    .firstElementChild.insertAdjacentHTML(
+      'beforeend',
+      '<span role="button" tabindex="0" aria-pressed="mixed">Underline</span>',
+    )
+}
+
 const FEATURE = `@target:reference
 Feature: Toggle buttons
 
@@ -161,6 +171,17 @@ test('a toggle set to an invalid value fails the walk at its first press', async
   )
   expect(failures[0]).toContain('every toggle button is pressed or not pressed')
   expect(failures[0]).toContain('the button "Bold" has aria-pressed="yes"')
+})
+
+test('a toggle button that is not a button element is held to the invariant', async ({
+  page,
+}) => {
+  const failures = await walk(page, withFault(toggles, mixedRoleButton), BOUNDS)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('every toggle button is pressed or not pressed')
+  expect(failures[0]).toContain(
+    'the button "Underline" has aria-pressed="mixed"',
+  )
 })
 
 test('a target that is not configurable is walked with no random configuration', async ({
