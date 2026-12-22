@@ -108,3 +108,53 @@ test('the politeness step matches no entry for another value', () => {
     /matches 0 registry entries/u,
   )
 })
+
+test('the controls step matches exactly one entry for each owner and popup', () => {
+  for (const owner of ['button', 'combobox']) {
+    for (const popup of ['dialog', 'listbox', 'menu', 'tooltip']) {
+      const found = match(`the "Country" ${owner} controls the "List" ${popup}`)
+      assert.equal(
+        found.pattern,
+        'the {string} {owner} controls the {string} {popup}',
+      )
+      assert.deepEqual(valuesOf(found), ['Country', owner, 'List', popup])
+    }
+  }
+})
+
+test('the description step matches exactly one entry for each owner', () => {
+  for (const owner of ['button', 'combobox']) {
+    const found = match(
+      `the "Help" ${owner} is described by the "More" tooltip`,
+    )
+    assert.equal(
+      found.pattern,
+      'the {string} {owner} is described by the {string} tooltip',
+    )
+    assert.deepEqual(valuesOf(found), ['Help', owner, 'More'])
+  }
+})
+
+test('each popup state step matches exactly one entry for each popup', () => {
+  for (const state of ['is open', 'is closed', 'is in the top layer']) {
+    for (const popup of ['dialog', 'listbox', 'menu', 'tooltip']) {
+      const found = match(`the "Actions" ${popup} ${state}`)
+      assert.equal(found.pattern, `the {string} {popup} ${state}`)
+      assert.deepEqual(valuesOf(found), ['Actions', popup])
+    }
+  }
+})
+
+test('the popup steps match no entry for another owner or popup', () => {
+  for (const text of [
+    'the "Country" textbox controls the "List" listbox',
+    'the "Country" combobox controls the "List" grid',
+    'the "Help" link is described by the "More" tooltip',
+    'the "Help" button is described by the "More" dialog',
+    'the "Actions" grid is open',
+    'the "Actions" navigation is closed',
+    'the "Actions" group is in the top layer',
+  ]) {
+    assert.throws(() => match(text), /matches 0 registry entries/u)
+  }
+})
