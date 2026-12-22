@@ -181,8 +181,9 @@ its own size, so a narrow scenario does not affect a later one. Walks render
 only in the default viewport. No step resizes a rendered page or sets another
 width. [`browser/viewport.spec.mjs`](browser/viewport.spec.mjs) is the
 self-test: it passes on a test-owned group of links that starts collapsed below
-480 pixels, and fails when the group ignores the width, is always collapsed or
-shows the wrong links.
+480 pixels, and fails when the group ignores the width or is always collapsed,
+and when its links are shown while it is collapsed or hidden while it is
+expanded.
 
 ## Targets
 
