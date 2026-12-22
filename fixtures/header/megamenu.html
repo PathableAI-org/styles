@@ -1,0 +1,134 @@
+<!-- description: A header with an open megamenu, a wide panel of links in columns. -->
+<header
+  class="pathable-header pathable-header--basic pathable-header--megamenu"
+>
+  <div class="pathable-header__overlay"></div>
+  <div class="pathable-header__nav-container">
+    <div class="pathable-header__navbar">
+      <div class="pathable-header__logo">
+        <em class="pathable-header__logo-text"
+          ><a href="/">PathAble Care</a></em
+        >
+      </div>
+      <button
+        type="button"
+        class="pathable-header__menu-button"
+        aria-expanded="false"
+        aria-controls="header-megamenu-nav"
+      >
+        Menu
+      </button>
+    </div>
+    <nav
+      class="pathable-header__nav"
+      id="header-megamenu-nav"
+      aria-label="Primary navigation"
+    >
+      <button
+        type="button"
+        class="pathable-header__close"
+        aria-label="Close menu"
+      >
+        <svg
+          class="pathable-icon"
+          aria-hidden="true"
+          focusable="false"
+          role="img"
+        >
+          <use href="/assets/img/sprite.svg#close"></use>
+        </svg>
+      </button>
+      <ul class="pathable-header__primary">
+        <li class="pathable-header__primary-item">
+          <button
+            type="button"
+            class="pathable-header__toggle"
+            aria-expanded="true"
+            aria-controls="header-megamenu-care"
+          >
+            <span>Care team</span>
+          </button>
+          <div
+            class="pathable-header__submenu pathable-header__megamenu"
+            id="header-megamenu-care"
+          >
+            <div class="pathable-header__megamenu-row">
+              <div class="pathable-header__megamenu-column">
+                <ul class="pathable-header__submenu-list">
+                  <li class="pathable-header__submenu-item">
+                    <a href="/care-team/roster">Care team roster</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/care-team/messages">Team messages</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/care-team/handoffs">Shift handoffs</a>
+                  </li>
+                </ul>
+              </div>
+              <div class="pathable-header__megamenu-column">
+                <ul class="pathable-header__submenu-list">
+                  <li class="pathable-header__submenu-item">
+                    <a href="/assessments/intake">Intake assessment</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/assessments/mobility">Mobility review</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/assessments/care-plan">Care plan review</a>
+                  </li>
+                </ul>
+              </div>
+              <div class="pathable-header__megamenu-column">
+                <ul class="pathable-header__submenu-list">
+                  <li class="pathable-header__submenu-item">
+                    <a href="/schedule/appointments">Appointments</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/schedule/visits">Home visits</a>
+                  </li>
+                  <li class="pathable-header__submenu-item">
+                    <a href="/schedule/transport">Transport requests</a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li class="pathable-header__primary-item">
+          <a class="pathable-header__link" href="/assessments"
+            ><span>Assessments</span></a
+          >
+        </li>
+        <li class="pathable-header__primary-item">
+          <a class="pathable-header__link" href="/help"><span>Help</span></a>
+        </li>
+      </ul>
+      <form
+        class="pathable-search pathable-search--small pathable-header__search"
+        role="search"
+      >
+        <label class="pathable-sr-only" for="header-megamenu-query"
+          >Search participants</label
+        >
+        <input
+          class="pathable-input"
+          id="header-megamenu-query"
+          type="search"
+          name="search"
+        />
+        <button class="pathable-button" type="submit">
+          <svg
+            class="pathable-icon pathable-search__submit-icon"
+            aria-hidden="true"
+            focusable="false"
+            role="img"
+          >
+            <use href="/assets/img/sprite.svg#search"></use>
+          </svg>
+          <span class="pathable-sr-only">Search</span>
+        </button>
+      </form>
+    </nav>
+  </div>
+</header>
