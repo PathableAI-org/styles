@@ -1,0 +1,69 @@
+<!-- description: A disabled combo box. -->
+<label
+  class="pathable-label"
+  id="combo-box-disabled-label"
+  for="combo-box-disabled-input"
+  >Learning pathway</label
+>
+<div class="pathable-combo-box">
+  <input
+    class="pathable-combo-box__input"
+    id="combo-box-disabled-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="false"
+    aria-controls="combo-box-disabled-list"
+    autocomplete="off"
+    disabled
+  />
+  <button
+    type="button"
+    class="pathable-combo-box__clear-input"
+    aria-label="Clear the select contents"
+    hidden
+  ></button>
+  <span class="pathable-combo-box__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-combo-box__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="false"
+    aria-controls="combo-box-disabled-list"
+    disabled
+  ></button>
+  <ul
+    class="pathable-combo-box__list"
+    id="combo-box-disabled-list"
+    role="listbox"
+    aria-labelledby="combo-box-disabled-label"
+    tabindex="-1"
+    hidden
+  >
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-disabled-option-healthcare"
+      role="option"
+      aria-selected="false"
+    >
+      Healthcare
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-disabled-option-it-support"
+      role="option"
+      aria-selected="false"
+    >
+      IT support
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-disabled-option-logistics"
+      role="option"
+      aria-selected="false"
+    >
+      Logistics
+    </li>
+  </ul>
+  <div class="pathable-sr-only" role="status"></div>
+</div>

@@ -1,0 +1,16 @@
+// Internal CSS for the combo box page (components/pages/combo-box.md). Compiled
+// to dist/internal/combo-box.css; not part of any public entry point, so
+// styles.css, components.css and the CSS file manifest hold no combo box rule.
+// Like every compiled file, it declares the layer order and puts its rules in a
+// layer. The rules are in combo-box/_wrapper.scss, which takes the USWDS combo
+// box through `@extend`, so a `@use` of the USWDS module there stays inside
+// this layer when the wrapper is loaded with `meta.load-css`.
+@use 'sass:meta';
+
+// Configure USWDS before loading any USWDS source, as every entry point does.
+@forward '../uswds-theme';
+@forward '../layers';
+
+@layer pathable.components {
+  @include meta.load-css('combo-box/wrapper');
+}

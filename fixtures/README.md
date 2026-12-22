@@ -155,7 +155,8 @@ exist is one of the problems. The reader reads no environment variable.
 - Prefer native elements to ARIA roles. html-validate's `prefer-native-element`
   and `no-redundant-role` rules enforce this, so a list is a `<ul>` with `<li>`
   items, not a `<div role="list">`. The one allowed redundant role is
-  `role="list"` on a `<ul>`; see ARIA rule 2.
+  `role="list"` on a `<ul>`; see ARIA rule 2. The one role allowed where a
+  native element exists is `listbox`, for the list of a combo box.
 
 ## ARIA rules
 
@@ -245,7 +246,7 @@ bundle's rules in bundle order.
 ### html-validate configuration
 
 [`.htmlvalidate.json`](.htmlvalidate.json) extends both presets, turns no rule
-off, turns one on and narrows two:
+off, turns one on and narrows three:
 
 - `no-missing-references` is not in either preset. It fails an
   `aria-labelledby`, `aria-describedby` or other ID reference that names no
@@ -259,6 +260,10 @@ off, turns one on and narrows two:
   option to omit the slash, and lint-staged and `pnpm lint` enforce Prettier on
   `fixtures/**/*.html`, so the two tools now agree. A maintainer chose this in
   pull request #607.
+- `prefer-native-element` excludes the `listbox` role only, so the list of a
+  combo box can be a `<ul role="listbox">`, which the WAI-ARIA combobox pattern
+  needs and a native `<select>` cannot replace. Every other role that has a
+  native element still fails. A maintainer chose this in issue #1194.
 
 html-validate is pinned to 11.4.0, the newest release whose `engines` covers
 the repository's Node range (`^24.0.0 || >=26.0.0`); from 11.5.0 it needs
