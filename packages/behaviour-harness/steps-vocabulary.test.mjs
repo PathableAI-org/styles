@@ -158,3 +158,14 @@ test('the popup steps match no entry for another owner or popup', () => {
     assert.throws(() => match(text), /matches 0 registry entries/u)
   }
 })
+
+test('each example Given matches exactly one registry entry', () => {
+  for (const pattern of [
+    'the {example} example',
+    'the {example} example at a narrow viewport',
+  ]) {
+    const found = match(pattern.replace('{example}', '"Footer"'))
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), ['Footer'])
+  }
+})

@@ -60,7 +60,13 @@ export const registry = [
     pattern: 'the {example} example',
     kind: 'given',
     meaning:
-      'The page shows the named example, as the conformance target under test renders it. Nothing is focused.',
+      'The page shows the named example, as the conformance target under test renders it in the default viewport, 1280 CSS pixels wide by 720 high. Nothing is focused.',
+  },
+  {
+    pattern: 'the {example} example at a narrow viewport',
+    kind: 'given',
+    meaning:
+      'The page shows the named example, as the conformance target under test renders it in a narrow viewport, 320 CSS pixels wide by 720 high. The viewport has that size before the example renders. Nothing is focused.',
   },
   {
     pattern: 'I press the {string} button',

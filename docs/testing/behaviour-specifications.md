@@ -28,7 +28,8 @@ contributors who write or change a specification, a target or a step.
 - A scenario tagged `@invariant` is a rule that must hold in every state: the
   harness checks it after every step of every walk. It may use only
   `assertion` steps, after an optional first `Given the "<name>" example` that
-  limits it to that example.
+  limits it to that example. It may not name its example
+  [at a narrow viewport](#narrow-viewports).
 - Every state a scenario or walk reaches, on every target, must also be markup
   the component's canonical fixtures contain: no class outside the fixtures
   and the styles class list, no `role`, `hidden`, `aria-*` or `data-*`
@@ -177,6 +178,21 @@ accessible name. The
 gives when each passes. The self-test in
 [`browser/popup.spec.mjs`](../../packages/behaviour-harness/browser/popup.spec.mjs)
 shows that the steps pass on working popups and fail when the behaviour they
+check is broken.
+
+### Narrow viewports
+
+A scenario can render an example at a narrow width with
+`Given the "<name>" example at a narrow viewport`: 320 CSS pixels wide by 720
+high. `Given the "<name>" example` renders at the default, 1280 by 720. Each
+sets the viewport before the example renders. The scenario then asserts what
+differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. Walks
+render only at the default width, so an `@invariant` scenario may not use the
+narrow step. The
+[harness README](../../packages/behaviour-harness/README.md#narrow-viewports)
+gives the details. The self-test in
+[`browser/viewport.spec.mjs`](../../packages/behaviour-harness/browser/viewport.spec.mjs)
+shows that the steps pass on a working target and fail when the behaviour they
 check is broken.
 
 ## Showing that a scenario can fail

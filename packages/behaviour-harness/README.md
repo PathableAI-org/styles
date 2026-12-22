@@ -29,9 +29,11 @@ Doc strings, `Rule` and `Background` are allowed. Every step, `Background`
 included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
 ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
-optional first `given` step: a walk runs its steps after every action, so an
-action there would change the state it observes. It may not sit under a
-`Background` with steps, which a walk does not run.
+optional first `the {example} example` step: a walk runs its steps after every
+action, so an action there would change the state it observes. A walk renders
+each example in the default viewport only, so an invariant may not name its
+example at a narrow viewport. It may not sit under a `Background` with steps,
+which a walk does not run.
 
 ## The step registry
 
@@ -162,6 +164,25 @@ duplicated, the popup has another role or name, never opens, opens outside the
 top layer, opens without being visible or twice, is hidden with `aria-hidden`
 or stays visible when closed, a tooltip has no id or shares its name, or the
 owner is missing or duplicated.
+
+### Narrow viewports
+
+Two `given` steps name an example, each setting the viewport before the example
+renders, so a component that reads the width as it initialises sees it:
+
+- `the "<name>" example` renders in the default viewport, 1280 CSS pixels wide
+  by 720 high.
+- `the "<name>" example at a narrow viewport` renders in a narrow viewport, 320
+  CSS pixels wide (the WCAG 1.4.10 reflow width) by 720 high.
+
+What differs at the narrow width is asserted as DOM or ARIA state with the
+other assertions, such as `the "<name>" panel is collapsed`. Each render sets
+its own size, so a narrow scenario does not affect a later one. Walks render
+only in the default viewport. No step resizes a rendered page or sets another
+width. [`browser/viewport.spec.mjs`](browser/viewport.spec.mjs) is the
+self-test: it passes on a test-owned group of links that starts collapsed below
+480 pixels, and fails when the group ignores the width, is always collapsed or
+shows the wrong links.
 
 ## Targets
 
