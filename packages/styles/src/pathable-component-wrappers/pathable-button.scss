@@ -186,8 +186,7 @@
 
   @media (forced-colors: active) {
     // The border and box shadow below draw the whole forced colours look.
-    &::after,
-    &.pathable-button--outline::after {
+    &::after {
       content: none;
     }
 
