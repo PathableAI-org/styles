@@ -244,9 +244,13 @@ from a utility, token or settings page; what the component is in each package is
 the required `implementations` field. Nothing reads `kind` to answer a
 per-package question: code asks the helpers the workspace exports
 (`isStaticPublic(page, pkg)`, `isInteractiveIn(page, pkg)`,
-`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `isReactOnly(page)`, `implementationOf(page, pkg)`
+`isInteractiveAnywhere(page)`, `isInternalOnly(page)`, `isReactOnly(page)`,
+`showsReactBehaviour(page)`, `notesReactBehaviour(page)`, `implementationOf(page, pkg)`
 and `isComponentPage(page)`), so each check, renderer and gate asks about its own
-package.
+package. `showsReactBehaviour` is whether the React implementation is public and
+interactive, so the React and Storybook outputs show a Behaviour section;
+`notesReactBehaviour` is that and a static, public styles implementation, so the
+styles page notes that the behaviour is React only.
 
 ```yaml
 implementations:
@@ -306,6 +310,14 @@ implemented and verified separately in each package that has an implementation.
   heading), exactly when some package's `behaviour` is `interactive`, and on no
   other page. The page check rejects a marker elsewhere. It is an HTML comment,
   so no rendering shows it.
+- **Rendering**: when the React implementation is public and interactive, the
+  React page and the Storybook page show the generated Behaviour section in
+  place of the marker. A page whose styles implementation is static and public
+  shows, on its styles page, a note in that place that the behaviour is
+  available in `@pathableai/react` only for now, and its Behaviour section
+  names `@pathableai/react` as the implementation verified against the
+  `.feature` file. The guidance check fails when such a page's packed React
+  page has no Behaviour section.
 - **Exemptions**: a component page whose styles implementation is not static and
   public is exempt from the static-page rules: the
   Example, Variants and Composition sections, `styles-class`, `variants`,

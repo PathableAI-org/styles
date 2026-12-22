@@ -1606,3 +1606,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** Inside `pathable-dark-background` the inherited text is white on the white list.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-combo-box/src/styles/_usa-combo-box.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-150: Pressed toggle button
+
+- **Component:** button
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-button.scss
+- **USWDS does:** Has no toggle button: it draws the active colours only while a button is being pressed, or for the `usa-button--active` class.
+- **PathAble changes:** A button with `aria-pressed="true"` takes the active colours of its variant and a 2px ring in its text colour: set 2px in from the edge, with the pressed fill showing between them and corners that follow the button's (2px inside the border of an outline button), drawn by an `::after` pseudo-element that leaves the box unchanged; or just outside the text of an unstyled button, which has no padding for a ring inside it. In forced colours it opts out of the forced palette and is drawn in system colours, with a `Highlight` border and ring (the outside ring alone when unstyled). A disabled button keeps its disabled look, and buttons in a segmented group are left as they are.
+- **Reason:** An approved brand choice: a toggle button that is on reads as held down. Colour is not the only cue (WCAG 2.2 1.4.1), and the state stays visible in forced colours, which drop box shadows.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-button/src/styles/_usa-button.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

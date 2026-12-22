@@ -11,10 +11,16 @@ import {
 const [record] = readFixtures(undefined, { folders: ['accordion'] })
 const fixtureNames = [...record.fixtures.keys()].sort()
 
-test('the declared targets are the reference and both React targets, by name', () => {
+test('the declared targets are the reference and the React targets, by name', () => {
   assert.deepEqual(
     targets.map((target) => target.name),
-    ['reference', 'react', 'react-controlled'],
+    [
+      'reference',
+      'react',
+      'react-controlled',
+      'react-button',
+      'react-button-controlled',
+    ],
   )
 })
 

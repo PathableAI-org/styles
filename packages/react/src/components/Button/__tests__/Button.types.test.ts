@@ -72,4 +72,46 @@ describe('ButtonProps types', () => {
       surface: 'inverse'
     }>().not.toExtend<ButtonProps>()
   })
+
+  it('accepts either toggle mode', () => {
+    expectTypeOf<{ defaultPressed: false }>().toExtend<ButtonProps>()
+    expectTypeOf<{
+      pressed: true
+      onPressedChange: (pressed: boolean) => void
+    }>().toExtend<ButtonProps>()
+  })
+
+  it('rejects pressed with defaultPressed', () => {
+    expectTypeOf<{
+      pressed: true
+      defaultPressed: false
+    }>().not.toExtend<ButtonProps>()
+  })
+
+  it('rejects aria-pressed in toggle mode', () => {
+    expectTypeOf<{
+      defaultPressed: true
+      'aria-pressed': true
+    }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{
+      pressed: true
+      'aria-pressed': true
+    }>().not.toExtend<ButtonProps>()
+  })
+
+  it('rejects the toggle props with href', () => {
+    expectTypeOf<{
+      href: string
+      defaultPressed: true
+    }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{ href: string; pressed: true }>().not.toExtend<ButtonProps>()
+    expectTypeOf<{
+      href: string
+      onPressedChange: (pressed: boolean) => void
+    }>().not.toExtend<ButtonProps>()
+  })
+
+  it('accepts aria-pressed on a Button that is not a toggle', () => {
+    expectTypeOf<{ 'aria-pressed': true }>().toExtend<ButtonProps>()
+  })
 })

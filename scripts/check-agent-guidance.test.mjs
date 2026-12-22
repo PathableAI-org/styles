@@ -29,6 +29,7 @@ const clientModules = [
   'dist/components/Accordion/Accordion.js',
   'dist/components/Accordion/AccordionButton.js',
   'dist/components/Accordion/AccordionPanel.js',
+  'dist/components/Button/ButtonToggle.js',
 ]
 
 function baseline() {
@@ -468,6 +469,36 @@ test('reports an internal class planted in a jsx code panel of a React-only page
     problems,
     /references\/components\/button\.md names the internal class pathable-accordion-internal, which is not public API: internal classes stay out of guidance/u,
   )
+})
+
+const togglePage = {
+  slug: 'button',
+  data: {
+    kind: 'component',
+    implementations: {
+      styles: { behaviour: 'static', visibility: 'public' },
+      react: { behaviour: 'interactive', visibility: 'public' },
+    },
+  },
+  markdown: '# Button\n',
+}
+
+test('reports a packed React page with no Behaviour section for a page interactive in React and static in styles', async () => {
+  const problems = await run((input) => {
+    input.sources = { pages: [togglePage], fixtures: [] }
+  })
+  assertReports(
+    problems,
+    /references\/components\/button\.md has no "### Behaviour" section/u,
+  )
+})
+
+test('passes a packed React page with the Behaviour section', async () => {
+  const problems = await run((input) => {
+    input.sources = { pages: [togglePage], fixtures: [] }
+    input.react[reactOnlyPath] = `${button}\n### Behaviour\n\nText.\n`
+  })
+  assert.ok(!problems.some((problem) => /Behaviour/u.test(problem)))
 })
 
 const withDependency =

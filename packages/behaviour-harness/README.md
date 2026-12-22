@@ -248,6 +248,19 @@ the fixture elements come from the generated stories file, which exports
 them. The stories are hidden from the docs, and `packages/react/src` has no
 branch for tests.
 
+The `react-button` and `react-button-controlled` targets run the Button
+specification against `@pathableai/react`'s toggle `Button` in the same built
+Storybook. Their examples, `toggle` and `toggle-pressed`, are named after the
+canonical toggle fixtures, and neither target is configurable. `react-button`
+holds the state in the button (`defaultPressed`); `react-button-controlled`
+holds it in a parent (`pressed` and `onPressedChange`). They load the stories
+`conformance-button--<state>` and `conformance-button--controlled-<state>` of
+[`apps/storybook/conformance/button.stories.tsx`](../../apps/storybook/conformance/button.stories.tsx),
+which repeat the fixtures' JSX and are hidden from the docs. As for the
+accordion, a controlled toggle that falls back to its own state looks the same
+under a parent that stores what it reports;
+`packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -292,7 +305,9 @@ mutation-testing configuration and the contract-check rules. The root's
 The behaviour code is the sorted union of the `modules` the declared targets
 name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
 `react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
-`AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`.
+`AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`. The
+`react-button` and `react-button-controlled` targets name `Button.tsx` and
+`ButtonToggle.tsx`.
 
 [`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
 request that changes an oracle path and behaviour code together is flagged and

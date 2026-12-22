@@ -22,7 +22,6 @@ import { join } from 'node:path'
 import { behaviourOf } from '@pathableai/behaviour-specification'
 import {
   behaviourSpecificationPaths,
-  isReactOnly,
   isStaticPublic,
   needsReactExamples,
   pagesDir as sourcePagesDir,
@@ -30,6 +29,7 @@ import {
   readPages,
   readReactSources,
   renderTarget as renderTargetFiles,
+  showsReactBehaviour,
   storybookOnly,
 } from '@pathableai/component-pages'
 
@@ -140,9 +140,9 @@ export async function pageSources(page, coverage, getManifest) {
 }
 
 /**
- * The behaviour specification of a React-only page, read for its React page:
- * what `behaviourOf` returns for `<slug>.feature` in `pagesDir`. No other page
- * has its specification read.
+ * The behaviour specification of a page interactive in React, read for its
+ * React and Storybook pages: what `behaviourOf` returns for `<slug>.feature`
+ * in `pagesDir`.
  */
 export function behaviourOfPage(page, pagesDir = sourcePagesDir) {
   const [found] = behaviourSpecificationPaths([page], pagesDir)
@@ -199,8 +199,9 @@ export async function gatherTarget(
     // sources are gathered; renderTarget only reports their problems.
     sources.set(page.slug, {
       ...gathered,
-      // The React and Storybook pages of a React-only page show its behaviour.
-      ...(target !== 'styles' && isReactOnly(page)
+      // The React and Storybook pages of a page interactive in React show its
+      // behaviour.
+      ...(target !== 'styles' && showsReactBehaviour(page)
         ? { behaviour: behaviourOfPage(page, pagesDir) }
         : {}),
       problems: reactRuleProblems(page, gathered.fixtures, gathered.examples),

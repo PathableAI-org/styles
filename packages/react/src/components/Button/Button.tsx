@@ -6,6 +6,12 @@ import type {
 } from 'react'
 import '@pathableai/styles/css/button.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
+import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
+import {
+  stripGenerated,
+  type RefuseGenerated,
+} from '../../internal/generated-attributes/generated-attributes.js'
+import { ButtonToggle } from './ButtonToggle.js'
 
 /** The style axis of the Button component page. */
 export type ButtonVariant =
@@ -58,14 +64,46 @@ type ButtonOnlyAttributes =
   | 'popoverTarget'
   | 'popoverTargetAction'
 
+/** A Button that is not a toggle takes no toggle state props. */
+type NoToggleProps = {
+  defaultPressed?: never
+  pressed?: never
+  onPressedChange?: never
+}
+
+/**
+ * The toggle state props: uncontrolled with `defaultPressed`, or controlled
+ * with `pressed`. Either one makes the Button a toggle with `aria-pressed`.
+ */
+type ToggleProps = ControllableStateProps<
+  {
+    /** Makes the Button a toggle that holds its own state, pressed at first when `true`. */
+    defaultPressed: boolean
+    /** Makes the Button a toggle whose state the application holds: whether it is pressed now. */
+    pressed: boolean
+    /** Called with the new state each time the toggle is pressed, in both modes. */
+    onPressedChange?: (pressed: boolean) => void
+  },
+  'defaultPressed',
+  'pressed',
+  'onPressedChange'
+> &
+  RefuseGenerated<'aria-pressed'>
+
 type ButtonElementProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  'children'
+  'children' | 'aria-pressed'
 > &
   ButtonCommonProps & {
     href?: never
     ref?: Ref<HTMLButtonElement>
-  }
+  } & (
+    | (NoToggleProps & {
+        /** Set it yourself only on a Button that is not a toggle, such as in a segmented Button group. */
+        'aria-pressed'?: ButtonHTMLAttributes<HTMLButtonElement>['aria-pressed']
+      })
+    | ToggleProps
+  )
 
 type ButtonLinkProps = Omit<
   AnchorHTMLAttributes<HTMLAnchorElement>,
@@ -75,14 +113,19 @@ type ButtonLinkProps = Omit<
     /** With `href`, Button renders an `<a>` with the same classes. */
     href: string
     ref?: Ref<HTMLAnchorElement>
-  } & { [Name in ButtonOnlyAttributes]?: never }
+  } & { [Name in ButtonOnlyAttributes]?: never } & NoToggleProps
 
 export type ButtonProps = ButtonElementProps | ButtonLinkProps
+
+/** The attribute a toggle Button generates, dropped when a caller passes it anyway. */
+const GENERATED = ['aria-pressed'] as const
 
 /**
  * A control that starts an action, drawn as a filled or outlined button.
  * Renders a native `<button>`, or an `<a>` with the same classes when given
- * `href`. It sets no `type`: the consumer owns it.
+ * `href`. It sets no `type`: the consumer owns it. With `defaultPressed` or
+ * `pressed` it is a toggle: its client part renders `aria-pressed` and turns
+ * it on and off. Without them it renders on the server with no client code.
  */
 export function Button({
   variant,
@@ -90,6 +133,9 @@ export function Button({
   surface,
   className,
   children,
+  defaultPressed,
+  pressed,
+  onPressedChange,
   ...attributes
 }: ButtonProps) {
   const classes = mergeClasses(
@@ -102,6 +148,27 @@ export function Button({
     className,
   )
 
+  if (
+    typeof attributes.href !== 'string' &&
+    (defaultPressed !== undefined || pressed !== undefined)
+  ) {
+    const toggle = stripGenerated(attributes, GENERATED) as Omit<
+      ButtonElementProps,
+      'aria-pressed' | keyof ButtonCommonProps
+    >
+    return (
+      <ButtonToggle
+        {...toggle}
+        className={classes}
+        defaultPressed={defaultPressed}
+        pressed={pressed}
+        onPressedChange={onPressedChange}
+      >
+        {children}
+      </ButtonToggle>
+    )
+  }
+
   if (typeof attributes.href === 'string') {
     const { ref, ...anchor } = attributes as ButtonLinkProps
     return (
@@ -111,7 +178,7 @@ export function Button({
     )
   }
   return (
-    <button {...(attributes as ButtonElementProps)} className={classes}>
+    <button {...attributes} className={classes}>
       {children}
     </button>
   )

@@ -7,7 +7,7 @@ implementations:
     behaviour: static
     visibility: public
   react:
-    behaviour: static
+    behaviour: interactive
     visibility: public
 summary: A control that starts an action, such as saving a form or moving to the next step, drawn as a filled or outlined button in one of several colours.
 styles-class: pathable-button
@@ -97,33 +97,171 @@ accessibility:
       fixture: inverse
       selector: '.pathable-button--inverse'
       inset: -4
+    - id: toggle-button
+      fixture: toggle
+      selector: '.pathable-button'
+    - id: toggle-pressed-button
+      fixture: toggle-pressed
+      selector: '.pathable-button'
+    - id: toggle-pressed-ring
+      fixture: toggle-pressed
+      selector: '.pathable-button'
+      pseudo: after
   families:
     text-contrast:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     non-text-contrast:
-      cases: [big, default, disabled, icon, inverse, link, styles]
-      regions: [outline-border, inverse-border]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
+      regions: [outline-border, inverse-border, toggle-pressed-ring]
     colour-alone:
-      not-applicable: The button shows no state of its own. Its colour variants mark how prominent an action is, not a state, and the disabled state is not claimed under colour-alone, as on every component page; The consumer owns says the application explains in text why a disabled button is unavailable.
+      cases: [toggle, toggle-pressed]
+      cues:
+        toggle: No ring inside the edge of the button.
+        toggle-pressed: A ring set in from the edge of the button.
+      distinct:
+        - [toggle-button, toggle-pressed-button]
     focus-visible:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     keyboard:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     name-role-state:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     target-size:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     reflow:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     text-resize:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     text-spacing:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
     forced-colours:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
       regions: [outline-border, inverse-border]
+      distinct:
+        - [toggle-button, toggle-pressed-button]
     reduced-motion:
-      cases: [big, default, disabled, icon, inverse, link, styles]
+      cases:
+        [
+          big,
+          default,
+          disabled,
+          icon,
+          inverse,
+          link,
+          styles,
+          toggle,
+          toggle-pressed,
+        ]
 react:
   export: Button
   props:
@@ -133,6 +271,14 @@ react:
       description: 'The destination. With it, Button renders an `<a>` with the same classes; `type`, `disabled`, `name`, `value` and the other button-only attributes are refused.'
     - name: ref
       description: A ref to the button element, or to the anchor element when `href` is given.
+    - name: aria-pressed
+      description: 'Set it yourself only on a button that is not a toggle, such as each button of a segmented Button group. A toggle button (`defaultPressed` or `pressed`) sets it itself and refuses it.'
+    - name: defaultPressed
+      description: 'Makes the button a toggle that holds its own state, pressed at first when `true`. Not allowed with `href`.'
+    - name: pressed
+      description: 'Makes the button a toggle whose state the application holds: whether it is pressed now. Use it instead of `defaultPressed`, with `onPressedChange`. Not allowed with `href`.'
+    - name: onPressedChange
+      description: 'Called with the new state each time a toggle button is pressed, whether the button or the application holds the state. Not called, and the toggle does not change, when your `onClick` calls `preventDefault()`.'
 guarantees:
   - id: box
     claim: A button is an inline flex box with its label centred, 0.75rem of padding above and below and 1.25rem left and right, 0.25rem rounded corners, no border, bold (700) Nunito text at 1rem (the sm size) with a line height of 1, a 0.5rem margin on its right from a viewport width of 30em, no margin below 30em and no margin elsewhere.
@@ -160,6 +306,8 @@ guarantees:
     claim: A link with the button class looks the same as a button, with no underline, and its text stays the button's text colour after the link has been visited.
   - id: icon-gap
     claim: An icon inside a button sits 0.5rem from the label, and the pair stays centred.
+  - id: pressed
+    claim: 'A button with aria-pressed="true" is drawn in the colours of its variant''s pressed (:active) state with a 2 px ring in its text colour set 2 px in from its edge, the pressed fill showing between them and the ring''s corners rounded like the button''s (2 px in from the border of an outline button; just outside the text of an unstyled button), and in forced colours with a 2 px border and a 2 px ring inside it in the system highlight colour (the outside ring alone on an unstyled button), unless it is disabled or in a segmented Button group.'
   - id: icon-no-shrink
     claim: A pathable-icon inside a button keeps its 1em size however long the label is.
 ---
@@ -170,7 +318,9 @@ A control that starts an action, such as saving a form or moving to the next
 step, drawn as a filled or outlined button in one of several colours. Put
 `pathable-button` on a `<button>` or on an `<a>` that looks like one, and add
 the modifiers below for colour and size. The class adds no role, no
-accessible name and no behaviour of its own.
+accessible name and no behaviour of its own. A toggle button, which stays
+pressed until it is pressed again, is available in `@pathableai/react` only for
+now.
 
 ## When to use
 
@@ -188,8 +338,8 @@ Use something else when:
 - the action is a plain link inside a sentence or a list: use a link;
 - a set of related buttons needs a shared row that stacks on a phone: put them in
   a `pathable-button-group`;
-- the control chooses between values or toggles a setting: use a form control
-  such as a checkbox or radio.
+- the control chooses between values or sets a setting in a form: use a form
+  control such as a checkbox or radio.
 
 <!-- /package -->
 
@@ -198,8 +348,10 @@ Use something else when:
 - the action is a plain link inside a sentence or a list: use a link;
 - a set of related buttons needs a shared row that stacks on a phone: put them
   in a `ButtonGroup`;
-- the control chooses between values or toggles a setting: use a form control
-  such as a checkbox or radio.
+- the control chooses between values or sets a setting in a form: use a form
+  control such as a checkbox or radio. For an action that is either on or off,
+  such as "Mute notifications", make the Button a toggle with `defaultPressed`
+  or `pressed`.
 
 <!-- /package -->
 
@@ -312,6 +464,15 @@ pixel figures on this page assume a 16 px root font size.
 - An inverse outline button needs a dark surface behind it, such as
   `bg-primary`; its colours are chosen for that backing.
 - Where a button starts slow work, the application shows progress.
+- A toggle button renders `aria-pressed`. Keep its label the same in both
+  states, and give it `type="button"`.
+- Client code is only in the toggle's internal client part, which Button
+  renders only when `defaultPressed` or `pressed` is set. Without them Button
+  is a server component with no client code. Before hydration the toggle
+  renders its initial `aria-pressed`, so it reads correctly without
+  JavaScript, and it turns on and off once hydrated. A controlled toggle
+  (`pressed` with `onPressedChange`) needs a client component to hold the
+  state.
 
 <!-- /package -->
 
@@ -320,6 +481,8 @@ Inside `pathable-dark-background`, an outline or unstyled button (use `pathable-
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page.
+
+<!-- behaviour -->
 
 <!-- accessibility -->
 
@@ -343,6 +506,10 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
 - Colour is not the only cue. An action that deletes or cannot be undone needs
   words that say so.
 - The dark surface behind an inverse button, and a focus ring that shows on it.
+- The pressed state. Set `aria-pressed` on a toggle button and change it when
+  the button is pressed, and keep the label the same. The button shows the
+  state with a ring as well as a darker colour, and with a highlight border in
+  forced colours.
 - Why an action is unavailable. A disabled or `aria-disabled` button is shown
   by its grey fill alone, so the application says in text why the action is
   unavailable.
@@ -378,5 +545,10 @@ Intake assessment</span>`. Do not replace the visible label with `aria-label`.
 - Colour is not the only cue. An action that deletes or cannot be undone needs
   words that say so.
 - The dark surface behind an inverse button, and a focus ring that shows on it.
+- A toggle's label. Keep it the same in both states: the button shows the
+  pressed state with a ring as well as a darker colour, and with a highlight
+  border in forced colours.
+- Stopping a toggle. When your own `onClick` calls `preventDefault()`, the
+  toggle does not change and `onPressedChange` is not called.
 
 <!-- /package -->

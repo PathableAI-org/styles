@@ -138,6 +138,79 @@
   }
 }
 
+// A pressed toggle button (`aria-pressed="true"`) is drawn in the colours USWDS
+// gives its variant's :active state: `.usa-button--active` is the class USWDS
+// pairs with `:active` for every variant. A disabled button keeps its disabled
+// look, and a segmented Button group marks its current option itself, so both
+// are left out. `:where()` adds no specificity.
+//
+// So that colour is not the only cue, a 2px ring in the text colour is drawn
+// too, set 2px in from the edge so the pressed fill shows between them. It is
+// a pseudo-element, so it adds nothing to the box and needs no fill colour of
+// its own. The outline modifier keeps its border, drawn by the USWDS active
+// box shadow, so its ring sits 2px inside that border. The unstyled modifier
+// has no padding, so its ring is drawn just outside its text. Forced colours
+// drop box shadows and draw every button the same, so there the pressed button
+// keeps a border and ring by opting out of the forced palette and setting every
+// colour it paints in system colours.
+// USWDS deviation DEV-150.
+.pathable-button[aria-pressed='true']:where(
+    :not(:disabled, [aria-disabled='true'], .pathable-button-group--segmented *)
+  ) {
+  @extend .usa-button--active;
+  position: relative;
+
+  &::after {
+    border: 2px solid currentcolor;
+    border-radius: inherit;
+    content: '';
+    inset: 2px;
+    position: absolute;
+  }
+
+  // Past the outline modifier's 2px border, the same 2px gap.
+  &.pathable-button--outline::after {
+    inset: 4px;
+  }
+
+  // The unstyled modifier has no padding, so a ring inside it would run through
+  // its descenders and underline. The extend also puts this rule in the USWDS
+  // unstyled active rules, which remove the box shadow, so name the modifier.
+  &.pathable-button--unstyled {
+    box-shadow: 0 0 0 2px currentcolor;
+  }
+
+  &.pathable-button--unstyled::after {
+    content: none;
+  }
+
+  @media (forced-colors: active) {
+    // The border and box shadow below draw the whole forced colours look.
+    &::after {
+      content: none;
+    }
+
+    // The repeated attribute outranks every variant's rules, so none of their
+    // author colours survives the opt-out.
+    &[class][class] {
+      background-color: ButtonFace;
+      border-color: Highlight;
+      box-shadow: inset 0 0 0 2px Highlight;
+      color: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    &.pathable-button--unstyled[class][class] {
+      box-shadow: 0 0 0 2px Highlight;
+    }
+
+    // The unstyled modifier's own focus rule names an author colour.
+    &:focus {
+      outline-color: Highlight;
+    }
+  }
+}
+
 // USWDS deviation DEV-052: the touch target height.
 @media (max-width: 39.99em), (pointer: coarse) {
   .pathable-button {

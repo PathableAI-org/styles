@@ -24,6 +24,7 @@ import { ALLOWED_CLIENT_MODULES } from '@pathableai/harness/client-modules'
 import {
   implementationOf,
   isReactOnly,
+  notesReactBehaviour,
   readEntryPoint,
   readPages,
   renderTarget,
@@ -503,6 +504,21 @@ export async function checkPackedGuidance({
         internalClasses: [],
       }),
     )
+  }
+  // A page static in styles and interactive in React shows its behaviour only
+  // on its React page, so the packed page must have the generated section.
+  for (const page of sources?.pages ?? []) {
+    const { slug } = page
+    if (!packedSlugs.has(slug) || !notesReactBehaviour(page)) {
+      continue
+    }
+    const file = `${prefix}${slug}.md`
+    const text = await readFile(resolve(reactRoot, file), 'utf8')
+    if (!/^### Behaviour$/mu.test(text)) {
+      problems.push(
+        `${file} has no "### Behaviour" section, but "${slug}" is interactive in React`,
+      )
+    }
   }
   const covered = new Set(coverage)
   for (const slug of [...covered].sort()) {

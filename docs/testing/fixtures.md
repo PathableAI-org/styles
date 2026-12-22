@@ -264,7 +264,7 @@ shows here that it still reads as its static fixture without JavaScript.
 `pnpm --filter @pathableai/harness check:react-server`
 (`harness/react-server.mjs`) proves each example renders as a React Server
 Component with no client boundary, except in the built modules `ALLOWED_CLIENT_MODULES`
-names (the accordion's `Accordion`, `AccordionButton` and `AccordionPanel`). Like the parity check it is not part of the
+names (the accordion's `Accordion`, `AccordionButton` and `AccordionPanel`, and the toggle `Button`'s `ButtonToggle`). Like the parity check it is not part of the
 `check` aggregate.
 
 For each example it compiles the example as the parity check does (an example

@@ -181,6 +181,7 @@ import {
   pageProblems,
   parseFrontMatter,
   readPages,
+  showsReactBehaviour,
 } from '@pathableai/component-pages'
 
 const packageRoot = resolve(import.meta.dirname, '..')
@@ -1126,8 +1127,16 @@ async function main() {
         errors.push(...pageErrors.map((error) => `${page.file}: ${error}`))
         continue
       }
+      // A static page interactive in React renders its Behaviour section on
+      // its React and Storybook pages, so it reads its specification too.
       const rendered = await pageSources(page, coverage, () => manifest).then(
-        (sources) => renderForCheck(page, sources),
+        (sources) =>
+          renderForCheck(
+            page,
+            showsReactBehaviour(page)
+              ? { ...sources, behaviour: behaviourOfPage(page) }
+              : sources,
+          ),
         (error) => {
           if (!(error instanceof ComponentDocsError)) throw error
           return { errors: error.problems }
