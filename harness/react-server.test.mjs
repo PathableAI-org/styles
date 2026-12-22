@@ -345,7 +345,10 @@ test('the CLI says so when there is nothing to check', () => {
   assert.match(result.stdout, /no React examples; nothing to check/u)
 })
 
-/** A fake built package shaped like the accordion: three client modules. */
+/**
+ * A fake built package with the allowed client modules: the accordion's three
+ * and the toggle part of Button.
+ */
 const accordionFiles = (overrides = {}) => ({
   'index.js': `import { createElement } from 'react'
 import { Accordion } from './components/Accordion/Accordion.js'
@@ -378,6 +381,9 @@ export function AccordionPanel({ id, children }) {
   const [hidden] = useState(false)
   return createElement('div', { id, hidden }, children)
 }
+`,
+  'components/Button/ButtonToggle.js': `'use client'
+export const ButtonToggle = null
 `,
   'components/Other/Other.js': `import { createElement } from 'react'
 export function Other() { return createElement('p', null, 'other') }

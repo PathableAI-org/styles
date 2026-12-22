@@ -170,6 +170,8 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
+  isInteractiveIn,
+  isPublicIn,
   isReactOnly,
   isStaticPublic,
   isStylesBinding,
@@ -1126,8 +1128,18 @@ async function main() {
         errors.push(...pageErrors.map((error) => `${page.file}: ${error}`))
         continue
       }
+      // A static page interactive in React renders its Behaviour section on
+      // its React and Storybook pages, so it reads its specification too.
+      const showsBehaviour =
+        isPublicIn(page, 'react') && isInteractiveIn(page, 'react')
       const rendered = await pageSources(page, coverage, () => manifest).then(
-        (sources) => renderForCheck(page, sources),
+        (sources) =>
+          renderForCheck(
+            page,
+            showsBehaviour
+              ? { ...sources, behaviour: behaviourOfPage(page) }
+              : sources,
+          ),
         (error) => {
           if (!(error instanceof ComponentDocsError)) throw error
           return { errors: error.problems }

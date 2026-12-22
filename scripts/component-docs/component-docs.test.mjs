@@ -2767,3 +2767,80 @@ describe('component docs: Storybook page of a React-only page', () => {
     assert.ok(text.includes('styles: w--loud'))
   })
 })
+
+describe('component docs: React behaviour on a static styles page', () => {
+  const behaviour = {
+    name: 'Widget',
+    scenarios: [
+      {
+        name: 'It toggles',
+        steps: [{ keyword: 'Given', text: 'a toggle widget' }],
+      },
+    ],
+    invariants: [],
+    deviations: [],
+  }
+  const record = pageWith(
+    '# Widget\n\nIntro.\n\n<!-- example: loud -->\n\n<!-- css-files -->\n\n## Variants\n\nNone.\n\n## Guarantees\n\n<!-- behaviour -->\n\n## The consumer owns\n\nText.\n',
+    {
+      name: 'Widget',
+      slug: 'widget',
+      kind: 'component',
+      summary: 'A test widget.',
+      implementations: {
+        styles: { behaviour: 'static', visibility: 'public' },
+        react: { behaviour: 'interactive', visibility: 'public' },
+      },
+      react: { export: 'Widget', props: [] },
+    },
+  )
+  const sources = {
+    ...covered,
+    behaviour,
+    cssFiles: ['css/w.css'],
+    storybookBlocks: '../.storybook/component-docs-blocks',
+  }
+  const section = [
+    '### Behaviour',
+    '',
+    'The behaviour specification, `widget.feature`, states this behaviour; the `@pathableai/react` implementation is verified against it.',
+    '',
+    '#### Scenarios',
+    '',
+    '- **It toggles**',
+  ].join('\n')
+  const note =
+    'The interactive behaviour of this component is available in `@pathableai/react` only for now.'
+
+  it('writes the Behaviour section on the React page', () => {
+    const text = render(record, 'react', sources)
+    assert.ok(text.includes(section))
+    assert.ok(!text.includes('<!-- behaviour -->'))
+    assert.ok(!text.includes(note))
+  })
+
+  it('writes the Behaviour section on the Storybook page, without the React-only package note', () => {
+    const { mdx } = render(record, 'storybook', sources)
+    assert.ok(mdx.includes('### Behaviour'))
+    assert.ok(mdx.includes('- **It toggles**'))
+    assert.ok(!mdx.includes('<!-- behaviour -->'))
+    assert.ok(!mdx.includes('Packages:'))
+  })
+
+  it('writes the note in place of the marker on the styles page', () => {
+    const text = render(record, 'styles', sources)
+    assert.ok(text.includes(`## Guarantees\n\n${note}\n\n## The consumer owns`))
+    assert.ok(!text.includes('<!-- behaviour -->'))
+    assert.ok(!text.includes('### Behaviour'))
+  })
+
+  it('throws when the behaviour specification was not read', () => {
+    const { behaviour: _read, ...without } = sources
+    for (const target of ['react', 'storybook']) {
+      assert.match(
+        problems(() => render(record, target, without)).join('\n'),
+        /needs its behaviour specification \(widget\.feature\)/u,
+      )
+    }
+  })
+})

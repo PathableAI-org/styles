@@ -437,24 +437,50 @@ function misplacedAccessibility(markdown) {
 }
 
 /**
- * Problems of a React-only page's React target: it needs the behaviour
+ * Whether the page's React and Storybook outputs show its Behaviour section:
+ * its React implementation is public and interactive. A React-only page is one
+ * such page; so is a page whose styles implementation is static and public.
+ */
+const showsBehaviour = (page) =>
+  isPublicIn(page, 'react') && isInteractiveIn(page, 'react')
+
+/**
+ * Whether the page's styles output notes that its behaviour is React only: the
+ * styles implementation is static and public, and React's is interactive.
+ */
+const notesReactBehaviour = (page) =>
+  isStaticPublic(page, 'styles') && showsBehaviour(page)
+
+/** What a styles page shows where its source has the behaviour marker. */
+const REACT_BEHAVIOUR_NOTE =
+  'The interactive behaviour of this component is available in `@pathableai/react` only for now.'
+
+/**
+ * Problems of a page that shows a Behaviour section: it needs the behaviour
  * specification the generator read, and one marker for it to replace.
  */
 function behaviourProblems(page, sources) {
   const found = behaviourMarkers(page.markdown).length
+  const subject = isReactOnly(page)
+    ? 'a React-only page'
+    : 'a page interactive in React'
   return [
     ...(sources.behaviour === undefined
       ? [
-          `${page.slug}: a React-only page needs its behaviour specification (${page.slug}.feature) to render its Behaviour section, and none was read`,
+          `${page.slug}: ${subject} needs its behaviour specification (${page.slug}.feature) to render its Behaviour section, and none was read`,
         ]
       : []),
     ...(found === 1
       ? []
-      : [
-          `a React-only page needs exactly one "<!-- behaviour -->"; found ${found}`,
-        ]),
+      : [`${subject} needs exactly one "<!-- behaviour -->"; found ${found}`]),
   ]
 }
+
+/** The page's Behaviour section, saying which implementations it is verified in. */
+const behaviourSectionOf = (page, sources) =>
+  renderBehaviour(page.slug, sources.behaviour, {
+    reactOnlyVerified: notesReactBehaviour(page),
+  })
 
 /** Problems with the page's `<!-- accessibility -->` placeholders. */
 function accessibilityProblems(page, segments) {
@@ -823,7 +849,7 @@ function renderMarkdown(source, target, sources) {
     ...(target === 'styles' ? cssFilesProblems(page, segments, sources) : []),
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
-    ...(target === 'react' && isReactOnly(page)
+    ...(target === 'react' && showsBehaviour(page)
       ? behaviourProblems(page, sources)
       : []),
     ...(target === 'react' && sources.examples && isPublicIn(page, 'react')
@@ -873,7 +899,12 @@ function renderMarkdown(source, target, sources) {
     })
 
   const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
-  return finish(target === 'react' ? reactPage(page, output, sources) : output)
+  if (target === 'react') return finish(reactPage(page, output, sources))
+  return finish(
+    notesReactBehaviour(page)
+      ? insertBehaviour(output, REACT_BEHAVIOUR_NOTE)
+      : output,
+  )
 }
 
 /**
@@ -984,8 +1015,8 @@ export function guaranteesFor(page, block) {
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
 function reactPage(page, output, sources) {
   const reactOnly = isReactOnly(page)
-  const withBehaviour = reactOnly
-    ? insertBehaviour(output, renderBehaviour(page.slug, sources.behaviour))
+  const withBehaviour = showsBehaviour(page)
+    ? insertBehaviour(output, behaviourSectionOf(page, sources))
     : output
   const withProps =
     isPublicIn(page, 'react') && page.data.react
@@ -1293,7 +1324,7 @@ function renderMdx(page, name, sources) {
   const problems = [
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
-    ...(reactOnly ? behaviourProblems(page, sources) : []),
+    ...(showsBehaviour(page) ? behaviourProblems(page, sources) : []),
   ]
   if (problems.length > 0) throw new ComponentDocsError(problems)
   const resolved = resolveAll(segments, page.slug, 'storybook', sources)
@@ -1304,8 +1335,8 @@ function renderMdx(page, name, sources) {
     }
   }
 
-  const behaviourSection = reactOnly
-    ? renderBehaviour(page.slug, sources.behaviour)
+  const behaviourSection = showsBehaviour(page)
+    ? behaviourSectionOf(page, sources)
     : undefined
   const withBehaviour = (text) =>
     behaviourSection === undefined

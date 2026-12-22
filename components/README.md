@@ -306,6 +306,14 @@ implemented and verified separately in each package that has an implementation.
   heading), exactly when some package's `behaviour` is `interactive`, and on no
   other page. The page check rejects a marker elsewhere. It is an HTML comment,
   so no rendering shows it.
+- **Rendering**: when the React implementation is public and interactive, the
+  React page and the Storybook page show the generated Behaviour section in
+  place of the marker. A page whose styles implementation is static and public
+  shows, on its styles page, a note in that place that the behaviour is
+  available in `@pathableai/react` only for now, and its Behaviour section
+  names `@pathableai/react` as the implementation verified against the
+  `.feature` file. The guidance check fails when such a page's packed React
+  page has no Behaviour section.
 - **Exemptions**: a component page whose styles implementation is not static and
   public is exempt from the static-page rules: the
   Example, Variants and Composition sections, `styles-class`, `variants`,

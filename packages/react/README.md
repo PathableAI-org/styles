@@ -184,8 +184,10 @@ The `TextInput` component is the pilot.
   from `src/index.ts`. A static component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. An interactive component is the
   exception: client code only in the modules its page names (`Accordion`,
-  `AccordionButton` and `AccordionPanel`), which the server-safe check
-  allowlists, and its other parts and its content stay server-safe. `useId` is allowed.
+  `AccordionButton`, `AccordionPanel` and `Button`'s toggle part,
+  `ButtonToggle`), which the server-safe check allowlists, and its other parts
+  and its content stay server-safe. `Button` without `defaultPressed` or
+  `pressed` renders on the server. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy
   component, its legacy-only stories and its legacy README section in the same
   change. Legacy stories that used it keep working without it.
