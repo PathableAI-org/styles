@@ -148,6 +148,11 @@ async function expanded(page, name) {
   return control.getAttribute('aria-expanded')
 }
 
+async function pressed(page, name) {
+  const control = await button(page, name)
+  return control.getAttribute('aria-pressed')
+}
+
 export const definitions = {
   'the {example} example': async (world, example) => {
     const render = world.target.examples[example]
@@ -239,6 +244,40 @@ export const definitions = {
       isNamed,
       `expected the tab stop of the ${role} named "${name}" to be the button named "${buttonName}", but it is ${stop.label}`,
     )
+  },
+
+  'the {string} button is pressed': async ({ page }, name) => {
+    assert.equal(
+      await pressed(page, name),
+      'true',
+      `expected the button named "${name}" to have aria-pressed="true"`,
+    )
+  },
+
+  'the {string} button is not pressed': async ({ page }, name) => {
+    assert.equal(
+      await pressed(page, name),
+      'false',
+      `expected the button named "${name}" to have aria-pressed="false"`,
+    )
+  },
+
+  'every toggle button is pressed or not pressed': async ({ page }) => {
+    const toggles = await page.getByRole('button').evaluateAll((elements) =>
+      elements
+        .filter((element) => element.hasAttribute('aria-pressed'))
+        .map((element) => ({
+          name:
+            element.getAttribute('aria-label') ?? element.textContent.trim(),
+          value: element.getAttribute('aria-pressed'),
+        })),
+    )
+    for (const { name, value } of toggles) {
+      assert.ok(
+        value === 'true' || value === 'false',
+        `expected every button with aria-pressed to have aria-pressed="true" or "false", but the button "${name}" has aria-pressed="${value}"`,
+      )
+    }
   },
 
   'the {string} panel is expanded': async ({ page }, name) => {

@@ -80,9 +80,22 @@ is their self-test: it passes on a test-owned grid and fails when the grid
 ignores the arrow keys, its tab stop does not follow focus, or every button
 is a tab stop.
 
+### Toggle buttons
+
+A toggle button is a `button` with an `aria-pressed` attribute. The assertions
+`the "<name>" button is pressed` and `the "<name>" button is not pressed` pass
+when the button with exactly that accessible name has `aria-pressed="true"` or
+`aria-pressed="false"`. The invariant step `every toggle button is pressed or
+not pressed` fails on any other value and names the button and the value. The
+walk presses toggle buttons (see [Running a feature](#running-a-feature)).
+[`browser/toggle.spec.mjs`](browser/toggle.spec.mjs) is their self-test: it
+passes on test-owned toggle buttons and fails when a toggle does not flip or
+takes an invalid value.
+
 ## Targets
 
-A conformance target is `{ name, package, examples, maxOpen?, modules }`
+A conformance target is
+`{ name, package, examples, maxOpen?, configurable?, modules }`
 (see [Packages and conformance coverage](#packages-and-conformance-coverage)
 for `package`), where
 `examples` maps an example name to a function that renders it in a page and
@@ -93,9 +106,13 @@ keeps every declared target's modules inside it.
 `defineTarget` requires a non-empty list of distinct relative paths without
 `..` for every target but `reference`, which must name none because its script
 is a harness self-test. With no options a
-renderer draws its default configuration; a walk may pass `{ panels, open }`.
+renderer draws its default configuration. A target with `configurable: true`
+has examples that also take a walk configuration, `{ panels, open }`; without
+it, as by default, its examples take no options and the walk draws no random
+configuration. `defineTarget` throws when `configurable` is not a boolean.
 `maxOpen` names the examples that start with at most that many panels open,
-such as a single-open accordion. The reference target
+such as a single-open accordion; only a configurable target may name any. The
+reference target
 ([`reference/accordion.mjs`](reference/accordion.mjs)) is a reference toggle
 script with the built accordion CSS; it ships in no package. Its examples are
 named after the canonical accordion fixtures (`default`, `all-collapsed`,
@@ -174,7 +191,8 @@ The behaviour oracle is what every interactive implementation is judged
 against. [`oracle.mjs`](oracle.mjs), exported as
 `@pathableai/behaviour-harness/oracle`, lists its paths once, each with what it
 is: the behaviour specifications, the step registry and definitions,
-`walk-config.mjs`, `targets.mjs`, `target.mjs`, `axe-rules.mjs`, the
+`walk-config.mjs`, `targets.mjs`, `target.mjs`, the React target listing
+(`react-target-names.mjs`), `axe-rules.mjs`, the
 mutation-testing configuration and the contract-check rules. The root's
 `guardrailPaths` spreads the list, so a person reviews every change to it.
 
@@ -205,10 +223,13 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   tests of the `reference` Playwright project: every spec file except
   `react.spec.mjs`, so a new spec file lands there by default (the styles build
   must exist). `pnpm test` launches no browser.
-- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
-  specification, the walks and the planted faults on the `react` and
-  `react-controlled` targets (the styles build and the Storybook build must
-  exist).
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs every
+  repository behaviour specification on each `@pathableai/react` target it
+  declares (scenarios, exhaustive walks and, for a configurable target, random
+  runs), and the accordion's planted faults (the styles build and the
+  Storybook build must exist).
+- `node packages/behaviour-harness/react-target-names.mjs` prints the declared
+  React targets' names as a JSON array.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the
   `<slug>.feature` of each page interactive in any package, found through
@@ -228,7 +249,9 @@ and a summary of its wall-clock time against a 20-minute soft budget (over it
 warns and does not fail). Shard counts are set in the workflow's
 `Conformance plan` job (1 for every target) and passed to Playwright's
 `--shard` with `--fully-parallel`; raise a target's count when its job goes
-over the soft budget. Contributor guide:
+over the soft budget (a React target's in `REACT_TARGET_SHARDS`). The plan
+builds the React jobs from the declared React targets, so a new target needs no
+workflow change. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).
 
 ## Running a feature
@@ -248,15 +271,16 @@ Steps run through the registry's definitions, with the world
   then checks every applicable invariant, the markup contract and axe, in the
   initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
-  for each button with `aria-expanded`, plus `I press Enter`, `I press Space`,
-  `I press Tab` and `I press Shift+Tab`.
+  for each button with `aria-expanded` or `aria-pressed`, plus `I press Enter`,
+  `I press Space`, `I press Tab` and `I press Shift+Tab`.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.
-- **Random runs.** A seeded generator (mulberry32) draws only the
-  configuration (example, panel count, initially open panels) and each run
-  walks that configuration up to the run length. A failure prints the seed, the
-  configuration and the shortest failing sequence.
+- **Random runs.** Only a configurable target gets them. A seeded generator
+  (mulberry32) draws only the configuration (example, panel count, initially
+  open panels) and each run walks that configuration up to the run length. A
+  failure prints the seed, the configuration and the shortest failing
+  sequence.
 - **Axe.** `@axe-core/playwright` with its default rules less the page-level
   rules in [`axe-rules.mjs`](axe-rules.mjs), the set the fixture check uses.
   Any violation or incomplete result fails. It runs once per distinct DOM

@@ -15,6 +15,7 @@ export function withFault(base, fault) {
     name: base.name,
     package: base.package,
     modules: base.modules,
+    configurable: base.configurable,
     examples: Object.fromEntries(
       Object.entries(base.examples).map(([name, render]) => [
         name,

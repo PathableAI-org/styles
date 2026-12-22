@@ -87,6 +87,24 @@ export const registry = [
       'The one element with the given role and exactly the given accessible name has exactly one tabbable element inside it, as in `has one tab stop`, and it is the one button inside that element whose accessible name is exactly the given text.',
   },
   {
+    pattern: 'the {string} button is pressed',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the given text has aria-pressed="true".',
+  },
+  {
+    pattern: 'the {string} button is not pressed',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the given text has aria-pressed="false".',
+  },
+  {
+    pattern: 'every toggle button is pressed or not pressed',
+    kind: 'assertion',
+    meaning:
+      'Every button with an aria-pressed attribute has aria-pressed="true" or aria-pressed="false".',
+  },
+  {
     pattern: 'the {string} panel is expanded',
     kind: 'assertion',
     meaning:

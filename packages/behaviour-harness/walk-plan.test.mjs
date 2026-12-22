@@ -4,6 +4,8 @@ import {
   countSequences,
   drawConfiguration,
   mulberry32,
+  pressableButtonNames,
+  randomRunCount,
   sequences,
 } from './walk-plan.mjs'
 
@@ -82,4 +84,49 @@ it('an example with a maxOpen limit never draws more open panels', () => {
     })
     if (drawn.example === 'Single') assert.ok(drawn.open.length <= 1)
   }
+})
+
+/** A node as CDP's `Accessibility.getFullAXTree` gives it. */
+const node = (role, name, properties, ignored = false) => ({
+  ignored,
+  role: { value: role },
+  name: { value: name },
+  properties: properties.map((property) => ({ name: property })),
+})
+
+describe('pressableButtonNames', () => {
+  it('names each button with a pressed or expanded property, in tree order', () => {
+    assert.deepEqual(
+      pressableButtonNames([
+        node('button', 'Bold', ['focusable', 'pressed']),
+        node('button', 'Section 1', ['expanded']),
+        node('button', 'Menu', ['expanded', 'pressed']),
+      ]),
+      ['Bold', 'Section 1', 'Menu'],
+    )
+  })
+
+  it('leaves out ignored nodes, other roles and buttons with neither property', () => {
+    assert.deepEqual(
+      pressableButtonNames([
+        node('button', 'Hidden', ['pressed'], true),
+        node('checkbox', 'Check', ['pressed']),
+        node('combobox', 'Choose', ['expanded']),
+        node('button', 'Plain', ['focusable']),
+        { ignored: false },
+      ]),
+      [],
+    )
+  })
+})
+
+describe('randomRunCount', () => {
+  it('is the bounded number of runs for a configurable target', () => {
+    assert.equal(randomRunCount({ configurable: true }, { runs: 5 }), 5)
+  })
+
+  it('is none for a target that is not configurable', () => {
+    assert.equal(randomRunCount({ configurable: false }, { runs: 5 }), 0)
+    assert.equal(randomRunCount({}, { runs: 5 }), 0)
+  })
 })

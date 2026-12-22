@@ -69,3 +69,18 @@ test('the tab stop assertions match no entry for another container', () => {
     assert.throws(() => match(text), /matches 0 registry entries/u)
   }
 })
+
+test('each pressed-state step matches exactly one registry entry', () => {
+  for (const pattern of [
+    'the {string} button is pressed',
+    'the {string} button is not pressed',
+  ]) {
+    const found = match(pattern.replace('{string}', '"Bold"'))
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), ['Bold'])
+  }
+  assert.equal(
+    match('every toggle button is pressed or not pressed').pattern,
+    'every toggle button is pressed or not pressed',
+  )
+})

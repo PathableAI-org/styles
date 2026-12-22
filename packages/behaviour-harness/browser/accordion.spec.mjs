@@ -126,6 +126,7 @@ for (const example of Object.keys(declared.examples)) {
       name: declared.name,
       package: declared.package,
       modules: declared.modules,
+      configurable: declared.configurable,
       examples: { [example]: declared.examples[example] },
       maxOpen: Object.hasOwn(declared.maxOpen, example)
         ? { [example]: declared.maxOpen[example] }

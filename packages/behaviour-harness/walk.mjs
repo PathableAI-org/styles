@@ -4,8 +4,9 @@
  *
  * - The exhaustive walk tries every sequence over the page's actions up to
  *   the configured length on the example's default rendering.
- * - Seeded random runs draw configurations (example, panel count, initial
- *   open set) and walk each one up to the random-run length.
+ * - Seeded random runs, on a configurable target only, draw configurations
+ *   (example, panel count, initial open set) and walk each one up to the
+ *   random-run length.
  *
  * Each sequence starts from a fresh render. Lengths are tried in increasing
  * order and a configuration stops at its first failure, so the failing
@@ -14,9 +15,15 @@
  */
 
 import { contractForFeature } from './markup-contract.mjs'
-import { drawConfiguration, mulberry32, sequences } from './walk-plan.mjs'
+import {
+  drawConfiguration,
+  mulberry32,
+  pressableButtonNames,
+  randomRunCount,
+  sequences,
+} from './walk-plan.mjs'
 
-/** The key steps every walk may use, besides one press per expandable button. */
+/** The key steps every walk may use, besides one press per button below. */
 const KEY_STEPS = [
   'I press Enter',
   'I press Space',
@@ -26,21 +33,14 @@ const KEY_STEPS = [
 
 /**
  * The action alphabet of the rendered page: a press step for each button with
- * aria-expanded (by accessible name, as the browser computes it), then the key
- * steps.
+ * aria-expanded or aria-pressed (by accessible name, as the browser computes
+ * it), then the key steps.
  */
 export async function actionAlphabet(page) {
   const cdp = await page.context().newCDPSession(page)
   try {
     const { nodes } = await cdp.send('Accessibility.getFullAXTree')
-    const names = nodes
-      .filter(
-        (node) =>
-          !node.ignored &&
-          node.role?.value === 'button' &&
-          node.properties?.some((property) => property.name === 'expanded'),
-      )
-      .map((node) => node.name?.value ?? '')
+    const names = pressableButtonNames(nodes)
     return [
       ...names.map((name) => `I press the "${name}" button`),
       ...KEY_STEPS,
@@ -161,8 +161,8 @@ function formatFailure({ target, example, header, configuration, failure }) {
 }
 
 /**
- * Walks every target of a feature: the exhaustive walk of each example, then
- * the seeded random runs. Returns one formatted failure per failing walk.
+ * Walks every target of a feature: the exhaustive walk of each example, then,
+ * for a configurable target, the seeded random runs. Returns one formatted failure per failing walk.
  *
  * @param {any} page A Playwright page.
  * @param {ReturnType<import('./feature.mjs').loadFeature>} model
@@ -208,7 +208,8 @@ export async function walkFeature(
       }
     }
     const random = mulberry32(bounds.seed)
-    for (let run = 1; run <= bounds.runs; run += 1) {
+    const runs = randomRunCount(target, bounds)
+    for (let run = 1; run <= runs; run += 1) {
       const drawn = drawConfiguration(random, {
         examples,
         maxPanels: bounds.maxPanels,

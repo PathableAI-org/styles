@@ -11,6 +11,7 @@ import { defineTarget } from '../target.mjs'
 
 export const selfTest = defineTarget({
   name: 'reference',
+  configurable: true,
   examples: {
     Accordion: (page, options = {}) =>
       renderReferenceAccordion(page, { ...options, multiple: false }),
