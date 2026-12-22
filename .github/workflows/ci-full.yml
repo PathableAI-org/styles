@@ -1040,9 +1040,11 @@ jobs:
   # are mounted by their stories. One job per target and shard; each test
   # title in react.spec.mjs names exactly one target ("the <target> target"),
   # so the targets' greps select disjoint tests that together make up the
-  # file. A 30-minute hard timeout bounds each job and its summary reports
-  # the wall-clock time against the soft budget. CI
-  # result requires them.
+  # file. Each job runs its tests on 4 Playwright workers, one per vCPU of
+  # ubuntu-latest, so its walks run side by side (the config's default is 1;
+  # each worker serves Storybook on its own port). A 30-minute hard timeout
+  # bounds each job and its summary reports the wall-clock time against the
+  # soft budget. CI result requires them.
   behaviour-harness-react:
     needs: [changes, conformance-plan]
     if: needs.conformance-plan.outputs.run == 'true'
@@ -1064,7 +1066,7 @@ jobs:
       - name: Build Storybook
         run: pnpm --filter @pathable/storybook build
       - name: Behaviour harness React target tests
-        run: pnpm --filter @pathableai/behaviour-harness test:browser:react --grep "the ${{ matrix.target }} target" --shard=${{ matrix.shard }}/${{ matrix.shards }} --fully-parallel
+        run: pnpm --filter @pathableai/behaviour-harness test:browser:react --grep "the ${{ matrix.target }} target" --shard=${{ matrix.shard }}/${{ matrix.shards }} --fully-parallel --workers=4
       - name: Report wall-clock time
         if: always()
         uses: ./.github/actions/conformance-time

@@ -341,8 +341,11 @@ target). `CI result` requires them all. Each job has a hard 30-minute timeout
 and a summary of its wall-clock time against a 20-minute soft budget (over it
 warns and does not fail). Shard counts are set in the workflow's
 `Conformance plan` job (1 for every target) and passed to Playwright's
-`--shard` with `--fully-parallel`; raise a target's count when its job goes
-over the soft budget (a React target's in `REACT_TARGET_SHARDS`). The plan
+`--shard` with `--fully-parallel`. The React target jobs also pass
+`--workers=4`, one worker per vCPU of the runner, so their tests run side by
+side; the config's default, and the reference jobs', is 1 worker. Raise a
+target's shard count when its job goes over the soft budget (a React target's
+in `REACT_TARGET_SHARDS`). The plan
 builds the React jobs from the declared React targets, so a new target needs no
 workflow change. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).
