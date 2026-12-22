@@ -229,10 +229,17 @@ From the repository root:
   specifications on the reference target in a real browser, after
   `pnpm --filter @pathableai/styles build`.
 - `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
-  `react` project (`react.spec.mjs`), the specifications on the `react` and
-  `react-controlled` targets, after
+  `react` project (`react.spec.mjs`), every specification on each
+  `@pathableai/react` target it declares, after
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
+
+To run a second component's React targets, declare them in
+[`targets.mjs`](../../packages/behaviour-harness/targets.mjs) with `package`
+`@pathableai/react` and tag its specification with `@target:<name>` for each.
+`react.spec.mjs` then runs its scenarios and the exhaustive walk on each
+example, and the random runs for a `configurable` target; CI adds a job for
+each target name. Neither needs a change.
 
 CI runs the reference target in the `Behaviour harness (shard <n>/<count>)`
 jobs and each React target in its own `Behaviour harness (<target> target,
@@ -244,7 +251,11 @@ annotation and does not fail the job. The timeout, the budget and each
 target's shard count are set once, in the `Conformance plan` job of
 `.github/workflows/ci-full.yml`. A shard count is 1 for every target and uses
 Playwright's built-in `--shard`; raise a target's count when its job's
-wall-clock time goes over the soft budget (the warning says so). The jobs run
+wall-clock time goes over the soft budget (the warning says so): for a React
+target, through its entry in `REACT_TARGET_SHARDS`. The plan reads the React
+targets from the harness
+([`react-target-names.mjs`](../../packages/behaviour-harness/react-target-names.mjs)).
+The jobs run
 on every pull request and merge-queue run whose changed paths can affect
 conformance, and all targets run together because they share the
 specification; any other pull request skips them and the `Conformance plan`

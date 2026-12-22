@@ -70,6 +70,7 @@ const fixtures = accordionFixtures()
  */
 export const reference = defineTarget({
   name: 'reference',
+  configurable: true,
   examples: Object.fromEntries(
     Object.keys(accordionFixtureConfigurations).map((state) => [
       state,
@@ -132,6 +133,7 @@ function reactTarget(name, controlled) {
     name,
     package: '@pathableai/react',
     modules: reactAccordionModules,
+    configurable: true,
     examples: Object.fromEntries(
       Object.keys(accordionFixtureConfigurations).map((state) => [
         state,

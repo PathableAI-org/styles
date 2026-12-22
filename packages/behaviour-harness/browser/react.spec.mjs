@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { repositoryFeaturePaths } from '../check.mjs'
 import { loadFeature } from '../feature.mjs'
@@ -12,21 +13,31 @@ import { walkBounds } from '../walk-config.mjs'
 import { withFault } from './plant-fault.mjs'
 
 // The React targets load the built Storybook (`pnpm --filter @pathable/storybook
-// build`) over HTTP. Both run the whole accordion specification, as the
-// reference target does in accordion.spec.mjs, split into one test per part for
-// the reason given there. V-001 covers `react`, V-002 `react-controlled`.
+// build`) over HTTP. They run every repository behaviour specification on each
+// `@pathableai/react` target it declares, as the reference target runs the
+// accordion's in accordion.spec.mjs, split into one test per part for the
+// reason given there. On the accordion, V-001 covers `react`, V-002
+// `react-controlled`.
+
+/** Each repository behaviour specification, with every declared target. */
+const specifications = repositoryFeaturePaths().map((path) => ({
+  path,
+  slug: basename(path, '.feature'),
+  model: loadFeature(readFileSync(path, 'utf8'), path),
+}))
 
 /** The repository accordion specification, with every declared target. */
 function repositoryAccordion() {
-  const paths = repositoryFeaturePaths().filter((path) =>
-    path.endsWith('accordion.feature'),
-  )
-  expect(paths).toHaveLength(1)
-  return loadFeature(readFileSync(paths[0], 'utf8'), paths[0])
+  const found = specifications.filter(({ slug }) => slug === 'accordion')
+  expect(found).toHaveLength(1)
+  return found[0].model
 }
 
-/** The specification governing `targets` alone. */
-const governing = (...targets) => ({ ...repositoryAccordion(), targets })
+/** `model` governing `targets` alone. */
+const governingOf = (model, ...targets) => ({ ...model, targets })
+
+/** The accordion specification governing `targets` alone. */
+const governing = (...targets) => governingOf(repositoryAccordion(), ...targets)
 
 /** `target` with only `example`. */
 const only = (target, example) =>
@@ -34,60 +45,74 @@ const only = (target, example) =>
     name: target.name,
     package: target.package,
     modules: target.modules,
+    configurable: target.configurable,
     examples: { [example]: target.examples[example] },
-    maxOpen: Object.hasOwn(target.maxOpen, example)
+    maxOpen: Object.hasOwn(target.maxOpen ?? {}, example)
       ? { [example]: target.maxOpen[example] }
       : {},
   })
 
-for (const [claim, target] of [
-  ['V-001', react],
-  ['V-002', reactControlled],
-]) {
-  test(`${claim}: the repository accordion specification declares the ${target.name} target`, () => {
+/** The accordion's claim for each of its React targets. */
+const ACCORDION_CLAIMS = { react: 'V-001', 'react-controlled': 'V-002' }
+
+for (const target of [react, reactControlled]) {
+  test(`${ACCORDION_CLAIMS[target.name]}: the repository accordion specification declares the ${target.name} target`, () => {
     expect(repositoryAccordion().targets).toContain(target)
   })
+}
 
-  test(`${claim}: the repository accordion scenarios pass on the ${target.name} target`, async ({
-    page,
-  }) => {
-    test.setTimeout(1_800_000)
-    expect(await runScenarios(page, governing(target))).toEqual([])
-  })
+for (const { slug, model } of specifications) {
+  for (const target of model.targets.filter(
+    (each) => each.package === '@pathableai/react',
+  )) {
+    const claim = slug === 'accordion' && ACCORDION_CLAIMS[target.name]
+    const prefix = claim ? `${claim}: ` : ''
+    // Titles must be unique; the accordion's name no specification in them.
+    const of = slug === 'accordion' ? '' : ` of the ${slug} specification`
 
-  for (const example of Object.keys(target.examples)) {
-    test(`${claim}: the exhaustive walk on the "${example}" example passes on the ${target.name} target with default bounds`, async ({
+    test(`${prefix}the repository ${slug} scenarios pass on the ${target.name} target`, async ({
       page,
     }) => {
       test.setTimeout(1_800_000)
+      expect(await runScenarios(page, governingOf(model, target))).toEqual([])
+    })
+
+    for (const example of Object.keys(target.examples)) {
+      test(`${prefix}the exhaustive walk on the "${example}" example${of} passes on the ${target.name} target with default bounds`, async ({
+        page,
+      }) => {
+        test.setTimeout(1_800_000)
+        const services = { runner: createRunner(), axe: createAxeChecker() }
+        expect(
+          await walkFeature(
+            page,
+            governingOf(model, only(target, example)),
+            { ...walkBounds(), runs: 0 },
+            services,
+          ),
+        ).toEqual([])
+      })
+    }
+
+    if (!target.configurable) continue
+
+    test(`${prefix}the seeded random runs${of} pass on the ${target.name} target with default bounds`, async ({
+      page,
+    }) => {
+      test.setTimeout(1_800_000)
+      // Length 0 walks only each example's initial state, which the exhaustive
+      // walks above cover, so this test adds only the random runs.
       const services = { runner: createRunner(), axe: createAxeChecker() }
       expect(
         await walkFeature(
           page,
-          governing(only(target, example)),
-          { ...walkBounds(), runs: 0 },
+          governingOf(model, target),
+          { ...walkBounds(), length: 0 },
           services,
         ),
       ).toEqual([])
     })
   }
-
-  test(`${claim}: the seeded random runs pass on the ${target.name} target with default bounds`, async ({
-    page,
-  }) => {
-    test.setTimeout(1_800_000)
-    // Length 0 walks only each example's initial state, which the exhaustive
-    // walks above cover, so this test adds only the random runs.
-    const services = { runner: createRunner(), axe: createAxeChecker() }
-    expect(
-      await walkFeature(
-        page,
-        governing(target),
-        { ...walkBounds(), length: 0 },
-        services,
-      ),
-    ).toEqual([])
-  })
 }
 
 // Each fault is planted after React commits, in a listener on the document

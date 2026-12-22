@@ -22,6 +22,44 @@ export function mulberry32(seed) {
 }
 
 /**
+ * The accessible names of the buttons a walk presses: each node that is not
+ * ignored, has the role button and has an `expanded` or a `pressed` property,
+ * in the tree's order.
+ *
+ * @param {Array<{
+ *   ignored?: boolean,
+ *   role?: { value?: string },
+ *   name?: { value?: string },
+ *   properties?: Array<{ name: string }>,
+ * }>} nodes The nodes of CDP's `Accessibility.getFullAXTree`.
+ * @returns {string[]}
+ */
+export function pressableButtonNames(nodes) {
+  return nodes
+    .filter(
+      (node) =>
+        !node.ignored &&
+        node.role?.value === 'button' &&
+        node.properties?.some(
+          (property) =>
+            property.name === 'expanded' || property.name === 'pressed',
+        ),
+    )
+    .map((node) => node.name?.value ?? '')
+}
+
+/**
+ * How many seeded random runs a target gets: a configurable target's examples
+ * take a drawn configuration, and any other gets none.
+ *
+ * @param {{ configurable?: boolean }} target
+ * @param {{ runs: number }} bounds
+ */
+export function randomRunCount(target, bounds) {
+  return target.configurable ? bounds.runs : 0
+}
+
+/**
  * How many non-empty sequences up to `maxLength` there are over `alphabetSize`
  * actions: the sum of alphabetSize^k for k from 1 to maxLength.
  */

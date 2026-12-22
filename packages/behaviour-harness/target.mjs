@@ -30,14 +30,18 @@ export const packageOfImplementation = (key) => `@pathableai/${key}`
  *   name: string,
  *   examples: Record<string, (page: any, options?: { panels?: number, open?: number[] }) => Promise<void>>,
  *   maxOpen?: Record<string, number>,
+ *   configurable?: boolean,
  *   modules?: string[],
  *   package?: string,
  * }} Target
  *
- * An example renders its default configuration when it gets no options; an
- * invariant walk may pass a panel count and the 1-based panels that start
- * open. `maxOpen` names the examples that start with at most that many panels
- * open, such as a single-open accordion, so a walk draws no larger set.
+ * An example renders its default configuration when it gets no options. A
+ * `configurable` target's examples also take a walk configuration, a panel
+ * count and the 1-based panels that start open, so an invariant walk draws
+ * random ones; any other target's examples take no options. `maxOpen` names
+ * the examples that start with at most that many panels open, such as a
+ * single-open accordion, so a walk draws no larger set; only a configurable
+ * target may name any.
  * `modules` are the repository-relative POSIX paths of the behaviour modules
  * the target implements. Every target but `reference` names at least one;
  * `reference` names none, because its script is a harness self-test. The
@@ -68,7 +72,18 @@ export function defineTarget(target) {
       )
     }
   }
+  const { configurable } = target
+  if (configurable !== undefined && typeof configurable !== 'boolean') {
+    throw new Error(
+      `configurable of the target "${target.name}" must be a boolean`,
+    )
+  }
   const { maxOpen = {} } = target
+  if (!configurable && Object.keys(maxOpen).length > 0) {
+    throw new Error(
+      `the target "${target.name}" is not configurable, so maxOpen bounds nothing`,
+    )
+  }
   for (const [name, limit] of Object.entries(maxOpen)) {
     if (!Object.hasOwn(examples, name)) {
       throw new Error(

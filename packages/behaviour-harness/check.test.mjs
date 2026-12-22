@@ -165,6 +165,36 @@ test('defineTarget rejects a bad shape', () => {
   assert.throws(() => defineTarget({ name: 'x', examples: { a: 1 } }))
 })
 
+test('defineTarget takes only a boolean configurable', () => {
+  const base = { name: 'reference', examples: { A: async () => {} } }
+  for (const configurable of [true, false]) {
+    assert.equal(
+      defineTarget({ ...base, configurable }).configurable,
+      configurable,
+    )
+  }
+  for (const configurable of ['true', 1, 0, null]) {
+    assert.throws(
+      () => defineTarget({ ...base, configurable }),
+      /configurable .* must be a boolean/u,
+    )
+  }
+})
+
+test('defineTarget rejects maxOpen on a target that is not configurable', () => {
+  const base = {
+    name: 'reference',
+    examples: { A: async () => {} },
+    maxOpen: { A: 1 },
+  }
+  assert.throws(() => defineTarget(base), /is not configurable/u)
+  assert.throws(
+    () => defineTarget({ ...base, configurable: false }),
+    /is not configurable/u,
+  )
+  assert.doesNotThrow(() => defineTarget({ ...base, configurable: true }))
+})
+
 test('the real registry and definitions pass', () => {
   assert.deepEqual(checkRegistry(), [])
 })

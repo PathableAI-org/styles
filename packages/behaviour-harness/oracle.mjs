@@ -39,6 +39,10 @@ export const oraclePaths = [
     kind: 'conformance target contract',
   },
   {
+    pattern: 'packages/behaviour-harness/react-target-names.mjs',
+    kind: 'React conformance target listing',
+  },
+  {
     pattern: 'packages/behaviour-harness/axe-rules.mjs',
     kind: 'shared accessibility rule definition',
   },

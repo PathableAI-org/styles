@@ -493,8 +493,9 @@ review from them, because required code-owner review is off:
   `packages/behaviour-harness/oracle.mjs` and spread into `guardrailPaths`:
   the behaviour specifications (`components/pages/*.feature`), the step
   registry and definitions, `walk-config.mjs`, `targets.mjs`, `target.mjs`,
-  `axe-rules.mjs`, the mutation-testing configuration and the contract-check
-  rules; and the oracle's own files, `oracle.mjs` and `oracle-guard.mjs`
+  the React target listing (`react-target-names.mjs`), `axe-rules.mjs`, the
+  mutation-testing configuration and the contract-check rules; and the
+  oracle's own files, `oracle.mjs` and `oracle-guard.mjs`
 
 The Oracle guard, a job of CI Full (`.github/workflows/ci-full.yml`) that
 `CI result` requires, also fails a pull request that changes an oracle path

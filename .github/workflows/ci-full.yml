@@ -879,8 +879,14 @@ jobs:
   # Decides whether the conformance jobs run and builds their matrices. It
   # holds the only conformance settings: the hard timeout, the soft budget and
   # each target's shard count (Playwright's built-in --shard). Raise a
-  # target's shard count when it outgrows the soft budget. Its summary says
-  # whether conformance runs and why. CI result requires it.
+  # target's shard count when it outgrows the soft budget: REFERENCE_SHARDS
+  # for the reference target, and for a React target its entry in
+  # REACT_TARGET_SHARDS, a JSON object of counts by target name (REACT_SHARDS
+  # for a target with no entry). The React targets themselves are those the
+  # behaviour harness declares for @pathableai/react, read from it when
+  # conformance runs; a skipped run installs nothing and writes a placeholder
+  # React matrix. Its summary says whether conformance runs and why. CI result
+  # requires it.
   conformance-plan:
     needs: changes
     name: Conformance plan
@@ -890,6 +896,10 @@ jobs:
       reference: ${{ steps.plan.outputs.reference }}
       react: ${{ steps.plan.outputs.react }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.conformance == 'true'
+      - uses: ./.github/actions/setup
+        if: needs.changes.outputs.conformance == 'true'
       - name: Plan conformance
         id: plan
         env:
@@ -897,17 +907,25 @@ jobs:
           SOFT_BUDGET_MINUTES: 20
           REFERENCE_SHARDS: 1
           REACT_SHARDS: 1
-          REACT_CONTROLLED_SHARDS: 1
+          REACT_TARGET_SHARDS: '{}'
           RUN: ${{ needs.changes.outputs.conformance }}
           EVENT: ${{ github.event_name }}
         run: |
-          for name in REFERENCE_SHARDS REACT_SHARDS REACT_CONTROLLED_SHARDS; do
-            value="${!name}"
-            if ! [[ "$value" =~ ^[1-9][0-9]*$ ]]; then
-              echo "$name must be a positive integer, got '$value'." >&2
+          set -euo pipefail
+          positive() {
+            # positive <name> <value>
+            if ! [[ "$2" =~ ^[1-9][0-9]*$ ]]; then
+              echo "$1 must be a positive integer, got '$2'." >&2
               exit 1
             fi
-          done
+          }
+          positive REFERENCE_SHARDS "$REFERENCE_SHARDS"
+          positive REACT_SHARDS "$REACT_SHARDS"
+          if ! jq -e 'type == "object" and all(.[]; type == "number" and . >= 1 and . == floor)' \
+            <<< "$REACT_TARGET_SHARDS" > /dev/null; then
+            echo "REACT_TARGET_SHARDS must be a JSON object of positive integers, got '$REACT_TARGET_SHARDS'." >&2
+            exit 1
+          fi
           include() {
             # include <target or empty> <shards>
             local target="$1" shards="$2" out="" shard
@@ -923,9 +941,32 @@ jobs:
           }
           # The matrices are written even when conformance skips, so a
           # matrix is never empty.
+          react=""
+          react_shards=""
+          if [ "$RUN" = "true" ]; then
+            names="$(node packages/behaviour-harness/react-target-names.mjs)"
+            if [ "$(jq 'length' <<< "$names")" -eq 0 ]; then
+              echo "The behaviour harness declares no React target, so there is nothing to run." >&2
+              exit 1
+            fi
+            unknown="$(jq -r --argjson names "$names" 'keys - $names | join(", ")' <<< "$REACT_TARGET_SHARDS")"
+            if [ -n "$unknown" ]; then
+              echo "REACT_TARGET_SHARDS names no declared React target: $unknown." >&2
+              exit 1
+            fi
+            targets="$(jq -r '.[]' <<< "$names")"
+            for target in $targets; do
+              shards="$(jq -r --arg target "$target" --argjson default "$REACT_SHARDS" '.[$target] // $default' <<< "$REACT_TARGET_SHARDS")"
+              react="${react:+$react,}$(include "$target" "$shards")"
+              react_shards="${react_shards}, ${target} ${shards}"
+            done
+          else
+            # No job reads it: a placeholder that needs no checkout.
+            react="$(include skipped 1)"
+          fi
           echo "run=$RUN" >> "$GITHUB_OUTPUT"
           echo "reference={\"include\":[$(include '' "$REFERENCE_SHARDS")]}" >> "$GITHUB_OUTPUT"
-          echo "react={\"include\":[$(include react "$REACT_SHARDS"),$(include react-controlled "$REACT_CONTROLLED_SHARDS")]}" >> "$GITHUB_OUTPUT"
+          echo "react={\"include\":[$react]}" >> "$GITHUB_OUTPUT"
           # Each outcome is also written as an annotation, which the API can
           # read.
           if [ "$RUN" = "true" ]; then
@@ -937,7 +978,7 @@ jobs:
               echo
               echo "- Hard timeout: ${TIMEOUT_MINUTES} minutes"
               echo "- Soft budget: ${SOFT_BUDGET_MINUTES} minutes (a warning, never a failure)"
-              echo "- Shards: reference ${REFERENCE_SHARDS}, react ${REACT_SHARDS}, react-controlled ${REACT_CONTROLLED_SHARDS}"
+              echo "- Shards: reference ${REFERENCE_SHARDS}${react_shards}"
             } >> "$GITHUB_STEP_SUMMARY"
           else
             if [ "$EVENT" = "push" ]; then
@@ -994,13 +1035,13 @@ jobs:
           timeout_minutes: ${{ matrix.timeout }}
           label: Behaviour harness (shard ${{ matrix.shard }}/${{ matrix.shards }})
 
-  # Runs the behaviour specifications' browser tests on each React target
-  # (`react` and `react-controlled`) against the built Storybook, where
-  # `@pathableai/react`'s accordion is mounted by its conformance stories. One
-  # job per target and shard; each test title in react.spec.mjs names exactly
-  # one target ("the <target> target"), so the two greps select disjoint tests
-  # that together make up the file. A 30-minute hard timeout bounds each job
-  # and its summary reports the wall-clock time against the soft budget. CI
+  # Runs the behaviour specifications' browser tests on each declared React
+  # target against the built Storybook, where `@pathableai/react`'s components
+  # are mounted by their stories. One job per target and shard; each test
+  # title in react.spec.mjs names exactly one target ("the <target> target"),
+  # so the targets' greps select disjoint tests that together make up the
+  # file. A 30-minute hard timeout bounds each job and its summary reports
+  # the wall-clock time against the soft budget. CI
   # result requires them.
   behaviour-harness-react:
     needs: [changes, conformance-plan]
