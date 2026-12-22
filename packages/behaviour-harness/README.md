@@ -29,9 +29,11 @@ Doc strings, `Rule` and `Background` are allowed. Every step, `Background`
 included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
 ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
-optional first `given` step: a walk runs its steps after every action, so an
-action there would change the state it observes. It may not sit under a
-`Background` with steps, which a walk does not run.
+optional first `the {example} example` step: a walk runs its steps after every
+action, so an action there would change the state it observes. A walk renders
+each example in the default viewport only, so an invariant may not name its
+example at a narrow viewport. It may not sit under a `Background` with steps,
+which a walk does not run.
 
 ## The step registry
 
@@ -91,6 +93,97 @@ walk presses toggle buttons (see [Running a feature](#running-a-feature)).
 [`browser/toggle.spec.mjs`](browser/toggle.spec.mjs) is their self-test: it
 passes on test-owned toggle buttons and fails when a toggle does not flip or
 takes an invalid value.
+
+### Live regions
+
+A live region is an element whose role, explicit (with fallback) or implicit,
+is `status`, `alert`, `log`, `marquee` or `timer`; an `<output>` element is one
+by its implicit role `status`. An element with `aria-live` and no such role is
+not found by these steps. A region's politeness is its `aria-live` value when
+it has the attribute, and otherwise `assertive` for `alert`, `polite` for
+`status` and `log` and `off` for `marquee` and `timer`. The `politeness`
+parameter type accepts `polite`, `assertive` and `off`.
+
+Three assertions observe a live region as DOM state, not what a screen reader
+announces:
+
+- `the "<name>" live region says "<text>"` passes when the region's text
+  content, with runs of whitespace collapsed to one space and trimmed, is
+  exactly that text.
+- `the "<name>" live region is empty` passes when that text is empty.
+- `the "<name>" live region is {politeness}` passes when the region has that
+  politeness. An `aria-live` value other than the three never does.
+
+Each looks, among the live regions not hidden from the accessibility tree, for
+the one whose accessible name is exactly the given text. They fail when none or
+several have that name. A region is hidden by the `hidden` attribute,
+`aria-hidden="true"` on it or an ancestor, `display: none` or
+`visibility: hidden`; when only a hidden region has the name, the step fails as
+hidden, and its message says that a shown region whose name matches only with
+its hidden content (such as an `aria-hidden` part of its label) fails the same
+way. A visually hidden, clipped region is not hidden. The walk is unchanged.
+[`browser/live-region.spec.mjs`](browser/live-region.spec.mjs) is their
+self-test: it passes on test-owned live regions and fails when the text is not
+written or goes elsewhere, the politeness changes, the region is hidden or
+duplicated, or it loses its live-region role.
+
+### Popups and portals
+
+A popup is an element with the role `dialog`, `listbox`, `menu` or `tooltip`
+(the `popup` parameter type), and its owner is a `button` or a `combobox` (the
+`owner` parameter type). The steps find a popup wherever it is rendered: inside
+the component, in the top layer, or in a portal appended to `document.body`.
+
+Five assertions observe popups and their owners:
+
+- `the "<name>" {owner} controls the "<name>" {popup}` passes when the owner
+  names exactly one id in `aria-controls`, exactly one element in the document
+  has that id, and that element has the popup role and accessible name. The
+  popup may be hidden.
+- `the "<name>" {owner} is described by the "<name>" tooltip` passes when the
+  owner lists in `aria-describedby` the id of the one element with the role
+  `tooltip` and that accessible name, and no other element has that id. The
+  tooltip may be hidden.
+- `the "<name>" {popup} is open` passes when, among popups of that role not
+  hidden from the accessibility tree, exactly one has the name and it is
+  visible. When only a hidden one has the name, the step fails as closed.
+- `the "<name>" {popup} is closed` passes when no element with that role and
+  name is visible. The popup may be absent from the page.
+- `the "<name>" {popup} is in the top layer` passes when the popup, found as
+  for `is open`, is a shown popover (`:popover-open`) or a dialog opened with
+  `showModal` (`:modal`).
+
+The owner must not be hidden from the accessibility tree; the step fails when
+none or several have the name. An element is hidden from the accessibility tree
+as for the live-region steps. No step hovers over an element or clicks outside
+a popup, and the walk does not check these steps unless a feature uses them in
+an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
+their self-test: it passes on test-owned popups and fails when an
+`aria-controls` or `aria-describedby` reference is missing or wrong, an id is
+duplicated, the popup has another role or name, never opens, opens outside the
+top layer, opens without being visible or twice, is hidden with `aria-hidden`
+or stays visible when closed, a tooltip has no id or shares its name, or the
+owner is missing or duplicated.
+
+### Narrow viewports
+
+Two `given` steps name an example, each setting the viewport before the example
+renders, so a component that reads the width as it initialises sees it:
+
+- `the "<name>" example` renders in the default viewport, 1280 CSS pixels wide
+  by 720 high.
+- `the "<name>" example at a narrow viewport` renders in a narrow viewport, 320
+  CSS pixels wide (the WCAG 1.4.10 reflow width) by 720 high.
+
+What differs at the narrow width is asserted as DOM or ARIA state with the
+other assertions, such as `the "<name>" panel is collapsed`. Each render sets
+its own size, so a narrow scenario does not affect a later one. Walks render
+only in the default viewport. No step resizes a rendered page or sets another
+width. [`browser/viewport.spec.mjs`](browser/viewport.spec.mjs) is the
+self-test: it passes on a test-owned group of links that starts collapsed below
+480 pixels, and fails when the group ignores the width or is always collapsed,
+and when its links are shown while it is collapsed or hidden while it is
+expanded.
 
 ## Targets
 
@@ -263,8 +356,11 @@ target). `CI result` requires them all. Each job has a hard 30-minute timeout
 and a summary of its wall-clock time against a 20-minute soft budget (over it
 warns and does not fail). Shard counts are set in the workflow's
 `Conformance plan` job (1 for every target) and passed to Playwright's
-`--shard` with `--fully-parallel`; raise a target's count when its job goes
-over the soft budget (a React target's in `REACT_TARGET_SHARDS`). The plan
+`--shard` with `--fully-parallel`. The React target jobs also pass
+`--workers=4`, one worker per vCPU of the runner, so their tests run side by
+side; the config's default, and the reference jobs', is 1 worker. Raise a
+target's shard count when its job goes over the soft budget (a React target's
+in `REACT_TARGET_SHARDS`). The plan
 builds the React jobs from the declared React targets, so a new target needs no
 workflow change. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).

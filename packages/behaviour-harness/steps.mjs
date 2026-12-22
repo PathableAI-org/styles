@@ -106,7 +106,8 @@ export function checkSteps(feature, file, registry, parameterTypes) {
 
 /**
  * Checks that each `@invariant` scenario only observes: an optional first
- * step of kind `given`, which names the example, then steps of kind
+ * step `the {example} example`, which names the example (a walk renders only in
+ * the default viewport, so no other `given` may), then steps of kind
  * `assertion`, and no Background with steps above it. A walk runs an invariant's steps after every action, so an
  * action or a second render there would change the state it observes.
  *
@@ -134,15 +135,16 @@ export function checkInvariantSteps(feature, file, registry, parameterTypes) {
       // Undefined and ambiguous steps are reported by checkSteps.
       if (matches.length !== 1) continue
       const kind = kinds.get(matches[0].pattern)
-      if (kind === 'assertion' || (kind === 'given' && index === 0)) continue
-      problems.push({
-        file,
-        line: step.line,
-        message:
-          kind === 'given'
-            ? `the @invariant scenario "${invariant.name}" may name its example only in its first step`
-            : `the @invariant scenario "${invariant.name}" uses the ${kind} step "${step.text}"; an invariant may only assert`,
-      })
+      const namesExample = matches[0].pattern === 'the {example} example'
+      if (kind === 'assertion' || (namesExample && index === 0)) continue
+      let message = `the @invariant scenario "${invariant.name}" uses the ${kind} step "${step.text}"; an invariant may only assert`
+      if (kind === 'given') {
+        message =
+          index === 0
+            ? `the @invariant scenario "${invariant.name}" uses the step "${step.text}", but a walk renders each example in the default viewport only, so an invariant may name its example only with \`the {example} example\``
+            : `the @invariant scenario "${invariant.name}" may name its example only in its first step`
+      }
+      problems.push({ file, line: step.line, message })
     }
   }
   return problems

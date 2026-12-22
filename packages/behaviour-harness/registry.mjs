@@ -35,6 +35,23 @@ export const parameterTypes = [
     meaning:
       'The ARIA role of a container that holds focus: dialog, navigation, group or grid.',
   },
+  {
+    name: 'politeness',
+    regexp: /polite|assertive|off/,
+    meaning: 'The politeness of a live region: polite, assertive or off.',
+  },
+  {
+    name: 'owner',
+    regexp: /button|combobox/,
+    meaning:
+      'The ARIA role of a control that owns a popup: button or combobox.',
+  },
+  {
+    name: 'popup',
+    regexp: /dialog|listbox|menu|tooltip/,
+    meaning:
+      'The ARIA role of a popup element: dialog, listbox, menu or tooltip.',
+  },
 ]
 
 /** The step vocabulary, in the order the documentation lists it. */
@@ -43,7 +60,13 @@ export const registry = [
     pattern: 'the {example} example',
     kind: 'given',
     meaning:
-      'The page shows the named example, as the conformance target under test renders it. Nothing is focused.',
+      'The page shows the named example, as the conformance target under test renders it in the default viewport, 1280 CSS pixels wide by 720 high. Nothing is focused.',
+  },
+  {
+    pattern: 'the {example} example at a narrow viewport',
+    kind: 'given',
+    meaning:
+      'The page shows the named example, as the conformance target under test renders it in a narrow viewport, 320 CSS pixels wide by 720 high. The viewport has that size before the example renders. Nothing is focused.',
   },
   {
     pattern: 'I press the {string} button',
@@ -103,6 +126,54 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'Every button with an aria-pressed attribute has aria-pressed="true" or aria-pressed="false".',
+  },
+  {
+    pattern: 'the {string} live region says {string}',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the first text has text content exactly the second text, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
+  },
+  {
+    pattern: 'the {string} live region is empty',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the given text has no text content, after collapsing runs of whitespace to one space and trimming. A live region is an element with the role status, alert, log, marquee or timer, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
+  },
+  {
+    pattern: 'the {string} live region is {politeness}',
+    kind: 'assertion',
+    meaning:
+      'Among live regions not hidden from the accessibility tree, the one whose accessible name is exactly the given text has the given politeness: its aria-live value when it has that attribute, and otherwise assertive for the role alert, polite for status and log, and off for marquee and timer. A live region is an element with one of those roles, explicit or implicit. An element is hidden by the hidden attribute, aria-hidden="true" on it or an ancestor, display: none or visibility: hidden; when only a hidden region has the name, the step fails as hidden.',
+  },
+  {
+    pattern: 'the {string} {owner} controls the {string} {popup}',
+    kind: 'assertion',
+    meaning:
+      'The one element with the owner role, not hidden from the accessibility tree, whose accessible name is exactly the first text names exactly one id in aria-controls; exactly one element in the document has that id, wherever it is rendered; and that element has the popup role and exactly the second text as its accessible name. The popup may be hidden.',
+  },
+  {
+    pattern: 'the {string} {owner} is described by the {string} tooltip',
+    kind: 'assertion',
+    meaning:
+      'The one element with the owner role, not hidden from the accessibility tree, whose accessible name is exactly the first text lists in aria-describedby the id of the one element in the document with the role tooltip whose accessible name is exactly the second text, wherever it is rendered; and exactly one element in the document has that id. The tooltip may be hidden.',
+  },
+  {
+    pattern: 'the {string} {popup} is open',
+    kind: 'assertion',
+    meaning:
+      'Among elements with the popup role not hidden from the accessibility tree, exactly one has exactly the given accessible name, wherever it is rendered, and it is visible. When only a hidden one has the name, the step fails as closed.',
+  },
+  {
+    pattern: 'the {string} {popup} is closed',
+    kind: 'assertion',
+    meaning:
+      'No element with the popup role and exactly the given accessible name is visible. The popup may be absent from the page.',
+  },
+  {
+    pattern: 'the {string} {popup} is in the top layer',
+    kind: 'assertion',
+    meaning:
+      'The popup found as in `is open` is in the top layer: it matches `:popover-open` (a shown popover) or `:modal` (a dialog opened with showModal).',
   },
   {
     pattern: 'the {string} panel is expanded',

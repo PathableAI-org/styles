@@ -84,3 +84,88 @@ test('each pressed-state step matches exactly one registry entry', () => {
     'every toggle button is pressed or not pressed',
   )
 })
+
+test('each live-region text step matches exactly one registry entry', () => {
+  const says = match('the "Updates" live region says "Saved"')
+  assert.equal(says.pattern, 'the {string} live region says {string}')
+  assert.deepEqual(valuesOf(says), ['Updates', 'Saved'])
+  const empty = match('the "Updates" live region is empty')
+  assert.equal(empty.pattern, 'the {string} live region is empty')
+  assert.deepEqual(valuesOf(empty), ['Updates'])
+})
+
+test('the politeness step matches exactly one entry for each politeness', () => {
+  for (const politeness of ['polite', 'assertive', 'off']) {
+    const found = match(`the "Updates" live region is ${politeness}`)
+    assert.equal(found.pattern, 'the {string} live region is {politeness}')
+    assert.deepEqual(valuesOf(found), ['Updates', politeness])
+  }
+})
+
+test('the politeness step matches no entry for another value', () => {
+  assert.throws(
+    () => match('the "Updates" live region is loud'),
+    /matches 0 registry entries/u,
+  )
+})
+
+test('the controls step matches exactly one entry for each owner and popup', () => {
+  for (const owner of ['button', 'combobox']) {
+    for (const popup of ['dialog', 'listbox', 'menu', 'tooltip']) {
+      const found = match(`the "Country" ${owner} controls the "List" ${popup}`)
+      assert.equal(
+        found.pattern,
+        'the {string} {owner} controls the {string} {popup}',
+      )
+      assert.deepEqual(valuesOf(found), ['Country', owner, 'List', popup])
+    }
+  }
+})
+
+test('the description step matches exactly one entry for each owner', () => {
+  for (const owner of ['button', 'combobox']) {
+    const found = match(
+      `the "Help" ${owner} is described by the "More" tooltip`,
+    )
+    assert.equal(
+      found.pattern,
+      'the {string} {owner} is described by the {string} tooltip',
+    )
+    assert.deepEqual(valuesOf(found), ['Help', owner, 'More'])
+  }
+})
+
+test('each popup state step matches exactly one entry for each popup', () => {
+  for (const state of ['is open', 'is closed', 'is in the top layer']) {
+    for (const popup of ['dialog', 'listbox', 'menu', 'tooltip']) {
+      const found = match(`the "Actions" ${popup} ${state}`)
+      assert.equal(found.pattern, `the {string} {popup} ${state}`)
+      assert.deepEqual(valuesOf(found), ['Actions', popup])
+    }
+  }
+})
+
+test('the popup steps match no entry for another owner or popup', () => {
+  for (const text of [
+    'the "Country" textbox controls the "List" listbox',
+    'the "Country" combobox controls the "List" grid',
+    'the "Help" link is described by the "More" tooltip',
+    'the "Help" button is described by the "More" dialog',
+    'the "Actions" grid is open',
+    'the "Actions" navigation is closed',
+    'the "Actions" group is in the top layer',
+  ]) {
+    assert.throws(() => match(text), /matches 0 registry entries/u)
+  }
+})
+
+test('each example Given matches exactly one registry entry', () => {
+  for (const pattern of [
+    'the {example} example',
+    'the {example} example at a narrow viewport',
+  ]) {
+    const found = match(pattern.replace('{example}', '"Footer"'))
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), ['Footer'])
+  }
+})

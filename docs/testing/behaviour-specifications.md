@@ -28,7 +28,8 @@ contributors who write or change a specification, a target or a step.
 - A scenario tagged `@invariant` is a rule that must hold in every state: the
   harness checks it after every step of every walk. It may use only
   `assertion` steps, after an optional first `Given the "<name>" example` that
-  limits it to that example.
+  limits it to that example. It may not name its example
+  [at a narrow viewport](#narrow-viewports).
 - Every state a scenario or walk reaches, on every target, must also be markup
   the component's canonical fixtures contain: no class outside the fixtures
   and the styles class list, no `role`, `hidden`, `aria-*` or `data-*`
@@ -142,6 +143,57 @@ self-test in
 [`browser/roving-focus.spec.mjs`](../../packages/behaviour-harness/browser/roving-focus.spec.mjs)
 shows that the steps pass on a working grid and fail when it ignores the arrow
 keys, its tab stop does not follow focus, or every button is a tab stop.
+
+### Live regions
+
+A scenario can assert what a named live region holds, as DOM state rather than
+what a screen reader announces:
+`the "<name>" live region says "<text>"`,
+`the "<name>" live region is empty` and
+`the "<name>" live region is polite` (or `assertive` or `off`). The
+name is the region's accessible name, and a live region is an element with the
+role `status`, `alert`, `log`, `marquee` or `timer`, explicit or implicit. The
+steps look only among regions not hidden from the accessibility tree: by the
+`hidden` attribute, `aria-hidden="true"` on it or an ancestor, `display: none`
+or `visibility: hidden`. When only a hidden region has the name, they fail as
+hidden. The
+[harness README](../../packages/behaviour-harness/README.md#live-regions)
+gives its politeness and when the steps fail. The self-test in
+[`browser/live-region.spec.mjs`](../../packages/behaviour-harness/browser/live-region.spec.mjs)
+shows that the steps pass on working live regions and fail when the behaviour
+they check is broken.
+
+### Popups and portals
+
+A scenario can assert how a popup relates to the control that owns it and
+whether it is open, wherever it is rendered, including the top layer and a
+portal appended to `document.body`. The popup is a `dialog`, `listbox`, `menu`
+or `tooltip`, and the owner a `button` or `combobox`:
+`the "<name>" button controls the "<name>" menu`,
+`the "<name>" button is described by the "<name>" tooltip`,
+`the "<name>" dialog is open`, `the "<name>" dialog is closed` and
+`the "<name>" dialog is in the top layer`. All find elements by role and
+accessible name. The
+[harness README](../../packages/behaviour-harness/README.md#popups-and-portals)
+gives when each passes. The self-test in
+[`browser/popup.spec.mjs`](../../packages/behaviour-harness/browser/popup.spec.mjs)
+shows that the steps pass on working popups and fail when the behaviour they
+check is broken.
+
+### Narrow viewports
+
+A scenario can render an example at a narrow width with
+`Given the "<name>" example at a narrow viewport`: 320 CSS pixels wide by 720
+high. `Given the "<name>" example` renders at the default, 1280 by 720. Each
+sets the viewport before the example renders. The scenario then asserts what
+differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. Walks
+render only at the default width, so an `@invariant` scenario may not use the
+narrow step. The
+[harness README](../../packages/behaviour-harness/README.md#narrow-viewports)
+gives the details. The self-test in
+[`browser/viewport.spec.mjs`](../../packages/behaviour-harness/browser/viewport.spec.mjs)
+shows that the steps pass on a working target and fail when the behaviour they
+check is broken.
 
 ## Showing that a scenario can fail
 

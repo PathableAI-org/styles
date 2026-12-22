@@ -153,7 +153,7 @@
 // drop box shadows and draw every button the same, so there the pressed button
 // keeps a border and ring by opting out of the forced palette and setting every
 // colour it paints in system colours.
-// USWDS deviation DEV-144.
+// USWDS deviation DEV-150.
 .pathable-button[aria-pressed='true']:where(
     :not(:disabled, [aria-disabled='true'], .pathable-button-group--segmented *)
   ) {

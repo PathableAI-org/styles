@@ -58,8 +58,9 @@ are deferred now, so any violation or incomplete result is a real failure.
   other workspace.
 - **html-validate** uses the `html-validate:recommended` and
   `html-validate:a11y` presets, plus `no-missing-references`, with
-  `no-redundant-role` allowing only `role="list"` on a `<ul>` and
-  `void-style` requiring self-closed void elements (as Prettier writes
+  `no-redundant-role` allowing only `role="list"` on a `<ul>`,
+  `prefer-native-element` allowing `role="listbox"` for a combo box's list,
+  and `void-style` requiring self-closed void elements (as Prettier writes
   them), loaded
   explicitly from `fixtures/.htmlvalidate.json`. It rejects inline
   `html-validate-*` directive comments. It is cheap, so CI runs it on every

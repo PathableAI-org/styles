@@ -304,3 +304,25 @@ test('check discovery finds the accordion behaviour specification', () => {
   const names = repositoryFeaturePaths().map((path) => basename(path))
   assert.ok(names.includes('accordion.feature'))
 })
+
+test('an @invariant scenario that names its example at a narrow viewport fails', () => {
+  const problems = checkFeature(
+    invariant([
+      'Given the "Basic" example at a narrow viewport',
+      'Then at most one panel is expanded',
+    ]),
+    'a.feature',
+    options,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(
+    problems[0].message,
+    /a walk renders each example in the default viewport only, so an invariant may name its example only with `the \{example\} example`/,
+  )
+  assert.equal(problems[0].line, 5)
+})
+
+test('a plain scenario may name its example at a narrow viewport', () => {
+  const text = feature(['Given the "Basic" example at a narrow viewport'])
+  assert.deepEqual(checkFeature(text, 'a.feature', options), [])
+})

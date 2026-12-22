@@ -21,6 +21,39 @@
 import assert from 'node:assert/strict'
 import { focusFacts } from './focus-facts.mjs'
 
+/**
+ * The viewport sizes, in CSS pixels, that examples render in. The Given steps
+ * set one before each render; walks use only the default.
+ */
+export const VIEWPORTS = Object.freeze({
+  default: Object.freeze({ width: 1280, height: 720 }),
+  narrow: Object.freeze({ width: 320, height: 720 }),
+})
+
+/**
+ * Renders the named example in a viewport of the given size, set first so that
+ * a component reading the width as it initialises sees it.
+ */
+async function renderExample(world, example, viewport) {
+  const render = world.target.examples[example]
+  assert.ok(
+    render,
+    `the target "${world.target.name}" does not provide the example "${example}"`,
+  )
+  await world.page.setViewportSize(viewport)
+  await render(world.page)
+  const focused = await world.page.evaluate(() => {
+    const active = document.activeElement
+    return active && active !== document.body ? active.outerHTML : null
+  })
+  assert.equal(
+    focused,
+    null,
+    `the example "${example}" of the target "${world.target.name}" must render with nothing focused`,
+  )
+  world.example = example
+}
+
 // Each `{key}` value the registry accepts is already Playwright's name for
 // that key, so definitions pass it to `page.keyboard.press` unchanged.
 
@@ -86,6 +119,107 @@ async function tabStop(found, role, name) {
   )
   const element = await stops.evaluateHandle((elements) => elements[0])
   return { element, label: labels[0] }
+}
+
+/** The live-region roles, each with its implicit politeness. */
+const LIVE_ROLES = {
+  status: 'polite',
+  alert: 'assertive',
+  log: 'polite',
+  marquee: 'off',
+  timer: 'off',
+}
+
+/** Each element with a live-region role and exactly that accessible name. */
+async function liveRegions(page, name, includeHidden) {
+  const found = []
+  for (const role of Object.keys(LIVE_ROLES)) {
+    const query = page.getByRole(role, { name, exact: true, includeHidden })
+    for (const region of await query.all()) found.push({ role, region })
+  }
+  return found
+}
+
+/**
+ * The one live region, among those not hidden from the accessibility tree,
+ * whose accessible name is exactly `name`, with its text (whitespace collapsed
+ * and trimmed) and politeness. A live region is an element with one of the
+ * live-region roles, explicit or implicit, as Playwright's role queries compute
+ * it.
+ */
+async function liveRegion(page, name) {
+  const found = await liveRegions(page, name, false)
+  if (found.length === 0) {
+    // These queries choose the message only, never the region a step reads.
+    // Their names count hidden content, so they also find a shown region whose
+    // name matches only with its hidden part.
+    const hidden = await liveRegions(page, name, true)
+    assert.fail(
+      hidden.length > 0
+        ? `the live region named "${name}" is hidden, or has that name only when hidden content is counted`
+        : `found no live region named "${name}": no element with the role ${Object.keys(LIVE_ROLES).join(', ')} has that accessible name`,
+    )
+  }
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one live region named "${name}", found ${found.length}`,
+  )
+  const [{ role, region }] = found
+  return {
+    politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
+    text: (await region.textContent()).replace(/\s+/g, ' ').trim(),
+  }
+}
+
+/** The ids an element lists in the id-reference attribute `attribute`. */
+async function idReferences(element, attribute) {
+  return ((await element.getAttribute(attribute)) ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+/**
+ * Each element with `role` and exactly that accessible name, hidden or not,
+ * wherever it is rendered. A shown element's name is read without hidden
+ * content; only a hidden one's counts it.
+ */
+async function namedElements(page, role, name) {
+  const found = await page.getByRole(role, { name, exact: true }).all()
+  const all = page.getByRole(role, { name, exact: true, includeHidden: true })
+  for (const element of await all.all()) {
+    if ((await element.and(page.getByRole(role)).count()) === 0) {
+      found.push(element)
+    }
+  }
+  return found
+}
+
+/**
+ * The one visible element with the popup `role` and the accessible name `name`,
+ * among those not hidden from the accessibility tree.
+ */
+async function openPopup(page, role, name) {
+  const found = page.getByRole(role, { name, exact: true })
+  const count = await found.count()
+  if (count === 0) {
+    const hidden = await namedElements(page, role, name)
+    assert.fail(
+      hidden.length > 0
+        ? `the ${role} named "${name}" is closed: it is hidden from the accessibility tree`
+        : `found no ${role} named "${name}"`,
+    )
+  }
+  assert.equal(
+    count,
+    1,
+    `expected exactly one ${role} named "${name}", found ${count}`,
+  )
+  assert.ok(
+    await found.isVisible(),
+    `expected the ${role} named "${name}" to be open, but it is not visible`,
+  )
+  return found
 }
 
 /** The one element the button named `name` controls through aria-controls. */
@@ -154,24 +288,11 @@ async function pressed(page, name) {
 }
 
 export const definitions = {
-  'the {example} example': async (world, example) => {
-    const render = world.target.examples[example]
-    assert.ok(
-      render,
-      `the target "${world.target.name}" does not provide the example "${example}"`,
-    )
-    await render(world.page)
-    const focused = await world.page.evaluate(() => {
-      const active = document.activeElement
-      return active && active !== document.body ? active.outerHTML : null
-    })
-    assert.equal(
-      focused,
-      null,
-      `the example "${example}" of the target "${world.target.name}" must render with nothing focused`,
-    )
-    world.example = example
-  },
+  'the {example} example': (world, example) =>
+    renderExample(world, example, VIEWPORTS.default),
+
+  'the {example} example at a narrow viewport': (world, example) =>
+    renderExample(world, example, VIEWPORTS.narrow),
 
   'I press the {string} button': async ({ page }, name) => {
     await (await button(page, name)).click()
@@ -278,6 +399,122 @@ export const definitions = {
         `expected every button with aria-pressed to have aria-pressed="true" or "false", but the button "${name}" has aria-pressed="${value}"`,
       )
     }
+  },
+
+  'the {string} live region says {string}': async ({ page }, name, text) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      text,
+      `expected the live region named "${name}" to say "${text}", but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is empty': async ({ page }, name) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.text,
+      '',
+      `expected the live region named "${name}" to be empty, but it says "${region.text}"`,
+    )
+  },
+
+  'the {string} live region is {politeness}': async (
+    { page },
+    name,
+    politeness,
+  ) => {
+    const region = await liveRegion(page, name)
+    assert.equal(
+      region.politeness,
+      politeness,
+      `expected the live region named "${name}" to be ${politeness}, but it is "${region.politeness}"`,
+    )
+  },
+
+  'the {string} {owner} controls the {string} {popup}': async (
+    { page },
+    name,
+    ownerRole,
+    popupName,
+    popupRole,
+  ) => {
+    const popup = `the ${popupRole} named "${popupName}"`
+    const control = await container(page, ownerRole, name)
+    const subject = `the ${ownerRole} named "${name}"`
+    const ids = await idReferences(control, 'aria-controls')
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one id in aria-controls, that of ${popup}, found ${ids.length}`,
+    )
+    const controlled = page.locator(`id=${ids[0]}`)
+    const count = await controlled.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", which ${subject} names as ${popup}, found ${count}`,
+    )
+    let matches = false
+    for (const element of await namedElements(page, popupRole, popupName)) {
+      matches ||= (await element.and(controlled).count()) === 1
+    }
+    assert.ok(
+      matches,
+      `expected the element with id "${ids[0]}", which ${subject} controls, to be ${popup}`,
+    )
+  },
+
+  'the {string} {owner} is described by the {string} tooltip': async (
+    { page },
+    name,
+    ownerRole,
+    tooltipName,
+  ) => {
+    const tooltip = `the tooltip named "${tooltipName}"`
+    const control = await container(page, ownerRole, name)
+    const tooltips = await namedElements(page, 'tooltip', tooltipName)
+    assert.equal(
+      tooltips.length,
+      1,
+      `expected exactly one tooltip named "${tooltipName}" to describe the ${ownerRole} named "${name}", found ${tooltips.length}`,
+    )
+    const id = await tooltips[0].getAttribute('id')
+    const ids = await idReferences(control, 'aria-describedby')
+    assert.ok(
+      id && ids.includes(id),
+      `expected the ${ownerRole} named "${name}" to list the id of ${tooltip} ("${id ?? ''}") in aria-describedby, but it lists "${ids.join(' ')}"`,
+    )
+    const count = await page.locator(`id=${id}`).count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${id}", ${tooltip}, found ${count}`,
+    )
+  },
+
+  'the {string} {popup} is open': async ({ page }, name, role) => {
+    await openPopup(page, role, name)
+  },
+
+  'the {string} {popup} is closed': async ({ page }, name, role) => {
+    for (const element of await namedElements(page, role, name)) {
+      assert.ok(
+        !(await element.isVisible()),
+        `expected the ${role} named "${name}" to be closed, but it is visible`,
+      )
+    }
+  },
+
+  'the {string} {popup} is in the top layer': async ({ page }, name, role) => {
+    const found = await openPopup(page, role, name)
+    const inTopLayer = await found.evaluate((element) =>
+      element.matches(':popover-open, :modal'),
+    )
+    assert.ok(
+      inTopLayer,
+      `expected the ${role} named "${name}" to be in the top layer, but it is neither a shown popover nor a modal dialog`,
+    )
   },
 
   'the {string} panel is expanded': async ({ page }, name) => {
