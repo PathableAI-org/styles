@@ -103,6 +103,10 @@ accessibility:
     - id: toggle-pressed-button
       fixture: toggle-pressed
       selector: '.pathable-button'
+    - id: toggle-pressed-ring
+      fixture: toggle-pressed
+      selector: '.pathable-button'
+      pseudo: after
   families:
     text-contrast:
       cases:
@@ -130,12 +134,12 @@ accessibility:
           toggle,
           toggle-pressed,
         ]
-      regions: [outline-border, inverse-border]
+      regions: [outline-border, inverse-border, toggle-pressed-ring]
     colour-alone:
       cases: [toggle, toggle-pressed]
       cues:
         toggle: No ring inside the edge of the button.
-        toggle-pressed: A ring inside the edge of the button.
+        toggle-pressed: A ring set in from the edge of the button.
       distinct:
         - [toggle-button, toggle-pressed-button]
     focus-visible:
@@ -303,7 +307,7 @@ guarantees:
   - id: icon-gap
     claim: An icon inside a button sits 0.5rem from the label, and the pair stays centred.
   - id: pressed
-    claim: 'A button with aria-pressed="true" is drawn in the colours of its variant''s pressed (:active) state with a 2 px ring in its text colour inside its edge (inside the border of an outline button, 4 px in all; just outside the text of an unstyled button), and in forced colours with a 2 px border and a 2 px ring inside it in the system highlight colour (the outside ring alone on an unstyled button), unless it is disabled or in a segmented Button group.'
+    claim: 'A button with aria-pressed="true" is drawn in the colours of its variant''s pressed (:active) state with a 2 px ring in its text colour set 2 px in from its edge, the pressed fill showing between them and the ring''s corners rounded like the button''s (2 px in from the border of an outline button; just outside the text of an unstyled button), and in forced colours with a 2 px border and a 2 px ring inside it in the system highlight colour (the outside ring alone on an unstyled button), unless it is disabled or in a segmented Button group.'
   - id: icon-no-shrink
     claim: A pathable-icon inside a button keeps its 1em size however long the label is.
 ---

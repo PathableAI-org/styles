@@ -43,7 +43,8 @@ export default {
   parameters: { layout: 'fullscreen' },
   decorators: [
     (story: () => Node) => {
-      const gutter = document.createElement('div')
+      // A `<main>`, so a story page holding one button has a landmark.
+      const gutter = document.createElement('main')
       gutter.style.padding = '1.25rem'
       gutter.append(story())
       return gutter
