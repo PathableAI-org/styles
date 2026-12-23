@@ -227,7 +227,8 @@ for `package`), where
 `modules` lists the repository-relative POSIX paths of the behaviour modules
 the target implements (see [The oracle and its guard](#the-oracle-and-its-guard)). `strict-scope.mjs`
 returns the modules outside the strict scope, and `strict-scope.test.mjs`
-keeps every declared target's modules inside it.
+keeps every declared target's modules, and every source file of
+`@pathableai/react` outside `__tests__`, inside it.
 `defineTarget` requires a non-empty list of distinct relative paths without
 `..` for every target but `reference`, which must name none because its script
 is a harness self-test. With no options a

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   modulesOutsideStrictScope,
   typecheckRunsStrict,
@@ -12,6 +15,21 @@ test("every declared target's behaviour modules are inside the strict scope", as
   assert.ok(modules.length > 0)
   assert.deepEqual(await modulesOutsideStrictScope(modules), [])
   assert.ok(typecheckRunsStrict())
+})
+
+test('every non-test source file of @pathableai/react is inside the strict scope', async () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url))
+  const source = 'packages/react/src'
+  const modules = readdirSync(join(root, source), {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .map((file) => file.split(sep))
+    .filter((parts) => !parts.includes('__tests__'))
+    .map((parts) => [source, ...parts].join('/'))
+    .filter((file) => /\.tsx?$/.test(file))
+  assert.ok(modules.length > 0)
+  assert.deepEqual(await modulesOutsideStrictScope(modules), [])
 })
 
 test('the scope test fails for a synthetic target whose behaviour module is outside the strict scope', async () => {

@@ -126,8 +126,8 @@ jobs:
               - '*.cjs'
             js_config:
               - 'eslint.config.js'
-              # The strict tsconfig lists the files the strict lint rules
-              # apply to and is their parser project (#1167).
+              # The strict tsconfig's root files are the files the strict
+              # lint rules apply to, and it is their parser project (#1167).
               - '**/tsconfig*.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
