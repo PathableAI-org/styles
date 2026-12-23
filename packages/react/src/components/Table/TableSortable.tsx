@@ -175,6 +175,7 @@ export function TableSortable({
     const content = hydrated ? (
       <button
         type="button"
+        className="pathable-table__header-button"
         onClick={() => {
           press(column)
         }}

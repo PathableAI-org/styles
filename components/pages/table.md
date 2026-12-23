@@ -95,6 +95,9 @@ variants:
           value: sticky-header
 react:
   export: Table
+  client-only:
+    - sortable-buttons
+    - sortable-buttons-unsorted
   props:
     - name: children
       description: The caption, header, body, rows and cells, as application content.
@@ -122,6 +125,24 @@ accessibility:
     - id: sorted-header
       fixture: sortable-sorted
       selector: 'thead th:first-child'
+    - id: button-sorted-arrow
+      fixture: sortable-buttons
+      selector: 'thead th[aria-sort]'
+      pseudo: after
+    - id: button-unsorted-up
+      fixture: sortable-buttons
+      selector: 'thead th:nth-child(2) button'
+      pseudo: before
+    - id: button-unsorted-down
+      fixture: sortable-buttons
+      selector: 'thead th:nth-child(2) button'
+      pseudo: after
+    - id: button-sorted-header
+      fixture: sortable-buttons
+      selector: 'thead th:first-child'
+    - id: button-unsorted-header
+      fixture: sortable-buttons-unsorted
+      selector: 'thead th:first-child'
   families:
     text-contrast:
       cases:
@@ -131,6 +152,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -138,15 +161,25 @@ accessibility:
           striped,
         ]
     non-text-contrast:
-      cases: [sortable-sorted]
-      regions: [sorted-arrow]
+      cases: [sortable-buttons, sortable-buttons-unsorted, sortable-sorted]
+      regions:
+        [
+          sorted-arrow,
+          button-sorted-arrow,
+          button-unsorted-up,
+          button-unsorted-down,
+        ]
     colour-alone:
-      cases: [sortable, sortable-sorted]
+      cases:
+        [sortable, sortable-buttons, sortable-buttons-unsorted, sortable-sorted]
       cues:
+        sortable-buttons: An arrow after the text of the sorted header cell's button.
+        sortable-buttons-unsorted: A pair of up and down triangles in each sort button, and no arrow.
         sortable: No arrow in the header cell.
         sortable-sorted: An arrow after the text of the sorted header cell.
       distinct:
         - [unsorted-header, sorted-header]
+        - [button-unsorted-header, button-sorted-header]
     focus-visible:
       cases:
         [
@@ -155,6 +188,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -169,6 +204,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -183,6 +220,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -197,6 +236,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -211,6 +252,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -225,6 +268,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -239,6 +284,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -253,15 +300,24 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
           striped,
         ]
-      regions: [sorted-arrow]
+      regions:
+        [
+          sorted-arrow,
+          button-sorted-arrow,
+          button-unsorted-up,
+          button-unsorted-down,
+        ]
       distinct:
         - [unsorted-header, sorted-header]
+        - [button-unsorted-header, button-sorted-header]
     reduced-motion:
       cases:
         [
@@ -270,6 +326,8 @@ accessibility:
           default,
           scrollable,
           sortable,
+          sortable-buttons,
+          sortable-buttons-unsorted,
           sortable-sorted,
           stacked,
           stacked-header,
@@ -306,7 +364,7 @@ guarantees:
   - id: sorted
     claim: 'A header cell in the head with aria-sort has a #b6d6f6 background with its text in #00365c at a contrast of at least 7:1. With aria-sort="ascending" an up arrow follows its content, and with aria-sort="descending" a down arrow, drawn in the text colour with no text of its own, and in forced colours in the system text colour.'
   - id: sort-button
-    claim: 'A button directly in a header cell of the head reads as the header text, with no background or border, is at least 24 by 24 px and shows a visible focus indicator. In a cell without aria-sort it also shows a pair of up and down triangles, drawn with no text of their own; in a cell with aria-sort it shows only the arrow of that cell.'
+    claim: 'A button with the pathable-table__header-button class in a header cell of the head reads as the header text, with no background or border, is at least 24 by 24 px and shows a visible focus indicator. In a cell without aria-sort it also shows a pair of up and down triangles, drawn with no text of their own; in a cell with aria-sort it shows only the arrow of that cell.'
 ---
 
 # Table
@@ -371,11 +429,11 @@ Set `aria-sort="ascending"` or `aria-sort="descending"` on the `<th>` of the
 column the rows are sorted by, and give the rows in that order. The header
 cell is shaded and shows an arrow. Set it on one header cell at most.
 
-A `<button>` placed directly in a header cell of the `<thead>` is a sort
-button: it reads as the header text and, in a column that is not sorted, shows
-an icon of up and down triangles. The application handles the press. Every
-button directly in such a cell gets this look, so put a button that does
-something else inside a `<span>` or a `<div>` in the cell.
+A `<button type="button">` with `pathable-table__header-button` in a header
+cell of the `<thead>` is a sort button: it reads as the header text and, in a
+column that is not sorted, shows an icon of up and down triangles. The
+application handles the press. A button without the class is not styled as a
+sort button.
 
 <!-- /package -->
 
@@ -414,9 +472,9 @@ in the scrolling container; see Composition.
   stacked layouts are the alternative for a phone. A sticky-header table in
   the scrollable container sticks its header to the top of the container
   instead of the page.
-- The table has no element classes. Put other components, such as buttons or
-  links, inside cells as normal, except directly in a header cell of the
-  `<thead>`, where a button takes the sort button look.
+- The one element class is `pathable-table__header-button`, for a sort
+  button. Put other components, such as buttons or links, inside cells as
+  normal.
 
 <!-- /package -->
 
@@ -437,10 +495,9 @@ in the scrolling container; see Composition.
 - Scrollable container: set `scrollable` to wrap the table in a container
   that scrolls a table wider than it. The component gives the container
   `tabindex="0"`, so a keyboard user can focus it and scroll it.
-- The table has no element classes. Put other components, such as buttons or
-  links, inside cells as normal. A button directly in a header cell of the
-  `<thead>` takes the sort button look, so put a button that does something
-  else inside a `<span>` or a `<div>` there.
+- Put other components, such as buttons or links, inside cells as normal.
+  The sort buttons take the `pathable-table__header-button` class from the
+  component.
 - Sortable columns: set `sortableColumns` to the positions of the header cells
   to sort by, counting from 0 in the first row of `<thead>`. Keep one row of
   headers and no `colSpan` or `rowSpan` there. After hydration each of those
@@ -467,6 +524,22 @@ is expected behaviour.
 
 The rem figures scale with the root font size. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- package: styles -->
+
+The `sortable-buttons-unsorted` state shows the sort buttons with no column
+sorted, and `sortable-buttons` in a table sorted by Participant.
+
+<!-- /package -->
+
+<!-- package: react -->
+
+A sortable table reaches two states only after hydration,
+`sortable-buttons-unsorted`, with no column sorted, and `sortable-buttons`,
+sorted by Participant: each sortable header cell holds a sort button with the
+`pathable-table__header-button` class. The server renders plain header cells.
+
+<!-- /package -->
 
 <!-- behaviour -->
 

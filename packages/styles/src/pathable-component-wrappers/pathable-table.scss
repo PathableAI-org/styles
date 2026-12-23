@@ -9,7 +9,7 @@
 //   .pathable-table--stacked                — rows become blocks below 480px, each cell labelled
 //   .pathable-table--stacked-header         — as stacked, with the row header shown as a heading
 //   thead th[aria-sort=ascending|descending] — shaded header with an arrow for the sort
-//   thead th > button                       — a sort button that reads as the header text
+//   .pathable-table__header-button          — a sort button that reads as the header text
 //   .pathable-table--sticky-header          — header row stays in view while scrolling
 //   .pathable-table-container--scrollable   — horizontally scrolling container whose cells wrap (the consumer
 //                                             adds tabindex="0");
@@ -20,7 +20,7 @@
 
 @use 'usa-table/src/styles';
 
-// The width and margin of the sorted header's arrow (DEV-161).
+// The width and margin of the sorted header's arrow (DEV-table-1).
 $sort-arrow-space: 1.375rem;
 
 .pathable-table {
@@ -105,7 +105,7 @@ $sort-arrow-space: 1.375rem;
   overflow-y: auto;
 }
 
-// USWDS deviation DEV-161: the sorted header's arrow.
+// USWDS deviation DEV-table-1: the sorted header's arrow.
 // USWDS shades a header cell that has aria-sort and draws no mark in it
 // without its script. An up or down triangle after the header's content shows
 // which column is sorted and which way, so the state is not told by colour
@@ -130,12 +130,14 @@ $sort-arrow-space: 1.375rem;
   border-block-start: 0.5rem solid currentcolor;
 }
 
-// USWDS deviation DEV-161: the sort button.
-// A button directly in a head's header cell reads as the header's text and
-// fills the cell. In a column with no aria-sort it shows a pair of triangles;
+// USWDS deviation DEV-table-1: the sort button.
+// A button with this class in a head's header cell reads as the header's text
+// and fills the cell. In a column with no aria-sort it shows a pair of triangles;
 // in a sorted column it shows only the arrow above, which takes the place the
 // pair had, so a press moves no text.
-.pathable-table thead th > button {
+.pathable-table__header-button {
+  @extend .usa-table__header__button;
+
   background: none;
   border: 0;
   box-sizing: border-box;
@@ -144,7 +146,9 @@ $sort-arrow-space: 1.375rem;
   display: inline-block;
   font: inherit;
   letter-spacing: inherit;
-  margin: 0;
+  // The 24 px target is taller than the header's line, so it reaches into the
+  // cell's padding and the row keeps its height when the button appears.
+  margin: -0.125rem 0;
   min-height: 1.5rem;
   // A minimum, not a width: a percentage width would not count towards the
   // column's size, so a narrow column would be cut under the text.
@@ -187,11 +191,11 @@ $sort-arrow-space: 1.375rem;
 
 // The header text wraps inside the button, never between the button and the
 // arrow after it.
-.pathable-table thead th[aria-sort]:has(> button) {
+.pathable-table thead th[aria-sort]:has(.pathable-table__header-button) {
   white-space: nowrap;
 }
 
-.pathable-table thead th[aria-sort] > button {
+.pathable-table thead th[aria-sort] .pathable-table__header-button {
   min-width: max(1.5rem, calc(100% - #{$sort-arrow-space}));
   padding-inline-end: 0;
 
@@ -203,7 +207,7 @@ $sort-arrow-space: 1.375rem;
 
 // --- Accessibility: forced-colors ---
 
-// USWDS deviation DEV-161: the arrow. The forced palette would paint the
+// USWDS deviation DEV-table-1: the arrow. The forced palette would paint the
 // transparent sides of the triangle, turning it into a box, so the arrow opts
 // out of it and takes the system text colour itself.
 @media (forced-colors: active) {
@@ -218,10 +222,10 @@ $sort-arrow-space: 1.375rem;
   }
 }
 
-// USWDS deviation DEV-161: the sort button. Its triangles opt out of the
+// USWDS deviation DEV-table-1: the sort button. Its triangles opt out of the
 // forced palette, as the arrow does, and take the system button colour.
 @media (forced-colors: active) {
-  .pathable-table thead th > button {
+  .pathable-table__header-button {
     &:focus-visible {
       outline-color: Highlight;
     }

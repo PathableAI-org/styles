@@ -138,9 +138,9 @@ describe('Table sortable columns', () => {
     )
     expect(names(container)).toEqual(['Cy', 'Al', 'Bo'])
     expect(screen.getAllByRole('button')).toHaveLength(2)
-    expect(
-      screen.getByRole('button', { name: 'Name' }).hasAttribute('class'),
-    ).toBe(false)
+    expect(screen.getByRole('button', { name: 'Name' }).className).toBe(
+      'pathable-table__header-button',
+    )
 
     press('Name')
     expect(names(container)).toEqual(['Al', 'Bo', 'Cy'])
