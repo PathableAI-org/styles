@@ -544,7 +544,7 @@ use for it; its row says so.
 | Button              | Included (`button`)                                                       |
 | Button group        | Included (`button-group`)                                                 |
 | Card                | Included (`card`)                                                         |
-| Character count     | Excluded: defining behaviour needs JavaScript                             |
+| Character count     | Included (`character-count`): interactive in React, internal in styles    |
 | Checkbox            | Included (`checkbox`)                                                     |
 | Collection          | Included (`collection`)                                                   |
 | Combo box           | Excluded: defining behaviour needs JavaScript                             |
