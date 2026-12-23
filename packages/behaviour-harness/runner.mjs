@@ -8,6 +8,21 @@ import { definitions } from './definitions.mjs'
 import { parameterTypes, registry } from './registry.mjs'
 import { compilePatterns, patternKinds } from './steps.mjs'
 
+/** The pages whose file choosers are already handled. */
+const chooserPages = new WeakSet()
+
+/**
+ * Handles every file chooser `page` opens, by choosing nothing. Enter or Space
+ * on a focused file input opens one; with a listener, Playwright keeps the
+ * browser from showing it. It is a precaution: a run in headless Chromium does
+ * not hang without it. The runs that drive a page call this before they do.
+ */
+export function dismissFileChoosers(page) {
+  if (chooserPages.has(page)) return
+  chooserPages.add(page)
+  page.on('filechooser', () => {})
+}
+
 /** A step runner over the registry and its definitions. */
 export function createRunner() {
   const kinds = patternKinds(registry)

@@ -19,6 +19,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { focusFacts } from './focus-facts.mjs'
 
 /**
@@ -167,6 +168,7 @@ async function liveRegion(page, name) {
   )
   const [{ role, region }] = found
   return {
+    region,
     politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
     text: (await region.textContent()).replace(/\s+/g, ' ').trim(),
   }
@@ -338,7 +340,553 @@ async function headerSortStates(page) {
   )
 }
 
+/**
+ * A handle on the rule, in the page, for whether an element is hidden from the
+ * accessibility tree. The live-region steps find their regions with
+ * Playwright's role queries, so this is that rule of Playwright's, for the
+ * steps that cannot use a role query: keep the two the same.
+ */
+function hiddenRule(page) {
+  return page.evaluateHandle(() => {
+    const textShows = (node) => {
+      const range = document.createRange()
+      range.selectNode(node)
+      const box = range.getBoundingClientRect()
+      return box.width > 0 && box.height > 0
+    }
+    const inHiddenTree = (element) => {
+      if (element.parentElement?.shadowRoot && !element.assignedSlot) {
+        return true
+      }
+      if (
+        getComputedStyle(element).display === 'none' ||
+        element.getAttribute('aria-hidden')?.toLowerCase() === 'true'
+      ) {
+        return true
+      }
+      const parent = element.parentElement ?? element.parentNode?.host
+      return Boolean(parent) && inHiddenTree(parent)
+    }
+    const hidden = (element) => {
+      if (element.matches('style, script, noscript, template')) return true
+      const style = getComputedStyle(element)
+      const slot = element.localName === 'slot'
+      if (style.display === 'contents' && !slot) {
+        return ![...element.childNodes].some(
+          (child) =>
+            (child.nodeType === 1 && !hidden(child)) ||
+            (child.nodeType === 3 && textShows(child)),
+        )
+      }
+      const option =
+        element.localName === 'option' && Boolean(element.closest('select'))
+      if (
+        !option &&
+        !slot &&
+        !(element.checkVisibility() && style.visibility === 'visible')
+      ) {
+        return true
+      }
+      return inHiddenTree(element)
+    }
+    return hidden
+  })
+}
+
+/**
+ * The accessible name, as the browser computes it, of each element of the array
+ * that `list` holds. Each name is read from the element object itself, so it
+ * cannot be another element's.
+ */
+async function accessibleNames(page, list, count) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    // A window property, not the DOM, hands the same objects to CDP.
+    await list.evaluate((elements) => {
+      window.behaviourFields = elements
+    })
+    const names = []
+    for (let index = 0; index < count; index += 1) {
+      const { result } = await cdp.send('Runtime.evaluate', {
+        expression: `window.behaviourFields[${index}]`,
+      })
+      const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
+        objectId: result.objectId,
+        fetchRelatives: false,
+      })
+      names.push(collapsed(String(nodes[0]?.name?.value ?? '')))
+    }
+    return names
+  } finally {
+    await list.evaluate(() => {
+      delete window.behaviourFields
+    })
+    await cdp.detach()
+  }
+}
+
+/** Fails when the field a step read has left the document meanwhile. */
+async function stillAttached(found, name) {
+  assert.ok(
+    await found.evaluate((element) => element.isConnected),
+    `the field named "${name}" was removed while the step read it`,
+  )
+}
+
+/** What `read` returns for the field, which must still be in the document. */
+async function fromField(page, name, read) {
+  const found = await field(page, name)
+  const value = await found.evaluate(read)
+  await stillAttached(found, name)
+  return value
+}
+
+/**
+ * The one field whose accessible name is exactly `name`: an `input` or
+ * `textarea`, not hidden from the accessibility tree as a role query decides
+ * it (`hiddenRule`). It is not a role query, because a password input has no
+ * role.
+ * Returns a handle on that one element, so a later change to the page cannot
+ * make the step act on another.
+ */
+async function field(page, name) {
+  const list = await page.evaluateHandle(() => [
+    ...document.querySelectorAll('input, textarea'),
+  ])
+  const hidden = await list.evaluate(
+    (elements, isHidden) => elements.map(isHidden),
+    await hiddenRule(page),
+  )
+  // Flags and names pair by index: both are read from the elements of `list`,
+  // one for each.
+  const names = await accessibleNames(page, list, hidden.length)
+  const found = names.flatMap((each, index) =>
+    each === name && !hidden[index] ? [index] : [],
+  )
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one field named "${name}", found ${found.length === 0 ? 'none' : `several (${found.length})`}`,
+  )
+  const chosen = (await list.getProperty(String(found[0]))).asElement()
+  await stillAttached(chosen, name)
+  return chosen
+}
+
+/**
+ * Moves focus to the field named `name`, and records that the action acts with
+ * focus there.
+ */
+async function focusField(world, name) {
+  const found = await field(world.page, name)
+  await found.focus()
+  assert.ok(
+    await found.evaluate(
+      (element) => element === element.ownerDocument.activeElement,
+    ),
+    `cannot move focus to the field named "${name}"`,
+  )
+  assert.ok(
+    world.lastAction,
+    'the runner records the last action before it runs an action step',
+  )
+  Object.assign(world.lastAction, await world.page.evaluate(focusFacts))
+  return found
+}
+
+/**
+ * Presses the key of one character that the keyboard layout Playwright types
+ * with does not hold, which `keyboard.type` would insert with no key events.
+ */
+async function pressCharacter(page, character) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: character,
+      text: character,
+    })
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: character })
+  } finally {
+    await cdp.detach()
+  }
+}
+
+/** The type of an `input`, or the element name of anything else. */
+const inputType = (element) =>
+  element.localName === 'input' ? element.type : element.localName
+
+/** The names of a file input's files; null when the field is not one. */
+const fileNames = (element) =>
+  element.type === 'file' ? [...element.files].map((file) => file.name) : null
+
+/** The value of the field's aria-invalid attribute, or null. */
+const ariaInvalid = (element) => element.getAttribute('aria-invalid')
+
+const FILE_TYPES = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  txt: 'text/plain',
+}
+
+/** A file of a few bytes, typed by the extension of its name. */
+function fileNamed(name) {
+  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
+  assert.ok(
+    Object.hasOwn(FILE_TYPES, extension),
+    `cannot choose the file "${name}": its extension is not one of ${Object.keys(FILE_TYPES).join(', ')}`,
+  )
+  return { name, mimeType: FILE_TYPES[extension], buffer: Buffer.from('file') }
+}
+
+/** The one link, field or heading whose accessible name is exactly `name`. */
+function named(page, kind, name) {
+  return kind === 'field' ? field(page, name) : container(page, kind, name)
+}
+
+/**
+ * The elements whose collapsed text is exactly `text`, with no element child
+ * of the same text, that are shown and not visually hidden. Returns how many.
+ */
+function countVisibleText(page, text) {
+  return page.evaluate((wanted) => {
+    const says = (element) =>
+      element.textContent.replace(/\s+/g, ' ').trim() === wanted
+    // A box of at most 1 by 1 pixel that clips, or a clip to nothing.
+    const clips = (element) => {
+      const style = getComputedStyle(element)
+      const box = element.getBoundingClientRect()
+      const small =
+        box.width <= 1 &&
+        box.height <= 1 &&
+        (style.overflow !== 'visible' ||
+          style.clipPath !== 'none' ||
+          style.clip !== 'auto')
+      return (
+        small ||
+        /^inset\((?:50|100)%\)$/.test(style.clipPath) ||
+        (['absolute', 'fixed'].includes(style.position) &&
+          /^rect\([01]px(?:, [01]px){3}\)$/.test(style.clip))
+      )
+    }
+    const visible = (element) => {
+      const box = element.getBoundingClientRect()
+      if (box.width === 0 || box.height === 0) return false
+      if (getComputedStyle(element).visibility === 'hidden') return false
+      for (let each = element; each; each = each.parentElement) {
+        if (clips(each)) return false
+      }
+      return true
+    }
+    return [document.body, ...document.body.querySelectorAll('*')].filter(
+      (element) =>
+        says(element) && ![...element.children].some(says) && visible(element),
+    ).length
+  }, text)
+}
+
+/** How long `comes to say` waits, in milliseconds. */
+const COMES_TO_SAY = 2000
+
+/**
+ * Watches the live region `region` until it says `text` while shown, it leaves
+ * the document or `limit` milliseconds pass. One observer runs without a break,
+ * so that a text shown only for a moment is seen. CSS alone can also show the
+ * region, with no mutation to observe, so it is looked at on an interval and
+ * once more when the time runs out. Resolves to
+ * `{ said, removed, last, hidden }`: `last` and `hidden` describe the region
+ * when the time runs out.
+ */
+function watchForText(region, isHidden, text, limit) {
+  return region.evaluate(
+    (element, { isHidden, text, limit }) =>
+      new Promise((resolve) => {
+        const last = () => element.textContent.replace(/\s+/g, ' ').trim()
+        let timer
+        let interval
+        let done = false
+        const observer = new MutationObserver(() => look())
+        const finish = (outcome) => {
+          done = true
+          observer.disconnect()
+          clearTimeout(timer)
+          clearInterval(interval)
+          resolve(outcome)
+        }
+        const look = () => {
+          if (done) return
+          if (!element.isConnected) finish({ removed: true })
+          else if (last() === text && !isHidden(element)) {
+            finish({ said: true })
+          }
+        }
+        // The document, so that a removal or a change to an ancestor is seen.
+        for (const root of new Set([document, element.getRootNode()])) {
+          observer.observe(root, {
+            attributes: true,
+            childList: true,
+            characterData: true,
+            subtree: true,
+          })
+        }
+        interval = setInterval(look, 50)
+        timer = setTimeout(() => {
+          look()
+          if (!done) finish({ last: last(), hidden: isHidden(element) })
+        }, limit)
+        look()
+      }),
+    { isHidden, text, limit },
+  )
+}
+
 export const definitions = {
+  'I type {string} into the {string} field': async (world, text, name) => {
+    const found = await focusField(world, name)
+    const placed = await found.evaluate((element) => {
+      // An input type without a text selection, such as email, throws.
+      try {
+        element.setSelectionRange(element.value.length, element.value.length)
+        return true
+      } catch {
+        return false
+      }
+    })
+    const { keyboard } = world.page
+    if (!placed) await keyboard.press('End')
+    for (const character of text) {
+      if (/^[ -~\n]$/.test(character)) await keyboard.type(character)
+      else await pressCharacter(world.page, character)
+    }
+  },
+
+  'I clear the {string} field': async (world, name) => {
+    await focusField(world, name)
+    await world.page.keyboard.press('ControlOrMeta+a')
+    await world.page.keyboard.press('Delete')
+  },
+
+  'the {string} field has the value {string}': async ({ page }, name, text) => {
+    const value = await fromField(page, name, (element) => element.value)
+    assert.equal(
+      value,
+      text,
+      `expected the field named "${name}" to have the value "${text}", but it has "${value}"`,
+    )
+  },
+
+  'the {string} field is masked': async ({ page }, name) => {
+    const type = await fromField(page, name, inputType)
+    assert.equal(
+      type,
+      'password',
+      `expected the field named "${name}" to be masked, but it is "${type}"`,
+    )
+  },
+
+  'the {string} field is not masked': async ({ page }, name) => {
+    const type = await fromField(page, name, inputType)
+    assert.ok(
+      type !== 'password' && type !== 'textarea',
+      `expected the field named "${name}" to be an input that is not masked, but it is "${type}"`,
+    )
+  },
+
+  'the {string} button controls the {string} field': async (
+    { page },
+    buttonName,
+    name,
+  ) => {
+    const control = await button(page, buttonName)
+    const target = await field(page, name)
+    const subject = `the button named "${buttonName}"`
+    const ids = await idReferences(control, 'aria-controls')
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one id in aria-controls, found ${ids.length}`,
+    )
+    const controlled = page.locator(`id=${ids[0]}`)
+    const count = await controlled.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", which ${subject} controls, found ${count}`,
+    )
+    assert.ok(
+      await controlled.evaluate((element, other) => element === other, target),
+      `expected the element with id "${ids[0]}", which ${subject} controls, to be the field named "${name}"`,
+    )
+  },
+
+  'the {string} field is masked exactly when the {string} button is not pressed':
+    async ({ page }, name, buttonName) => {
+      const type = await fromField(page, name, inputType)
+      const state = await pressed(page, buttonName)
+      assert.ok(
+        state === 'true' || state === 'false',
+        `expected the button named "${buttonName}" to have aria-pressed="true" or "false", but it has ${state === null ? 'no aria-pressed' : `aria-pressed="${state}"`}`,
+      )
+      assert.equal(
+        type === 'password',
+        state === 'false',
+        `the field named "${name}" has the type "${type}" while the button named "${buttonName}" has aria-pressed="${state}"`,
+      )
+    },
+
+  'the {string} field is invalid': async ({ page }, name) => {
+    const value = await fromField(page, name, ariaInvalid)
+    assert.equal(
+      value,
+      'true',
+      `expected the field named "${name}" to have aria-invalid="true", but it ${value === null ? 'has no aria-invalid' : `has aria-invalid="${value}"`}`,
+    )
+  },
+
+  'the {string} field is not invalid': async ({ page }, name) => {
+    const value = await fromField(page, name, ariaInvalid)
+    assert.ok(
+      value === null || value === 'false',
+      `expected the field named "${name}" to have no aria-invalid or aria-invalid="false", but it has aria-invalid="${value}"`,
+    )
+  },
+
+  'I choose the file(s) {string} in the {string} field': async (
+    { page },
+    files,
+    name,
+  ) => {
+    const found = await field(page, name)
+    assert.equal(
+      await found.evaluate(inputType),
+      'file',
+      `cannot choose files in the field named "${name}": it is not a file input`,
+    )
+    assert.ok(
+      !(await found.evaluate((element) => element.matches(':disabled'))),
+      `cannot choose files in the field named "${name}": it is disabled`,
+    )
+    await found.setInputFiles(files.split(', ').map(fileNamed))
+  },
+
+  'the {string} field holds the file(s) {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const names = await fromField(page, name, fileNames)
+    assert.ok(names, `the field named "${name}" is not a file input`)
+    assert.equal(
+      names.join(', '),
+      text,
+      `expected the field named "${name}" to hold "${text}", but it holds "${names.join(', ')}"`,
+    )
+  },
+
+  'the {string} field holds no files': async ({ page }, name) => {
+    const names = await fromField(page, name, fileNames)
+    assert.ok(names, `the field named "${name}" is not a file input`)
+    assert.equal(
+      names.length,
+      0,
+      `expected the field named "${name}" to hold no files, but it holds "${names.join(', ')}"`,
+    )
+  },
+
+  'focus is on the {string} {element}': async ({ page }, name, kind) => {
+    const found = await named(page, kind, name)
+    const state = await found.evaluate((element) => {
+      const active = element.ownerDocument.activeElement
+      const body = !active || active === element.ownerDocument.body
+      return {
+        focused: element === active,
+        focus: body
+          ? 'nothing (the body)'
+          : `<${active.localName}>${
+              active.getAttribute('aria-label') ??
+              (active.labels?.[0] ?? active).textContent.trim()
+            }`,
+      }
+    })
+    if (kind === 'field') await stillAttached(found, name)
+    assert.ok(
+      state.focused,
+      `expected focus on the ${kind} named "${name}", but focus is on ${state.focus}`,
+    )
+  },
+
+  'the text {string} is visible': async ({ page }, text) => {
+    const count = await countVisibleText(page, text)
+    assert.equal(
+      count,
+      1,
+      `expected exactly one visible element with the text "${text}", found ${count}`,
+    )
+  },
+
+  'the {string} live region comes to say {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const deadline = Date.now() + COMES_TO_SAY
+    const expected = `expected the live region named "${name}" to come to say "${text}", but after ${COMES_TO_SAY / 1000} seconds`
+    const isHidden = await hiddenRule(page)
+    let failure = `${expected} it was removed`
+    do {
+      let region
+      try {
+        region = (await liveRegion(page, name)).region
+      } catch (error) {
+        if (!(error instanceof assert.AssertionError)) throw error
+        // The region is not there yet: look again until the time is up.
+        failure = error.message
+        await page.waitForTimeout(50)
+        continue
+      }
+      // Does not wait: none when the region was removed since it was found.
+      const [handle] = await region.elementHandles()
+      if (!handle) continue
+      const outcome = await watchForText(
+        handle,
+        isHidden,
+        text,
+        Math.max(0, deadline - Date.now()),
+      )
+      if (outcome.said) return
+      // A removed region is looked up again.
+      if (!outcome.removed) {
+        failure = `${expected} it says "${outcome.last}"${outcome.hidden ? ' and is hidden' : ''}`
+      }
+    } while (Date.now() < deadline)
+    assert.fail(failure)
+  },
+
+  'the items of the {string} list read {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const list = await container(page, 'list', name)
+    const items = await list.evaluate((element) =>
+      [...element.children]
+        .filter((child) =>
+          child.hasAttribute('role')
+            ? child.getAttribute('role') === 'listitem'
+            : child.localName === 'li',
+        )
+        .map((child) => child.textContent),
+    )
+    const read = items.map(collapsed).join(', ')
+    assert.equal(
+      read,
+      text,
+      `expected the items of the "${name}" list to read "${text}", but they read "${read}"`,
+    )
+  },
+
   'the {example} example': (world, example) =>
     renderExample(world, example, VIEWPORTS.default),
 

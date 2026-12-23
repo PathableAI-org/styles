@@ -16,6 +16,7 @@
 
 import { VIEWPORTS } from './definitions.mjs'
 import { contractForFeature } from './markup-contract.mjs'
+import { dismissFileChoosers } from './runner.mjs'
 import {
   drawConfiguration,
   mulberry32,
@@ -71,6 +72,7 @@ export async function actionAlphabet(page) {
  */
 async function render(page, target, example, options) {
   const world = { page, target, example: undefined }
+  dismissFileChoosers(page)
   await page.setViewportSize(VIEWPORTS.default)
   await target.examples[example](page, options)
   world.example = example
