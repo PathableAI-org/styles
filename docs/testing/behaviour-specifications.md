@@ -253,15 +253,53 @@ gives when each passes. The self-test in
 shows that the steps pass on working popups and fail when the behaviour they
 check is broken.
 
+### Links, the fragment and scrolling
+
+A scenario can press a key on a named link, field or heading
+(`I press Enter on the "<name>" link`), follow a link
+(`I follow the "<name>" link`), scroll to a heading
+(`I scroll to the "<name>" heading`) and assert
+`the "<name>" link is current` or `... is not current` and
+`the page's fragment is "<text>"`. An `@invariant` scenario can require
+`at most one link in the "<name>" navigation is current` and
+`every link in the "<name>" navigation points to an element on the page`. The
+walk neither follows links nor scrolls. The
+[harness README](../../packages/behaviour-harness/README.md#links-the-fragment-and-scrolling)
+gives when each passes. The self-test is
+[`browser/navigation.spec.mjs`](../../packages/behaviour-harness/browser/navigation.spec.mjs).
+
+### Hover, pressing outside, dialogs and one panel
+
+A scenario can use `I hover over the "<name>" button` (or `link` or `tooltip`),
+`I move the pointer away` and `I press outside the "<name>" panel` (or
+`dialog`), and assert `the page outside the "<name>" dialog is inert`. An
+`@invariant` scenario can require
+`while the "<name>" dialog is open, focus is inside it`,
+`the "<name>" panel is visible exactly when its button is expanded` and
+`the "<name>" panel has hidden exactly when its button is collapsed`. The
+[harness README](../../packages/behaviour-harness/README.md#hover-pressing-outside-dialogs-and-one-panel)
+gives when each passes. The self-test is
+[`browser/pointer.spec.mjs`](../../packages/behaviour-harness/browser/pointer.spec.mjs).
+
+### What a feature adds to its walks
+
+A walk presses dialog openers. A feature whose scenarios press Escape also
+walks Escape; one that hovers over a button or a link also walks hovering over
+each tooltip's owner and moving the pointer away; and each example it names at a
+narrow viewport is also walked there. The
+[harness README](../../packages/behaviour-harness/README.md#running-a-feature)
+gives the rules. The self-test is
+[`browser/walk-changes.spec.mjs`](../../packages/behaviour-harness/browser/walk-changes.spec.mjs).
+
 ### Narrow viewports
 
 A scenario can render an example at a narrow width with
 `Given the "<name>" example at a narrow viewport`: 320 CSS pixels wide by 720
 high. `Given the "<name>" example` renders at the default, 1280 by 720. Each
 sets the viewport before the example renders. The scenario then asserts what
-differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. Walks
-render only at the default width, so an `@invariant` scenario may not use the
-narrow step. The
+differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. An
+`@invariant` scenario may not use the narrow step; its invariants also run in
+the narrow walk of an example a scenario names at a narrow viewport. The
 [harness README](../../packages/behaviour-harness/README.md#narrow-viewports)
 gives the details. The self-test in
 [`browser/viewport.spec.mjs`](../../packages/behaviour-harness/browser/viewport.spec.mjs)

@@ -1,0 +1,209 @@
+import { expect, test } from '@playwright/test'
+import { createAxeChecker } from '../a11y.mjs'
+import { loadFeature } from '../feature.mjs'
+import { createRunner } from '../runner.mjs'
+import { defineTarget } from '../target.mjs'
+import { walkFeature } from '../walk.mjs'
+import { withFault } from './plant-fault.mjs'
+
+// Self-tests of what a feature's scenarios add to its walks: Escape, dialog
+// openers, hovers and a narrow walk. Each walk passes on a working test-owned
+// target and fails on a fault that only that addition reaches.
+
+/** A target with one example, named "Page", that `build` draws. */
+const target = (build) =>
+  defineTarget({
+    name: 'reference',
+    examples: {
+      Page: async (page) => {
+        await page.setContent(
+          '<!doctype html><html lang="en"><title>Walk</title></html>',
+        )
+        await page.evaluate(build)
+      },
+    },
+  })
+
+/** The walk failures of a feature with these scenario and invariant steps. */
+const walk = (page, each, steps, invariants, length = 2) =>
+  walkFeature(
+    page,
+    loadFeature(
+      `@target:reference
+Feature: Walk
+
+  Scenario: Needs
+${steps.map((step) => `    Then ${step}`).join('\n')}
+
+  @invariant
+  Scenario: Holds
+${invariants.map((step) => `    Then ${step}`).join('\n')}
+`,
+      'walk.feature',
+      [each],
+    ),
+    { length, seed: 1, runs: 0, runLength: 1, maxPanels: 1 },
+    {
+      runner: createRunner(),
+      axe: createAxeChecker(),
+      contract: { check: async () => {} },
+    },
+  )
+
+function disclosure() {
+  document.body.innerHTML = `<main>
+    <button type="button" aria-expanded="false" aria-controls="list">Languages</button>
+    <ul id="list" hidden><li>Deutsch</li></ul>
+  </main>`
+  const button = document.querySelector('button')
+  const expand = (open) => {
+    button.setAttribute('aria-expanded', String(open))
+    document.querySelector('#list').hidden = !open
+  }
+  button.addEventListener('click', () =>
+    expand(button.getAttribute('aria-expanded') !== 'true'),
+  )
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') expand(false)
+  })
+}
+
+function escapeBreaks() {
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      document.querySelector('#list').hidden = false
+    }
+  })
+}
+
+const PANELS = ['every panel is visible exactly when its button is expanded']
+
+test('W1: a walk presses Escape only when a scenario does', async ({
+  page,
+}) => {
+  const pressesEscape = ['I press Escape']
+  const working = target(disclosure)
+  const broken = withFault(working, escapeBreaks)
+  expect(await walk(page, working, pressesEscape, PANELS)).toEqual([])
+  const failures = await walk(page, broken, pressesEscape, PANELS)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('1. I press Escape')
+  expect(await walk(page, broken, ['I press Tab'], PANELS)).toEqual([])
+})
+
+function modal() {
+  document.body.innerHTML = `<main>
+    <button type="button" aria-controls="ask">Finish</button>
+    <dialog id="ask" aria-label="Submit?"><button type="button">Keep editing</button></dialog>
+  </main>`
+  const dialog = document.querySelector('dialog')
+  const opener = document.querySelector('button')
+  opener.addEventListener('click', () => dialog.showModal())
+  // One button: Tab keeps focus on it.
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') event.preventDefault()
+  })
+  dialog.querySelector('button').addEventListener('click', () => dialog.close())
+}
+
+// Planted: the dialog opens with focus left outside it.
+function leavesFocusOutside() {
+  const dialog = document.querySelector('dialog')
+  dialog.showModal = () => {
+    dialog.show()
+    document.querySelector('button').focus()
+  }
+}
+
+const HELD = ['while the "Submit?" dialog is open, focus is inside it']
+
+test('W2: a walk presses a dialog opener, and not one behind a modal', async ({
+  page,
+}) => {
+  const steps = ['I press Escape']
+  const working = target(modal)
+  // Sequences such as two presses of the opener finish: the second press is
+  // one no user can make.
+  expect(await walk(page, working, steps, HELD)).toEqual([])
+  const broken = withFault(working, leavesFocusOutside)
+  const failures = await walk(page, broken, steps, HELD)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('1. I press the "Finish" button')
+  expect(failures[0]).toContain('expected focus inside the open dialog')
+})
+
+function tooltip() {
+  document.body.innerHTML = `<main style="padding: 40px">
+    <button type="button" aria-describedby="tip">Save</button>
+    <span role="tooltip" id="tip" hidden>Saves it</span>
+  </main>`
+  const button = document.querySelector('button')
+  const tip = document.querySelector('#tip')
+  button.addEventListener('mouseenter', () => (tip.hidden = false))
+  button.addEventListener('mouseleave', () => (tip.hidden = true))
+}
+
+function hoverBreaks() {
+  document.querySelector('button').addEventListener('mouseenter', () => {
+    document.querySelector('#tip').removeAttribute('id')
+  })
+}
+
+const DESCRIBED = ['the "Save" button is described by the "Saves it" tooltip']
+
+test('W3: a walk hovers over a tooltip owner only when a scenario hovers', async ({
+  page,
+}) => {
+  const hovers = ['I hover over the "Save" button']
+  const working = target(tooltip)
+  const broken = withFault(working, hoverBreaks)
+  expect(await walk(page, working, hovers, DESCRIBED)).toEqual([])
+  const failures = await walk(page, broken, hovers, DESCRIBED)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('1. I hover over the "Save" button')
+  expect(await walk(page, broken, ['I press Tab'], DESCRIBED)).toEqual([])
+})
+
+// At a narrow width the toggle inside the drawer is hidden until the menu
+// button opens the drawer.
+function drawer() {
+  document.body.innerHTML = `<main>
+    <button type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Primary" hidden>
+      <button type="button" aria-expanded="false" aria-controls="care">Care</button>
+      <ul id="care" hidden><li>Roster</li></ul>
+    </nav>
+  </main>`
+  for (const button of document.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true'
+      button.setAttribute('aria-expanded', String(open))
+      document.getElementById(button.getAttribute('aria-controls')).hidden =
+        !open
+    })
+  }
+}
+
+function narrowToggleBreaks() {
+  if (window.innerWidth > 320) return
+  document
+    .querySelector('[aria-controls="care"]')
+    .addEventListener('click', () => {
+      document.querySelector('#care').hidden = true
+    })
+}
+
+test('W4: an example named at a narrow viewport is walked there, with its alphabet recomputed', async ({
+  page,
+}) => {
+  const narrow = ['the "Page" example at a narrow viewport']
+  const working = target(drawer)
+  const broken = withFault(working, narrowToggleBreaks)
+  expect(await walk(page, working, narrow, PANELS)).toEqual([])
+  const failures = await walk(page, broken, narrow, PANELS)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('narrow walk')
+  expect(failures[0]).toContain('1. I press the "Menu" button')
+  expect(failures[0]).toContain('2. I press the "Care" button')
+  expect(await walk(page, broken, ['the "Page" example'], PANELS)).toEqual([])
+})

@@ -106,10 +106,11 @@ export function checkSteps(feature, file, registry, parameterTypes) {
 
 /**
  * Checks that each `@invariant` scenario only observes: an optional first
- * step `the {example} example`, which names the example (a walk renders only in
- * the default viewport, so no other `given` may), then steps of kind
- * `assertion`, and no Background with steps above it. A walk runs an invariant's steps after every action, so an
- * action or a second render there would change the state it observes.
+ * step `the {example} example`, which names the example (an invariant holds at
+ * every width its example is walked, so no other `given` may), then steps of
+ * kind `assertion`, and no Background with steps above it. A walk runs an
+ * invariant's steps after every action, so an action or a second render there
+ * would change the state it observes.
  *
  * @returns {any[]} The problems.
  */
@@ -141,7 +142,7 @@ export function checkInvariantSteps(feature, file, registry, parameterTypes) {
       if (kind === 'given') {
         message =
           index === 0
-            ? `the @invariant scenario "${invariant.name}" uses the step "${step.text}", but a walk renders each example in the default viewport only, so an invariant may name its example only with \`the {example} example\``
+            ? `the @invariant scenario "${invariant.name}" uses the step "${step.text}", but an invariant holds at every width its example is walked, so it may name its example only with \`the {example} example\``
             : `the @invariant scenario "${invariant.name}" may name its example only in its first step`
       }
       problems.push({ file, line: step.line, message })

@@ -254,3 +254,59 @@ test('a button is not an element, so its focus step stays unambiguous', () => {
     /matches 0 registry entries/u,
   )
 })
+
+test('a key on a link, field or heading matches exactly one entry', () => {
+  for (const element of ['link', 'field', 'heading']) {
+    const found = match(`I press Enter on the "Name" ${element}`)
+    assert.equal(found.pattern, 'I press {key} on the {string} {element}')
+    assert.deepEqual(valuesOf(found), ['Enter', 'Name', element])
+  }
+})
+
+test('a press outside matches one entry for a panel and for a dialog', () => {
+  for (const outside of ['panel', 'dialog']) {
+    const found = match(`I press outside the "Menu" ${outside}`)
+    assert.equal(found.pattern, 'I press outside the {string} {outside}')
+    assert.deepEqual(valuesOf(found), ['Menu', outside])
+  }
+  assert.throws(
+    () => match('I press outside the "Menu" button'),
+    /matches 0 registry entries/u,
+  )
+})
+
+test('each navigation, pointer and dialog step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['I hover over the {string} button', ['Save']],
+    ['I hover over the {string} link', ['Help']],
+    ['I hover over the {string} tooltip', ['Saves']],
+    ['I move the pointer away', []],
+    ['I follow the {string} link', ['Apply']],
+    ['the {string} link is current', ['Apply']],
+    ['the {string} link is not current', ['Apply']],
+    ["the page's fragment is {string}", ['#apply']],
+    ['I scroll to the {string} heading', ['Apply']],
+    ['at most one link in the {string} navigation is current', ['On']],
+    [
+      'every link in the {string} navigation points to an element on the page',
+      ['On'],
+    ],
+    ['the page outside the {string} dialog is inert', ['Submit?']],
+    ['while the {string} dialog is open, focus is inside it', ['Submit?']],
+    [
+      'the {string} panel is visible exactly when its button is expanded',
+      ['Menu'],
+    ],
+    [
+      'the {string} panel has hidden exactly when its button is collapsed',
+      ['Menu'],
+    ],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
