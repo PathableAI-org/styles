@@ -136,7 +136,7 @@
 // so the button takes its text from the heading. The extend brings USWDS's
 // chevron (down when expanded, right when `aria-expanded="false"`), its full
 // width and its inset focus ring. Hiding the list is the `hidden` attribute's.
-// USWDS deviation DEV-161
+// USWDS deviation DEV-footer-1
 .pathable-footer__primary-link-button {
   @extend .usa-footer__primary-link--button;
 

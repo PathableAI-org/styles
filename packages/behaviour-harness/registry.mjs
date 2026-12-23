@@ -128,6 +128,43 @@ export const registry = [
       'Every button with an aria-pressed attribute has aria-pressed="true" or aria-pressed="false".',
   },
   {
+    pattern: 'the {string} column is sorted ascending',
+    kind: 'assertion',
+    meaning:
+      'The one header cell (th) in a table head whose text content, with runs of whitespace collapsed to one space and trimmed, is exactly the given text has aria-sort="ascending".',
+  },
+  {
+    pattern: 'the {string} column is sorted descending',
+    kind: 'assertion',
+    meaning:
+      'The header cell found as in `is sorted ascending` has aria-sort="descending".',
+  },
+  {
+    pattern: 'the {string} column is not sorted',
+    kind: 'assertion',
+    meaning:
+      'The header cell found as in `is sorted ascending` has no aria-sort attribute or has aria-sort="none".',
+  },
+  {
+    pattern: 'the cells of the {string} column read {string}',
+    kind: 'assertion',
+    meaning:
+      'The header cell is found as in `is sorted ascending`. The texts of the cells at its position in every row of the bodies of its table, top to bottom, each with runs of whitespace collapsed to one space and trimmed, joined with ", ", are exactly the second text. A body row with no cell there fails the step, as does any cell in the head or bodies of the table with colspan or rowspan greater than 1, or rowspan 0.',
+  },
+  {
+    pattern: 'at most one column of each table is sorted',
+    kind: 'assertion',
+    meaning:
+      'In every table, at most one header cell (th) in the table head has aria-sort="ascending" or aria-sort="descending".',
+  },
+  {
+    pattern:
+      "every column header's sort state is ascending, descending or none",
+    kind: 'assertion',
+    meaning:
+      'Every header cell (th) in a table head that has an aria-sort attribute has aria-sort="ascending", "descending" or "none".',
+  },
+  {
     pattern: 'the {string} live region says {string}',
     kind: 'assertion',
     meaning:

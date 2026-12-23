@@ -171,7 +171,9 @@ them. The sections, in order:
   page declares none) and `props`
   of the same shape, such as `CardGroup` around `Card` or `AccordionItem`
   beside `Accordion`; variant bindings bind only the main
-  `export`, and no export name repeats on the page. An uncovered page may
+  `export`, and no export name repeats on the page. An optional
+  `react.client-only` list declares
+  [client-only states](#client-only-states). An uncovered page may
   declare `react`; the checker reads only its
   shape. The installed styles page does not show the declarations: its front
   matter has no `react` key, top level or in a variant value, and is otherwise
@@ -277,6 +279,9 @@ check against the compiled CSS, and it is listed in the styles `index.md`. Its
 `react` front matter is allowed when the page has a React implementation, and
 rejected otherwise; a page with no React implementation has no React examples
 (`fixtures/<slug>/*.jsx`), props or guidance.
+
+Where the React package has examples for a page, every fixture has one, except
+the page's [client-only states](#client-only-states).
 
 Static or interactive is per package, and behaviour may land in one package
 before the others. A component may be implemented in the packages in any
@@ -400,6 +405,52 @@ React | What it is for |`). The generated Props section goes before
   check its Storybook output too, prints a Class column or names an internal
   class inside a code panel (`reactOnlyOutputProblems`, in
   `@pathableai/component-docs/react-only`).
+
+### Client-only states
+
+A component's client part may produce markup, states and classes only after
+hydration.
+
+- Every state that only the client part reaches, with its classes and ARIA,
+  `role`, `hidden` and `data-*` attributes, appears in a canonical HTML fixture
+  that the page declares client-only. An element with no class is included,
+  although the markup contract does not check tag names.
+- A state that a prop can produce on the server is not client-only. It keeps
+  its React example and its parity checks.
+- A client-only part that needs its own styling has a named
+  `pathable-<component>__<element>` class, never a structural selector.
+- The class follows the visibility of the page's styles implementation: public
+  where that is public, internal where it is internal. A page never mixes the
+  two. The maintainer accepts each new public class before work on it starts.
+- Hydration changes the markup only to reach a state declared client-only. The
+  page names that state under `## Guarantees`.
+
+Reviewers, not a check, hold two parts of this rule: that a part is styled by a
+named class, and that no prop could render the state on the server.
+
+A page declares these states in `react.client-only`, an optional list of
+fixture state names (the file name without `.html`), with no name twice. The
+page's styles implementation may be public or internal.
+
+```yaml
+react:
+  client-only:
+    - no-actions
+```
+
+- A declared state has `<state>.html` and no `<state>.jsx`. A declaration that
+  names a missing fixture, or one that has a React example, fails.
+- The React coverage rule, the parity and pre-hydration parity checks and the
+  React documentation generator skip a declared fixture: the React page and the
+  React code of the Storybook stories leave it out. The styles page and styles
+  stories keep it.
+- The styles checks, the accessibility claims check and the markup contract
+  still read it.
+- An undeclared fixture with no React example still fails in a folder that has
+  any React example.
+
+`clientOnlyStates(page)` reads the list. The harness contract check and the
+docs generator run the coverage and declaration rules.
 
 ## Settings pages
 

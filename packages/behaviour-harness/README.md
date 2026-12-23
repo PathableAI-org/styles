@@ -6,7 +6,8 @@ lints and checks [behaviour specifications](../../GLOSSARY.md) (the Gherkin
 registry and the declared conformance targets. Its checks run no
 browser; its runner and walks drive one through Playwright. Root scripts
 and CI call it. The workspaces that import it are `@pathableai/harness`,
-for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`), and the
+for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`) and the
+declared targets (`@pathableai/behaviour-harness/targets`), and the
 root, for the oracle paths (`@pathableai/behaviour-harness/oracle`).
 
 It reads feature files with `@pathableai/behaviour-specification`, which owns
@@ -93,6 +94,38 @@ walk presses toggle buttons (see [Running a feature](#running-a-feature)).
 [`browser/toggle.spec.mjs`](browser/toggle.spec.mjs) is their self-test: it
 passes on test-owned toggle buttons and fails when a toggle does not flip or
 takes an invalid value.
+
+### Sortable table columns
+
+A column is named by its header cell: the one `th` in a table head whose text
+content, with runs of whitespace collapsed to one space and trimmed, is exactly
+the given text. A step that names a column fails when no such cell or more than
+one is on the page. Four assertions observe it:
+
+- `the "<name>" column is sorted ascending` passes when the header cell has
+  `aria-sort="ascending"`, and `the "<name>" column is sorted descending` when
+  it has `aria-sort="descending"`.
+- `the "<name>" column is not sorted` passes when it has no `aria-sort` or has
+  `aria-sort="none"`.
+- `the cells of the "<name>" column read "<texts>"` passes when the texts of the
+  cells at the header cell's position in every row of that table's bodies, top
+  to bottom, each collapsed and trimmed, joined with a comma and a space, are
+  exactly the given text. A row with no cell there fails the step, as does a
+  table with a cell in its head or bodies whose colspan or rowspan is greater
+  than 1, or whose rowspan is 0, since a cell's position then does not give its
+  column.
+
+Two invariant steps hold in every state: `at most one column of each table is
+sorted` allows one header cell per table with `ascending` or `descending`, and
+`every column header's sort state is ascending, descending or none` fails on any
+other `aria-sort` value in a table head, and names the column and the value. A
+scenario presses a sort button with `I press the "<name>" button`, and the walk
+presses the buttons inside those header cells (see
+[Running a feature](#running-a-feature)).
+[`browser/sortable-table.spec.mjs`](browser/sortable-table.spec.mjs) is their
+self-test: it passes on a test-owned sortable table and fails when the rows are
+not reordered, the sort state is not set, two columns are sorted at once or a
+header takes another value.
 
 ### Live regions
 
@@ -195,7 +228,8 @@ for `package`), where
 `modules` lists the repository-relative POSIX paths of the behaviour modules
 the target implements (see [The oracle and its guard](#the-oracle-and-its-guard)). `strict-scope.mjs`
 returns the modules outside the strict scope, and `strict-scope.test.mjs`
-keeps every declared target's modules inside it.
+keeps every declared target's modules, and every source file of
+`@pathableai/react` outside `__tests__`, inside it.
 `defineTarget` requires a non-empty list of distinct relative paths without
 `..` for every target but `reference`, which must name none because its script
 is a harness self-test. With no options a
@@ -217,8 +251,20 @@ fixture supplies, and the harness's own browser self-tests
 same structure, classes and attributes as the fixtures, and
 [`reference.test.mjs`](reference.test.mjs) compares it with each fixture for
 that fixture's configuration. `defineTarget` in
-[`target.mjs`](target.mjs) validates the shape; [`targets.mjs`](targets.mjs)
-lists the declared targets.
+[`target.mjs`](target.mjs) validates the shape.
+
+Each component declares its targets in its own file in [`targets/`](targets/),
+such as `targets/accordion.mjs`; the reference target's file is
+`targets/reference.mjs`. Every `*.mjs` file directly in that folder exports a
+non-empty `targets` array of `defineTarget` results.
+[`targets.mjs`](targets.mjs) finds the files by itself and exports all their
+targets together. Importing it throws when a file has no targets, an entry is
+not a target or a name is declared twice.
+
+A target may also declare `clientModules`: those of its `modules` that hold
+client code (`'use client'`), each named once. The harness computes the
+modules the server-safe and packed-guidance checks allow from those of the
+`@pathableai/react` targets (`harness/client-modules.mjs`).
 
 The `react` and `react-controlled` targets run the same four examples against
 `@pathableai/react`'s `Accordion` in the built Storybook
@@ -261,20 +307,6 @@ accordion, a controlled toggle that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
 
-The `react-footer` and `react-footer-controlled` targets run the Footer
-specification against `@pathableai/react`'s big `Footer`, whose groups collapse
-on narrow screens, in the same built Storybook. Their one example, `big`, is
-named after the canonical big footer fixture, and neither target is
-configurable. `react-footer` lets each group hold its own state;
-`react-footer-controlled` holds each group's `expanded` in a parent
-(`onExpandedChange`). They load the stories `conformance-footer--big` and
-`conformance-footer--controlled-big` of
-[`apps/storybook/conformance/footer.stories.tsx`](../../apps/storybook/conformance/footer.stories.tsx),
-which repeat the fixture's JSX and are hidden from the docs. A controlled group
-that falls back to its own state looks the same under a parent that stores what
-it reports; `packages/react/src/components/Footer/__tests__/Footer.test.tsx`
-covers it.
-
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -301,8 +333,8 @@ JavaScript; target.mjs is an oracle path, so a person approves it.
 [`targets.mjs`](targets.mjs), that no behaviour specification tags, because it
 would never be run.
 
-A package joins by declaring targets through `defineTarget` in
-[`targets.mjs`](targets.mjs), with its `package`, and tagging the
+A package joins by declaring targets through `defineTarget` in a file in
+[`targets/`](targets/), with its `package`, and tagging the
 specification with `@target:<name>` for each.
 
 ## The oracle and its guard
@@ -311,18 +343,15 @@ The behaviour oracle is what every interactive implementation is judged
 against. [`oracle.mjs`](oracle.mjs), exported as
 `@pathableai/behaviour-harness/oracle`, lists its paths once, each with what it
 is: the behaviour specifications, the step registry and definitions,
-`walk-config.mjs`, `targets.mjs`, `target.mjs`, the React target listing
+`walk-config.mjs`, the target finder (`targets.mjs`), the target declarations
+(`targets/`), `target.mjs`, the React target listing
 (`react-target-names.mjs`), `axe-rules.mjs`, the
 mutation-testing configuration and the contract-check rules. The root's
 `guardrailPaths` spreads the list, so a person reviews every change to it.
 
 The behaviour code is the sorted union of the `modules` the declared targets
-name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
-`react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
-`AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`. The
-`react-button` and `react-button-controlled` targets name `Button.tsx` and
-`ButtonToggle.tsx`. The `react-footer` and `react-footer-controlled` targets
-name `Footer.tsx`, `FooterGroup.tsx` and the `List.tsx` a group renders.
+name (`behaviourCode` in [`target.mjs`](target.mjs)). Each component's file in
+[`targets/`](targets/) says which modules its targets name.
 
 [`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
 request that changes an oracle path and behaviour code together is flagged and
@@ -397,8 +426,9 @@ Steps run through the registry's definitions, with the world
   then checks every applicable invariant, the markup contract and axe, in the
   initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
-  for each button with `aria-expanded` or `aria-pressed`, plus `I press Enter`,
-  `I press Space`, `I press Tab` and `I press Shift+Tab`.
+  for each button with `aria-expanded` or `aria-pressed` and each button inside
+  a header cell (`th`) of a table head (`thead`), plus `I press Enter`, `I press Space`, `I press Tab` and
+  `I press Shift+Tab`.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.
@@ -418,12 +448,16 @@ Steps run through the registry's definitions, with the world
   canonical fixtures do not contain. It checks every state the scenarios
   (after every step, Background included) and the walks (initial and after
   every step) reach, on every target, the reference included. A class token
-  must be in the component's fixtures and in the styles class list (the
-  compiled manifest's module classes and the classes of the component's
-  internal stylesheet). A `role`, `hidden`, `aria-*` or `data-*` attribute
-  name must be in the fixtures (names, never values). Any `style` attribute
-  fails. Only the component's own elements are checked: each element with the
-  component's root class `pathable-<slug>` (`pathable-accordion`), and its
+  must be in the component's fixtures and in the styles class list: the
+  compiled manifest's module classes, the `pathable-` classes of the
+  component's internal stylesheet, and every class of the public utilities
+  output, `@pathableai/styles/css/utilities.css` (the USWDS utilities and the
+  layout grid, such as `grid-row` and `mobile-lg:grid-col-6`). A utility class
+  the component's fixtures do not use fails. A `role`, `hidden`, `aria-*` or
+  `data-*` attribute name must be in the fixtures (names, never values). Any
+  `style` attribute fails. Only the component's own elements are checked:
+  each element with the component's root class `pathable-<slug>`
+  (`pathable-accordion`), and its
   descendants; a state with none fails, and a component with no fixture whose
   top-level element has that class is an error.
   The failure names the target, the example and the step or sequence, and each

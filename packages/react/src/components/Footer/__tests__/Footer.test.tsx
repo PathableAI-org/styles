@@ -281,7 +281,7 @@ describe('Footer big groups that collapse', () => {
     expect(hidden(container)).toEqual([true, true])
     buttons(container).forEach((button, index) => {
       expect(button.getAttribute('type')).toBe('button')
-      expect(lists(container)[index]?.id).toBeTruthy()
+      expect(lists(container)[index]?.id).toMatch(/^\S+$/)
       expect(button.getAttribute('aria-controls')).toBe(
         lists(container)[index]?.id,
       )

@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import { findProblems, parseRegister } from './check-deviations.mjs'
 
 const PATH = 'packages/styles/src/a/b.scss'
+const registerPath = (slug) => `packages/styles/deviations/${slug}.md`
 
 const entry = (id = 'DEV-001', overrides = {}) => {
   const fields = {
@@ -25,10 +26,11 @@ const entry = (id = 'DEV-001', overrides = {}) => {
 
 const run = ({
   register = `# Intro\n\n${entry()}`,
+  registers = { [registerPath('checkbox')]: register },
   scss = { [PATH]: '// USWDS deviation DEV-001\n' },
 } = {}) =>
   findProblems({
-    register,
+    registers,
     scss,
     familyIds: ['focus-visible', 'text-contrast'],
     installedVersion: '3.14.0',

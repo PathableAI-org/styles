@@ -6,18 +6,34 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import { importX } from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import globals from 'globals'
-import { join } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import ts from 'typescript'
 
 // The strict scope (#1167): packages/react/tsconfig.strict.json is the single
-// list of the behaviour modules held to strict, type-checked analysis.
+// source of the files held to strict, type-checked analysis. They are its root
+// files, as TypeScript resolves them.
 const strictTsconfig = join(
   import.meta.dirname,
   'packages/react/tsconfig.strict.json',
 )
-const strictFiles = JSON.parse(readFileSync(strictTsconfig, 'utf8')).files.map(
-  (file) => join('packages/react', file),
-)
+const strictFiles = ts
+  .getParsedCommandLineOfConfigFile(
+    strictTsconfig,
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+        throw new Error(
+          ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+        )
+      },
+    },
+  )
+  .fileNames.map((file) =>
+    relative(import.meta.dirname, file)
+      .split(sep)
+      .join('/'),
+  )
 
 export default defineConfig([
   globalIgnores([
@@ -72,11 +88,14 @@ export default defineConfig([
     },
   },
 
-  // Strict, type-checked rules for the behaviour modules the strict tsconfig
-  // lists (#1167).
+  // Strict, type-checked rules for the root files of the strict tsconfig
+  // (#1167). The React hooks rules are set here too, for the `.ts` files that
+  // the JSX block below does not match.
   {
     files: strictFiles,
     extends: [tseslint.configs.strictTypeChecked],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules },
     languageOptions: {
       parserOptions: {
         project: strictTsconfig,

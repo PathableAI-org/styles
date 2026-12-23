@@ -35,6 +35,8 @@ variants:
           value: big
 react:
   export: Footer
+  client-only:
+    - big-collapsed
   props:
     - name: navLabel
       description: 'The name of the footer''s `<nav>`, such as "Footer navigation". Required.'
@@ -353,6 +355,16 @@ is expected behaviour.
 
 The colours are fixed when the package is built. The pixel figures on this page
 assume a 16 px root font size.
+
+<!-- package: react -->
+
+Client code is only in the internal client part of each collapsing group of the
+big footer. On narrow screens, below 480 px, after hydration the big footer
+reaches the `big-collapsed` state: each group heading holds a button with
+`aria-expanded` and `aria-controls`, and the list of a collapsed group is
+hidden.
+
+<!-- /package -->
 
 <!-- behaviour -->
 

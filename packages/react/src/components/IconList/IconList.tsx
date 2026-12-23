@@ -83,7 +83,7 @@ export function IconList({
   dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: IconListProps) {
-  const Heading = `h${headingLevel ?? 2}` as const
+  const Heading = `h${String(headingLevel ?? 2)}` as `h${IconListHeadingLevel}`
 
   return (
     <ul
@@ -106,7 +106,10 @@ export function IconList({
               item.iconClassName,
             )}
           >
-            <Icon name={item.icon} sprite={sprite} />
+            <Icon
+              name={item.icon}
+              {...(sprite === undefined ? {} : { sprite })}
+            />
           </div>
           <div
             className={mergeClasses(

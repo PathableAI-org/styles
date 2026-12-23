@@ -48,9 +48,15 @@ checks fail when:
   specifier (`{ A as B }` is allowed and checks `A`);
 - an imported name is not a public value export of `@pathableai/react`, read
   from its built types entry (`pnpm --filter @pathableai/react build` first);
-- the folder has any React example but an HTML fixture has none. A folder
-  that is not an official component folder and has no React example is not
-  checked.
+- the folder has any React example but an HTML fixture has none, unless its
+  page declares that state client-only
+  ([Client-only states](../components/README.md#client-only-states), which
+  also says when a declaration fails). A folder that is not an official
+  component folder and has no React example is not checked.
+
+The harness contract check (`harness/contract.mjs`) and the docs generator run
+the coverage and declaration rules; this workspace's `check` reads no page, so
+it does not.
 
 Every official component folder (a page static and public in styles with a public React implementation) needs React
 examples. The parity check renders each example and compares it with the
@@ -232,16 +238,16 @@ markup, `base` and `utilities`. A module page loads modules in
 manifest order, each with the modules it requires, so it holds a subset of the
 bundle's rules in bundle order.
 
-| Script                                                    | What it checks                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm --filter @pathableai/fixtures check`                | every fixture read through `readFixtures`, html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`checks/html.mjs`](checks/html.mjs)), and the React example format and coverage rules ([`checks/react-examples.mjs`](checks/react-examples.mjs))           |
-| `pnpm --filter @pathableai/fixtures test`                 | the data workspace's unit tests                                                                                                                                                                                                                                                             |
-| `pnpm --filter @pathableai/harness check:contract`        | each folder is a page slug, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, every non-default variant has a fixture using its modifier, and examples import public exports of `@pathableai/react` ([`harness/contract.mjs`](../harness/contract.mjs)) |
-| `pnpm --filter @pathableai/harness check:axe`             | axe in Chromium at a desktop and a phone viewport; writes `harness/.cache/axe-report.json` ([`harness/axe.mjs`](../harness/axe.mjs))                                                                                                                                                        |
-| `pnpm --filter @pathableai/harness check:modules`         | the computed styles of every element match between a page with `styles.css` and a page with the fixture's modules ([`harness/modules-check.mjs`](../harness/modules-check.mjs))                                                                                                             |
-| `pnpm --filter @pathableai/harness check:dark-background` | every fixture inside `pathable-dark-background`, axe's `color-contrast` rule only; fails on a finding not in `RECORDED_FINDINGS` ([`harness/dark-background.mjs`](../harness/dark-background.mjs))                                                                                          |
-| `pnpm --filter @pathableai/harness check`                 | the four harness checks above                                                                                                                                                                                                                                                               |
-| `pnpm --filter @pathableai/harness test`                  | the harness's unit tests, and integration tests that run each check on markup that must fail (needs the styles build)                                                                                                                                                                       |
+| Script                                                    | What it checks                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @pathableai/fixtures check`                | every fixture read through `readFixtures`, html-validate with the `html-validate:recommended` and `html-validate:a11y` presets ([`checks/html.mjs`](checks/html.mjs)), and the React example format rules ([`checks/react-examples.mjs`](checks/react-examples.mjs))                                                                  |
+| `pnpm --filter @pathableai/fixtures test`                 | the data workspace's unit tests                                                                                                                                                                                                                                                                                                       |
+| `pnpm --filter @pathableai/harness check:contract`        | each folder is a page slug, every `pathable-*` class is in the `classes` of a module in `dist/css/manifest.json`, every non-default variant has a fixture using its modifier, examples import public exports of `@pathableai/react`, and the React coverage and client-only rules ([`harness/contract.mjs`](../harness/contract.mjs)) |
+| `pnpm --filter @pathableai/harness check:axe`             | axe in Chromium at a desktop and a phone viewport; writes `harness/.cache/axe-report.json` ([`harness/axe.mjs`](../harness/axe.mjs))                                                                                                                                                                                                  |
+| `pnpm --filter @pathableai/harness check:modules`         | the computed styles of every element match between a page with `styles.css` and a page with the fixture's modules ([`harness/modules-check.mjs`](../harness/modules-check.mjs))                                                                                                                                                       |
+| `pnpm --filter @pathableai/harness check:dark-background` | every fixture inside `pathable-dark-background`, axe's `color-contrast` rule only; fails on a finding not in `RECORDED_FINDINGS` ([`harness/dark-background.mjs`](../harness/dark-background.mjs))                                                                                                                                    |
+| `pnpm --filter @pathableai/harness check`                 | the four harness checks above                                                                                                                                                                                                                                                                                                         |
+| `pnpm --filter @pathableai/harness test`                  | the harness's unit tests, and integration tests that run each check on markup that must fail (needs the styles build)                                                                                                                                                                                                                 |
 
 ### html-validate configuration
 

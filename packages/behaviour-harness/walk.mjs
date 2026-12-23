@@ -32,16 +32,29 @@ const KEY_STEPS = [
   'I press Shift+Tab',
 ]
 
+/** The backend DOM node ids of the header cells of every table head. */
+async function headerCellIds(cdp) {
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', {
+    nodeId: root.nodeId,
+    selector: 'thead th',
+  })
+  const cells = await Promise.all(
+    nodeIds.map((nodeId) => cdp.send('DOM.describeNode', { nodeId })),
+  )
+  return cells.map(({ node }) => node.backendNodeId)
+}
+
 /**
  * The action alphabet of the rendered page: a press step for each button with
- * aria-expanded or aria-pressed (by accessible name, as the browser computes
- * it), then the key steps.
+ * aria-expanded or aria-pressed and each button inside a `th` of a `thead` (by
+ * accessible name, as the browser computes it), then the key steps.
  */
 export async function actionAlphabet(page) {
   const cdp = await page.context().newCDPSession(page)
   try {
     const { nodes } = await cdp.send('Accessibility.getFullAXTree')
-    const names = pressableButtonNames(nodes)
+    const names = pressableButtonNames(nodes, await headerCellIds(cdp))
     return [
       ...names.map((name) => `I press the "${name}" button`),
       ...KEY_STEPS,

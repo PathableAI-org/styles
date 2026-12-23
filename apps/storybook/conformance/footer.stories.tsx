@@ -5,7 +5,11 @@
 //
 // Footer's generated stories render the HTML fixtures, so these mount a real
 // `@pathableai/react` Footer, and `packages/react/src` holds no test-only
-// branch. The props repeat the JSX of `fixtures/footer/big.jsx`.
+// branch. The props repeat the JSX of `fixtures/footer/big.jsx`, except that
+// every link targets a fragment of the story page, as the harness's own
+// self-test pages do: following a link away from the page is not the Footer's
+// behaviour, and a walk that pressed Enter on one would otherwise leave the
+// story and lose focus. The markup contract reads no `href` values.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -29,33 +33,33 @@ const bigGroups = [
   {
     heading: 'Learn',
     links: [
-      { href: '/pathways', label: 'Learning pathways' },
-      { href: '/courses', label: 'Course catalogue' },
-      { href: '/assessment', label: 'Skills assessment' },
+      { href: '#pathways', label: 'Learning pathways' },
+      { href: '#courses', label: 'Course catalogue' },
+      { href: '#assessment', label: 'Skills assessment' },
     ],
   },
   {
     heading: 'Work',
     links: [
-      { href: '/jobs', label: 'Job search' },
-      { href: '/employers', label: 'Employer partners' },
-      { href: '/interviews', label: 'Interview preparation' },
+      { href: '#jobs', label: 'Job search' },
+      { href: '#employers', label: 'Employer partners' },
+      { href: '#interviews', label: 'Interview preparation' },
     ],
   },
   {
     heading: 'Support',
     links: [
-      { href: '/help', label: 'Help centre' },
-      { href: '/accessibility', label: 'Accessibility support' },
-      { href: '/coaching', label: 'Contact a coach' },
+      { href: '#help', label: 'Help centre' },
+      { href: '#accessibility', label: 'Accessibility support' },
+      { href: '#coaching', label: 'Contact a coach' },
     ],
   },
   {
     heading: 'About',
     links: [
-      { href: '/about', label: 'Our mission' },
-      { href: '/privacy', label: 'Privacy' },
-      { href: '/terms', label: 'Terms of use' },
+      { href: '#about', label: 'Our mission' },
+      { href: '#privacy', label: 'Privacy' },
+      { href: '#terms', label: 'Terms of use' },
     ],
   },
 ]
@@ -69,35 +73,35 @@ function BigFooter({ groups }: { groups: NonNullable<Groups> }) {
       navLabel="Footer navigation"
       logo={{ src: '/assets/img/hero.jpg', alt: '', name: 'PathAble' }}
       contactLinks={[
-        { href: 'tel:+18005550142', label: '(800) 555‑0142' },
+        { href: '#phone', label: '(800) 555‑0142' },
         {
-          href: 'mailto:support@pathable.example',
+          href: '#email',
           label: 'support@pathable.example',
         },
       ]}
       socialLinks={[
         {
-          href: 'https://example.com/pathable/linkedin',
+          href: '#linkedin',
           label: 'LinkedIn',
           icon: 'linkedin',
         },
         {
-          href: 'https://example.com/pathable/facebook',
+          href: '#facebook',
           label: 'Facebook',
           icon: 'facebook',
         },
         {
-          href: 'https://example.com/pathable/youtube',
+          href: '#youtube',
           label: 'YouTube',
           icon: 'youtube',
         },
         {
-          href: 'https://example.com/pathable/instagram',
+          href: '#instagram',
           label: 'Instagram',
           icon: 'instagram',
         },
         {
-          href: 'https://example.com/pathable/rss',
+          href: '#rss',
           label: 'RSS',
           icon: 'rss_feed',
         },

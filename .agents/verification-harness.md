@@ -13,7 +13,9 @@ verifier reads it to observe them. Paths are from the repository root.
 - For High new behaviour, a maintainer accepts the issue's claims and
   implementation approach before work begins. When a claim must change during
   implementation, update the issue and stop for the maintainer. Never change
-  the pull request's evidence instead.
+  the pull request's evidence instead. The one exception is a change an epic's
+  standing decision covers, as
+  [Corrections](git-workflow.md#corrections) says.
 - A delivery's verification seams are the places its outcome is observed, such
   as one fixture or one story. Each seam is observed through exactly one
   channel.

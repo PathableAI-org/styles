@@ -90,11 +90,11 @@ export function StepIndicator({
     currentStep > steps.length
   ) {
     throw new RangeError(
-      `StepIndicator currentStep must be a whole number from 1 to ${steps.length}, received ${currentStep}.`,
+      `StepIndicator currentStep must be a whole number from 1 to ${String(steps.length)}, received ${String(currentStep)}.`,
     )
   }
 
-  const Heading = `h${headingLevel}` as const
+  const Heading = `h${String(headingLevel)}` as `h${StepIndicatorHeadingLevel}`
   const noLabels = labels === 'no-labels'
 
   return (
