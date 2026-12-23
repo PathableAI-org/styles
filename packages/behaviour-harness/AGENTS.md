@@ -15,7 +15,10 @@ there.
 - Axe's disabled rules live only in `axe-rules.mjs`; the fixture check
   (`harness/axe.mjs`) and the walks both import them from there. The oracle
   path list lives only in `oracle.mjs`, exported as `./oracle` for the root's
-  `guardrailPaths`. Nothing else here is exported.
+  `guardrailPaths`. The declared targets are exported as `./targets` for the
+  harness's allowed client modules. Nothing else here is exported.
+- Each component declares its targets in its own file in `targets/`;
+  `targets.mjs` finds them by itself.
 - Every target but `reference` names its behaviour `modules`; the oracle guard
   reads them. A change to an oracle path together with a behaviour module
   needs a person's `oracle-approved` label.

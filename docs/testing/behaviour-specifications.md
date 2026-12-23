@@ -88,12 +88,17 @@ to the specification.
 A conformance target renders the examples a feature names. Define one with
 `defineTarget` in
 [`target.mjs`](../../packages/behaviour-harness/target.mjs) as
-`{ name, package, examples, maxOpen?, modules }`, where `examples` maps an
+`{ name, package, examples, maxOpen?, modules, clientModules? }`, where `examples` maps an
 example name to a function that renders it in a Playwright page, `package` is
 the npm package the target belongs to and `modules` lists the
 repository-relative paths of the behaviour modules the target implements, which
-must belong to that package (the `reference` target names neither), and add it to
-[`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
+must belong to that package (the `reference` target names neither).
+`clientModules` lists those of the `modules` that hold client code
+(`'use client'`). Declare the target in the component's file in
+[`targets/`](../../packages/behaviour-harness/targets/), which exports a
+`targets` array;
+[`targets.mjs`](../../packages/behaviour-harness/targets.mjs) finds the file by
+itself. A feature then
 opts in with `@target:<name>`. The `reference` target is the harness's
 reference accordion behaviour; its examples are named after the canonical
 accordion fixtures and render them. A test that needs a faulty target builds
@@ -306,8 +311,8 @@ From the repository root:
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 
-To run a second component's React targets, declare them in
-[`targets.mjs`](../../packages/behaviour-harness/targets.mjs) with `package`
+To run a second component's React targets, declare them in its own file in
+[`targets/`](../../packages/behaviour-harness/targets/) with `package`
 `@pathableai/react` and tag its specification with `@target:<name>` for each.
 `react.spec.mjs` then runs its scenarios and the exhaustive walk on each
 example, and the random runs for a `configurable` target; CI adds a job for
