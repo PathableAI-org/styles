@@ -85,6 +85,27 @@ test('each pressed-state step matches exactly one registry entry', () => {
   )
 })
 
+test('each sort step matches exactly one registry entry', () => {
+  for (const pattern of [
+    'the {string} column is sorted ascending',
+    'the {string} column is sorted descending',
+    'the {string} column is not sorted',
+  ]) {
+    const found = match(pattern.replace('{string}', '"Name"'))
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), ['Name'])
+  }
+  const cells = match('the cells of the "Age" column read "25, 30, 41"')
+  assert.equal(cells.pattern, 'the cells of the {string} column read {string}')
+  assert.deepEqual(valuesOf(cells), ['Age', '25, 30, 41'])
+  for (const pattern of [
+    'at most one column of each table is sorted',
+    "every column header's sort state is ascending, descending or none",
+  ]) {
+    assert.equal(match(pattern).pattern, pattern)
+  }
+})
+
 test('each live-region text step matches exactly one registry entry', () => {
   const says = match('the "Updates" live region says "Saved"')
   assert.equal(says.pattern, 'the {string} live region says {string}')

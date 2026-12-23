@@ -287,6 +287,57 @@ async function pressed(page, name) {
   return control.getAttribute('aria-pressed')
 }
 
+/** Text content with runs of whitespace collapsed to one space, trimmed. */
+const collapsed = (text) => text.replace(/\s+/g, ' ').trim()
+
+/** The one header cell in a table head whose collapsed text is exactly `name`. */
+async function columnHeader(page, name) {
+  const headers = page.locator('thead th')
+  const texts = (await headers.allTextContents()).map(collapsed)
+  const found = texts.flatMap((text, index) => (text === name ? [index] : []))
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one column headed "${name}", found ${found.length === 0 ? 'none' : `more than one (${found.length})`}`,
+  )
+  return headers.nth(found[0])
+}
+
+async function sortState(page, name) {
+  return (await columnHeader(page, name)).getAttribute('aria-sort')
+}
+
+/** Asserts that the header of the column `name` has that aria-sort value. */
+async function sortedAs(page, name, value) {
+  const state = await sortState(page, name)
+  assert.equal(
+    state,
+    value,
+    `expected the header of the "${name}" column to have aria-sort="${value}", but it ${state === null ? 'has no aria-sort' : `has aria-sort="${state}"`}`,
+  )
+}
+
+/**
+ * For each table, the header cells in its head, each with its text and its
+ * aria-sort value, or null without one.
+ */
+async function headerSortStates(page) {
+  const tables = await page.locator('table').evaluateAll((elements) =>
+    elements.map((table) =>
+      [...(table.tHead?.rows ?? [])]
+        .flatMap((row) => [...row.cells])
+        .filter((cell) => cell.localName === 'th')
+        .map((cell) => ({
+          text: cell.textContent,
+          value: cell.getAttribute('aria-sort'),
+        })),
+    ),
+  )
+  return tables.map((headers) =>
+    headers.map(({ text, value }) => ({ name: collapsed(text), value })),
+  )
+}
+
 export const definitions = {
   'the {example} example': (world, example) =>
     renderExample(world, example, VIEWPORTS.default),
@@ -397,6 +448,82 @@ export const definitions = {
       assert.ok(
         value === 'true' || value === 'false',
         `expected every button with aria-pressed to have aria-pressed="true" or "false", but the button "${name}" has aria-pressed="${value}"`,
+      )
+    }
+  },
+
+  'the {string} column is sorted ascending': async ({ page }, name) => {
+    await sortedAs(page, name, 'ascending')
+  },
+
+  'the {string} column is sorted descending': async ({ page }, name) => {
+    await sortedAs(page, name, 'descending')
+  },
+
+  'the {string} column is not sorted': async ({ page }, name) => {
+    const state = await sortState(page, name)
+    assert.ok(
+      state === null || state === 'none',
+      `expected the header of the "${name}" column to have no aria-sort or aria-sort="none", but it has aria-sort="${state}"`,
+    )
+  },
+
+  'the cells of the {string} column read {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const header = await columnHeader(page, name)
+    const { spans, cells } = await header.evaluate((cell) => {
+      const table = cell.closest('table')
+      const bodyRows = [...table.tBodies].flatMap((body) => [...body.rows])
+      return {
+        // A rowSpan of 0 spans the rest of its row group.
+        spans: [...(table.tHead?.rows ?? []), ...bodyRows]
+          .flatMap((row) => [...row.cells])
+          .some((each) => each.colSpan > 1 || each.rowSpan !== 1),
+        cells: bodyRows.map(
+          (row) => row.cells[cell.cellIndex]?.textContent ?? null,
+        ),
+      }
+    })
+    assert.ok(
+      !spans,
+      `cannot read the cells of the "${name}" column: its table has a cell with colspan or rowspan greater than 1 (or rowspan 0), so a cell's position does not give its column`,
+    )
+    const missing = cells.indexOf(null)
+    assert.equal(
+      missing,
+      -1,
+      `body row ${missing + 1} of the table has no cell in the "${name}" column`,
+    )
+    const read = cells.map(collapsed).join(', ')
+    assert.equal(
+      read,
+      text,
+      `expected the cells of the "${name}" column to read "${text}", but they read "${read}"`,
+    )
+  },
+
+  'at most one column of each table is sorted': async ({ page }) => {
+    for (const headers of await headerSortStates(page)) {
+      const sorted = headers.filter(
+        ({ value }) => value === 'ascending' || value === 'descending',
+      )
+      assert.ok(
+        sorted.length <= 1,
+        `expected at most one sorted column in each table, but ${sorted.map(({ name }) => `"${name}"`).join(', ')} are sorted`,
+      )
+    }
+  },
+
+  "every column header's sort state is ascending, descending or none": async ({
+    page,
+  }) => {
+    for (const { name, value } of (await headerSortStates(page)).flat()) {
+      assert.ok(
+        value === null || ['ascending', 'descending', 'none'].includes(value),
+        `expected every column header's aria-sort to be "ascending", "descending" or "none", but the header of the "${name}" column has aria-sort="${value}"`,
       )
     }
   },

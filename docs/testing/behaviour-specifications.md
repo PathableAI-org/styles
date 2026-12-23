@@ -144,6 +144,23 @@ self-test in
 shows that the steps pass on a working grid and fail when it ignores the arrow
 keys, its tab stop does not follow focus, or every button is a tab stop.
 
+### Sortable table columns
+
+A scenario names a table column by the text of its header cell and asserts
+`the "<name>" column is sorted ascending`, `... is sorted descending` or
+`... is not sorted`, and the order of its body cells with
+`the cells of the "<name>" column read "<texts>"`, the texts joined with a comma and a space. That step fails on a table with a
+cell that spans columns or rows.
+An `@invariant` scenario can require `at most one column of each table is
+sorted` and `every column header's sort state is ascending, descending or
+none`. A sort button is pressed with `I press the "<name>" button`, and the
+walk presses every button inside a header cell of a table head. The
+[harness README](../../packages/behaviour-harness/README.md#sortable-table-columns)
+gives when each passes. The self-test in
+[`browser/sortable-table.spec.mjs`](../../packages/behaviour-harness/browser/sortable-table.spec.mjs)
+shows that the steps pass on a working table and fail when the behaviour they
+check is broken.
+
 ### Live regions
 
 A scenario can assert what a named live region holds, as DOM state rather than
