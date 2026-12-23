@@ -15,7 +15,7 @@ asks.
 
 ## Plugin version
 
-This guidance is written for `pathable-engineering` **1.0.0**. At the start of
+This guidance is written for `pathable-engineering` **1.5.0**. At the start of
 every task, right after you load the shared `orchestrate` skill, compare that
 with the version your session loaded: the `version` in
 `.claude-plugin/plugin.json`, two folders above the base directory the skill
@@ -227,11 +227,18 @@ audit or milestone review runs.
 
 ## Notifications
 
-Send a push notification when you reach a stop point, when you have merged a
-routine pull request, and when you are blocked or a subagent failed or hit a
-usage limit. Each message is one line that leads with what to act on. Every
-notification that waits on the person ends with each question put to the
-person and not yet answered.
+The shared skill's `parallel-delivery.md` owns what a coordinating session
+tells the person, when it sends a push notification and its one reminder
+("Reporting to the person"). Styles adds only when you, as a lead, send one:
+
+- when you put a question to the person yourself, at a stop point;
+- when you are blocked, or a subagent failed or hit a usage limit;
+- when your routine pull request has merged, only if no coordinating session
+  started you.
+
+Each is one line that leads with what to act on, sent once. Never repeat a
+question the person has not answered, in a later notification or message, and
+never send a reminder yourself.
 
 ## Models and effort
 
