@@ -182,6 +182,49 @@ gives its politeness and when the steps fail. The self-test in
 shows that the steps pass on working live regions and fail when the behaviour
 they check is broken.
 
+`the "<name>" live region comes to say "<text>"` waits up to 2 seconds for the
+region to say the text, for a component that updates it after a pause. The
+same self-test covers it.
+
+### Text fields
+
+A scenario can type into and clear a field, named by its accessible name, with
+`I type "<text>" into the "<name>" field` and `I clear the "<name>" field`, and
+assert its state with `the "<name>" field has the value "<text>"`,
+`... is masked` or `... is not masked`, `... is invalid` or
+`... is not invalid`, and `the "<name>" button controls the "<name>" field`. An
+`@invariant` scenario can require
+`the "<name>" field is masked exactly when the "<name>" button is not pressed`.
+The walk neither types nor clears. The
+[harness README](../../packages/behaviour-harness/README.md#text-fields) defines
+a field and each step. The self-test in
+[`browser/fields.spec.mjs`](../../packages/behaviour-harness/browser/fields.spec.mjs)
+shows that the steps pass on working fields and fail when the behaviour they
+check is broken.
+
+### Focus, visible text and lists
+
+`focus is on the "<name>" link` (or `field` or `heading`) asserts where focus
+is, `the text "<text>" is visible` that one shown, not visually hidden element
+has the text, and `the items of the "<name>" list read "<texts>"` what a named
+list holds. The
+[harness README](../../packages/behaviour-harness/README.md#focus-on-a-link-field-or-heading)
+gives when each passes. Their self-test is
+[`browser/fields.spec.mjs`](../../packages/behaviour-harness/browser/fields.spec.mjs).
+
+### File inputs
+
+A scenario can choose files with `I choose the file "<name>" in the "<name>"
+field` and assert `the "<name>" field holds the file "<name>"` or
+`... holds no files`. The walk chooses no files. The scenario runner and the
+walk handle the file chooser that Enter or Space opens on a file input, and
+choose nothing, so no run hangs on it. The
+[harness README](../../packages/behaviour-harness/README.md#file-inputs) gives
+the details. The self-test in
+[`browser/file-input.spec.mjs`](../../packages/behaviour-harness/browser/file-input.spec.mjs)
+shows that the steps and the chooser handling work and fail when the behaviour
+they check is broken.
+
 ### Popups and portals
 
 A scenario can assert how a popup relates to the control that owns it and

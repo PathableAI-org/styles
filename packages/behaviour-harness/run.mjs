@@ -5,7 +5,7 @@
 
 import { createAxeChecker } from './a11y.mjs'
 import { contractForFeature } from './markup-contract.mjs'
-import { createRunner } from './runner.mjs'
+import { createRunner, dismissFileChoosers } from './runner.mjs'
 import { walkBounds } from './walk-config.mjs'
 import { walkFeature } from './walk.mjs'
 
@@ -30,6 +30,7 @@ export async function runScenarios(
   runner = createRunner(),
   contract = contractForFeature(model),
 ) {
+  dismissFileChoosers(page)
   const failures = []
   for (const target of model.targets) {
     for (const scenario of model.scenarios) {

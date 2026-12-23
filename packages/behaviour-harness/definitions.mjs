@@ -19,6 +19,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { focusFacts } from './focus-facts.mjs'
 
 /**
@@ -167,6 +168,7 @@ async function liveRegion(page, name) {
   )
   const [{ role, region }] = found
   return {
+    region,
     politeness: (await region.getAttribute('aria-live')) ?? LIVE_ROLES[role],
     text: (await region.textContent()).replace(/\s+/g, ' ').trim(),
   }
@@ -338,7 +340,458 @@ async function headerSortStates(page) {
   )
 }
 
+/**
+ * The `input` and `textarea` elements of the document, in document order.
+ * XPath, so that the order is the one `DOM.querySelectorAll` gives.
+ */
+const FIELD_CANDIDATES = 'xpath=//input | //textarea'
+
+/** The accessible name of each field candidate, as the browser computes it. */
+async function fieldNames(page) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', {
+      nodeId: root.nodeId,
+      selector: 'input, textarea',
+    })
+    const names = []
+    for (const nodeId of nodeIds) {
+      const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
+        nodeId,
+        fetchRelatives: false,
+      })
+      names.push(collapsed(String(nodes[0]?.name?.value ?? '')))
+    }
+    return names
+  } finally {
+    await cdp.detach()
+  }
+}
+
+/**
+ * The one field whose accessible name is exactly `name`: an `input` or
+ * `textarea`, not hidden from the accessibility tree as the live-region steps
+ * define it. It is not a role query, because a password input has no role.
+ */
+async function field(page, name) {
+  const candidates = page.locator(FIELD_CANDIDATES)
+  const hidden = await candidates.evaluateAll((elements) =>
+    elements.map((element) => {
+      if (getComputedStyle(element).visibility === 'hidden') return true
+      for (let each = element; each; each = each.parentElement) {
+        if (
+          each.hidden ||
+          each.getAttribute('aria-hidden') === 'true' ||
+          getComputedStyle(each).display === 'none'
+        ) {
+          return true
+        }
+      }
+      return false
+    }),
+  )
+  const names = await fieldNames(page)
+  const found = names.flatMap((each, index) =>
+    each === name && !hidden[index] ? [index] : [],
+  )
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one field named "${name}", found ${found.length === 0 ? 'none' : `several (${found.length})`}`,
+  )
+  return candidates.nth(found[0])
+}
+
+/**
+ * Moves focus to the field named `name`, and records that the action acts with
+ * focus there.
+ */
+async function focusField(world, name) {
+  const found = await field(world.page, name)
+  await found.focus()
+  assert.ok(
+    await found.evaluate(
+      (element) => element === element.ownerDocument.activeElement,
+    ),
+    `cannot move focus to the field named "${name}"`,
+  )
+  assert.ok(
+    world.lastAction,
+    'the runner records the last action before it runs an action step',
+  )
+  Object.assign(world.lastAction, await world.page.evaluate(focusFacts))
+  return found
+}
+
+/**
+ * Presses the key of one character that the keyboard layout Playwright types
+ * with does not hold, which `keyboard.type` would insert with no key events.
+ */
+async function pressCharacter(page, character) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: character,
+      text: character,
+    })
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: character })
+  } finally {
+    await cdp.detach()
+  }
+}
+
+/** The type of an `input`, or the element name of anything else. */
+const inputType = (found) =>
+  found.evaluate((element) =>
+    element.localName === 'input' ? element.type : element.localName,
+  )
+
+/** The names of a file input's files; null when the field is not one. */
+const fileNames = (found) =>
+  found.evaluate((element) =>
+    element.type === 'file'
+      ? [...element.files].map((file) => file.name)
+      : null,
+  )
+
+const FILE_TYPES = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  txt: 'text/plain',
+}
+
+/** A file of a few bytes, typed by the extension of its name. */
+function fileNamed(name) {
+  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
+  assert.ok(
+    Object.hasOwn(FILE_TYPES, extension),
+    `cannot choose the file "${name}": its extension is not one of ${Object.keys(FILE_TYPES).join(', ')}`,
+  )
+  return { name, mimeType: FILE_TYPES[extension], buffer: Buffer.from('file') }
+}
+
+/** The one link, field or heading whose accessible name is exactly `name`. */
+function named(page, kind, name) {
+  return kind === 'field' ? field(page, name) : container(page, kind, name)
+}
+
+/**
+ * The elements whose collapsed text is exactly `text`, with no element child
+ * of the same text, that are shown and not visually hidden. Returns how many.
+ */
+function countVisibleText(page, text) {
+  return page.evaluate((wanted) => {
+    const says = (element) =>
+      element.textContent.replace(/\s+/g, ' ').trim() === wanted
+    // A box of at most 1 by 1 pixel that clips, or a clip to nothing.
+    const clips = (element) => {
+      const style = getComputedStyle(element)
+      const box = element.getBoundingClientRect()
+      const small =
+        box.width <= 1 &&
+        box.height <= 1 &&
+        (style.overflow !== 'visible' ||
+          style.clipPath !== 'none' ||
+          style.clip !== 'auto')
+      return (
+        small ||
+        /^inset\((?:50|100)%\)$/.test(style.clipPath) ||
+        (['absolute', 'fixed'].includes(style.position) &&
+          /^rect\([01]px(?:, [01]px){3}\)$/.test(style.clip))
+      )
+    }
+    const visible = (element) => {
+      const box = element.getBoundingClientRect()
+      if (box.width === 0 || box.height === 0) return false
+      if (getComputedStyle(element).visibility === 'hidden') return false
+      for (let each = element; each; each = each.parentElement) {
+        if (clips(each)) return false
+      }
+      return true
+    }
+    return [document.body, ...document.body.querySelectorAll('*')].filter(
+      (element) =>
+        says(element) && ![...element.children].some(says) && visible(element),
+    ).length
+  }, text)
+}
+
+/** How long `comes to say` waits, in milliseconds. */
+const COMES_TO_SAY = 2000
+
+/**
+ * Watches `region` for `wait` milliseconds and resolves true as soon as it
+ * says `text`, so that a text shown only for a moment is seen.
+ */
+function watchForText(region, text, wait) {
+  return region.evaluate(
+    (element, [wanted, limit]) =>
+      new Promise((resolve) => {
+        const says = () =>
+          element.textContent.replace(/\s+/g, ' ').trim() === wanted
+        if (says()) {
+          resolve(true)
+          return
+        }
+        const observer = new MutationObserver(() => {
+          if (!says()) return
+          observer.disconnect()
+          resolve(true)
+        })
+        observer.observe(element, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        })
+        setTimeout(() => {
+          observer.disconnect()
+          resolve(false)
+        }, limit)
+      }),
+    [text, wait],
+    // Bounds only the wait for the element: longer than `wait`, so that the
+    // watch itself never times out.
+    { timeout: wait + 1000 },
+  )
+}
+
 export const definitions = {
+  'I type {string} into the {string} field': async (world, text, name) => {
+    const found = await focusField(world, name)
+    const placed = await found.evaluate((element) => {
+      // An input type without a text selection, such as email, throws.
+      try {
+        element.setSelectionRange(element.value.length, element.value.length)
+        return true
+      } catch {
+        return false
+      }
+    })
+    const { keyboard } = world.page
+    if (!placed) await keyboard.press('End')
+    for (const character of text) {
+      if (/^[ -~\n]$/.test(character)) await keyboard.type(character)
+      else await pressCharacter(world.page, character)
+    }
+  },
+
+  'I clear the {string} field': async (world, name) => {
+    await focusField(world, name)
+    await world.page.keyboard.press('ControlOrMeta+a')
+    await world.page.keyboard.press('Delete')
+  },
+
+  'the {string} field has the value {string}': async ({ page }, name, text) => {
+    const value = await (await field(page, name)).inputValue()
+    assert.equal(
+      value,
+      text,
+      `expected the field named "${name}" to have the value "${text}", but it has "${value}"`,
+    )
+  },
+
+  'the {string} field is masked': async ({ page }, name) => {
+    const type = await inputType(await field(page, name))
+    assert.equal(
+      type,
+      'password',
+      `expected the field named "${name}" to be masked, but it is "${type}"`,
+    )
+  },
+
+  'the {string} field is not masked': async ({ page }, name) => {
+    const type = await inputType(await field(page, name))
+    assert.ok(
+      type !== 'password' && type !== 'textarea',
+      `expected the field named "${name}" to be an input that is not masked, but it is "${type}"`,
+    )
+  },
+
+  'the {string} button controls the {string} field': async (
+    { page },
+    buttonName,
+    name,
+  ) => {
+    const control = await button(page, buttonName)
+    const target = await field(page, name)
+    const subject = `the button named "${buttonName}"`
+    const ids = await idReferences(control, 'aria-controls')
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one id in aria-controls, found ${ids.length}`,
+    )
+    const controlled = page.locator(`id=${ids[0]}`)
+    const count = await controlled.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", which ${subject} controls, found ${count}`,
+    )
+    assert.equal(
+      await target.and(controlled).count(),
+      1,
+      `expected the element with id "${ids[0]}", which ${subject} controls, to be the field named "${name}"`,
+    )
+  },
+
+  'the {string} field is masked exactly when the {string} button is not pressed':
+    async ({ page }, name, buttonName) => {
+      const type = await inputType(await field(page, name))
+      const state = await pressed(page, buttonName)
+      assert.ok(
+        state === 'true' || state === 'false',
+        `expected the button named "${buttonName}" to have aria-pressed="true" or "false", but it has ${state === null ? 'no aria-pressed' : `aria-pressed="${state}"`}`,
+      )
+      assert.equal(
+        type === 'password',
+        state === 'false',
+        `the field named "${name}" has the type "${type}" while the button named "${buttonName}" has aria-pressed="${state}"`,
+      )
+    },
+
+  'the {string} field is invalid': async ({ page }, name) => {
+    const value = await (await field(page, name)).getAttribute('aria-invalid')
+    assert.equal(
+      value,
+      'true',
+      `expected the field named "${name}" to have aria-invalid="true", but it ${value === null ? 'has no aria-invalid' : `has aria-invalid="${value}"`}`,
+    )
+  },
+
+  'the {string} field is not invalid': async ({ page }, name) => {
+    const value = await (await field(page, name)).getAttribute('aria-invalid')
+    assert.ok(
+      value === null || value === 'false',
+      `expected the field named "${name}" to have no aria-invalid or aria-invalid="false", but it has aria-invalid="${value}"`,
+    )
+  },
+
+  'I choose the file(s) {string} in the {string} field': async (
+    { page },
+    files,
+    name,
+  ) => {
+    const found = await field(page, name)
+    assert.equal(
+      await inputType(found),
+      'file',
+      `cannot choose files in the field named "${name}": it is not a file input`,
+    )
+    assert.ok(
+      !(await found.evaluate((element) => element.matches(':disabled'))),
+      `cannot choose files in the field named "${name}": it is disabled`,
+    )
+    await found.setInputFiles(files.split(', ').map(fileNamed))
+  },
+
+  'the {string} field holds the file(s) {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const names = await fileNames(await field(page, name))
+    assert.ok(names, `the field named "${name}" is not a file input`)
+    assert.equal(
+      names.join(', '),
+      text,
+      `expected the field named "${name}" to hold "${text}", but it holds "${names.join(', ')}"`,
+    )
+  },
+
+  'the {string} field holds no files': async ({ page }, name) => {
+    const names = await fileNames(await field(page, name))
+    assert.ok(names, `the field named "${name}" is not a file input`)
+    assert.equal(
+      names.length,
+      0,
+      `expected the field named "${name}" to hold no files, but it holds "${names.join(', ')}"`,
+    )
+  },
+
+  'focus is on the {string} {element}': async ({ page }, name, kind) => {
+    const found = await named(page, kind, name)
+    const state = await found.evaluate((element) => {
+      const active = element.ownerDocument.activeElement
+      const body = !active || active === element.ownerDocument.body
+      return {
+        focused: element === active,
+        focus: body
+          ? 'nothing (the body)'
+          : `<${active.localName}>${
+              active.getAttribute('aria-label') ??
+              (active.labels?.[0] ?? active).textContent.trim()
+            }`,
+      }
+    })
+    assert.ok(
+      state.focused,
+      `expected focus on the ${kind} named "${name}", but focus is on ${state.focus}`,
+    )
+  },
+
+  'the text {string} is visible': async ({ page }, text) => {
+    const count = await countVisibleText(page, text)
+    assert.equal(
+      count,
+      1,
+      `expected exactly one visible element with the text "${text}", found ${count}`,
+    )
+  },
+
+  'the {string} live region comes to say {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const deadline = Date.now() + COMES_TO_SAY
+    let failure
+    while (Date.now() < deadline) {
+      try {
+        const found = await liveRegion(page, name)
+        if (found.text === text) return
+        failure = `expected the live region named "${name}" to come to say "${text}", but after ${COMES_TO_SAY / 1000} seconds it says "${found.text}"`
+        const wait = Math.max(1, Math.min(100, deadline - Date.now()))
+        // A region removed while watched is looked up again, above.
+        if (await watchForText(found.region, text, wait).catch(() => false)) {
+          return
+        }
+      } catch (error) {
+        // The region may not be there yet: look again until the time is up.
+        failure = error.message
+        await page.waitForTimeout(50)
+      }
+    }
+    assert.fail(failure)
+  },
+
+  'the items of the {string} list read {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const list = await container(page, 'list', name)
+    const items = await list.evaluate((element) =>
+      [...element.children]
+        .filter((child) =>
+          child.hasAttribute('role')
+            ? child.getAttribute('role') === 'listitem'
+            : child.localName === 'li',
+        )
+        .map((child) => child.textContent),
+    )
+    const read = items.map(collapsed).join(', ')
+    assert.equal(
+      read,
+      text,
+      `expected the items of the "${name}" list to read "${text}", but they read "${read}"`,
+    )
+  },
+
   'the {example} example': (world, example) =>
     renderExample(world, example, VIEWPORTS.default),
 

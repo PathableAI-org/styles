@@ -52,6 +52,12 @@ export const parameterTypes = [
     meaning:
       'The ARIA role of a popup element: dialog, listbox, menu or tooltip.',
   },
+  {
+    name: 'element',
+    regexp: /link|field|heading/,
+    meaning:
+      'What a step names by its accessible name: a link (role `link`), a field (the one `input` or `textarea` element whose accessible name is exactly the given text and which is not hidden from the accessibility tree, hidden as the live-region steps define it) or a heading (role `heading`). It does not take `button`, so the existing button steps stay unambiguous.',
+  },
 ]
 
 /** The step vocabulary, in the order the documentation lists it. */
@@ -264,5 +270,97 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'If an element other than the body had focus just before the last action acted, an element other than the body still has focus, unless that action pressed Tab on the last tabbable element of the page or Shift+Tab on the first, which leaves the page. Tabbable elements are those, in document order, that are rendered, not disabled and focusable with a tab index of 0 or more. An action that presses a key on a named button acts when it presses the key, after it has moved focus to that button, so that button counts as the element that had focus. Before any action it holds.',
+  },
+  {
+    pattern: 'I type {string} into the {string} field',
+    kind: 'action',
+    meaning:
+      'The user moves focus to the field, places the caret at the end of its value and types the text one key at a time as keyboard input (each key fires keydown, input and keyup).',
+  },
+  {
+    pattern: 'I clear the {string} field',
+    kind: 'action',
+    meaning:
+      'The user moves focus to the field, selects its whole value and deletes it with the keyboard, so the field fires an input event and is left empty.',
+  },
+  {
+    pattern: 'the {string} field has the value {string}',
+    kind: 'assertion',
+    meaning:
+      "The field's current value (the `value` property, not the attribute) is exactly the text.",
+  },
+  {
+    pattern: 'the {string} field is masked',
+    kind: 'assertion',
+    meaning: 'The field is an `input` with `type="password"`.',
+  },
+  {
+    pattern: 'the {string} field is not masked',
+    kind: 'assertion',
+    meaning: 'The field is an `input` whose type is not `password`.',
+  },
+  {
+    pattern: 'the {string} button controls the {string} field',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the first text names exactly one id in `aria-controls`, exactly one element in the document has that id, and it is that field.',
+  },
+  {
+    pattern:
+      'the {string} field is masked exactly when the {string} button is not pressed',
+    kind: 'assertion',
+    meaning:
+      'The field has `type="password"` when the button has `aria-pressed="false"`, and another type when it has `aria-pressed="true"`; it fails on any other `aria-pressed` value.',
+  },
+  {
+    pattern: 'the {string} field is invalid',
+    kind: 'assertion',
+    meaning: 'The field has `aria-invalid="true"`.',
+  },
+  {
+    pattern: 'the {string} field is not invalid',
+    kind: 'assertion',
+    meaning: 'The field has no `aria-invalid`, or `aria-invalid="false"`.',
+  },
+  {
+    pattern: 'I choose the file(s) {string} in the {string} field',
+    kind: 'action',
+    meaning:
+      "The user chooses, as the field's files, files named by the text split at each comma and space. Each holds a few bytes; its type follows its extension (.pdf application/pdf, .docx the Word type, .jpg image/jpeg, .png image/png, .txt text/plain). The choice replaces the field's files and fires input and change, as a file picker does; like a drop, it does not apply `accept`. It fails when the field is not a file input or is disabled.",
+  },
+  {
+    pattern: 'the {string} field holds the file(s) {string}',
+    kind: 'assertion',
+    meaning:
+      "The names of the field's files, in order, joined with a comma and a space, are exactly the text.",
+  },
+  {
+    pattern: 'the {string} field holds no files',
+    kind: 'assertion',
+    meaning: 'The field is a file input whose list of files is empty.',
+  },
+  {
+    pattern: 'focus is on the {string} {element}',
+    kind: 'assertion',
+    meaning:
+      'The focused element is the one link, field or heading whose accessible name is exactly the text. Fails when none or several exist, or the body has focus, naming what has focus.',
+  },
+  {
+    pattern: 'the text {string} is visible',
+    kind: 'assertion',
+    meaning:
+      'Exactly one element that is shown and not visually hidden has text content, whitespace collapsed and trimmed, exactly equal to the text, and none of its element children has that text. Shown: rendered with a non-empty box and not `visibility: hidden`; visually hidden: clipped to at most 1 by 1 pixel. `aria-hidden` does not matter.',
+  },
+  {
+    pattern: 'the {string} live region comes to say {string}',
+    kind: 'assertion',
+    meaning:
+      "As `the {string} live region says {string}`, but it passes as soon as the region says that text at any moment within 2 seconds, and fails with the region's last text when the time runs out. The bound is in the meaning only.",
+  },
+  {
+    pattern: 'the items of the {string} list read {string}',
+    kind: 'assertion',
+    meaning:
+      'The one element with role `list`, not hidden from the accessibility tree, whose accessible name is exactly the first text: the text contents of its child list items, top to bottom, whitespace collapsed and trimmed (visually hidden text included), joined with ", ", are exactly the second text. Fails when no such list or several exist.',
   },
 ]

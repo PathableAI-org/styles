@@ -190,3 +190,67 @@ test('each example Given matches exactly one registry entry', () => {
     assert.deepEqual(valuesOf(found), ['Footer'])
   }
 })
+
+test('each field, file, text and list step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['I type {string} into the {string} field', ['abc', 'Name']],
+    ['I clear the {string} field', ['Name']],
+    ['the {string} field has the value {string}', ['Name', 'abc']],
+    ['the {string} field is masked', ['Password']],
+    ['the {string} field is not masked', ['Password']],
+    ['the {string} button controls the {string} field', ['Show', 'Password']],
+    [
+      'the {string} field is masked exactly when the {string} button is not pressed',
+      ['Password', 'Show'],
+    ],
+    ['the {string} field is invalid', ['Name']],
+    ['the {string} field is not invalid', ['Name']],
+    ['the {string} field holds no files', ['Proof']],
+    ['the text {string} is visible', ['2 left']],
+    ['the {string} live region comes to say {string}', ['Updates', 'Saved']],
+    ['the items of the {string} list read {string}', ['Rules', 'a, b']],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
+
+test('the file steps match exactly one entry for one file and for several', () => {
+  for (const [word, files] of [
+    ['file', 'a.pdf'],
+    ['files', 'a.pdf, b.txt'],
+  ]) {
+    const chosen = match(`I choose the ${word} "${files}" in the "Proof" field`)
+    assert.equal(
+      chosen.pattern,
+      'I choose the file(s) {string} in the {string} field',
+    )
+    assert.deepEqual(valuesOf(chosen), [files, 'Proof'])
+    const held = match(`the "Proof" field holds the ${word} "${files}"`)
+    assert.equal(held.pattern, 'the {string} field holds the file(s) {string}')
+    assert.deepEqual(valuesOf(held), ['Proof', files])
+  }
+})
+
+test('focus on a link, field or heading matches exactly one entry', () => {
+  for (const element of ['link', 'field', 'heading']) {
+    const found = match(`focus is on the "Name" ${element}`)
+    assert.equal(found.pattern, 'focus is on the {string} {element}')
+    assert.deepEqual(valuesOf(found), ['Name', element])
+  }
+})
+
+test('a button is not an element, so its focus step stays unambiguous', () => {
+  assert.equal(
+    match('focus is on the "X" button').pattern,
+    'focus is on the {string} button',
+  )
+  assert.throws(
+    () => match('focus is on the "X" region'),
+    /matches 0 registry entries/u,
+  )
+})

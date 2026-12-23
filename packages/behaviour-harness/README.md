@@ -159,6 +159,90 @@ self-test: it passes on test-owned live regions and fails when the text is not
 written or goes elsewhere, the politeness changes, the region is hidden or
 duplicated, or it loses its live-region role.
 
+`the "<name>" live region comes to say "<text>"` is the waiting form of
+`says`: it passes as soon as the region says that text at any moment within 2
+seconds, and fails with the region's last text when the time runs out. The
+bound is part of the step's meaning, so no specification states a timing.
+`live-region.spec.mjs` shows that it passes on a text written late or shown only
+for a moment, and fails on one written after the time runs out.
+
+### Text fields
+
+A field is the one `input` or `textarea` element whose accessible name is
+exactly the given text and which is not hidden from the accessibility tree, as
+the live-region steps define hidden. It is not found by role, because a
+password input has none. Every step that names a field fails when none or
+several have the name, and says which.
+
+- `I type "<text>" into the "<name>" field` moves focus to the field, puts the
+  caret at the end of its value and types the text one key at a time, so each
+  character fires `keydown`, `input` and `keyup`.
+- `I clear the "<name>" field` moves focus to the field, selects its whole
+  value and deletes it with the keyboard.
+- `the "<name>" field has the value "<text>"` reads the `value` property.
+- `the "<name>" field is masked` passes for an `input` of type `password`, and
+  `... is not masked` for an `input` of any other type.
+- `the "<name>" button controls the "<name>" field` passes when the button names
+  exactly one id in `aria-controls`, one element has that id and it is the
+  field.
+- `the "<name>" field is masked exactly when the "<name>" button is not pressed`,
+  for an `@invariant` scenario, fails when the mask and `aria-pressed` disagree
+  or `aria-pressed` is neither `true` nor `false`.
+- `the "<name>" field is invalid` passes with `aria-invalid="true"`, and
+  `... is not invalid` with no `aria-invalid` or `aria-invalid="false"`.
+
+The walk neither types nor clears, so only scenarios reach those states. Typing
+and clearing act after focus has moved to the field, so `focus is not lost`
+counts the field as the element that had focus.
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs) is their self-test, and
+that of the three sections that follow: it passes on a test-owned page and
+fails on each planted fault.
+
+### Focus on a link, field or heading
+
+`focus is on the "<name>" link` (or `field` or `heading`) passes when the
+focused element is the one of that kind with that accessible name. It fails
+when none or several exist, or when focus is elsewhere, naming what has it. The
+`element` parameter type does not accept `button`, which has its own step. Its
+self-test is [`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### Visible text
+
+`the text "<text>" is visible` passes when exactly one element that is shown
+and not visually hidden has that text, with whitespace collapsed and trimmed,
+and none of its element children has it. Shown means a non-empty box and not
+`visibility: hidden`; visually hidden means clipped to at most 1 by 1 pixel,
+as `pathable-sr-only` does. `aria-hidden` does not matter. Its self-test is
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### Lists
+
+`the items of the "<name>" list read "<texts>"` finds the one element with the
+role `list` and that accessible name, not hidden from the accessibility tree,
+and passes when the texts of its child list items, visually hidden text
+included, collapsed, trimmed and joined with a comma and a space, are exactly
+the given text. Its self-test is
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### File inputs
+
+- `I choose the file "<name>" in the "<name>" field` (or `files`, with names
+  joined by a comma and a space) replaces the field's files and fires `input`
+  and `change`. Each file holds a few bytes, and its type follows its extension
+  (`.pdf`, `.docx`, `.jpg`, `.png` or `.txt`). Like a drop, it does not apply
+  `accept`. It fails when the field is not a file input or is disabled.
+- `the "<name>" field holds the file "<names>"` (or `files`) passes when the
+  names of the field's files, in order, joined with a comma and a space, are
+  the given text.
+- `the "<name>" field holds no files` passes when the file input holds none.
+
+The walk does not choose files. Enter or Space on a focused file input opens the
+browser's file chooser, so the scenario runner and the walk handle Playwright's
+`filechooser` event on every page they drive and choose nothing: a run neither
+hangs nor leaves a chooser pending.
+[`browser/file-input.spec.mjs`](browser/file-input.spec.mjs) is the self-test of
+these steps and of the chooser handling.
+
 ### Popups and portals
 
 A popup is an element with the role `dialog`, `listbox`, `menu` or `tooltip`
