@@ -103,7 +103,8 @@ how the shared ones apply here. Stop for the person when:
   stop point: once CI passes on its head, get its
   [approval](git-workflow.md#approval) from your coordinating session, or
   give it yourself when none coordinates you, enqueue it
-  ([Merging](git-workflow.md#merging)) and tell the person once it merged.
+  ([Merging](git-workflow.md#merging)) and, once it merged, tell your
+  coordinating session, or the person when none coordinates you.
 - A `Contract change` the delivery issue did not already accept, in
   Decisions for the reviewer. The person's answer accepts it; it is not a
   separate merge approval.
@@ -232,9 +233,9 @@ tells the person, when it sends a push notification and its one reminder
 ("Reporting to the person"). Styles adds only when you, as a lead, send one:
 
 - when you put a question to the person yourself, at a stop point;
-- when you are blocked, or a subagent failed or hit a usage limit;
-- when your routine pull request has merged, only if no coordinating session
-  started you.
+- only if no coordinating session started you: when you are blocked, when a
+  subagent failed or hit a usage limit, and when your routine pull request has
+  merged. Under a coordinating session, report these to that session instead.
 
 Each is one line that leads with what to act on, sent once. Never repeat a
 question the person has not answered, in a later notification or message, and

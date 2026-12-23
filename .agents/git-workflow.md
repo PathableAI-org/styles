@@ -573,7 +573,10 @@ Change the current owner of the decision:
 | Scope of the delivery issue                       | The maintainer. Stop the affected work and ask for review |
 
 Update the delivery issue when an accepted contract, claim or scope changes,
-record the decision, and rerun the affected checks and reviews. Never hide a
+record the decision, and rerun the affected checks and reviews. The exception
+is a change that comes from an epic's standing decision ("Standing decisions"
+in the shared skill's `parallel-delivery.md`): edit no issue for it, and cite
+the record in the Evidence section instead. Never hide a
 product decision only in an implementation diff. A merge renews no approval
 or evidence: outside what
 [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
