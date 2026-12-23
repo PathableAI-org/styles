@@ -317,7 +317,7 @@ test('an @invariant scenario that names its example at a narrow viewport fails',
   assert.equal(problems.length, 1)
   assert.match(
     problems[0].message,
-    /a walk renders each example in the default viewport only, so an invariant may name its example only with `the \{example\} example`/,
+    /an invariant holds at every width its example is walked, so it may name its example only with `the \{example\} example`/,
   )
   assert.equal(problems[0].line, 5)
 })

@@ -58,6 +58,12 @@ export const parameterTypes = [
     meaning:
       'What a step names by its accessible name: a link (role `link`), a field (the one `input` or `textarea` element whose accessible name is exactly the given text and which is not hidden from the accessibility tree as a role query decides it: `display: none`, `visibility: hidden` or `collapse`, `aria-hidden="true"` on it or an ancestor, a closed `details` around it and `display: contents` with nothing shown hide it, and a `hidden` attribute that CSS such as `display: block` overrides does not) or a heading (role `heading`). It does not take `button`, so the existing button steps stay unambiguous.',
   },
+  {
+    name: 'outside',
+    regexp: /panel|dialog/,
+    meaning:
+      'What a step presses outside of: a panel (named by the button that controls it) or a dialog (named by its accessible name).',
+  },
 ]
 
 /** The step vocabulary, in the order the documentation lists it. */
@@ -362,5 +368,110 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'The one element with role `list`, not hidden from the accessibility tree, whose accessible name is exactly the first text: the text contents of its child list items, top to bottom, whitespace collapsed and trimmed (visually hidden text included), joined with ", ", are exactly the second text. Fails when no such list or several exist.',
+  },
+  {
+    pattern: 'I press {key} on the {string} {element}',
+    kind: 'action',
+    meaning:
+      'The user moves focus to the one link, field or heading whose accessible name is exactly the text, then presses the key. As for the button form, that element counts as the one that had focus for `focus is not lost`. Fails when none or several exist, or the element cannot take focus.',
+  },
+  {
+    pattern: 'I hover over the {string} button',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one button, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the button is not visible.',
+  },
+  {
+    pattern: 'I hover over the {string} link',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one link, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the link is not visible.',
+  },
+  {
+    pattern: 'I hover over the {string} tooltip',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one element with the role tooltip, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the tooltip is not visible.',
+  },
+  {
+    pattern: 'I move the pointer away',
+    kind: 'action',
+    meaning:
+      "The user moves the pointer to the top-left corner of the viewport, (0, 0), and leaves it there. Fails when an element with the role button, link or tooltip is at that point. A Given step also leaves the pointer there, so that it hovers over nothing of an earlier step's.",
+  },
+  {
+    pattern: 'I press outside the {string} {outside}',
+    kind: 'action',
+    meaning:
+      "For a panel, the user presses, with a pointer, the whole CSS pixel point of the viewport nearest its top-left corner that is outside both the box of the button whose accessible name is exactly the text and the box of the element that button names in `aria-controls`; it fails when there is no such point, or the button or panel is missing or duplicated. For a dialog, the user presses, with a pointer, the point one CSS pixel in from the viewport's left and top edges; it fails when no one visible dialog has exactly the name, or the point is inside its box.",
+  },
+  {
+    pattern: 'I follow the {string} link',
+    kind: 'action',
+    meaning:
+      'The user presses the link whose accessible name is exactly the text with a pointer. Fails when no such link or several are on the page.',
+  },
+  {
+    pattern: 'the {string} link is current',
+    kind: 'assertion',
+    meaning:
+      'The link whose accessible name is exactly the text has an `aria-current` attribute whose value is neither empty nor `false`.',
+  },
+  {
+    pattern: 'the {string} link is not current',
+    kind: 'assertion',
+    meaning:
+      'The link whose accessible name is exactly the text has no `aria-current` attribute, or its value is empty or `false`.',
+  },
+  {
+    pattern: "the page's fragment is {string}",
+    kind: 'assertion',
+    meaning:
+      "The fragment of the page's current URL, with its `#`, as the URL holds it (percent-encoded), is exactly the text. A URL with no fragment has the empty text.",
+  },
+  {
+    pattern: 'I scroll to the {string} heading',
+    kind: 'action',
+    meaning:
+      "The page scrolls, instantly, so that the top of the heading whose accessible name is exactly the text is at the top of the viewport, or as near as the page's height allows, keeping any scroll margin or scroll padding. The step then waits two animation frames, so that scroll and intersection observers have run.",
+  },
+  {
+    pattern: 'at most one link in the {string} navigation is current',
+    kind: 'assertion',
+    meaning:
+      'Inside the one element with the role navigation whose accessible name is exactly the text, at most one link, hidden ones included, has an `aria-current` value that is neither empty nor `false`. Fails when no such navigation or several exist.',
+  },
+  {
+    pattern:
+      'every link in the {string} navigation points to an element on the page',
+    kind: 'assertion',
+    meaning:
+      'Every link, hidden ones included, inside the one element with the role navigation whose accessible name is exactly the text has an `href` that is a fragment (`#id`), and exactly one element in the document has that id. Fails when no such navigation or several exist.',
+  },
+  {
+    pattern: 'the page outside the {string} dialog is inert',
+    kind: 'assertion',
+    meaning:
+      "The dialog found as in `is open` either matches `:modal`, or every element in the document's body, other than a script, style, template or noscript element, that is neither inside the dialog nor one of its ancestors has the `inert` attribute or an ancestor with it.",
+  },
+  {
+    pattern: 'while the {string} dialog is open, focus is inside it',
+    kind: 'assertion',
+    meaning:
+      'When an element with the role dialog and exactly the name is visible, the focused element is that dialog or inside it; it fails when several are visible. When none is visible, it holds.',
+  },
+  {
+    pattern:
+      'the {string} panel is visible exactly when its button is expanded',
+    kind: 'assertion',
+    meaning:
+      'The element that the button with exactly the accessible name names in `aria-controls` is visible when that button has aria-expanded="true", and not visible otherwise (a button with no aria-expanded counts as not expanded).',
+  },
+  {
+    pattern:
+      'the {string} panel has hidden exactly when its button is collapsed',
+    kind: 'assertion',
+    meaning:
+      'The element that the button with exactly the accessible name names in `aria-controls` has the `hidden` attribute when that button\'s aria-expanded is not "true" (or it has none), and does not have it when it is "true".',
   },
 ]
