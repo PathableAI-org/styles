@@ -7,7 +7,7 @@ implementations:
     behaviour: static
     visibility: public
   react:
-    behaviour: static
+    behaviour: interactive
     visibility: public
 summary: A data table with a shaded header row, bordered cells and a caption, for rows of values that share the same column headings.
 styles-class: pathable-table
@@ -102,7 +102,26 @@ react:
       description: Wraps the table in the focusable scrolling container. Defaults to false.
     - name: ref
       description: A ref to the table element.
+    - name: sortableColumns
+      description: 'The zero-based positions, in the head row, of the header cells whose columns sort. A non-empty list makes the table sortable.'
+    - name: defaultSort
+      description: 'Sortable only. The sort at first when the table holds its own state: `{ column, direction }`, or `null` for none. Give the rows in its order.'
+    - name: sort
+      description: 'Sortable only. The sort now when the application holds it: `{ column, direction }`, or `null` for none. Use it instead of `defaultSort`, with `onSortChange`. Give the rows in its order.'
+    - name: onSortChange
+      description: 'Sortable only. Called with the new `{ column, direction }` each time a sort button is pressed, whether the table or the application holds the state.'
 accessibility:
+  regions:
+    - id: sorted-arrow
+      fixture: sortable-sorted
+      selector: 'thead th[aria-sort]'
+      pseudo: after
+    - id: unsorted-header
+      fixture: sortable
+      selector: 'thead th:first-child'
+    - id: sorted-header
+      fixture: sortable-sorted
+      selector: 'thead th:first-child'
   families:
     text-contrast:
       cases:
@@ -111,15 +130,23 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
           striped,
         ]
     non-text-contrast:
-      not-applicable: 'The table draws no graphic or control boundary needed to understand or operate it: the native table structure and the cell text carry its rows and columns, as the borderless modifier shows.'
+      cases: [sortable-sorted]
+      regions: [sorted-arrow]
     colour-alone:
-      not-applicable: The component shows no state.
+      cases: [sortable, sortable-sorted]
+      cues:
+        sortable: No arrow in the header cell.
+        sortable-sorted: An arrow after the text of the sorted header cell.
+      distinct:
+        - [unsorted-header, sorted-header]
     focus-visible:
       cases:
         [
@@ -127,6 +154,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -139,6 +168,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -151,6 +182,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -163,6 +196,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -175,6 +210,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -187,6 +224,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -199,6 +238,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -211,11 +252,16 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
           striped,
         ]
+      regions: [sorted-arrow]
+      distinct:
+        - [unsorted-header, sorted-header]
     reduced-motion:
       cases:
         [
@@ -223,6 +269,8 @@ accessibility:
           compact,
           default,
           scrollable,
+          sortable,
+          sortable-sorted,
           stacked,
           stacked-header,
           sticky-header,
@@ -255,6 +303,10 @@ guarantees:
     claim: The scrollable container scrolls horizontally when its table is wider than it. Its cells wrap, and the table inside is never narrower than its longest word. Holding a sticky-header table, it also scrolls vertically.
   - id: scrollable-focus
     claim: The scrollable container is reachable by keyboard and shows a visible focus indicator when it has focus.
+  - id: sorted
+    claim: 'A header cell in the head with aria-sort has a #b6d6f6 background with its text in #00365c at a contrast of at least 7:1. With aria-sort="ascending" an up arrow follows its content, and with aria-sort="descending" a down arrow, drawn in the text colour with no text of its own, and in forced colours in the system text colour.'
+  - id: sort-button
+    claim: 'A button directly in a header cell of the head reads as the header text, with no background or border, is at least 24 by 24 px and shows a visible focus indicator. In a cell without aria-sort it also shows a pair of up and down triangles, drawn with no text of their own; in a cell with aria-sort it shows only the arrow of that cell.'
 ---
 
 # Table
@@ -274,9 +326,14 @@ cells that have a `scope`, are what assistive technology reads.
 Use something else when:
 
 - the data is a layout, not values with headings: use the layout grid
-  utilities;
-- the reader needs to sort the columns: sorting needs JavaScript and is not
-  part of this component.
+  utilities.
+
+<!-- package: styles -->
+
+A table whose columns the reader sorts is available in `@pathableai/react`
+only for now.
+
+<!-- /package -->
 
 ## Example
 
@@ -309,6 +366,16 @@ Add at most one modifier class from each axis to `pathable-table`. The
 modifiers from different axes combine, such as `pathable-table--compact` with
 `pathable-table--striped`. The scrollable container is a separate element that
 wraps the table; see Composition.
+
+Set `aria-sort="ascending"` or `aria-sort="descending"` on the `<th>` of the
+column the rows are sorted by, and give the rows in that order. The header
+cell is shaded and shows an arrow. Set it on one header cell at most.
+
+A `<button>` placed directly in a header cell of the `<thead>` is a sort
+button: it reads as the header text and, in a column that is not sorted, shows
+an icon of up and down triangles. The application handles the press. Every
+button directly in such a cell gets this look, so put a button that does
+something else inside a `<span>` or a `<div>` in the cell.
 
 <!-- /package -->
 
@@ -348,7 +415,8 @@ in the scrolling container; see Composition.
   the scrollable container sticks its header to the top of the container
   instead of the page.
 - The table has no element classes. Put other components, such as buttons or
-  links, inside cells as normal.
+  links, inside cells as normal, except directly in a header cell of the
+  `<thead>`, where a button takes the sort button look.
 
 <!-- /package -->
 
@@ -370,7 +438,21 @@ in the scrolling container; see Composition.
   that scrolls a table wider than it. The component gives the container
   `tabindex="0"`, so a keyboard user can focus it and scroll it.
 - The table has no element classes. Put other components, such as buttons or
-  links, inside cells as normal.
+  links, inside cells as normal. A button directly in a header cell of the
+  `<thead>` takes the sort button look, so put a button that does something
+  else inside a `<span>` or a `<div>` there.
+- Sortable columns: set `sortableColumns` to the positions of the header cells
+  to sort by, counting from 0 in the first row of `<thead>`. Keep one row of
+  headers and no `colSpan` or `rowSpan` there. After hydration each of those
+  header cells holds a button with the header's content; a press sorts that
+  column ascending, and a second press reverses it. The sorted header cell has
+  `aria-sort` and shows an arrow. Do not put a link or a button inside a
+  sortable header cell. Sortable columns cannot be combined with the
+  `stacked` or `stacked-header` layout.
+- Rows are sorted within each `<tbody>` whose children are all `<tr>`
+  elements; write the rows there as `<tr>`, not as your own row components. A
+  cell sorts by its `data-sort-value` if set, such as an ISO date, and by its
+  text otherwise. Numbers inside text compare by value and case is ignored.
 - Other `<table>` attributes and `className` go to the `<table>`, not the
   scrolling container; `className` is added after the component classes.
 
@@ -386,6 +468,8 @@ is expected behaviour.
 The rem figures scale with the root font size. The pixel figures on this page
 assume a 16 px root font size.
 
+<!-- behaviour -->
+
 <!-- accessibility -->
 
 ## The consumer owns
@@ -396,8 +480,11 @@ assume a 16 px root font size.
   assistive technology.
 - The `data-label` text of every cell in a stacked table.
 - The `tabindex="0"` on a scrollable container.
-- Sorting, loading states and row actions: these need script or markup this
-  component does not provide.
+- Sorting: the order of the rows, and `aria-sort` on the sorted column's header
+  cell. The package ships no script; sortable columns are available in
+  `@pathableai/react` only for now.
+- Loading states and row actions: these need script or markup this component
+  does not provide.
 - The accessibility claims hold on the white page surface the fixtures use.
   Text contrast on any other surface the application puts behind the table is
   the application's.
@@ -416,8 +503,18 @@ assume a 16 px root font size.
 - The caption, the header cells and their `scope`: the table's meaning for
   assistive technology.
 - The `data-label` text of every cell in a stacked table.
-- Sorting, loading states and row actions: these need script or markup this
-  component does not provide.
+- With sortable columns, the order of the rows you give: the order of
+  `defaultSort` or `sort`, which the server renders as it is. Give a
+  `data-sort-value` where the text does not sort in the right order, such as a
+  date.
+- Loading states and row actions: these need script or markup this component
+  does not provide.
+- Client code is only in the sorting part, which Table renders only when
+  `sortableColumns` is not empty. Without it Table is a server component with
+  no client code. Before hydration a sortable table renders the rows as given,
+  with plain header cells and `aria-sort` on the initially sorted column. A
+  controlled table (`sort` with `onSortChange`) needs a client component to
+  hold the state.
 - The data: realistic, short cell text, and the date and name formats.
   Personal data in a table needs the same minimisation as anywhere else.
 

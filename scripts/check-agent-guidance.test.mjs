@@ -30,6 +30,7 @@ const clientModules = [
   'dist/components/Accordion/AccordionButton.js',
   'dist/components/Accordion/AccordionPanel.js',
   'dist/components/Button/ButtonToggle.js',
+  'dist/components/Table/TableSortable.js',
 ]
 
 function baseline() {

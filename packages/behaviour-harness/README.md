@@ -293,6 +293,20 @@ accordion, a controlled toggle that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
 
+The `react-table` and `react-table-controlled` targets run the Table
+specification against `@pathableai/react`'s sortable `Table` in the same built
+Storybook. Their examples, `sortable` and `sortable-sorted`, are named after
+the canonical sortable fixtures, and neither target is configurable.
+`react-table` holds the state in the table (`defaultSort`);
+`react-table-controlled` holds it in a parent (`sort` and `onSortChange`).
+They load the stories `conformance-table--<state>` and
+`conformance-table--controlled-<state>` of
+[`apps/storybook/conformance/table.stories.tsx`](../../apps/storybook/conformance/table.stories.tsx),
+which repeat the fixtures' JSX and are hidden from the docs. As for the
+accordion, a controlled table that falls back to its own state looks the same
+under a parent that stores what it reports;
+`packages/react/src/components/Table/__tests__/Table.test.tsx` covers it.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -339,7 +353,8 @@ name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
 `react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
 `AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`. The
 `react-button` and `react-button-controlled` targets name `Button.tsx` and
-`ButtonToggle.tsx`.
+`ButtonToggle.tsx`. The `react-table` and `react-table-controlled` targets
+name `Table.tsx` and `TableSortable.tsx`.
 
 [`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
 request that changes an oracle path and behaviour code together is flagged and

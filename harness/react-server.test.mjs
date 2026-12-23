@@ -346,8 +346,8 @@ test('the CLI says so when there is nothing to check', () => {
 })
 
 /**
- * A fake built package with the allowed client modules: the accordion's three
- * and the toggle part of Button.
+ * A fake built package with the allowed client modules: the accordion's three,
+ * the toggle part of Button and the sorting part of Table.
  */
 const accordionFiles = (overrides = {}) => ({
   'index.js': `import { createElement } from 'react'
@@ -384,6 +384,9 @@ export function AccordionPanel({ id, children }) {
 `,
   'components/Button/ButtonToggle.js': `'use client'
 export const ButtonToggle = null
+`,
+  'components/Table/TableSortable.js': `'use client'
+export const TableSortable = null
 `,
   'components/Other/Other.js': `import { createElement } from 'react'
 export function Other() { return createElement('p', null, 'other') }

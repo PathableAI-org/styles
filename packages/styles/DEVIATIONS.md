@@ -1727,3 +1727,14 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **Reason:** `gray-warm-60` is outside the PathAble palette, and one calendar showed two different greys.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-161: Table sorted header arrow and sort button
+
+- **Component:** table
+- **Claim family:** colour-alone
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-table.scss
+- **USWDS does:** Shades a header cell that has `aria-sort`, and shows which column is sorted and which way only through the sort button its script adds. It also shades the sorted column's cells through `data-sort-active`.
+- **PathAble changes:** A `thead th` with `aria-sort="ascending"` has an up triangle after its content, and with `aria-sort="descending"` a down triangle, in the header's text colour. The triangle is drawn with borders, has no text, and in forced colours is drawn in `CanvasText`. A `<button>` directly in a head's header cell reads as the header's text and fills the cell, with a focus outline in that colour, a target of at least 24 px and, where the cell has no `aria-sort`, a pair of border-drawn triangles. PathAble components do not set `data-sort-active`, so the sorted column's cells are not shaded.
+- **Reason:** The package ships no JavaScript, so a static application that sets `aria-sort` needs a cue that is not colour alone (WCAG 2.2 1.4.1) and that stays in forced colours, which drop the shading. Leaving the cells unshaded keeps the striped and borderless looks unchanged.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-table/src/styles/_usa-table.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

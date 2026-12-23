@@ -8,6 +8,8 @@
 // Static USWDS wrappers:
 //   .pathable-table--stacked                — rows become blocks below 480px, each cell labelled
 //   .pathable-table--stacked-header         — as stacked, with the row header shown as a heading
+//   thead th[aria-sort=ascending|descending] — shaded header with an arrow for the sort
+//   thead th > button                       — a sort button that reads as the header text
 //   .pathable-table--sticky-header          — header row stays in view while scrolling
 //   .pathable-table-container--scrollable   — horizontally scrolling container whose cells wrap (the consumer
 //                                             adds tabindex="0");
@@ -17,6 +19,9 @@
 @use 'uswds-core' as *;
 
 @use 'usa-table/src/styles';
+
+// The width and margin of the sorted header's arrow (DEV-161).
+$sort-arrow-space: 1.375rem;
 
 .pathable-table {
   @extend .usa-table;
@@ -100,7 +105,138 @@
   overflow-y: auto;
 }
 
+// USWDS deviation DEV-161: the sorted header's arrow.
+// USWDS shades a header cell that has aria-sort and draws no mark in it
+// without its script. An up or down triangle after the header's content shows
+// which column is sorted and which way, so the state is not told by colour
+// alone. It is drawn with borders and empty content, so assistive technology
+// reads nothing for it (aria-sort carries the state).
+.pathable-table thead th[aria-sort='ascending']::after,
+.pathable-table thead th[aria-sort='descending']::after {
+  border-inline: 0.4375rem solid transparent;
+  content: '';
+  display: inline-block;
+  height: 0;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+  width: 0;
+}
+
+.pathable-table thead th[aria-sort='ascending']::after {
+  border-block-end: 0.5rem solid currentcolor;
+}
+
+.pathable-table thead th[aria-sort='descending']::after {
+  border-block-start: 0.5rem solid currentcolor;
+}
+
+// USWDS deviation DEV-161: the sort button.
+// A button directly in a head's header cell reads as the header's text and
+// fills the cell. In a column with no aria-sort it shows a pair of triangles;
+// in a sorted column it shows only the arrow above, which takes the place the
+// pair had, so a press moves no text.
+.pathable-table thead th > button {
+  background: none;
+  border: 0;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+  min-height: 1.5rem;
+  // A minimum, not a width: a percentage width would not count towards the
+  // column's size, so a narrow column would be cut under the text.
+  min-width: max(1.5rem, 100%);
+  padding: 0;
+  padding-inline-end: $sort-arrow-space;
+  position: relative;
+  text-align: start;
+  vertical-align: middle;
+  white-space: normal;
+  word-spacing: inherit;
+
+  // The header's text colour, which has at least 3:1 against every header
+  // surface, shaded or not.
+  &:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+  }
+
+  &::before,
+  &::after {
+    border-inline: 0.3125rem solid transparent;
+    content: '';
+    height: 0;
+    inset-inline-end: 0;
+    position: absolute;
+    width: 0;
+  }
+
+  &::before {
+    border-block-end: 0.375rem solid currentcolor;
+    inset-block-start: calc(50% - 0.4375rem);
+  }
+
+  &::after {
+    border-block-start: 0.375rem solid currentcolor;
+    inset-block-start: calc(50% + 0.0625rem);
+  }
+}
+
+// The header text wraps inside the button, never between the button and the
+// arrow after it.
+.pathable-table thead th[aria-sort]:has(> button) {
+  white-space: nowrap;
+}
+
+.pathable-table thead th[aria-sort] > button {
+  min-width: max(1.5rem, calc(100% - #{$sort-arrow-space}));
+  padding-inline-end: 0;
+
+  &::before,
+  &::after {
+    content: none;
+  }
+}
+
 // --- Accessibility: forced-colors ---
+
+// USWDS deviation DEV-161: the arrow. The forced palette would paint the
+// transparent sides of the triangle, turning it into a box, so the arrow opts
+// out of it and takes the system text colour itself.
+@media (forced-colors: active) {
+  .pathable-table thead th[aria-sort='ascending']::after {
+    border-block-end-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .pathable-table thead th[aria-sort='descending']::after {
+    border-block-start-color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+// USWDS deviation DEV-161: the sort button. Its triangles opt out of the
+// forced palette, as the arrow does, and take the system button colour.
+@media (forced-colors: active) {
+  .pathable-table thead th > button {
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+
+    &::before {
+      border-block-end-color: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    &::after {
+      border-block-start-color: ButtonText;
+      forced-color-adjust: none;
+    }
+  }
+}
 
 // USWDS deviation DEV-011: the focus ring.
 @media (forced-colors: active) {
