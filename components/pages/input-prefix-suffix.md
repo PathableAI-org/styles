@@ -117,6 +117,16 @@ react:
       description: Decorative content before the input, such as an icon or a currency symbol; give a prefix or a suffix, not both.
     - name: suffix
       description: Decorative content after the input, such as a unit; give a prefix or a suffix, not both.
+    - name: type
+      description: The input's type, such as text or number.
+    - name: passwordToggle
+      description: The password toggle of Text input; a field with a prefix or suffix refuses it, so leave it unset for this component.
+    - name: defaultPasswordShown
+      description: Belongs to the password toggle; leave it unset for this component.
+    - name: passwordShown
+      description: Belongs to the password toggle; leave it unset for this component.
+    - name: onPasswordShownChange
+      description: Belongs to the password toggle; leave it unset for this component.
 accessibility:
   field-boundary: '.pathable-input-group'
   regions:

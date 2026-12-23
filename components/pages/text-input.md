@@ -7,7 +7,7 @@ implementations:
     behaviour: static
     visibility: public
   react:
-    behaviour: static
+    behaviour: interactive
     visibility: public
 summary: A text field, single-line or multi-line, with a bordered box, a brand focus ring and states for an error, a success and a disabled control.
 styles-class: pathable-input
@@ -98,6 +98,9 @@ variants:
           value: success
 react:
   export: TextInput
+  client-only:
+    - password-toggle
+    - password-shown
   props:
     - name: label
       description: The visible label and the control's accessible name.
@@ -117,6 +120,16 @@ react:
       description: Decorative content before the input, inside a pathable-input-group, such as an icon or a currency symbol; give a prefix or a suffix, not both, and not with multiline.
     - name: suffix
       description: Decorative content after the input, inside a pathable-input-group, such as a unit; give a prefix or a suffix, not both, and not with multiline.
+    - name: type
+      description: The input's type, such as text, email or password. passwordToggle needs "password".
+    - name: passwordToggle
+      description: 'On a single-line field with type="password" and no prefix or suffix, adds a "Show password" toggle button after the field once the page has hydrated. spellCheck and autoCapitalize are then set by the toggle and refused.'
+    - name: defaultPasswordShown
+      description: Whether the password shows at first, once hydrated, when the toggle holds its own state. Only with passwordToggle; not with passwordShown.
+    - name: passwordShown
+      description: Whether the password shows now, when the application holds the state. Use it instead of defaultPasswordShown, with onPasswordShownChange. Only with passwordToggle.
+    - name: onPasswordShownChange
+      description: Called with the new state each time the toggle is pressed, whether the field or the application holds the state. Only with passwordToggle.
 accessibility:
   regions:
     - id: default-input
@@ -151,6 +164,28 @@ accessibility:
       fixture: textarea
       selector: '#text-input-textarea-note'
       inset: -4
+    - id: password-input
+      fixture: password
+      selector: '#text-input-password-password'
+      inset: -4
+    - id: password-toggle-input
+      fixture: password-toggle
+      selector: '#text-input-password-toggle-password'
+      inset: -4
+    - id: password-shown-input
+      fixture: password-shown
+      selector: '#text-input-password-shown-password'
+      inset: -4
+    - id: password-toggle-button
+      fixture: password-toggle
+      selector: '.pathable-text-input__toggle'
+    - id: password-shown-button
+      fixture: password-shown
+      selector: '.pathable-text-input__toggle'
+    - id: password-shown-ring
+      fixture: password-shown
+      selector: '.pathable-text-input__toggle'
+      pseudo: after
   families:
     text-contrast:
       cases:
@@ -159,6 +194,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -173,6 +211,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -187,6 +228,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -201,6 +245,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -215,6 +262,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -229,6 +279,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -243,6 +296,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -257,6 +313,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -271,6 +330,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -285,6 +347,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -298,17 +363,24 @@ accessibility:
           default-input,
           disabled-input,
           error-input,
+          password-input,
+          password-shown-input,
+          password-shown-ring,
+          password-toggle-input,
           readonly-input,
           success-input,
           textarea-input,
           with-hint-input,
         ]
     colour-alone:
-      cases: [error]
+      cases: [error, password-shown, password-toggle]
       cues:
         error: An error message in text above the input, and a thicker border on the input.
+        password-shown: A ring inside the edge of the toggle, and the password in plain text.
+        password-toggle: No ring inside the edge of the toggle, and the password masked.
       distinct:
         - [default-input, error-input]
+        - [password-toggle-button, password-shown-button]
     forced-colours:
       cases:
         [
@@ -316,6 +388,9 @@ accessibility:
           default,
           disabled,
           error,
+          password,
+          password-shown,
+          password-toggle,
           readonly,
           success,
           textarea,
@@ -329,6 +404,9 @@ accessibility:
           default-input,
           disabled-input,
           error-input,
+          password-input,
+          password-shown-input,
+          password-toggle-input,
           readonly-input,
           success-input,
           textarea-input,
@@ -336,6 +414,7 @@ accessibility:
         ]
       distinct:
         - [default-input, error-input]
+        - [password-toggle-button, password-shown-button]
 guarantees:
   - id: box
     claim: The input is a block 40 px tall that fills its container up to 480 px, with a 1 px border in the theme's cool grey, 8 px of padding, square corners and an 8 px top margin.
@@ -359,6 +438,10 @@ guarantees:
     claim: A pathable-form-group--error group and a pathable-label--error label mark the field with the error colour.
   - id: success
     claim: With the success modifier, the input has a 4 px border in the theme's dark green, with 4 px less padding above and below to keep its height.
+  - id: password-toggle
+    claim: 'A pathable-text-input wrapper is capped at 480 px, or uncapped inside a pathable-form, and a pathable-text-input__toggle button after its input is a link-styled button in small text against the right edge, at least 24 px high (2.75rem on a narrow or coarse-pointer device), with the focus ring of the input.'
+  - id: password-pressed
+    claim: 'A pathable-text-input__toggle with aria-pressed="true" has a 2 px ring in its text colour inside its box, also in forced-colours mode.'
 ---
 
 # Text input
@@ -368,7 +451,8 @@ and states for an error, a success and a disabled control. Put `pathable-input`
 on an `<input>` element.
 The same class serves every text-like `type`, such as `text`, `email`, `tel`,
 `search` and `password`; there are no per-type modifiers. A multi-line field is
-a `<textarea>` with the `pathable-textarea` class.
+a `<textarea>` with the `pathable-textarea` class. A password field can have a
+show and hide toggle, which is available in `@pathableai/react` only for now.
 
 ## When to use
 
@@ -430,7 +514,7 @@ page assume a 16 px root font size.
 ## Composition
 
 - `pathable-label`: names the input; connect it with `for` and the input's
-  `id`. The label and the input are siblings, with no wrapper around them.
+  `id`. The label and the input are siblings.
 - `pathable-hint`: helper text between the label and the input. Use it for a
   visible success message as well, and point the input at it with
   `aria-describedby`.
@@ -442,14 +526,24 @@ page assume a 16 px root font size.
   on the input together.
 - Inside [`pathable-form`](form.md) the input fills the form; elsewhere it is
   capped at 480 px.
-- The input has no element classes.
+- `pathable-text-input`: wraps the label and the input of a password field with
+  a show and hide toggle, together with its hint, message and form group. Other
+  fields have no wrapper.
+- `pathable-text-input__toggle`: the toggle, a `<button type="button">` after
+  the input, with `aria-controls` naming the input and `aria-pressed`. Its label
+  is "Show password" in both states.
 
 Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
 
 ## Guarantees
 
 The guarantees are the list in the front matter at the top of this page. Each
-is expected behaviour.
+is expected behaviour. A password field with a show and hide toggle has two
+states that only the client part reaches: after hydration, the password masked
+with the toggle not pressed, and, once it is pressed, the password shown with
+the toggle pressed. Before that the field is a plain password field.
+
+<!-- behaviour -->
 
 <!-- accessibility -->
 
@@ -468,6 +562,10 @@ is expected behaviour.
 - A text cue for success: the green border is not enough on its own, so show a
   visible success message.
 - Choosing a width that suits the expected value.
+- The password toggle. The package ships no JavaScript, so the application adds
+  the button, changes the input's `type` between `password` and `text`, and sets
+  `aria-pressed` to match, keeping the label "Show password". Add the button
+  only once the script that runs it has loaded.
 - The disabled and `aria-disabled` state. `disabled` removes the input from
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
@@ -508,6 +606,14 @@ is expected behaviour.
 - A text cue for success: the success state requires a `hint`, which is the
   visible success message. Write it to say what passed.
 - Choosing a `width` that suits the expected value.
+- The password toggle's state. `passwordToggle` adds a "Show password" button
+  after a `type="password"` field. Give each field its own toggle.
+- Client code is only in the toggle's internal client part, which TextInput
+  renders only when `passwordToggle` is set. Without it TextInput is a server
+  component with no client code. Before hydration the field is a plain password
+  field with no toggle, so it works without JavaScript; the toggle and any shown
+  state appear once hydrated. A controlled toggle (`passwordShown` with
+  `onPasswordShownChange`) needs a client component to hold the state.
 - The disabled and `aria-disabled` state. `disabled` removes the field from
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing

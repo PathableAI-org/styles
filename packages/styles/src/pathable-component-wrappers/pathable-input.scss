@@ -1,6 +1,7 @@
 // packages/styles/src/pathable-component-wrappers/pathable-input.scss
 //
-// Wraps usa-input component as pathable-input.
+// Wraps usa-input component as pathable-input. Also provides the password
+// field wrapper pathable-text-input and its pathable-text-input__toggle button.
 // USWDS dependencies: uswds-fonts
 // JS-driven: No
 // Requires .usa-* on DOM: No
@@ -41,5 +42,66 @@
 
   .pathable-form .pathable-input--#{$name} {
     max-width: #{$width};
+  }
+}
+
+// The wrapper of a password field and its show and hide toggle. It is capped
+// as the input is, so the toggle lines up with the input's right edge, and, as
+// the input, has no cap inside a form.
+.pathable-text-input {
+  max-width: units($theme-input-max-width);
+}
+
+.pathable-form .pathable-text-input {
+  max-width: none;
+}
+
+// The show password toggle: the link-styled button of usa-show-password, set
+// after the field and against its right edge. The padding keeps its target at
+// least 24px high and holds the pressed ring clear of the focus ring. Its
+// colours take the reverse link colours on a dark surface, as .pathable-link
+// does (DEV-120).
+// USWDS deviation DEV-text-input-1.
+.pathable-text-input__toggle {
+  @include button-unstyled;
+  @include typeset('ui', '2xs', 3);
+  color: var(--pathable-on-dark-link, var(--pathable-color-link));
+  cursor: pointer;
+  display: block;
+  margin: units(0.5) 0 units(2) auto;
+  padding: units(0.5) units(1);
+  position: relative;
+  width: auto;
+
+  &:hover {
+    color: var(
+      --pathable-on-dark-link-hover,
+      #{color($theme-link-hover-color)}
+    );
+  }
+
+  &:active {
+    color: var(
+      --pathable-on-dark-link-active,
+      #{color($theme-link-active-color)}
+    );
+  }
+
+  @include states.state-focus;
+
+  // A pressed toggle has a 2px ring inside its box, so colour is not the only
+  // cue, and the ring stays visible in forced colours.
+  &[aria-pressed='true']::after {
+    border: 2px solid currentcolor;
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
+}
+
+// The touch target height, as for buttons.
+@media (max-width: 39.99em), (pointer: coarse) {
+  .pathable-text-input__toggle {
+    min-height: 2.75rem;
   }
 }
