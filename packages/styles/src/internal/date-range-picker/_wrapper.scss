@@ -1,0 +1,121 @@
+// packages/styles/src/internal/date-range-picker/_wrapper.scss
+//
+// Wraps usa-date-range-picker as pathable-date-range-picker, and adds the range
+// modifiers of usa-date-picker, for the internal date range picker
+// implementation. USWDS has no styles for usa-date-range-picker itself. Loaded
+// by ../_date-range-picker.scss inside the pathable.components layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden`, `disabled`, `aria-selected`,
+// `aria-current` and the range modifiers)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+@use 'usa-date-picker/src/styles';
+@use '../date-picker/rules';
+
+// The two fields and their calendars are date pickers, under this block's own
+// element classes: an internal class belongs to one component.
+@include rules.date-picker(
+  'pathable-date-range-picker',
+  '.pathable-date-range-picker__field'
+);
+
+.pathable-date-range-picker__calendar__date--range-date {
+  @extend .usa-date-picker__calendar__date--range-date;
+}
+
+.pathable-date-range-picker__calendar__date--range-date-start {
+  @extend .usa-date-picker__calendar__date--range-date-start;
+}
+
+.pathable-date-range-picker__calendar__date--range-date-end {
+  @extend .usa-date-picker__calendar__date--range-date-end;
+}
+
+.pathable-date-range-picker__calendar__date--within-range {
+  @extend .usa-date-picker__calendar__date--within-range;
+}
+
+// USWDS has no styles for the block that holds the two fields.
+.pathable-date-range-picker {
+  font-family: var(--pathable-font-body);
+}
+
+// The open calendar of the start date lies over the end date's field, which
+// comes later in the page and is positioned.
+// USWDS deviation DEV-161.
+.pathable-date-range-picker .pathable-date-range-picker__calendar {
+  z-index: z-index(400);
+}
+
+// The other end of the range is filled like the chosen date, with the same bar
+// under its text and the same white focus ring.
+// USWDS deviation DEV-162.
+.pathable-date-range-picker
+  .pathable-date-range-picker__calendar__date--range-date:not(:disabled) {
+  &,
+  &:hover,
+  &:active,
+  &:focus {
+    background-color: color('primary-vivid');
+    color: color('white');
+  }
+
+  &::after {
+    border-bottom: 3px solid;
+    bottom: 6px;
+    content: '';
+    left: 25%;
+    position: absolute;
+    right: 25%;
+  }
+
+  &:focus-visible {
+    outline-color: color('white');
+  }
+
+  // The border USWDS adds in forced colours takes its room from the padding, so
+  // the date keeps its height.
+  @media (forced-colors: active) {
+    padding-bottom: 8px;
+    padding-top: 8px;
+
+    &::after {
+      border-bottom-color: Highlight;
+    }
+
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// USWDS shows the dates within the range by a fill alone, in a blue outside the
+// PathAble palette. Here they take a PathAble Blue tint and a dotted line under
+// the text, apart from the solid bar of the two ends.
+// USWDS deviation DEV-163.
+.pathable-date-range-picker
+  .pathable-date-range-picker__calendar__date--within-range:not(:disabled) {
+  &,
+  &:hover,
+  &:active,
+  &:focus {
+    background-color: color('primary-lighter');
+  }
+
+  &::after {
+    border-bottom: 3px dotted;
+    bottom: 6px;
+    content: '';
+    left: 25%;
+    position: absolute;
+    right: 25%;
+  }
+
+  // As for the other end of the range, above.
+  @media (forced-colors: active) {
+    padding-bottom: 8px;
+    padding-top: 8px;
+  }
+}

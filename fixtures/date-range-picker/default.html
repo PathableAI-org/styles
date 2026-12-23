@@ -1,0 +1,71 @@
+<!-- description: A closed date range picker with both dates empty. -->
+<div class="pathable-date-range-picker">
+  <div class="pathable-form-group">
+    <label class="pathable-label" for="date-range-picker-default-start-input"
+      >Program start date</label
+    ><span class="pathable-hint" id="date-range-picker-default-start-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-default-start-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-default-start-hint"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle start date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-default-start-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-default-start-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose start date"
+          hidden
+        ></div>
+        <div class="pathable-sr-only" role="status"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pathable-form-group">
+    <label class="pathable-label" for="date-range-picker-default-end-input"
+      >Program end date</label
+    ><span class="pathable-hint" id="date-range-picker-default-end-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-default-end-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-default-end-hint"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle end date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-default-end-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-default-end-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose end date"
+          hidden
+        ></div>
+        <div class="pathable-sr-only" role="status"></div>
+      </div>
+    </div>
+  </div>
+</div>

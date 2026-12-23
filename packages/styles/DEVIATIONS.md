@@ -1622,7 +1622,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** reflow
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Shows the field wrapper and sets the calendar's position from its script, with no border on the calendar.
 - **PathAble changes:** The wrapper is always shown, and the calendar sits 4px under it with a border.
 - **Reason:** The styles ship no script, and the calendar would cover the focus ring of the input and have no edge on a white page.
@@ -1633,7 +1633,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** target-size
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Makes the toggle and the calendar navigation buttons smaller than 44px in one direction, and pads them in px and em.
 - **PathAble changes:** The toggle and the navigation buttons are at least 44px wide and high, the toggle has no fill, and the buttons that step through the years are 44px wide, which leaves the years the rest of the row.
 - **Reason:** The buttons are too small a target for touch, and a fill behind the toggle lowers the contrast of its focus ring.
@@ -1644,7 +1644,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** forced-colours
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Draws the icons as background images, gives a disabled button none, and in forced colours masks the buttons themselves.
 - **PathAble changes:** Each icon is a masked `::before` of its button, `GrayText` in forced colours when disabled.
 - **Reason:** A disabled button was blank, and the mask cuts off the focus ring of the button.
@@ -1655,7 +1655,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** colour-alone
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Fills the chosen date, month and year through classes its script adds, with `aria-selected` on the button.
 - **PathAble changes:** The grid cell holds `aria-selected="true"`, and its button is filled with a bar under its text. The calendar is a dialog rather than `role="application"`, and the day, month and year tables are grids.
 - **Reason:** `aria-selected` is not allowed on a button, the styles ship no script, and the fill alone tells the state by colour.
@@ -1666,7 +1666,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** colour-alone
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Gives today no style.
 - **PathAble changes:** The date with `aria-current="date"` has a border.
 - **Reason:** Today is not marked for a sighted user.
@@ -1677,7 +1677,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** focus-visible
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Fades a disabled button to 60%.
 - **PathAble changes:** An unavailable date, month or year is unfaded, dimmed by colour and struck through.
 - **Reason:** The opacity fades a focus ring with the button.
@@ -1688,7 +1688,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** focus-visible
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Relies on its global focus outline, and rings a focused date through a class its script adds.
 - **PathAble changes:** Each button has a 2px ring inside it, white on a selected one.
 - **Reason:** The global styles are not shipped, and the styles ship no script.
@@ -1699,7 +1699,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** text-resize
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Keeps three months in a row, and stacks them only below the mobile breakpoint.
 - **PathAble changes:** Each row of months wraps when its months no longer fit, at any screen width.
 - **Reason:** With large text the month names are cut off, overlap and run off a narrow screen.
@@ -1710,7 +1710,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** forced-colours
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** In forced colours, fills a calendar button on hover and press with `ButtonText`, or `GrayText` when disabled.
 - **PathAble changes:** The calendar buttons have no fill on hover or press, and an enabled one has a `ButtonText` outline inside it unless it shows its focus ring.
 - **Reason:** The fill is the colour of the button's text or icon, which disappears.
@@ -1721,9 +1721,42 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 
 - **Component:** date picker
 - **Claim family:** text-contrast
-- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **Override:** packages/styles/src/internal/date-picker/_rules.scss
 - **USWDS does:** Dims the dates of the months before and after in `gray-warm-60`.
 - **PathAble changes:** They take the base family's dark grade, `gray-cool-60`, the grey of the unavailable dates.
 - **Reason:** `gray-warm-60` is outside the PathAble palette, and one calendar showed two different greys.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-161: Date range picker calendar stacking
+
+- **Component:** date range picker
+- **Claim family:** reflow
+- **Override:** packages/styles/src/internal/date-range-picker/_wrapper.scss
+- **USWDS does:** Raises the open calendar only through a class its script adds.
+- **PathAble changes:** The calendar of a date range picker is always stacked above what follows it.
+- **Reason:** The styles ship no script, and the later field would be drawn over the start date's calendar.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-162: Date range picker range ends
+
+- **Component:** date range picker
+- **Claim family:** colour-alone
+- **Override:** packages/styles/src/internal/date-range-picker/_wrapper.scss
+- **USWDS does:** Fills the other end of the range through its range classes, by colour alone, in `gray-2` text. In forced colours it adds a border that makes the date taller.
+- **PathAble changes:** The other end of the range is filled with white text, a bar under it and a white focus ring, like the chosen date, and keeps the height of the other dates.
+- **Reason:** The fill alone tells the state by colour.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-163: Date range picker dates within the range
+
+- **Component:** date range picker
+- **Claim family:** colour-alone
+- **Override:** packages/styles/src/internal/date-range-picker/_wrapper.scss
+- **USWDS does:** Fills the dates within the range in `blue-10v`, by colour alone. In forced colours it adds a border that makes them taller.
+- **PathAble changes:** They take the PathAble Blue tint `primary-lighter` and a dotted line under the text, and keep the height of the other dates.
+- **Reason:** The fill alone tells the state by colour, and `blue-10v` is outside the PathAble palette.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
