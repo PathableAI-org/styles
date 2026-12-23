@@ -1706,7 +1706,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-158: Date picker hover and press in forced colours
+## DEV-159: Date picker hover and press in forced colours
 
 - **Component:** date picker
 - **Claim family:** forced-colours
@@ -1714,5 +1714,16 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS does:** In forced colours, fills a calendar button on hover and press with `ButtonText`, or `GrayText` when disabled.
 - **PathAble changes:** The calendar buttons have no fill on hover or press, and an enabled one has a `ButtonText` outline inside it unless it shows its focus ring.
 - **Reason:** The fill is the colour of the button's text or icon, which disappears.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-160: Date picker dates of other months
+
+- **Component:** date picker
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/date-picker/_wrapper.scss
+- **USWDS does:** Dims the dates of the months before and after in `gray-warm-60`.
+- **PathAble changes:** They take the base family's dark grade, `gray-cool-60`, the grey of the unavailable dates.
+- **Reason:** `gray-warm-60` is outside the PathAble palette, and one calendar showed two different greys.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

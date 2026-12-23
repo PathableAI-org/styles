@@ -85,6 +85,17 @@
   @extend .usa-date-picker__calendar__date--next-month;
 }
 
+// USWDS dims the dates of the months before and after in gray-warm-60, which
+// is outside the PathAble palette. Here they take the base family's dark
+// grade, the grey of the unavailable dates.
+// USWDS deviation DEV-160.
+.pathable-date-picker {
+  .pathable-date-picker__calendar__date--previous-month,
+  .pathable-date-picker__calendar__date--next-month {
+    color: color('base-dark');
+  }
+}
+
 .pathable-date-picker__calendar__month-picker {
   @extend .usa-date-picker__calendar__month-picker;
 }
@@ -338,7 +349,7 @@ $-icon-buttons: (
 // ButtonText, or GrayText when disabled, the colour of its own text or icon.
 // Here there is no fill, and an enabled button has an outline instead, which
 // gives way to the focus ring.
-// USWDS deviation DEV-158.
+// USWDS deviation DEV-159.
 @media (forced-colors: active) {
   .pathable-date-picker .pathable-date-picker__calendar button {
     &:hover,
