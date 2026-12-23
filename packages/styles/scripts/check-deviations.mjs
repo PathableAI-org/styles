@@ -1,8 +1,9 @@
-// Checks the USWDS deviation register (DEVIATIONS.md) against the SCSS in both
-// directions: every entry has an override that cites its id, and every id the
-// SCSS cites has an entry. Run by the styles build and as `check:deviations`.
+// Checks the USWDS deviation registers (deviations/<component>.md) against the
+// SCSS in both directions: every entry has an override that cites its id, and
+// every id the SCSS cites has an entry. Run by the styles build and as
+// `check:deviations`. deviations/README.md states the layout and numbering.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { FAMILIES } from '@pathableai/component-pages'
@@ -18,8 +19,11 @@ export const FIELDS = [
   'Upstream',
 ]
 
-const ID_FORMAT = /^DEV-\d{3}$/u
-const CITATION = /USWDS deviation (DEV-\d+)/gu
+const LEGACY_ID = /^DEV-(\d{3})$/u
+const COMPONENT_ID = /^DEV-([a-z0-9]+(?:-[a-z0-9]+)*)-[1-9]\d*$/u
+// The last three-digit id. New entries are numbered within their component.
+const LAST_LEGACY_ID = 162
+const CITATION = /USWDS deviation (DEV-[a-z0-9]+(?:-[a-z0-9]+)*)/gu
 const SRC_PREFIX = 'packages/styles/src/'
 
 /** The entries of the register: id, title and the fields by name. */
@@ -55,13 +59,28 @@ export function citedIds(text) {
   return [...text.matchAll(CITATION)].map((match) => match[1])
 }
 
+/** What is wrong with an id in the register of the component `slug`. */
+function idProblem(id, slug) {
+  const legacy = LEGACY_ID.exec(id)
+  if (legacy)
+    return Number(legacy[1]) > LAST_LEGACY_ID
+      ? `a new entry is not numbered after DEV-${LAST_LEGACY_ID}; use DEV-${slug}-<n>`
+      : null
+  const own = COMPONENT_ID.exec(id)
+  if (!own) return 'the id is not DEV- and three digits or DEV-<component>-<n>'
+  return own[1] === slug ? null : `the id names ${own[1]}, not ${slug}`
+}
+
 /**
- * Every problem between the register and the SCSS.
+ * Every problem between the registers and the SCSS.
+ * `registers` maps repository-relative register paths to contents.
  * `scss` maps repository-relative paths under packages/styles/src to contents.
  */
-export function findProblems({ register, scss, familyIds, installedVersion }) {
+export function findProblems({ registers, scss, familyIds, installedVersion }) {
   const problems = []
-  const entries = parseRegister(register)
+  const entries = Object.entries(registers).flatMap(([register, text]) =>
+    parseRegister(text).map((entry) => ({ ...entry, register })),
+  )
   const known = new Set(entries.map((entry) => entry.id))
   const seen = new Set()
   const citedBy = new Map()
@@ -73,9 +92,10 @@ export function findProblems({ register, scss, familyIds, installedVersion }) {
     }
   }
   for (const entry of entries) {
-    const at = entry.id || '(no id)'
-    if (!ID_FORMAT.test(entry.id))
-      problems.push(`${at}: the id is not DEV- and three digits`)
+    const at = `${entry.register}: ${entry.id || '(no id)'}`
+    const slug = basename(entry.register, '.md')
+    const wrongId = idProblem(entry.id, slug)
+    if (wrongId) problems.push(`${at}: ${wrongId}`)
     if (seen.has(entry.id)) problems.push(`${at}: the id repeats`)
     seen.add(entry.id)
     for (const name of FIELDS) {
@@ -84,6 +104,10 @@ export function findProblems({ register, scss, familyIds, installedVersion }) {
       else if (!entry.fields[name])
         problems.push(`${at}: the ${name} field is empty`)
     }
+    const component = entry.fields.Component
+    const home = component?.toLowerCase().replaceAll(' ', '-')
+    if (home && home !== slug)
+      problems.push(`${at}: the Component ${component} belongs in ${home}.md`)
     const family = entry.fields['Claim family']
     if (family && !familyIds.includes(family))
       problems.push(`${at}: "${family}" is not a claim family id`)
@@ -120,9 +144,14 @@ function scssFiles(dir) {
 function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..')
   const repo = join(root, '..', '..')
-  const registerPath = join(root, 'DEVIATIONS.md')
-  if (!existsSync(registerPath)) {
-    process.stderr.write('packages/styles/DEVIATIONS.md does not exist\n')
+  const registerDir = join(root, 'deviations')
+  const registerFiles = existsSync(registerDir)
+    ? readdirSync(registerDir)
+        .filter((name) => name.endsWith('.md') && name !== 'README.md')
+        .sort()
+    : []
+  if (registerFiles.length === 0) {
+    process.stderr.write('packages/styles/deviations/ has no register file\n')
     process.exit(1)
   }
   const scss = Object.fromEntries(
@@ -132,9 +161,14 @@ function main() {
     ]),
   )
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-  const register = readFileSync(registerPath, 'utf8')
+  const registers = Object.fromEntries(
+    registerFiles.map((name) => [
+      `packages/styles/deviations/${name}`,
+      readFileSync(join(registerDir, name), 'utf8'),
+    ]),
+  )
   const problems = findProblems({
-    register,
+    registers,
     scss,
     familyIds: FAMILIES.map((family) => family.id),
     installedVersion: pkg.dependencies['@uswds/uswds'],
@@ -143,8 +177,9 @@ function main() {
     for (const problem of problems) process.stderr.write(`${problem}\n`)
     process.exit(1)
   }
+  const count = Object.values(registers).flatMap(parseRegister).length
   process.stdout.write(
-    `check-deviations: ${parseRegister(register).length} deviation(s) registered and cited\n`,
+    `check-deviations: ${count} deviation(s) registered and cited\n`,
   )
 }
 

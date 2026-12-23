@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { findProblems, parseRegister } from './check-deviations.mjs'
+import { citedIds, findProblems, parseRegister } from './check-deviations.mjs'
 
 const PATH = 'packages/styles/src/a/b.scss'
+const registerPath = (slug) => `packages/styles/deviations/${slug}.md`
 
 const entry = (id = 'DEV-001', overrides = {}) => {
   const fields = {
@@ -25,10 +26,11 @@ const entry = (id = 'DEV-001', overrides = {}) => {
 
 const run = ({
   register = `# Intro\n\n${entry()}`,
+  registers = { [registerPath('checkbox')]: register },
   scss = { [PATH]: '// USWDS deviation DEV-001\n' },
 } = {}) =>
   findProblems({
-    register,
+    registers,
     scss,
     familyIds: ['focus-visible', 'text-contrast'],
     installedVersion: '3.14.0',
@@ -132,6 +134,77 @@ describe('check-deviations', () => {
     expectProblem(
       { register: entry('DEV-001', { 'USWDS version': '3.13.0' }) },
       /differs from the installed 3\.14\.0/u,
+    )
+  })
+
+  it('fails an id repeated in two register files', () => {
+    expectProblem(
+      {
+        registers: {
+          [registerPath('checkbox')]: entry(),
+          [registerPath('radio')]: entry('DEV-001', { Component: 'radio' }),
+        },
+      },
+      /radio\.md: DEV-001: the id repeats/u,
+    )
+  })
+
+  it("passes a component id in its own component's register", () => {
+    assert.deepEqual(
+      run({
+        registers: {
+          [registerPath('combo-box')]: entry('DEV-combo-box-10', {
+            Component: 'combo box',
+          }),
+        },
+        scss: { [PATH]: '// USWDS deviation DEV-combo-box-10.\n' },
+      }),
+      [],
+    )
+  })
+
+  it('fails a component id whose slug differs from its register file', () => {
+    expectProblem(
+      {
+        register: entry('DEV-radio-1'),
+        scss: { [PATH]: '// USWDS deviation DEV-radio-1\n' },
+      },
+      /checkbox\.md: DEV-radio-1: the id names radio, not checkbox/u,
+    )
+  })
+
+  it('fails a component number with a leading zero', () => {
+    expectProblem(
+      {
+        register: entry('DEV-checkbox-01'),
+        scss: { [PATH]: '// USWDS deviation DEV-checkbox-01\n' },
+      },
+      /not DEV- and three digits/u,
+    )
+  })
+
+  it('fails an entry whose component differs from its register file', () => {
+    expectProblem(
+      { register: entry('DEV-001', { Component: 'radio' }) },
+      /checkbox\.md: DEV-001: the Component radio belongs in radio\.md/u,
+    )
+  })
+
+  it('fails a new three-digit id after the last legacy one', () => {
+    const above = (id) => ({
+      register: entry(id),
+      scss: { [PATH]: `// USWDS deviation ${id}\n` },
+    })
+    assert.deepEqual(run(above('DEV-162')), [])
+    expectProblem(above('DEV-163'), /DEV-163: .*after DEV-162/u)
+  })
+
+  it('captures both id forms from comments ending in a full stop', () => {
+    assert.deepEqual(
+      citedIds(
+        '// USWDS deviation DEV-footer-10.\n// USWDS deviation DEV-012.\n',
+      ),
+      ['DEV-footer-10', 'DEV-012'],
     )
   })
 })

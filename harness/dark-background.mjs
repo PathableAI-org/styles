@@ -41,7 +41,7 @@ import { readManifest } from './modules.mjs'
 
 /**
  * The findings the sweep may report, each recorded by DEV-120 as its known
- * limit (packages/styles/DEVIATIONS.md). They are text that sets its own dark
+ * limit (packages/styles/deviations/dark-background.md). They are text that sets its own dark
  * colour, or no colour a light surface would reset, directly on the dark
  * container, and two cases where axe cannot decide the background:
  *

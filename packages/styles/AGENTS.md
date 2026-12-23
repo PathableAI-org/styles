@@ -32,13 +32,15 @@ Use these rules when creating or editing PathAble UI, documentation, prototypes,
 > automated or visual evidence. General redesign and convenience divergence are
 > out of scope.
 
-Every USWDS deviation has an entry in
-[`DEVIATIONS.md`](DEVIATIONS.md), with the fields that file uses, and its SCSS
-override cites it in a comment of the form `USWDS deviation DEV-nnn`. An
-accessibility remediation that departs from USWDS adds an entry. The styles
-build runs `check:deviations`, which fails when either side lacks the other or
-an entry's USWDS version differs from the installed one, so a USWDS version
-bump reviews every entry and updates its version.
+Every USWDS deviation has an entry in its component's register,
+`deviations/<component slug>.md`, and its SCSS override cites it in a comment of
+the form `USWDS deviation DEV-<component slug>-<n>` (older entries keep their
+`DEV-nnn` ids). [`deviations/README.md`](deviations/README.md) states the
+fields, the file names and the numbering. An accessibility remediation that
+departs from USWDS adds an entry. The styles build runs `check:deviations`,
+which fails when either side lacks the other or an entry's USWDS version differs
+from the installed one, so a USWDS version bump reviews every entry and updates
+its version.
 
 ## Required Source Of Truth
 
@@ -214,7 +216,7 @@ Shapes (an icon, separator, arrow or mark drawn by a mask or background): inside
 
 Solid bars, segments and fills that mark a state (a current-page bar, a progress segment, a selected segment): draw the mark with a border or outline instead of a background, so forced colours keep it in a system colour without `forced-color-adjust: none`. Where the mark must look different from another state, make it differ in width or style, or use `Highlight` for the current or selected one.
 
-An override that corrects a rule inherited from USWDS is a USWDS deviation. Give it a [`DEVIATIONS.md`](DEVIATIONS.md) entry whose claim family is `forced-colours`, and cite it in an SCSS comment, as DEV-003 does for the link. A graphic PathAble draws itself is not a deviation.
+An override that corrects a rule inherited from USWDS is a USWDS deviation. Give it an entry in its component's [deviation register](deviations/README.md) whose claim family is `forced-colours`, and cite it in an SCSS comment, as DEV-003 does for the link. A graphic PathAble draws itself is not a deviation.
 
 Prove it with the `forced-colours/regions` check of the component's claims, with a region on the graphic (`hide: image` for a mask). See [accessibility claims](../../docs/testing/accessibility-claims.md#forced-colours).
 

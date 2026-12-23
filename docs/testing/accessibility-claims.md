@@ -28,7 +28,7 @@ not shown how the claims are checked.
 - Every component page states what the consumer owns, including what the checks
   leave to the application, such as contrast against a surface it supplies.
 - Every USWDS deviation a fix makes is recorded in the
-  [deviation register](../../packages/styles/DEVIATIONS.md) with its reason and
+  [component's deviation register](../../packages/styles/deviations/README.md) with its reason and
   an upstream reference, and its override cites it.
 - Every declared claim passes on every enrolled fixture in every release.
 - Each release's evidence names what it covers: the claims, fixtures,
@@ -879,7 +879,7 @@ take it back.
    issue and order it before every component it blocks. Do not narrow the
    declaration, add an exception or mark a family not applicable to get a
    pass. When a fix departs from USWDS,
-   add an entry to the [deviation register](../../packages/styles/DEVIATIONS.md)
+   add an entry to the [component's deviation register](../../packages/styles/deviations/README.md)
    and cite its id in the SCSS.
 6. Add to The consumer owns what the claims leave to the application.
 7. Run `check:claims --base origin/main` and the component page checks, then
