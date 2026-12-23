@@ -1,6 +1,6 @@
 # Combo box (#1195): draft notes
 
-Waiting for the maintainer's approval with the #1583 gap list
+Approved by the maintainer on 2026-12-23 as recommended in the #1583 gap list
 (`../GAP-LIST.md`). The deviations, each with its reason, are in the
 feature's description.
 

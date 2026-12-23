@@ -1,6 +1,6 @@
 # Preflight gap list for #1583: the four picker components
 
-Status: **drafts and gap list waiting for the maintainer's approval.** Nothing
+Status: **approved by the maintainer on 2026-12-23 as recommended.** Nothing
 here merges to `main`. The drafts (one `<slug>.feature`, drafted fixtures and
 `notes.md` per component) are on the throwaway branch
 [`preflight/1583-drafts`](https://github.com/PathableAI-org/styles/tree/preflight/1583-drafts/preflight-drafts),
