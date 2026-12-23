@@ -25,6 +25,23 @@ export function readUtilityClasses(css) {
 }
 
 /**
+ * Every class in a selector of `css` outside any pseudo-class argument,
+ * unescaped, so `.mobile-lg\:grid-col-6` reads as `mobile-lg:grid-col-6`.
+ */
+export function readSelectorClasses(css) {
+  const classes = new Set()
+  postcss.parse(css).walkRules((rule) => {
+    selectorParser((selectors) => {
+      selectors.walkClasses((node) => {
+        if (node.parent?.parent?.type === 'pseudo') return
+        classes.add(node.value)
+      })
+    }).processSync(rule.selector)
+  })
+  return classes
+}
+
+/**
  * The patterns the pages declare for PathAble utility classes: every entry of
  * a page's `classes` that contains `pathable-`. `<name>` matches `[a-z0-9-]+`.
  */

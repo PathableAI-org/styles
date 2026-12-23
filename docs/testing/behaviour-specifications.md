@@ -32,9 +32,11 @@ contributors who write or change a specification, a target or a step.
   [at a narrow viewport](#narrow-viewports).
 - Every state a scenario or walk reaches, on every target, must also be markup
   the component's canonical fixtures contain: no class outside the fixtures
-  and the styles class list, no `role`, `hidden`, `aria-*` or `data-*`
-  attribute name the fixtures lack, no `style` attribute. The harness checks it
-  without a step in the feature; see the markup contract in the
+  and the styles class list (the styles modules' classes, the component's
+  internal stylesheet and the public utilities, layout grid included), no
+  `role`, `hidden`, `aria-*` or `data-*` attribute name the fixtures lack, no
+  `style` attribute. The harness checks it without a step in the feature; see
+  the markup contract in the
   [harness README](../../packages/behaviour-harness/README.md#running-a-feature).
 - Cite references in the feature description, for behaviour and not for code.
 - List each deviation from the references in one Feature description paragraph
