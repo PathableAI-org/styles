@@ -10,18 +10,11 @@ const list = (value) => (Array.isArray(value) ? value : [])
  * component class and does not count.
  */
 export function readUtilityClasses(css) {
-  const utilities = new Set()
-  postcss.parse(css).walkRules((rule) => {
-    selectorParser((selectors) => {
-      selectors.walkClasses((node) => {
-        if (node.parent?.parent?.type === 'pseudo') return
-        if (/^(?:[a-z-]+:)?pathable-/u.test(node.value)) {
-          utilities.add(node.value)
-        }
-      })
-    }).processSync(rule.selector)
-  })
-  return utilities
+  return new Set(
+    [...readSelectorClasses(css)].filter((name) =>
+      /^(?:[a-z-]+:)?pathable-/u.test(name),
+    ),
+  )
 }
 
 /**
