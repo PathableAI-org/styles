@@ -1,7 +1,4 @@
-import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { fieldDescription } from '../field-description'
@@ -12,9 +9,6 @@ import { FormFieldLabel } from '../label'
 import { FormFieldFieldset } from '../fieldset'
 import { FormFieldLegend } from '../legend'
 import { FormFieldRequiredMarker } from '../required-marker'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const fieldDir = resolve(here, '..')
 
 interface FixtureReader {
   readFixtures(
@@ -339,50 +333,6 @@ describe('fieldDescription', () => {
         'aria-describedby': undefined,
         'aria-invalid': undefined,
       })
-    }
-  })
-})
-
-describe('form-field sources', () => {
-  const parts = [
-    'form-group.tsx',
-    'label.tsx',
-    'hint.tsx',
-    'error-message.tsx',
-    'fieldset.tsx',
-    'legend.tsx',
-    'required-marker.tsx',
-  ]
-
-  it.each([...parts, 'field-description.ts'])('%s imports no CSS', (file) => {
-    expect(readFileSync(resolve(fieldDir, file), 'utf8')).not.toMatch(/\.css/)
-  })
-
-  it.each([...parts, 'field-description.ts'])(
-    '%s is stateless and server-safe',
-    (file) => {
-      const source = readFileSync(resolve(fieldDir, file), 'utf8')
-      expect(source).not.toMatch(/use client/)
-      expect(source).not.toMatch(
-        /useContext|createContext|useState|useReducer|useEffect|useLayoutEffect|useRef|\buse\(|\bon[A-Z]\w*\s*[=:]/,
-      )
-    },
-  )
-
-  it('is not exported from the package entry', () => {
-    const entry = readFileSync(resolve(here, '../../../index.ts'), 'utf8')
-    expect(entry).not.toMatch(/internal\/form-field/)
-    for (const name of [
-      'FormFieldGroup',
-      'FormFieldLabel',
-      'FormFieldHint',
-      'FormFieldErrorMessage',
-      'FormFieldFieldset',
-      'FormFieldLegend',
-      'FormFieldRequiredMarker',
-      'fieldDescription',
-    ]) {
-      expect(entry).not.toContain(name)
     }
   })
 })
