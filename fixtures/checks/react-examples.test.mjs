@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  checkClientOnly,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,
@@ -208,6 +209,36 @@ test('coverage: a folder with any example needs one for every fixture', () => {
   const errors = checkReactCoverage('thing', ['a.html', 'b.html'], ['a.jsx'])
   assert.equal(errors.length, 1)
   assert.match(errors[0], /thing\/b\.html: no b\.jsx React example/u)
+})
+
+test('coverage: a declared client-only fixture needs no example', () => {
+  assert.deepEqual(
+    checkReactCoverage('thing', ['a.html', 'b.html'], ['a.jsx'], ['b']),
+    [],
+  )
+  const errors = checkReactCoverage(
+    'thing',
+    ['a.html', 'b.html', 'c.html'],
+    ['a.jsx'],
+    ['b'],
+  )
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /thing\/c\.html: no c\.jsx React example/u)
+})
+
+test('a client-only state must name a fixture that has no example', () => {
+  assert.deepEqual(
+    checkClientOnly('thing', ['a.html', 'b.html'], ['a.jsx'], ['b']),
+    [],
+  )
+  assert.deepEqual(checkClientOnly('thing', ['a.html'], ['a.jsx'], []), [])
+  assert.deepEqual(
+    checkClientOnly('thing', ['a.html'], ['a.jsx'], ['gone', 'a']),
+    [
+      'thing/: react.client-only names "gone", but there is no gone.html fixture',
+      'thing/a.jsx: react.client-only names "a", which only the client part reaches, so it has no React example',
+    ],
+  )
 })
 
 test('the all-official-folders rule fails a static folder without examples', () => {

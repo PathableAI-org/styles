@@ -174,19 +174,46 @@ export function checkReactExample(folder, file, source, publicExports) {
 
 /**
  * Self-adopting coverage: a folder with any React example needs one for every
- * HTML fixture; a folder with none is not checked.
+ * HTML fixture; a folder with none is not checked. A fixture of a state in
+ * `clientOnly` (the states its page declares that only the client part reaches
+ * after hydration) needs none.
  */
-export function checkReactCoverage(folder, htmlFiles, exampleFiles) {
+export function checkReactCoverage(
+  folder,
+  htmlFiles,
+  exampleFiles,
+  clientOnly = [],
+) {
   if (exampleFiles.length === 0) return []
-  const have = new Set(
-    exampleFiles.map((file) => file.replace(/\.jsx$/u, '.html')),
-  )
+  const have = new Set([
+    ...exampleFiles.map((file) => file.replace(/\.jsx$/u, '.html')),
+    ...clientOnly.map((state) => `${state}.html`),
+  ])
   return htmlFiles
     .filter((file) => !have.has(file))
     .map(
       (file) =>
         `${folder}/${file}: no ${file.replace(/\.html$/u, '.jsx')} React example; a folder with any React example needs one for every fixture`,
     )
+}
+
+/**
+ * The declared client-only states: each names a fixture of the folder, and has
+ * no React example, since no server render reaches it.
+ */
+export function checkClientOnly(folder, htmlFiles, exampleFiles, clientOnly) {
+  return clientOnly.flatMap((state) => [
+    ...(htmlFiles.includes(`${state}.html`)
+      ? []
+      : [
+          `${folder}/: react.client-only names "${state}", but there is no ${state}.html fixture`,
+        ]),
+    ...(exampleFiles.includes(`${state}.jsx`)
+      ? [
+          `${folder}/${state}.jsx: react.client-only names "${state}", which only the client part reaches, so it has no React example`,
+        ]
+      : []),
+  ])
 }
 
 /**

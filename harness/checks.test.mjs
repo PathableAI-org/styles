@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 
+import { readPages } from '@pathableai/component-pages'
 import { readFixtures } from '@pathableai/fixtures'
 
 import { problemsOf, renderSummary, runAxe } from './axe.mjs'
@@ -185,6 +186,76 @@ test('the contract check reads the public exports only when an example exists', 
   fixture('plain', 'default.html', '<span>Text</span>\n')
   const errors = await checkFolders(['plain'], root)
   assert.deepEqual(reactErrors(errors), [])
+})
+
+test('a folder with any example needs one for every fixture', async () => {
+  fixture('alert-cover', 'default.html', '<div>Text</div>\n')
+  fixture('alert-cover', 'default.jsx', ';<div>Text</div>\n')
+  fixture('alert-cover', 'other.html', '<div>Other</div>\n')
+  const errors = await checkFolders(['alert-cover'], root, {
+    publicExports: PUBLIC,
+  })
+  assert.match(
+    errors.join('\n'),
+    /alert-cover\/other\.html: no other\.jsx React example/u,
+  )
+})
+
+/**
+ * The contract check's React problems of a `tag` folder holding `files`, with
+ * the tag page declaring the client-only states `states`.
+ */
+async function clientOnlyProblems(states, files) {
+  const scratch = mkdtempSync(join(tmpdir(), 'fixtures-client-only-'))
+  after(() => rmSync(scratch, { recursive: true, force: true }))
+  mkdirSync(join(scratch, 'tag'))
+  for (const file of files) {
+    writeFileSync(
+      join(scratch, 'tag', file),
+      file.endsWith('.jsx')
+        ? EXAMPLE
+        : '<span class="pathable-tag">Text</span>\n',
+    )
+  }
+  const pages = readPages().map((page) =>
+    page.slug === 'tag'
+      ? {
+          ...page,
+          data: {
+            ...page.data,
+            react: { ...page.data.react, 'client-only': states },
+          },
+        }
+      : page,
+  )
+  const errors = await checkFolders(['tag'], scratch, {
+    publicExports: PUBLIC,
+    pages,
+  })
+  return errors.filter((error) =>
+    /\.jsx|React example|client-only/u.test(error),
+  )
+}
+
+test('the contract check accepts a declared client-only fixture with no example', async () => {
+  const files = ['default.html', 'default.jsx', 'hydrated.html']
+  assert.deepEqual(await clientOnlyProblems(['hydrated'], files), [])
+  assert.match(
+    (await clientOnlyProblems([], files)).join('\n'),
+    /tag\/hydrated\.html: no hydrated\.jsx React example/u,
+  )
+})
+
+test('the contract check fails a client-only state with no fixture or with an example', async () => {
+  const files = ['default.html', 'default.jsx']
+  assert.match(
+    (await clientOnlyProblems(['gone'], files)).join('\n'),
+    /react\.client-only names "gone", but there is no gone\.html fixture/u,
+  )
+  assert.match(
+    (await clientOnlyProblems(['default'], files)).join('\n'),
+    /tag\/default\.jsx: react\.client-only names "default"/u,
+  )
 })
 
 test('the all-official-folders rule fails a static folder without examples', async () => {

@@ -9,6 +9,9 @@
  *   - a React example (`<state>.jsx`) imports anything but a public export
  *     of @pathableai/react (react-examples.mjs), or sits in a static
  *     component's folder that has no example;
+ *   - a folder with any React example has an HTML fixture without one, unless
+ *     the page declares that state in `react.client-only`; or a declared state
+ *     has no fixture or has an example;
  *   - a `pathable-*` class in a fixture is not in the `classes` of any module
  *     in @pathableai/styles/dist/css/manifest.json (a class without the prefix, such as
  *     the USWDS utility `margin-x-2`, is not checked here: the component-page
@@ -45,11 +48,17 @@ import {
   undeclaredUtilityMessage,
   utilityPatterns,
 } from '@pathableai/component-docs/utilities'
-import { needsReactExamples, readPages } from '@pathableai/component-pages'
+import {
+  clientOnlyStates,
+  needsReactExamples,
+  readPages,
+} from '@pathableai/component-pages'
 
 import { internalCssPath, utilitiesCssPath } from './css.mjs'
 import {
+  checkClientOnly,
   checkOfficialFolder,
+  checkReactCoverage,
   checkReactExample,
   readFixtures,
 } from '@pathableai/fixtures'
@@ -147,8 +156,10 @@ export function internalClassesOf(slug) {
  * the set of public exports of @pathableai/react (tests); by default it is
  * read from the built package, and only when a folder has a React example.
  */
-export function checkRecords(records, { publicExports } = {}) {
-  const allPages = readPages()
+export function checkRecords(
+  records,
+  { publicExports, pages: allPages = readPages() } = {},
+) {
   const pages = new Map(allPages.map((page) => [page.slug, page]))
   const utility = {
     classes: readUtilityClasses(readFileSync(utilitiesCssPath(), 'utf8')),
@@ -161,6 +172,9 @@ export function checkRecords(records, { publicExports } = {}) {
     const fixtures = new Map(
       [...states].map(([state, { source }]) => [`${state}.html`, source]),
     )
+    const htmlFiles = [...fixtures.keys()]
+    const exampleFiles = [...examples.keys()].map((state) => `${state}.jsx`)
+    const clientOnly = clientOnlyStates(pages.get(folder))
     return [
       ...checkFolder(
         folder,
@@ -173,6 +187,8 @@ export function checkRecords(records, { publicExports } = {}) {
       ...[...examples].flatMap(([state, { source }]) =>
         checkReactExample(folder, `${state}.jsx`, source, exportsOf),
       ),
+      ...checkReactCoverage(folder, htmlFiles, exampleFiles, clientOnly),
+      ...checkClientOnly(folder, htmlFiles, exampleFiles, clientOnly),
       ...checkOfficialFolder(
         folder,
         needsReactExamples(pages.get(folder) ?? {}),

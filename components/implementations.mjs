@@ -48,6 +48,18 @@ export const isPublicIn = (page, pkg) =>
 export const needsReactExamples = (page) =>
   isStaticPublic(page, 'styles') && isPublicIn(page, 'react')
 
+/**
+ * The fixture states the page declares that only the client part reaches after
+ * hydration (`react.client-only`): a fixture of one needs no React example.
+ * Empty when the page declares none.
+ */
+export const clientOnlyStates = (page) => {
+  const declared = page?.data?.react?.['client-only']
+  return Array.isArray(declared)
+    ? declared.filter((state) => typeof state === 'string')
+    : []
+}
+
 /** Whether the component is interactive in package `pkg`. */
 export const isInteractiveIn = (page, pkg) =>
   implementationOf(page, pkg)?.behaviour === 'interactive'

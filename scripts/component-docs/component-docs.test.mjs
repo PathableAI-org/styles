@@ -245,6 +245,73 @@ describe('component docs: placeholders', () => {
   })
 })
 
+describe('component docs: declared client-only fixtures', () => {
+  const source = pageWith(
+    '# Widget\n\n<!-- examples -->\n\n<!-- example: hydrated -->\n\n## Guarantees\n',
+    { name: 'Widget', react: { 'client-only': ['hydrated'] } },
+  )
+  const hydrated = { description: 'After hydration.', html: '<p>Later</p>\n' }
+  const given = {
+    ...covered,
+    fixtures: new Map([...fixtures, ['hydrated', hydrated]]),
+  }
+  const gathered = () => ({
+    ...given,
+    problems: reactRuleProblems(source, given.fixtures, given.examples),
+  })
+
+  it('passes the React rules with no .jsx for the declared state', () => {
+    assert.deepEqual(gathered().problems, [])
+  })
+
+  it('leaves the declared state out of the React page', () => {
+    const output = render(source, 'react', gathered())
+    assert.ok(output.includes('### Loud'))
+    assert.ok(!output.includes('### Hydrated'))
+    assert.ok(!output.includes('After hydration.'))
+    assert.ok(!output.includes('Later'))
+  })
+
+  it('keeps the declared state on the styles page', () => {
+    const output = render(source, 'styles', given)
+    assert.ok(output.includes('### Hydrated'))
+    assert.ok(output.includes('<p>Later</p>'))
+  })
+
+  it('keeps the declared state as a styles story, with no React code', () => {
+    const { stories, mdx } = render(source, 'storybook', gathered())
+    const story = stories.slice(stories.indexOf('export const Hydrated'))
+    assert.ok(story.includes(`html: ${JSON.stringify(hydrated.html)}`))
+    assert.ok(!story.includes('react:'))
+    assert.ok(stories.includes('react:'))
+    assert.ok(mdx.includes('Stories.Hydrated'))
+  })
+
+  it('fails on an undeclared fixture with no .jsx', () => {
+    assert.deepEqual(
+      reactRuleProblems(page(''), given.fixtures, given.examples),
+      [
+        'fixtures/widget/hydrated.html: no hydrated.jsx React example; a folder with any React example needs one for every fixture',
+      ],
+    )
+  })
+
+  it('fails on a declared state that names no fixture or has a .jsx', () => {
+    const declaring = (states) =>
+      reactRuleProblems(
+        pageWith('', { react: { 'client-only': states } }),
+        fixtures,
+        examples,
+      )
+    assert.deepEqual(declaring(['gone']), [
+      'fixtures/widget/: react.client-only names "gone", but there is no gone.html fixture',
+    ])
+    assert.deepEqual(declaring(['loud']), [
+      'fixtures/widget/loud.jsx: react.client-only names "loud", which only the client part reaches, so it has no React example',
+    ])
+  })
+})
+
 describe('component docs: package blocks', () => {
   const body =
     '# Widget\n\nShared.\n\n<!-- package: styles -->\n\nStyles only.\n\n<!-- /package -->\n\n<!-- package: react -->\n\nReact only.\n\n<!-- /package -->\n\n## Guarantees\n\nAfter.\n'

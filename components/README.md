@@ -171,7 +171,12 @@ them. The sections, in order:
   page declares none) and `props`
   of the same shape, such as `CardGroup` around `Card` or `AccordionItem`
   beside `Accordion`; variant bindings bind only the main
-  `export`, and no export name repeats on the page. An uncovered page may
+  `export`, and no export name repeats on the page. An optional
+  `react.client-only` list names fixture states (the file name without
+  `.html`) that only the client part reaches after hydration: each has an HTML
+  fixture and no React example
+  ([React examples](../fixtures/README.md#react-examples)). No state repeats,
+  and a React-only page may not declare the list. An uncovered page may
   declare `react`; the checker reads only its
   shape. The installed styles page does not show the declarations: its front
   matter has no `react` key, top level or in a variant value, and is otherwise
@@ -277,6 +282,11 @@ check against the compiled CSS, and it is listed in the styles `index.md`. Its
 `react` front matter is allowed when the page has a React implementation, and
 rejected otherwise; a page with no React implementation has no React examples
 (`fixtures/<slug>/*.jsx`), props or guidance.
+
+Where the React package has examples for a page, every fixture has one, except
+the states the page declares in `react.client-only`. The React page and the
+React code of the Storybook stories leave those states out; the styles page and
+styles stories keep them. `clientOnlyStates(page)` reads the list.
 
 Static or interactive is per package, and behaviour may land in one package
 before the others. A component may be implemented in the packages in any

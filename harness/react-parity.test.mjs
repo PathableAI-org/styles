@@ -269,6 +269,35 @@ test('renderReactExamples renders the records it is given, not the folders on di
   assert.deepEqual(ignored.rendered, [])
 })
 
+test('a client-only fixture, which has no example, is not in the list of examples checked', async () => {
+  const moduleDir = makeModuleDir()
+  makePackage(moduleDir)
+  const records = [
+    {
+      folder: 'thing',
+      fixtures: new Map([
+        ['state', { source: '<div class="box">hi</div>' }],
+        ['hydrated', { source: '<div class="box">later</div>' }],
+      ]),
+      examples: new Map([
+        [
+          'state',
+          {
+            source: `import { Box } from '@pathableai/react'
+<Box>hi</Box>`,
+          },
+        ],
+      ]),
+    },
+  ]
+  const result = await renderReactExamples(['thing'], { records, moduleDir })
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(
+    result.rendered.map(({ where }) => where),
+    ['thing/state.jsx'],
+  )
+})
+
 test('with no examples the check passes and renders nothing', async () => {
   const result = await run(null, '<p>Hi</p>')
   assert.deepEqual(result, {

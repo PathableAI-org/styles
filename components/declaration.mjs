@@ -103,6 +103,8 @@ export const REGION_WIDTHS = Object.freeze([1280, 375])
 // Leaf schemas and the rule helpers
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
+/** A fixture state name, as the fixture reader accepts it in a file name. */
+const STATE_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u
 
 /** An id in kebab-case: the id of a state or a region. */
 export const areaId = z.string().regex(KEBAB)
@@ -789,12 +791,49 @@ const exportName = (entry) =>
     ? entry.export.trim()
     : undefined
 
+const clientOnlyStateMessage = (issue) =>
+  `react.client-only[${issue.path.at(-1)}] must be a fixture state name in kebab-case, such as no-actions`
+
+/**
+ * The fixture states only the client part reaches after hydration, each the
+ * name of a fixture file without `.html`. A React-only page shows every
+ * example live, so it declares none.
+ */
+const clientOnlyField = (reactOnly) =>
+  reactOnly
+    ? z
+        .never({
+          error:
+            'react.client-only is not allowed: the styles implementation of this page is internal, and a React-only page shows every fixture as a live React example',
+        })
+        .optional()
+    : z
+        .array(
+          z
+            .string({ error: clientOnlyStateMessage })
+            .regex(STATE_NAME, { error: clientOnlyStateMessage }),
+          { error: 'react.client-only must be a list of fixture state names' },
+        )
+        .check(
+          eachProblem((states, add) => {
+            const seen = new Set()
+            for (const state of states) {
+              if (seen.has(state)) {
+                add(`react.client-only lists "${state}" twice`)
+              }
+              seen.add(state)
+            }
+          }),
+        )
+        .optional()
+
 const reactDeclaration = (reactOnly) =>
   z
     .looseObject(
       {
         export: exportField,
         props: propsField,
+        'client-only': clientOnlyField(reactOnly),
         'additional-exports': z
           .array(additionalExport(reactOnly), {
             error: reactOnly

@@ -1,13 +1,14 @@
 /**
  * The data workspace's check: every fixture read through `readFixtures`
  * (layout, file names, pairing and descriptions), the HTML check, and the
- * React example format and coverage.
+ * React example format.
  *
  *   node checks/check.mjs [folder …]      default: every component folder
  *
- * Folders may be separated by spaces or commas. The official-folder rule and
- * the imported names of an example need the component pages and the built
- * React package, which this workspace does not use; the harness checks them.
+ * Folders may be separated by spaces or commas. React coverage, the
+ * official-folder rule and the imported names of an example need the component
+ * pages or the built React package, which this workspace does not use; the
+ * harness checks them.
  */
 
 import { pathToFileURL } from 'node:url'
@@ -16,20 +17,15 @@ import { parseArgs } from 'node:util'
 
 import { readFixtures } from './reader.mjs'
 import { validateHtml } from './html.mjs'
-import { checkReactCoverage, checkReactExample } from './react-examples.mjs'
+import { checkReactExample } from './react-examples.mjs'
 
-/** The problems of the example format, pairing and coverage in `records`. */
+/** The problems of the example format in `records`; the reader checks pairing. */
 export function exampleProblems(records) {
-  return records.flatMap(({ folder, fixtures, examples }) => {
-    const htmlFiles = [...fixtures.keys()].map((state) => `${state}.html`)
-    const exampleFiles = [...examples.keys()].map((state) => `${state}.jsx`)
-    return [
-      ...[...examples].flatMap(([state, { source }]) =>
-        checkReactExample(folder, `${state}.jsx`, source),
-      ),
-      ...checkReactCoverage(folder, htmlFiles, exampleFiles),
-    ]
-  })
+  return records.flatMap(({ folder, examples }) =>
+    [...examples].flatMap(([state, { source }]) =>
+      checkReactExample(folder, `${state}.jsx`, source),
+    ),
+  )
 }
 
 /** Runs every check over the fixtures in `dir`; returns the report. */
