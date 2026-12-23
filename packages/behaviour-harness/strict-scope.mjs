@@ -1,7 +1,8 @@
 /**
- * The strict scope of the behaviour code (#1167): the modules the strict
- * tsconfig lists, which ESLint also holds to the strict type-checked rules.
- * `packages/react/tsconfig.strict.json` is the single list of the scope.
+ * The strict scope of the behaviour code (#1167): the root files of the strict
+ * tsconfig, which ESLint also holds to the strict type-checked rules.
+ * `packages/react/tsconfig.strict.json` is the single source of the scope: its
+ * globs take in every source file of `@pathableai/react` outside `__tests__`.
  */
 
 import { readFileSync } from 'node:fs'

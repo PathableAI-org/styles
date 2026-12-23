@@ -43,7 +43,10 @@ export function ProcessList({
   dangerouslySetInnerHTML: _dangerouslySetInnerHTML,
   ...attributes
 }: ProcessListProps) {
-  const Heading = headingLevel === 'p' ? 'p' : (`h${headingLevel}` as const)
+  const Heading =
+    headingLevel === 'p'
+      ? 'p'
+      : (`h${String(headingLevel)}` as `h${Exclude<typeof headingLevel, 'p'>}`)
 
   return (
     <ol

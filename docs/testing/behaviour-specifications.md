@@ -272,17 +272,20 @@ the [harness README](../../packages/behaviour-harness/README.md#bounds).
 
 ## Strict static analysis
 
-The behaviour code (the `modules` of the declared targets) is held to strict,
-type-checked static analysis. The scope is the `files` list of
-`packages/react/tsconfig.strict.json`, the single place it is listed. That
-tsconfig turns on `strict`, `noUncheckedIndexedAccess` and
-`exactOptionalPropertyTypes`, and `eslint.config.js` applies
+Every source file of `@pathableai/react`, the behaviour code among them, is
+held to strict, type-checked static analysis. The scope is the root files of
+`packages/react/tsconfig.strict.json`: its `include` globs take in every `.ts`
+and `.tsx` file under `packages/react/src`, and its `exclude` leaves out only
+the `__tests__` folders. A new source file is therefore in the scope with no
+configuration change. That tsconfig turns on `strict`,
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, and
+`eslint.config.js` reads its resolved file list and applies
 `typescript-eslint`'s `strictTypeChecked` rules to the same files, beside the
 React hooks recommended rules. `pnpm typecheck` runs the strict tsconfig and
 `pnpm lint` runs the rules. The harness test `strict-scope.test.mjs` fails when
-a declared target's module is missing from the scope, so a new target's modules
-must be added to the tsconfig. The behaviour harness's own files are not yet in
-the scope ([#1467](https://github.com/PathableAI-org/styles/issues/1467)).
+a source file or a declared target's module (one of its `modules`) is outside
+the scope. The behaviour harness's own files are not yet in the scope
+([#1467](https://github.com/PathableAI-org/styles/issues/1467)).
 
 ## Running the checks
 

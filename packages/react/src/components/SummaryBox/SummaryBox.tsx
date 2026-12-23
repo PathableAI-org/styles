@@ -65,7 +65,7 @@ export function SummaryBox({
         className={mergeClasses('pathable-summary-box__body', bodyClassName)}
       >
         {createElement(
-          `h${headingLevel}`,
+          `h${String(headingLevel)}`,
           {
             className: mergeClasses(
               'pathable-summary-box__heading',
