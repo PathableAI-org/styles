@@ -106,8 +106,8 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Component:** footer
 - **Claim family:** name-role-state
 - **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
-- **USWDS does:** On narrow screens replaces each big footer group heading with a button, hides the list with a CSS sibling rule on the button's `aria-expanded`, and collapses every group again when the screen becomes narrow.
-- **PathAble changes:** The heading stays and holds the button (`pathable-footer__primary-link-button`), which takes the heading's text. The list is hidden with its `hidden` attribute, and a group keeps its state when the width changes. The chevron has no negative left margin, which would draw it over the inset focus ring. The button's focus ring takes the section's focus colour, and in forced colours its chevron is filled `ButtonText` with `forced-color-adjust: none`.
+- **USWDS does:** On narrow screens replaces each big footer group heading with a button, and hides the list with a CSS sibling rule on the button's `aria-expanded`.
+- **PathAble changes:** The button (`pathable-footer__primary-link-button`) sits inside the heading, which stays, and takes the heading's text. It adds no rule that hides the list, which is left to the list's `hidden` attribute. The chevron has no negative left margin, which would draw it over the inset focus ring. The button's focus ring takes the section's focus colour, and in forced colours its chevron is filled `ButtonText` with `forced-color-adjust: none`.
 - **Reason:** The groups stay headings for a person who moves by heading, and each list keeps its name from its heading. The section is a light grey surface where Bright Blue Brooks is under 3:1.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

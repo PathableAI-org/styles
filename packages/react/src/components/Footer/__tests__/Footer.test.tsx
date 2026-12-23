@@ -210,17 +210,42 @@ describe('Footer', () => {
   })
 })
 
-/** Stubs `matchMedia` so the collapsing query matches, or does not. */
-function stubViewport(narrow: boolean) {
+/**
+ * Stubs `matchMedia` so the collapsing query matches, or does not. `resize`
+ * changes the width and fires `change` on the query's listeners.
+ */
+function stubViewport(initial: boolean) {
+  let narrow = initial
+  const listeners = new Set<() => void>()
   vi.stubGlobal(
     'matchMedia',
-    vi.fn((query: string) => ({
-      matches: narrow && query === '(max-width: 29.99em)',
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    })),
+    vi.fn((query: string) => {
+      const collapsing = query === '(max-width: 29.99em)'
+      return {
+        get matches() {
+          return collapsing && narrow
+        },
+        media: query,
+        addEventListener: (type: string, listener: () => void) => {
+          if (collapsing && type === 'change') listeners.add(listener)
+        },
+        removeEventListener: (type: string, listener: () => void) => {
+          if (collapsing && type === 'change') listeners.delete(listener)
+        },
+      }
+    }),
   )
+  return {
+    listeners,
+    resize(next: boolean) {
+      narrow = next
+      act(() => {
+        listeners.forEach((listener) => {
+          listener()
+        })
+      })
+    },
+  }
 }
 
 const big = { size: 'big', navLabel: 'n', logo, signUp } as const
@@ -232,9 +257,10 @@ describe('Footer big groups that collapse', () => {
   })
 
   const buttons = (container: HTMLElement) =>
-    Array.from(container.querySelectorAll('h4 button'))
+    within(container).queryAllByRole('button')
+  // `hidden: true` keeps the lists of collapsed groups in the result.
   const lists = (container: HTMLElement) =>
-    Array.from(container.querySelectorAll('ul'))
+    within(container).queryAllByRole('list', { hidden: true })
   const states = (container: HTMLElement) =>
     buttons(container).map((button) => button.getAttribute('aria-expanded'))
   const hidden = (container: HTMLElement) =>
@@ -391,5 +417,34 @@ describe('Footer big groups that collapse', () => {
     )
     expect(container.querySelector('[aria-controls="elsewhere"]')).toBeNull()
     expect(container.querySelectorAll('[hidden]')).toHaveLength(0)
+  })
+
+  it('adds collapsed buttons when the screen becomes narrow', () => {
+    const viewport = stubViewport(false)
+    const { container } = render(<Footer {...big} groups={groups} />)
+    expect(buttons(container)).toHaveLength(0)
+    viewport.resize(true)
+    expect(states(container)).toEqual(['false', 'false'])
+    expect(hidden(container)).toEqual([true, true])
+  })
+
+  it('keeps each group state when the width changes', () => {
+    const viewport = stubViewport(true)
+    const { container } = render(<Footer {...big} groups={groups} />)
+    fireEvent.click(within(container).getByRole('button', { name: 'Learn' }))
+    viewport.resize(false)
+    expect(buttons(container)).toHaveLength(0)
+    expect(hidden(container)).toEqual([false, false])
+    viewport.resize(true)
+    expect(states(container)).toEqual(['true', 'false'])
+    expect(hidden(container)).toEqual([false, true])
+  })
+
+  it('removes its change listeners on unmount', () => {
+    const viewport = stubViewport(true)
+    const { unmount } = render(<Footer {...big} groups={groups} />)
+    expect(viewport.listeners.size).toBeGreaterThan(0)
+    unmount()
+    expect(viewport.listeners.size).toBe(0)
   })
 })

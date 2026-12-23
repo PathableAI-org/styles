@@ -45,7 +45,7 @@ react:
     - name: links
       description: 'The primary links, each `{ href, label }`. Required for `default` and `slim`; `big` refuses it.'
     - name: groups
-      description: "The headed groups of links of the big footer, each `{ heading, headingId?, links }`. Required for `big`; the other sizes refuse it. Each group's list is named by its heading; `headingId` overrides the generated heading ID and is used as given. While the groups collapse, a group also takes `defaultExpanded` (expanded at first, when the footer holds the state), or `expanded` (expanded now, when your application holds it), never both; with either, `onExpandedChange` is called with the new state on each press. Left out, a group starts collapsed. A group refuses all three when `collapsible` is `false`."
+      description: "The headed groups of links of the big footer, each `{ heading, headingId?, links }`. Required for `big`; the other sizes refuse it. Each group's list is named by its heading; `headingId` overrides the generated heading ID and is used as given. While the groups collapse, a group also takes `defaultExpanded` (expanded at first, when the footer holds the state), or `expanded` (expanded now, when your application holds it), never both; with either, `onExpandedChange` is called with the new state on each press. A group with `onExpandedChange`, controlled or uncontrolled with `defaultExpanded`, needs a client component as the parent that renders `Footer`, because `Footer` is a server component and a function cannot cross into its client part; a group without `onExpandedChange` needs none. Left out, a group starts collapsed. A group refuses all three when `collapsible` is `false`."
     - name: collapsible
       description: 'Whether the groups of the big footer collapse on narrow screens. Default `true`: below 480 px, after hydration, each group heading holds a button that shows and hides its links. `false` keeps every group expanded. The other sizes refuse it.'
     - name: signUp
@@ -341,8 +341,10 @@ Set `size` to `default`, `slim` or `big`; the props are a union on it. Only
   hydration, the heading holds a button with `aria-expanded` and
   `aria-controls`, and the list is hidden while the group is collapsed. Groups
   start collapsed unless `defaultExpanded` or `expanded` says otherwise. A
-  controlled group (`expanded` with `onExpandedChange`) needs a client
-  component to hold the state.
+  group with `onExpandedChange`, controlled (`expanded`) or uncontrolled with
+  `defaultExpanded`, needs a client component as the parent that renders
+  `Footer`: `Footer` is a server component, and a function cannot cross from it
+  into its client part. A group without `onExpandedChange` needs none.
 
 <!-- /package -->
 

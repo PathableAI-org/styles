@@ -8,7 +8,7 @@ import { List } from '../List/index.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
 import type { RefuseGenerated } from '../../internal/generated-attributes/generated-attributes.js'
-import { FooterGroup } from './FooterGroup.js'
+import { FooterGroup as CollapsibleFooterGroup } from './FooterGroup.js'
 
 /** The size axis of the Footer component page. */
 export type FooterSize = 'default' | 'slim' | 'big'
@@ -237,7 +237,7 @@ function BigGroup({
   return (
     <div className="mobile-lg:grid-col-6 desktop:grid-col-3">
       {collapsible ? (
-        <FooterGroup
+        <CollapsibleFooterGroup
           headingId={id}
           heading={heading}
           defaultExpanded={defaultExpanded}
@@ -245,7 +245,7 @@ function BigGroup({
           onExpandedChange={onExpandedChange}
         >
           {items}
-        </FooterGroup>
+        </CollapsibleFooterGroup>
       ) : (
         <section className="pathable-footer__primary-content pathable-footer__primary-content--collapsible">
           <h4 className="pathable-footer__primary-link" id={id}>
