@@ -24,6 +24,19 @@ $-icon-buttons: (
   'calendar__next-year-chunk': 'navigate_next',
 );
 
+// The bar under the text of a date, which shows its state without colour. The
+// line style tells one state from another.
+@mixin date-bar($style) {
+  &::after {
+    border-bottom: 3px $style;
+    bottom: 6px;
+    content: '';
+    left: 25%;
+    position: absolute;
+    right: 25%;
+  }
+}
+
 @mixin date-picker($block, $root) {
   .#{$block}__wrapper {
     @extend .usa-date-picker__wrapper;
@@ -303,14 +316,7 @@ $-icon-buttons: (
       color: color('white');
     }
 
-    &::after {
-      border-bottom: 3px solid;
-      bottom: 6px;
-      content: '';
-      left: 25%;
-      position: absolute;
-      right: 25%;
-    }
+    @include date-bar(solid);
 
     @media (forced-colors: active) {
       &::after {

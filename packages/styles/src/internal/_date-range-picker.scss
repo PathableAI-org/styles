@@ -3,8 +3,9 @@
 // dist/internal/date-range-picker.css; not part of any public entry point, so
 // styles.css, components.css and the CSS file manifest hold no date range
 // picker rule. Like every compiled file, it declares the layer order and puts
-// its rules in a layer. The file holds the date picker rules too, which
-// date-range-picker/_wrapper.scss takes from ../date-picker/_wrapper.scss.
+// its rules in a layer. The file holds the date picker rules too, under the date
+// range picker's own class names: date-range-picker/_wrapper.scss includes the
+// mixin in date-picker/_rules.scss.
 @use 'sass:meta';
 
 // Configure USWDS before loading any USWDS source, as every entry point does.

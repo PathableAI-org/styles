@@ -1728,18 +1728,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-161: Date range picker calendar stacking
-
-- **Component:** date range picker
-- **Claim family:** reflow
-- **Override:** packages/styles/src/internal/date-range-picker/_wrapper.scss
-- **USWDS does:** Raises the open calendar only through a class its script adds.
-- **PathAble changes:** The calendar of a date range picker is always stacked above what follows it.
-- **Reason:** The styles ship no script, and the later field would be drawn over the start date's calendar.
-- **USWDS version:** 3.14.0
-- **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
-
-## DEV-162: Date range picker range ends
+## DEV-161: Date range picker range ends
 
 - **Component:** date range picker
 - **Claim family:** colour-alone
@@ -1750,7 +1739,7 @@ the installed USWDS version, so a USWDS version bump must review every entry.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-date-picker/src/styles/_usa-date-picker.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
 
-## DEV-163: Date range picker dates within the range
+## DEV-162: Date range picker dates within the range
 
 - **Component:** date range picker
 - **Claim family:** colour-alone

@@ -42,16 +42,9 @@
   font-family: var(--pathable-font-body);
 }
 
-// The open calendar of the start date lies over the end date's field, which
-// comes later in the page and is positioned.
-// USWDS deviation DEV-161.
-.pathable-date-range-picker .pathable-date-range-picker__calendar {
-  z-index: z-index(400);
-}
-
 // The other end of the range is filled like the chosen date, with the same bar
 // under its text and the same white focus ring.
-// USWDS deviation DEV-162.
+// USWDS deviation DEV-161.
 .pathable-date-range-picker
   .pathable-date-range-picker__calendar__date--range-date:not(:disabled) {
   &,
@@ -62,14 +55,7 @@
     color: color('white');
   }
 
-  &::after {
-    border-bottom: 3px solid;
-    bottom: 6px;
-    content: '';
-    left: 25%;
-    position: absolute;
-    right: 25%;
-  }
+  @include rules.date-bar(solid);
 
   &:focus-visible {
     outline-color: color('white');
@@ -94,7 +80,7 @@
 // USWDS shows the dates within the range by a fill alone, in a blue outside the
 // PathAble palette. Here they take a PathAble Blue tint and a dotted line under
 // the text, apart from the solid bar of the two ends.
-// USWDS deviation DEV-163.
+// USWDS deviation DEV-162.
 .pathable-date-range-picker
   .pathable-date-range-picker__calendar__date--within-range:not(:disabled) {
   &,
@@ -104,14 +90,7 @@
     background-color: color('primary-lighter');
   }
 
-  &::after {
-    border-bottom: 3px dotted;
-    bottom: 6px;
-    content: '';
-    left: 25%;
-    position: absolute;
-    right: 25%;
-  }
+  @include rules.date-bar(dotted);
 
   // As for the other end of the range, above.
   @media (forced-colors: active) {
