@@ -253,7 +253,8 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- package: react -->
 
-ButtonGroup brings in its own CSS; import the component and render it.
+The CSS comes from the root stylesheet `@pathableai/react/styles.css`; import
+the component and render it.
 
 <!-- /package -->
 

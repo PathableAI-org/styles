@@ -16,17 +16,19 @@ root layout or entry module):
 import '@pathableai/react/styles.css'
 ```
 
-The root stylesheet loads the base CSS (tokens and font faces) and the utility
-CSS of the `@pathableai/styles` copy that `@pathableai/react` resolves. It
-carries no component CSS. Components never import the base or utility CSS
-themselves, so leaving out the root import is an error: components render
-without tokens, fonts or utility classes.
+The root stylesheet loads the CSS of the `@pathableai/styles` copy that
+`@pathableai/react` resolves: the base CSS (tokens and font faces), then every
+component's CSS in the order of the styles CSS manifest, then the utility CSS.
+No component imports styles component CSS; the one exception is a component with
+an internal styles implementation, which imports its own internal stylesheet.
+Leaving out the root import is an error: components render without styles. A
+component renders the same whatever order components are exported or imported
+in.
 
-Component CSS arrives with each component: a component imports the
-per-component `@pathableai/styles` CSS it renders. The package declares only
-`styles.css` as having side effects, so bundlers drop the modules and CSS of
-components you do not use. The main `@pathableai/react` entry point loads no
-CSS.
+Every application ships the CSS of every component, including those it does not
+use. The package declares only `styles.css` as having side effects, so bundlers
+still drop the JavaScript of components you do not use. The main
+`@pathableai/react` entry point loads no CSS.
 
 Do not add your own `@pathableai/styles` dependency or import its stylesheets
 in an application that uses `@pathableai/react`. `@pathableai/react` depends
@@ -127,49 +129,49 @@ the component catalog.
 
 <!-- react-inventory:start -->
 
-| Component                 | Visibility | Realises or used by                                                                                                                                              | CSS it imports                                                                                                                                               |
-| ------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Accordion`               | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | `dist/internal/accordion.css`                                                                                                                                |
-| `AccordionItem`           | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | none                                                                                                                                                         |
-| `Alert`                   | public     | page `components/pages/alert.md`, fixtures `fixtures/alert/`                                                                                                     | `css/dark-background.css`, `css/paragraph.css`                                                                                                               |
-| `Breadcrumb`              | public     | page `components/pages/breadcrumb.md`, fixtures `fixtures/breadcrumb/`                                                                                           | `css/breadcrumb.css`, `css/pagination.css`                                                                                                                   |
-| `Button`                  | public     | page `components/pages/button.md`, fixtures `fixtures/button/`                                                                                                   | `css/button.css`                                                                                                                                             |
-| `ButtonGroup`             | public     | page `components/pages/button-group.md`, fixtures `fixtures/button-group/`                                                                                       | `css/button-group.css`                                                                                                                                       |
-| `Card`                    | public     | page `components/pages/card.md`, fixtures `fixtures/card/`                                                                                                       | `css/card.css`, `css/dark-background.css`, `css/sr-only.css`                                                                                                 |
-| `CardGroup`               | public     | page `components/pages/card.md`, fixtures `fixtures/card/`                                                                                                       | `css/card.css`                                                                                                                                               |
-| `Checkbox`                | public     | page `components/pages/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                               | `css/checkbox.css`, `css/shared-form-control.css`                                                                                                            |
-| `CheckboxGroup`           | public     | page `components/pages/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                               | none                                                                                                                                                         |
-| `Collection`              | public     | page `components/pages/collection.md`, fixtures `fixtures/collection/`                                                                                           | `css/collection.css`, `css/tag.css`                                                                                                                          |
-| `Footer`                  | public     | page `components/pages/footer.md`, fixtures `fixtures/footer/`                                                                                                   | `css/footer.css`, `css/paragraph.css`                                                                                                                        |
-| `Form`                    | public     | page `components/pages/form.md`, fixtures `fixtures/form/`                                                                                                       | `css/form.css`                                                                                                                                               |
-| `Icon`                    | public     | page `components/pages/icon.md`, fixtures `fixtures/icon/`                                                                                                       | `css/icon.css`                                                                                                                                               |
-| `IconList`                | public     | page `components/pages/icon-list.md`, fixtures `fixtures/icon-list/`                                                                                             | `css/icon-list.css`                                                                                                                                          |
-| `Link`                    | public     | page `components/pages/link.md`, fixtures `fixtures/link/`                                                                                                       | `css/dark-background.css`, `css/link.css`                                                                                                                    |
-| `List`                    | public     | page `components/pages/list.md`, fixtures `fixtures/list/`                                                                                                       | `css/list.css`                                                                                                                                               |
-| `MemorableDate`           | public     | page `components/pages/memorable-date.md`, fixtures `fixtures/memorable-date/`                                                                                   | `css/input.css`, `css/memorable-date.css`, `css/select.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`        |
-| `Pagination`              | public     | page `components/pages/pagination.md`, fixtures `fixtures/pagination/`                                                                                           | `css/pagination.css`, `css/sr-only.css`                                                                                                                      |
-| `ProcessList`             | public     | page `components/pages/process-list.md`, fixtures `fixtures/process-list/`                                                                                       | `css/process-list.css`                                                                                                                                       |
-| `Prose`                   | public     | page `components/pages/prose.md`, fixtures `fixtures/prose/`                                                                                                     | `css/intro.css`, `css/prose.css`                                                                                                                             |
-| `Radio`                   | public     | page `components/pages/radio.md`, fixtures `fixtures/radio/`                                                                                                     | `css/radio.css`, `css/shared-form-control.css`                                                                                                               |
-| `RadioGroup`              | public     | page `components/pages/radio.md`, fixtures `fixtures/radio/`                                                                                                     | none                                                                                                                                                         |
-| `RangeSlider`             | public     | page `components/pages/range.md`, fixtures `fixtures/range/`                                                                                                     | `css/range.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`                                                                            |
-| `Search`                  | public     | page `components/pages/search.md`, fixtures `fixtures/search/`                                                                                                   | `css/input.css`, `css/search.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`, `css/sr-only.css`               |
-| `Select`                  | public     | page `components/pages/select.md`, fixtures `fixtures/select/`                                                                                                   | `css/select.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`                                                   |
-| `SideNavigation`          | public     | page `components/pages/side-navigation.md`, fixtures `fixtures/side-navigation/`                                                                                 | `css/pagination.css`, `css/sidenav.css`                                                                                                                      |
-| `SiteAlert`               | public     | page `components/pages/site-alert.md`, fixtures `fixtures/site-alert/`                                                                                           | `css/paragraph.css`, `css/site-alert.css`                                                                                                                    |
-| `StepIndicator`           | public     | page `components/pages/step-indicator.md`, fixtures `fixtures/step-indicator/`                                                                                   | `css/sr-only.css`, `css/step-indicator.css`                                                                                                                  |
-| `SummaryBox`              | public     | page `components/pages/summary-box.md`, fixtures `fixtures/summary-box/`                                                                                         | `css/paragraph.css`, `css/summary-box.css`                                                                                                                   |
-| `Table`                   | public     | page `components/pages/table.md`, fixtures `fixtures/table/`                                                                                                     | `css/table.css`                                                                                                                                              |
-| `Tag`                     | public     | page `components/pages/tag.md`, fixtures `fixtures/tag/`                                                                                                         | `css/paragraph.css`, `css/tag.css`                                                                                                                           |
-| `TextInput`               | public     | page `components/pages/input-prefix-suffix.md`, fixtures `fixtures/input-prefix-suffix/`; page `components/pages/text-input.md`, fixtures `fixtures/text-input/` | `css/input-prefix-suffix.css`, `css/input.css`, `css/shared-form-control-box.css`, `css/shared-form-control.css`, `css/shared-input.css`, `css/textarea.css` |
-| `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                                                                                                                     | `css/alert.css`, `css/shared-alert.css`                                                                                                                      |
-| `FormFieldErrorMessage`   | internal   | used by `MemorableDate`, `Select`, `TextInput`                                                                                                                   | `css/error-message.css`                                                                                                                                      |
-| `FormFieldFieldset`       | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | `css/fieldset.css`, `css/shared-form-control.css`                                                                                                            |
-| `FormFieldGroup`          | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | `css/form-group.css`                                                                                                                                         |
-| `FormFieldHint`           | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | `css/hint.css`, `css/shared-form-control.css`                                                                                                                |
-| `FormFieldLabel`          | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | `css/label.css`                                                                                                                                              |
-| `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | `css/legend.css`                                                                                                                                             |
-| `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                                                                                                        | `css/hint.css`, `css/shared-form-control.css`                                                                                                                |
+| Component                 | Visibility | Realises or used by                                                                                                                                              | CSS it imports                |
+| ------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `Accordion`               | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | `dist/internal/accordion.css` |
+| `AccordionItem`           | public     | page `components/pages/accordion.md`, fixtures `fixtures/accordion/`                                                                                             | none                          |
+| `Alert`                   | public     | page `components/pages/alert.md`, fixtures `fixtures/alert/`                                                                                                     | none                          |
+| `Breadcrumb`              | public     | page `components/pages/breadcrumb.md`, fixtures `fixtures/breadcrumb/`                                                                                           | none                          |
+| `Button`                  | public     | page `components/pages/button.md`, fixtures `fixtures/button/`                                                                                                   | none                          |
+| `ButtonGroup`             | public     | page `components/pages/button-group.md`, fixtures `fixtures/button-group/`                                                                                       | none                          |
+| `Card`                    | public     | page `components/pages/card.md`, fixtures `fixtures/card/`                                                                                                       | none                          |
+| `CardGroup`               | public     | page `components/pages/card.md`, fixtures `fixtures/card/`                                                                                                       | none                          |
+| `Checkbox`                | public     | page `components/pages/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                               | none                          |
+| `CheckboxGroup`           | public     | page `components/pages/checkbox.md`, fixtures `fixtures/checkbox/`                                                                                               | none                          |
+| `Collection`              | public     | page `components/pages/collection.md`, fixtures `fixtures/collection/`                                                                                           | none                          |
+| `Footer`                  | public     | page `components/pages/footer.md`, fixtures `fixtures/footer/`                                                                                                   | none                          |
+| `Form`                    | public     | page `components/pages/form.md`, fixtures `fixtures/form/`                                                                                                       | none                          |
+| `Icon`                    | public     | page `components/pages/icon.md`, fixtures `fixtures/icon/`                                                                                                       | none                          |
+| `IconList`                | public     | page `components/pages/icon-list.md`, fixtures `fixtures/icon-list/`                                                                                             | none                          |
+| `Link`                    | public     | page `components/pages/link.md`, fixtures `fixtures/link/`                                                                                                       | none                          |
+| `List`                    | public     | page `components/pages/list.md`, fixtures `fixtures/list/`                                                                                                       | none                          |
+| `MemorableDate`           | public     | page `components/pages/memorable-date.md`, fixtures `fixtures/memorable-date/`                                                                                   | none                          |
+| `Pagination`              | public     | page `components/pages/pagination.md`, fixtures `fixtures/pagination/`                                                                                           | none                          |
+| `ProcessList`             | public     | page `components/pages/process-list.md`, fixtures `fixtures/process-list/`                                                                                       | none                          |
+| `Prose`                   | public     | page `components/pages/prose.md`, fixtures `fixtures/prose/`                                                                                                     | none                          |
+| `Radio`                   | public     | page `components/pages/radio.md`, fixtures `fixtures/radio/`                                                                                                     | none                          |
+| `RadioGroup`              | public     | page `components/pages/radio.md`, fixtures `fixtures/radio/`                                                                                                     | none                          |
+| `RangeSlider`             | public     | page `components/pages/range.md`, fixtures `fixtures/range/`                                                                                                     | none                          |
+| `Search`                  | public     | page `components/pages/search.md`, fixtures `fixtures/search/`                                                                                                   | none                          |
+| `Select`                  | public     | page `components/pages/select.md`, fixtures `fixtures/select/`                                                                                                   | none                          |
+| `SideNavigation`          | public     | page `components/pages/side-navigation.md`, fixtures `fixtures/side-navigation/`                                                                                 | none                          |
+| `SiteAlert`               | public     | page `components/pages/site-alert.md`, fixtures `fixtures/site-alert/`                                                                                           | none                          |
+| `StepIndicator`           | public     | page `components/pages/step-indicator.md`, fixtures `fixtures/step-indicator/`                                                                                   | none                          |
+| `SummaryBox`              | public     | page `components/pages/summary-box.md`, fixtures `fixtures/summary-box/`                                                                                         | none                          |
+| `Table`                   | public     | page `components/pages/table.md`, fixtures `fixtures/table/`                                                                                                     | none                          |
+| `Tag`                     | public     | page `components/pages/tag.md`, fixtures `fixtures/tag/`                                                                                                         | none                          |
+| `TextInput`               | public     | page `components/pages/input-prefix-suffix.md`, fixtures `fixtures/input-prefix-suffix/`; page `components/pages/text-input.md`, fixtures `fixtures/text-input/` | none                          |
+| `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                                                                                                                     | none                          |
+| `FormFieldErrorMessage`   | internal   | used by `MemorableDate`, `Select`, `TextInput`                                                                                                                   | none                          |
+| `FormFieldFieldset`       | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
+| `FormFieldGroup`          | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | none                          |
+| `FormFieldHint`           | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | none                          |
+| `FormFieldLabel`          | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | none                          |
+| `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
+| `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                                                                                                        | none                          |
 
 <!-- react-inventory:end -->
 
@@ -194,20 +196,15 @@ The `TextInput` component is the pilot.
 - Keep internal parts, such as the form group, label, hint and error message
   in `src/internal/form-field/`, out of the public exports. A part may be
   built ahead of the component that will use it; the inventory lists it as not
-  yet used by a public component. Each part imports its own per-component
-  `@pathableai/styles/css/<module>.css`. A component and its parts import
-  exactly the CSS modules their rendered markup needs, plus the modules the
-  styles CSS manifest says those require.
+  yet used by a public component.
+- A component or part imports no per-component `@pathableai/styles` CSS. The
+  root stylesheet `styles.css` imports every component module of the styles CSS
+  manifest, in manifest order; when the manifest gains or moves a module, change
+  `styles.css` with it. Only the internal stylesheet of a page whose styles
+  implementation is internal is imported by its component.
 - When a page prescribes text that holds an internal part, such as the
   required note that holds the required marker, the container renders it from
   a boolean prop (`Form`'s `requiredNote`) instead of the part being exported.
-- When a component's examples sit in a styles-only container class that has no
-  React component, such as `pathable-dark-background`, the component imports
-  that container's CSS module too, so its examples render styled and the CSS
-  coverage check passes.
-- When a component's examples apply a styles-only class to content inside it,
-  such as `pathable-intro` on a paragraph in `Prose` or `pathable-paragraph` in
-  `Tag`, the component imports that class's CSS module too.
 - When a page lets the consumer choose the container element, take an `as`
   prop of the allowed elements with a semantics-free default such as `div`, so
   the component never guesses sectioning semantics. The examples pass the
@@ -284,12 +281,6 @@ The `TextInput` component is the pilot.
 - When a page's variant axis is named for a prop the element already has, such
   as Button's `style` axis, give the React prop another name (`variant`) and
   keep the native prop, rather than omitting it.
-- When a component embeds another public component's markup that imports CSS
-  the outer component's examples do not need, such as `Alert`'s
-  `dark-background.css` inside `SiteAlert`, render it through an internal part
-  in `src/internal/` that imports only the CSS the markup needs, and let both
-  components use the part. The embedded component's public API and output do
-  not change.
 - When a page's variant axis is named for a content prop of the component, such
   as Site alert's `heading` axis next to the `heading` content, name the
   variant prop `<axis>Variant` (`headingVariant`).
@@ -363,9 +354,8 @@ The `TextInput` component is the pilot.
   native props.
 - When a page puts another public component's class on an element the outer
   component renders, such as `pathable-tag` on a Collection meta `<li>`, the
-  outer component renders the class from a flag on the item and imports that
-  CSS, instead of composing the public component, whose element would change
-  the markup.
+  outer component renders the class from a flag on the item, instead of
+  composing the public component, whose element would change the markup.
 - When a page forbids an attribute on markup the component renders, such as
   `height` on a Collection thumbnail, the types refuse it and the component
   strips it at runtime.

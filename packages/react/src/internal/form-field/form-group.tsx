@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import '@pathableai/styles/css/form-group.css'
 
 export interface FormFieldGroupProps {
   error?: boolean

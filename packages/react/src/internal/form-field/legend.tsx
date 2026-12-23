@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import '@pathableai/styles/css/legend.css'
 
 export interface FormFieldLegendProps {
   children: ReactNode

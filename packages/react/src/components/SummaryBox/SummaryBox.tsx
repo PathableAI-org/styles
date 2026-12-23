@@ -1,9 +1,5 @@
 import { createElement, useId } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/summary-box.css'
-// The following-content example renders the styles-only `pathable-paragraph`
-// before the box; it has no React component.
-import '@pathableai/styles/css/paragraph.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The heading levels the heading can take. */

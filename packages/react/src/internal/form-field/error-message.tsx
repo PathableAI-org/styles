@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import '@pathableai/styles/css/error-message.css'
 
 export interface FormFieldErrorMessageProps {
   id: string

@@ -94,7 +94,7 @@ describe('react inventory', () => {
     ])
   })
 
-  it('lists an unreached internal part that imports styles CSS', async () => {
+  it('lists an unreached internal part of a .tsx module', async () => {
     const root = makeRoot()
     write(
       root,
@@ -103,8 +103,13 @@ describe('react inventory', () => {
     )
     write(
       root,
-      'packages/react/src/internal/legacy/DatePickerCalendar.tsx',
+      'packages/react/src/internal/legacy/DatePickerCalendar.ts',
       'export const DatePickerCalendar = () => 1\n',
+    )
+    write(
+      root,
+      'packages/react/src/internal/form-field/legend.tsx',
+      "export const FormFieldLegend = () => ''\n",
     )
     const { rows } = await collectInventory(root)
     assert.deepEqual(
@@ -115,6 +120,12 @@ describe('react inventory', () => {
           visibility: 'internal',
           realises: 'not yet used by a public component',
           css: ['css/fieldset.css'],
+        },
+        {
+          name: 'FormFieldLegend',
+          visibility: 'internal',
+          realises: 'not yet used by a public component',
+          css: [],
         },
       ],
     )

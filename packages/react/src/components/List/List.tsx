@@ -1,6 +1,5 @@
 import { createElement } from 'react'
 import type { HTMLAttributes, OlHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/list.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The elements the list can render as: bulleted or numbered. */
