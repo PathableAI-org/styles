@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest'
 // Source checks for the internal form-field parts. They read source text, so
 // they can never kill a mutant; they live here, outside the parts' mutation
 // unit (docs/testing/mutation-testing.md).
-const here = resolve(__dirname, '../internal/form-field/__tests__')
-const fieldDir = resolve(here, '..')
+const fieldDir = resolve(__dirname, '../internal/form-field')
 
 describe('form-field sources', () => {
   const parts = [
@@ -35,7 +34,7 @@ describe('form-field sources', () => {
   )
 
   it('is not exported from the package entry', () => {
-    const entry = readFileSync(resolve(here, '../../../index.ts'), 'utf8')
+    const entry = readFileSync(resolve(__dirname, '../index.ts'), 'utf8')
     expect(entry).not.toMatch(/internal\/form-field/)
     for (const name of [
       'FormFieldGroup',
