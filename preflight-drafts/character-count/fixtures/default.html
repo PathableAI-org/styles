@@ -1,0 +1,29 @@
+<!-- description: A field with a 20-character limit, as the server renders it and as it reads without JavaScript: the browser enforces the limit and a message under the field states it. -->
+<div class="pathable-character-count">
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      id="character-count-default-label"
+      for="character-count-default-name"
+    >
+      Preferred name
+    </label>
+    <span class="pathable-hint" id="character-count-default-hint">
+      The name the care team uses when they speak to the participant.
+    </span>
+    <input
+      class="pathable-input pathable-character-count__field"
+      id="character-count-default-name"
+      name="preferredName"
+      type="text"
+      maxlength="20"
+      aria-describedby="character-count-default-info character-count-default-hint"
+    />
+  </div>
+  <span
+    class="pathable-character-count__message"
+    id="character-count-default-info"
+  >
+    You can enter up to 20 characters
+  </span>
+</div>

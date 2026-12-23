@@ -1,0 +1,44 @@
+<!-- description: The field with one character more than its limit: the group, label and field carry the error modifiers, the field is marked invalid, the visible count says how far over the limit it is and the status region speaks assertively. Only the client part reaches this state. -->
+<div class="pathable-character-count">
+  <div class="pathable-form-group pathable-form-group--error">
+    <label
+      class="pathable-label pathable-label--error"
+      id="character-count-over-limit-label"
+      for="character-count-over-limit-name"
+    >
+      Preferred name
+    </label>
+    <span class="pathable-hint" id="character-count-over-limit-hint">
+      The name the care team uses when they speak to the participant.
+    </span>
+    <input
+      class="pathable-input pathable-input--error pathable-character-count__field"
+      id="character-count-over-limit-name"
+      name="preferredName"
+      type="text"
+      value="Amara Okafor-Nwosu Jr"
+      aria-invalid="true"
+      aria-describedby="character-count-over-limit-info character-count-over-limit-hint"
+    />
+  </div>
+  <span
+    class="pathable-character-count__message pathable-sr-only"
+    id="character-count-over-limit-info"
+  >
+    You can enter up to 20 characters
+  </span>
+  <div
+    class="pathable-character-count__status pathable-character-count__status--invalid pathable-hint"
+    aria-hidden="true"
+  >
+    1 character over limit
+  </div>
+  <div
+    class="pathable-character-count__sr-status pathable-sr-only"
+    role="status"
+    aria-live="assertive"
+    aria-labelledby="character-count-over-limit-label"
+  >
+    Character limit exceeded. 1 character over limit
+  </div>
+</div>

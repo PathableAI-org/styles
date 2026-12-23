@@ -1,0 +1,53 @@
+<!-- description: The access code field with a value that meets one requirement: that item has its check mark and says in hidden text that it is met, and the status region sums up the checklist. Only the client part reaches this state. -->
+<div class="pathable-validation">
+  <div
+    class="pathable-alert pathable-alert--info pathable-alert--validation"
+  >
+    <div class="pathable-alert__body">
+      <h3 class="pathable-alert__heading" id="validation-partly-met-heading">
+        Access code requirements
+      </h3>
+      <ul
+        class="pathable-checklist"
+        id="validation-partly-met-checklist"
+        role="list"
+        aria-labelledby="validation-partly-met-heading"
+      >
+        <li class="pathable-checklist__item pathable-checklist__item--checked">
+          Use at least one uppercase letter<span class="pathable-sr-only">
+            status complete</span
+          >
+        </li>
+        <li class="pathable-checklist__item">
+          Use at least one number<span class="pathable-sr-only">
+            status incomplete</span
+          >
+        </li>
+      </ul>
+    </div>
+  </div>
+  <label class="pathable-label" for="validation-partly-met-code">
+    Access code
+  </label>
+  <span class="pathable-hint" id="validation-partly-met-hint">
+    The participant enters this code to open their portal.
+  </span>
+  <input
+    class="pathable-input"
+    id="validation-partly-met-code"
+    name="accessCode"
+    type="text"
+    value="River"
+    aria-describedby="validation-partly-met-hint"
+    aria-controls="validation-partly-met-checklist"
+  />
+  <span
+    class="pathable-sr-only"
+    role="status"
+    aria-atomic="true"
+    aria-labelledby="validation-partly-met-heading"
+  >
+    Use at least one uppercase letter status complete. Use at least one number
+    status incomplete.
+  </span>
+</div>

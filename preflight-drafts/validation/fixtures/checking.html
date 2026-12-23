@@ -1,0 +1,49 @@
+<!-- description: The access code field after the page hydrates: each requirement says in hidden text that it is not met yet, and an empty status region waits to sum up the checklist. Only the client part reaches this state. -->
+<div class="pathable-validation">
+  <div
+    class="pathable-alert pathable-alert--info pathable-alert--validation"
+  >
+    <div class="pathable-alert__body">
+      <h3 class="pathable-alert__heading" id="validation-checking-heading">
+        Access code requirements
+      </h3>
+      <ul
+        class="pathable-checklist"
+        id="validation-checking-checklist"
+        role="list"
+        aria-labelledby="validation-checking-heading"
+      >
+        <li class="pathable-checklist__item">
+          Use at least one uppercase letter<span class="pathable-sr-only">
+            status incomplete</span
+          >
+        </li>
+        <li class="pathable-checklist__item">
+          Use at least one number<span class="pathable-sr-only">
+            status incomplete</span
+          >
+        </li>
+      </ul>
+    </div>
+  </div>
+  <label class="pathable-label" for="validation-checking-code">
+    Access code
+  </label>
+  <span class="pathable-hint" id="validation-checking-hint">
+    The participant enters this code to open their portal.
+  </span>
+  <input
+    class="pathable-input"
+    id="validation-checking-code"
+    name="accessCode"
+    type="text"
+    aria-describedby="validation-checking-hint"
+    aria-controls="validation-checking-checklist"
+  />
+  <span
+    class="pathable-sr-only"
+    role="status"
+    aria-atomic="true"
+    aria-labelledby="validation-checking-heading"
+  ></span>
+</div>
