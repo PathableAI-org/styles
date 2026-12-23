@@ -1,0 +1,57 @@
+<!-- description: Typed text that matches no option, with a message in the list. -->
+<label
+  class="pathable-label"
+  id="combo-box-no-results-label"
+  for="combo-box-no-results-input"
+  >Learning pathway</label
+>
+<div class="pathable-combo-box">
+  <input
+    class="pathable-combo-box__input"
+    id="combo-box-no-results-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="combo-box-no-results-list"
+    autocomplete="off"
+    value="Zzz"
+  />
+  <button
+    type="button"
+    class="pathable-combo-box__clear-input"
+    aria-label="Clear the select contents"
+    hidden
+  ></button>
+  <span class="pathable-combo-box__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-combo-box__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="true"
+    aria-controls="combo-box-no-results-list"
+  ></button>
+  <ul
+    class="pathable-combo-box__list"
+    id="combo-box-no-results-list"
+    role="listbox"
+    aria-labelledby="combo-box-no-results-label"
+    tabindex="-1"
+  >
+    <li
+      class="pathable-combo-box__list-option--no-results"
+      role="option"
+      aria-selected="false"
+      aria-disabled="true"
+    >
+      No results found
+    </li>
+  </ul>
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-label="Learning pathway results"
+  >
+    No results.
+  </div>
+</div>

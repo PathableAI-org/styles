@@ -1,0 +1,39 @@
+<!-- description: A disabled date picker. -->
+<label class="pathable-label" for="date-picker-disabled-input"
+  >Appointment date</label
+>
+<span class="pathable-hint" id="date-picker-disabled-hint">mm/dd/yyyy</span>
+<div class="pathable-date-picker">
+  <div class="pathable-date-picker__wrapper">
+    <input
+      class="pathable-input pathable-date-picker__external-input"
+      id="date-picker-disabled-input"
+      type="text"
+      autocomplete="off"
+      aria-describedby="date-picker-disabled-hint"
+      disabled
+    />
+    <button
+      type="button"
+      class="pathable-date-picker__button"
+      aria-label="Toggle calendar"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="date-picker-disabled-calendar"
+      disabled
+    ></button>
+    <div
+      class="pathable-date-picker__calendar"
+      id="date-picker-disabled-calendar"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose date"
+      hidden
+    ></div>
+    <div
+      class="pathable-sr-only"
+      role="status"
+      aria-label="Calendar status"
+    ></div>
+  </div>
+</div>

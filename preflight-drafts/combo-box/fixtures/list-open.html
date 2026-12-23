@@ -1,0 +1,73 @@
+<!-- description: An open list of three options with the first one highlighted. -->
+<label
+  class="pathable-label"
+  id="combo-box-list-open-label"
+  for="combo-box-list-open-input"
+  >Learning pathway</label
+>
+<div class="pathable-combo-box">
+  <input
+    class="pathable-combo-box__input"
+    id="combo-box-list-open-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="combo-box-list-open-list"
+    autocomplete="off"
+    aria-activedescendant="combo-box-list-open-option-healthcare"
+  />
+  <button
+    type="button"
+    class="pathable-combo-box__clear-input"
+    aria-label="Clear the select contents"
+    hidden
+  ></button>
+  <span class="pathable-combo-box__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-combo-box__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="true"
+    aria-controls="combo-box-list-open-list"
+  ></button>
+  <ul
+    class="pathable-combo-box__list"
+    id="combo-box-list-open-list"
+    role="listbox"
+    aria-labelledby="combo-box-list-open-label"
+    tabindex="-1"
+  >
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-list-open-option-healthcare"
+      role="option"
+      aria-selected="true"
+    >
+      Healthcare
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-list-open-option-it-support"
+      role="option"
+      aria-selected="false"
+    >
+      IT support
+    </li>
+    <li
+      class="pathable-combo-box__list-option"
+      id="combo-box-list-open-option-logistics"
+      role="option"
+      aria-selected="false"
+    >
+      Logistics
+    </li>
+  </ul>
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-label="Learning pathway results"
+  >
+    3 results available.
+  </div>
+</div>

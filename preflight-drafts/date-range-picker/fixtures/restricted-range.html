@@ -1,0 +1,573 @@
+<!-- description: The end date's calendar open with the dates before 8 June and after 20 July 2026 unavailable. -->
+<div class="pathable-date-range-picker">
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      for="date-range-picker-restricted-range-start-input"
+      >Program start date</label
+    ><span
+      class="pathable-hint"
+      id="date-range-picker-restricted-range-start-hint"
+      >mm/dd/yyyy, from 06/08/2026 to 07/20/2026</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-restricted-range-start-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-restricted-range-start-hint"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle start date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-restricted-range-start-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-restricted-range-start-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose start date"
+          hidden
+        ></div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="Start date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      for="date-range-picker-restricted-range-end-input"
+      >Program end date</label
+    ><span
+      class="pathable-hint"
+      id="date-range-picker-restricted-range-end-hint"
+      >mm/dd/yyyy, from 06/08/2026 to 07/20/2026</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-restricted-range-end-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-restricted-range-end-hint"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle end date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="true"
+          aria-controls="date-range-picker-restricted-range-end-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-restricted-range-end-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose end date"
+        >
+          <div class="pathable-date-range-picker__calendar__row">
+            <div
+              class="pathable-date-range-picker__calendar__cell pathable-date-range-picker__calendar__cell--center-items"
+            >
+              <button
+                type="button"
+                class="pathable-date-range-picker__calendar__previous-year"
+                aria-label="Navigate back one year"
+                disabled
+              ></button>
+            </div>
+            <div
+              class="pathable-date-range-picker__calendar__cell pathable-date-range-picker__calendar__cell--center-items"
+            >
+              <button
+                type="button"
+                class="pathable-date-range-picker__calendar__previous-month"
+                aria-label="Navigate back one month"
+                disabled
+              ></button>
+            </div>
+            <div
+              class="pathable-date-range-picker__calendar__cell pathable-date-range-picker__calendar__month-label"
+            >
+              <button
+                type="button"
+                class="pathable-date-range-picker__calendar__month-selection"
+              >
+                June<span class="pathable-sr-only">. Select month</span></button
+              ><button
+                type="button"
+                class="pathable-date-range-picker__calendar__year-selection"
+              >
+                2026<span class="pathable-sr-only">. Select year</span>
+              </button>
+            </div>
+            <div
+              class="pathable-date-range-picker__calendar__cell pathable-date-range-picker__calendar__cell--center-items"
+            >
+              <button
+                type="button"
+                class="pathable-date-range-picker__calendar__next-month"
+                aria-label="Navigate forward one month"
+              ></button>
+            </div>
+            <div
+              class="pathable-date-range-picker__calendar__cell pathable-date-range-picker__calendar__cell--center-items"
+            >
+              <button
+                type="button"
+                class="pathable-date-range-picker__calendar__next-year"
+                aria-label="Navigate forward one year"
+                disabled
+              ></button>
+            </div>
+          </div>
+          <table
+            class="pathable-date-range-picker__calendar__table"
+            role="grid"
+            aria-label="June 2026"
+          >
+            <thead>
+              <tr>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">S</span
+                  ><span class="pathable-sr-only">Sunday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">M</span
+                  ><span class="pathable-sr-only">Monday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">T</span
+                  ><span class="pathable-sr-only">Tuesday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">W</span
+                  ><span class="pathable-sr-only">Wednesday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">T</span
+                  ><span class="pathable-sr-only">Thursday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">F</span
+                  ><span class="pathable-sr-only">Friday</span>
+                </th>
+                <th
+                  class="pathable-date-range-picker__calendar__day-of-week"
+                  scope="col"
+                >
+                  <span aria-hidden="true">S</span
+                  ><span class="pathable-sr-only">Saturday</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date pathable-date-range-picker__calendar__date--previous-month"
+                    data-value="2026-05-31"
+                    disabled
+                  >
+                    31<span class="pathable-sr-only"> May 2026 Sunday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-01"
+                    disabled
+                  >
+                    1<span class="pathable-sr-only"> June 2026 Monday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-02"
+                    disabled
+                  >
+                    2<span class="pathable-sr-only"> June 2026 Tuesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-03"
+                    disabled
+                  >
+                    3<span class="pathable-sr-only"> June 2026 Wednesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-04"
+                    disabled
+                  >
+                    4<span class="pathable-sr-only"> June 2026 Thursday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-05"
+                    disabled
+                  >
+                    5<span class="pathable-sr-only"> June 2026 Friday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-06"
+                    disabled
+                  >
+                    6<span class="pathable-sr-only"> June 2026 Saturday</span>
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-07"
+                    disabled
+                  >
+                    7<span class="pathable-sr-only"> June 2026 Sunday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-08"
+                  >
+                    8<span class="pathable-sr-only"> June 2026 Monday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-09"
+                  >
+                    9<span class="pathable-sr-only"> June 2026 Tuesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-10"
+                  >
+                    10<span class="pathable-sr-only"> June 2026 Wednesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-11"
+                  >
+                    11<span class="pathable-sr-only"> June 2026 Thursday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-12"
+                  >
+                    12<span class="pathable-sr-only"> June 2026 Friday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-13"
+                  >
+                    13<span class="pathable-sr-only"> June 2026 Saturday</span>
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-14"
+                  >
+                    14<span class="pathable-sr-only"> June 2026 Sunday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-15"
+                  >
+                    15<span class="pathable-sr-only"> June 2026 Monday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-16"
+                  >
+                    16<span class="pathable-sr-only"> June 2026 Tuesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-17"
+                  >
+                    17<span class="pathable-sr-only"> June 2026 Wednesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-18"
+                  >
+                    18<span class="pathable-sr-only"> June 2026 Thursday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-19"
+                  >
+                    19<span class="pathable-sr-only"> June 2026 Friday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-20"
+                  >
+                    20<span class="pathable-sr-only"> June 2026 Saturday</span>
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-21"
+                  >
+                    21<span class="pathable-sr-only"> June 2026 Sunday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="0"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-22"
+                    aria-current="date"
+                  >
+                    22<span class="pathable-sr-only"> June 2026 Monday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-23"
+                  >
+                    23<span class="pathable-sr-only"> June 2026 Tuesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-24"
+                  >
+                    24<span class="pathable-sr-only"> June 2026 Wednesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-25"
+                  >
+                    25<span class="pathable-sr-only"> June 2026 Thursday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-26"
+                  >
+                    26<span class="pathable-sr-only"> June 2026 Friday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-27"
+                  >
+                    27<span class="pathable-sr-only"> June 2026 Saturday</span>
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-28"
+                  >
+                    28<span class="pathable-sr-only"> June 2026 Sunday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-29"
+                  >
+                    29<span class="pathable-sr-only"> June 2026 Monday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date"
+                    data-value="2026-06-30"
+                  >
+                    30<span class="pathable-sr-only"> June 2026 Tuesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date pathable-date-range-picker__calendar__date--next-month"
+                    data-value="2026-07-01"
+                  >
+                    1<span class="pathable-sr-only"> July 2026 Wednesday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date pathable-date-range-picker__calendar__date--next-month"
+                    data-value="2026-07-02"
+                  >
+                    2<span class="pathable-sr-only"> July 2026 Thursday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date pathable-date-range-picker__calendar__date--next-month"
+                    data-value="2026-07-03"
+                  >
+                    3<span class="pathable-sr-only"> July 2026 Friday</span>
+                  </button>
+                </td>
+                <td aria-selected="false">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="pathable-date-range-picker__calendar__date pathable-date-range-picker__calendar__date--next-month"
+                    data-value="2026-07-04"
+                  >
+                    4<span class="pathable-sr-only"> July 2026 Saturday</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="End date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,81 @@
+<!-- description: A closed date range picker with a start date of 10 June and an end date of 18 June 2026. -->
+<div class="pathable-date-range-picker">
+  <div class="pathable-form-group">
+    <label class="pathable-label" for="date-range-picker-both-dates-start-input"
+      >Program start date</label
+    ><span class="pathable-hint" id="date-range-picker-both-dates-start-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-both-dates-start-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-both-dates-start-hint"
+          value="06/10/2026"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle start date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-both-dates-start-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-both-dates-start-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose start date"
+          hidden
+        ></div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="Start date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+  <div class="pathable-form-group">
+    <label class="pathable-label" for="date-range-picker-both-dates-end-input"
+      >Program end date</label
+    ><span class="pathable-hint" id="date-range-picker-both-dates-end-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-both-dates-end-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-both-dates-end-hint"
+          value="06/18/2026"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle end date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-both-dates-end-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-both-dates-end-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose end date"
+          hidden
+        ></div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="End date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+</div>
