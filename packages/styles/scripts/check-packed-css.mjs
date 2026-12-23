@@ -14,7 +14,13 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +30,6 @@ import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 
 import { relativeUrls } from './build-css-modules.mjs'
-import { internalSlugs } from './build-internal-css.mjs'
 import { isUsaNode } from './strip-usa-selectors.mjs'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -139,10 +144,20 @@ export function checkPackedCss() {
         readFileSync(file, 'utf8'),
       ]),
     )
+    const internalDir = join(packageRoot, 'src/internal')
+    const sources = existsSync(internalDir)
+      ? readdirSync(internalDir, { withFileTypes: true })
+          .map((entry) =>
+            entry.isDirectory()
+              ? undefined
+              : entry.name.replace(/^_/u, '').replace(/\.scss$/u, ''),
+          )
+          .filter(Boolean)
+      : []
     return {
       internal: internalCssProblems(
         texts,
-        internalSlugs(packageRoot),
+        sources,
         readdirSync(unpacked, { recursive: true }).map((path) =>
           path.split(sep).join('/'),
         ),

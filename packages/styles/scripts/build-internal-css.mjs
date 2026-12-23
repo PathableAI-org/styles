@@ -9,8 +9,9 @@
  *                                           needs `sass` on PATH, as pnpm
  *                                           scripts have it)
  *
- * `internalSlugs` is also how scripts/check-packed-css.mjs finds the internal
- * stylesheets the package must hold.
+ * scripts/check-packed-css.mjs keeps its own, wider rule: it requires packed
+ * output for every top-level file of `src/internal/`, so a file this script
+ * skips, such as one without the leading underscore, still fails the build.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -24,7 +25,7 @@ const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ENTRY = /^_(.+)\.scss$/u
 
 /** The slugs of the internal stylesheet entries of the package at `root`, sorted. */
-export function internalSlugs(root = packageRoot) {
+function internalSlugs(root = packageRoot) {
   const dir = join(root, 'src/internal')
   if (!existsSync(dir)) return []
   return readdirSync(dir, { withFileTypes: true })
