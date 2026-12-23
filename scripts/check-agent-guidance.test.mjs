@@ -545,12 +545,16 @@ test('reports a use client directive in a packed module that is not allowed', as
 })
 
 test('reports an allowed client module that lost its directive', async () => {
+  const [lost] = clientModules
   const problems = await run((input) => {
-    input.react[clientModules[2]] = 'export {}\n'
+    input.react[lost] = 'export {}\n'
   })
   assertReports(
     problems,
-    /no 'use client' directive in dist\/components\/Accordion\/AccordionPanel\.js/u,
+    new RegExp(
+      `no 'use client' directive in ${lost.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')}`,
+      'u',
+    ),
   )
 })
 

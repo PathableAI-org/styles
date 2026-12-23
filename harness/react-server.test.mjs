@@ -345,8 +345,16 @@ test('the CLI says so when there is nothing to check', () => {
   assert.match(result.stdout, /no React examples; nothing to check/u)
 })
 
+/** The `'use client'` modules of the fake package `accordionFiles` builds. */
+const fakeClientModules = [
+  'dist/components/Accordion/Accordion.js',
+  'dist/components/Accordion/AccordionButton.js',
+  'dist/components/Accordion/AccordionPanel.js',
+  'dist/components/Button/ButtonToggle.js',
+]
+
 /**
- * A fake built package with the allowed client modules: the accordion's three
+ * A fake built package with client modules shaped like the accordion's three
  * and the toggle part of Button.
  */
 const accordionFiles = (overrides = {}) => ({
@@ -397,7 +405,7 @@ const accordionExample = `import { Accordion, AccordionItem, ServerOnly } from '
 test('the accordion modules may hold client code, and a server-only child in a panel renders on the server', async () => {
   const outputs = {}
   const { errors } = await run(accordionFiles(), accordionExample, {
-    allowedClientModules: undefined,
+    allowedClientModules: fakeClientModules,
     checkClientModuleSet: true,
     outputs,
   })
@@ -417,7 +425,7 @@ export function Other() { return createElement('p', null, 'other') }
     }),
     `import { Other } from '@pathableai/react'
 <Other />`,
-    { allowedClientModules: undefined, checkClientModuleSet: true },
+    { allowedClientModules: fakeClientModules, checkClientModuleSet: true },
   )
   assert.ok(
     errors.includes(
@@ -443,7 +451,7 @@ export function AccordionPanel({ id, children }) {
 `,
     }),
     accordionExample,
-    { allowedClientModules: undefined, checkClientModuleSet: true },
+    { allowedClientModules: fakeClientModules, checkClientModuleSet: true },
   )
   assert.ok(
     missing.errors.some((error) =>
@@ -460,7 +468,7 @@ export const unused = 1
 `,
     }),
     accordionExample,
-    { allowedClientModules: undefined, checkClientModuleSet: true },
+    { allowedClientModules: fakeClientModules, checkClientModuleSet: true },
   )
   assert.ok(
     extra.errors.some((error) =>
