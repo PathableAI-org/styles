@@ -437,12 +437,16 @@ Steps run through the registry's definitions, with the world
   canonical fixtures do not contain. It checks every state the scenarios
   (after every step, Background included) and the walks (initial and after
   every step) reach, on every target, the reference included. A class token
-  must be in the component's fixtures and in the styles class list (the
-  compiled manifest's module classes and the classes of the component's
-  internal stylesheet). A `role`, `hidden`, `aria-*` or `data-*` attribute
-  name must be in the fixtures (names, never values). Any `style` attribute
-  fails. Only the component's own elements are checked: each element with the
-  component's root class `pathable-<slug>` (`pathable-accordion`), and its
+  must be in the component's fixtures and in the styles class list: the
+  compiled manifest's module classes, the `pathable-` classes of the
+  component's internal stylesheet, and every class of the public utilities
+  output, `@pathableai/styles/css/utilities.css` (the USWDS utilities and the
+  layout grid, such as `grid-row` and `mobile-lg:grid-col-6`). A utility class
+  the component's fixtures do not use fails. A `role`, `hidden`, `aria-*` or
+  `data-*` attribute name must be in the fixtures (names, never values). Any
+  `style` attribute fails. Only the component's own elements are checked:
+  each element with the component's root class `pathable-<slug>`
+  (`pathable-accordion`), and its
   descendants; a state with none fails, and a component with no fixture whose
   top-level element has that class is an error.
   The failure names the target, the example and the step or sequence, and each

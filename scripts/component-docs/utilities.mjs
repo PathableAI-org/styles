@@ -10,18 +10,28 @@ const list = (value) => (Array.isArray(value) ? value : [])
  * component class and does not count.
  */
 export function readUtilityClasses(css) {
-  const utilities = new Set()
+  return new Set(
+    [...readSelectorClasses(css)].filter((name) =>
+      /^(?:[a-z-]+:)?pathable-/u.test(name),
+    ),
+  )
+}
+
+/**
+ * Every class in a selector of `css` outside any pseudo-class argument,
+ * unescaped, so `.mobile-lg\:grid-col-6` reads as `mobile-lg:grid-col-6`.
+ */
+export function readSelectorClasses(css) {
+  const classes = new Set()
   postcss.parse(css).walkRules((rule) => {
     selectorParser((selectors) => {
       selectors.walkClasses((node) => {
         if (node.parent?.parent?.type === 'pseudo') return
-        if (/^(?:[a-z-]+:)?pathable-/u.test(node.value)) {
-          utilities.add(node.value)
-        }
+        classes.add(node.value)
       })
     }).processSync(rule.selector)
   })
-  return utilities
+  return classes
 }
 
 /**

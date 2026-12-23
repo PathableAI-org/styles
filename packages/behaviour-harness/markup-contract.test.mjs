@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { allowedFor, checkMarkup } from './markup-contract.mjs'
+import {
+  allowedFor,
+  checkMarkup,
+  stylesClassesFrom,
+} from './markup-contract.mjs'
 
 const FIXTURES = [
   '<div class="pathable-box pathable-box--wide"><button class="pathable-box__button" aria-expanded="true" data-open></button><div class="pathable-box__body" role="region" hidden></div></div>',
@@ -120,6 +124,65 @@ test('a styles-list class absent from the component fixtures is not allowed', ()
   )
   assert.equal(problems.length, 1)
   assert.match(problems[0], /"pathable-other"/u)
+})
+
+// A component whose fixture uses public utility classes, with the styles class
+// list assembled from a synthetic manifest and utilities stylesheet.
+const withUtilities = allowedFor({
+  fixtures: [
+    '<div class="pathable-box grid-row mobile-lg:grid-col-6 made-up"></div>',
+  ],
+  stylesClasses: stylesClassesFrom(
+    { modules: [{ name: 'box', classes: ['pathable-box'] }] },
+    undefined,
+    '.grid-row { display: flex } .grid-gap { margin: 0 } @media (min-width: 30em) { .mobile-lg\\:grid-col-6 { width: 50% } }',
+  ),
+  root: 'pathable-box',
+})
+
+test('a public utility class a fixture uses is allowed, responsive prefix included', () => {
+  const state = [
+    element({
+      classes: ['pathable-box', 'grid-row', 'mobile-lg:grid-col-6'],
+    }),
+  ]
+  assert.deepEqual(checkMarkup(state, withUtilities), [])
+})
+
+test('a public utility class the fixtures do not use is not allowed', () => {
+  const problems = checkMarkup(
+    [element({ classes: ['pathable-box', 'grid-gap'] })],
+    withUtilities,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /"grid-gap"/u)
+})
+
+test('a class in neither the fixtures nor the styles output is not allowed', () => {
+  const problems = checkMarkup(
+    [element({ classes: ['pathable-box', 'unknown'] })],
+    withUtilities,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /"unknown"/u)
+})
+
+test('a fixture class in no styles output is not allowed beside utilities', () => {
+  const problems = checkMarkup(
+    [element({ classes: ['pathable-box', 'made-up'] })],
+    withUtilities,
+  )
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /"made-up"/u)
+})
+
+test('the styles class list holds the internal stylesheet classes', () => {
+  const classes = stylesClassesFrom(
+    { modules: [] },
+    '.pathable-box__internal { color: red }',
+    '',
+  )
+  assert.deepEqual([...classes], ['pathable-box__internal'])
 })
 
 test('a state with no component element fails', () => {
