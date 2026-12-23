@@ -21,8 +21,10 @@ export const FIELDS = [
 
 const LEGACY_ID = /^DEV-(\d{3})$/u
 const COMPONENT_ID = /^DEV-([a-z0-9]+(?:-[a-z0-9]+)*)-[1-9]\d*$/u
-// The last three-digit id. New entries are numbered within their component.
+// The last three-digit id, and the three-digit numbers no entry ever took. New
+// entries are numbered within their component, so no new entry takes either.
 const LAST_LEGACY_ID = 162
+const UNUSED_LEGACY_IDS = new Set([14, 39, 110, 116])
 const CITATION = /USWDS deviation (DEV-[a-z0-9]+(?:-[a-z0-9]+)*)/gu
 const SRC_PREFIX = 'packages/styles/src/'
 
@@ -62,10 +64,12 @@ export function citedIds(text) {
 /** What is wrong with an id in the register of the component `slug`. */
 function idProblem(id, slug) {
   const legacy = LEGACY_ID.exec(id)
-  if (legacy)
-    return Number(legacy[1]) > LAST_LEGACY_ID
-      ? `a new entry is not numbered after DEV-${LAST_LEGACY_ID}; use DEV-${slug}-<n>`
+  if (legacy) {
+    const number = Number(legacy[1])
+    return number > LAST_LEGACY_ID || UNUSED_LEGACY_IDS.has(number)
+      ? `a new entry takes no three-digit id; use DEV-${slug}-<n>`
       : null
+  }
   const own = COMPONENT_ID.exec(id)
   if (!own) return 'the id is not DEV- and three digits or DEV-<component>-<n>'
   return own[1] === slug ? null : `the id names ${own[1]}, not ${slug}`
