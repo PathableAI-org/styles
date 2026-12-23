@@ -34,6 +34,7 @@ function fieldsPage() {
       <li>One
         number</li>
     </ul>
+    <div style="visibility: collapse"><input aria-label="Hidden twin"></div>
   </main>`
   const name = document.querySelector('#name')
   const log = []
@@ -114,6 +115,44 @@ const WORKING = [
 
 test('the working fields target passes every field step', async ({ page }) => {
   expect(await run(page, WORKING)).toEqual([])
+})
+
+// The field steps cannot use a role query, so definitions.mjs copies the rule
+// Playwright's role queries use for hidden elements. This fails when the two
+// disagree, such as after a Playwright upgrade.
+test('a field is found exactly when a role query counts it', async ({
+  page,
+}) => {
+  await page.setContent(`<!doctype html><html lang="en"><title>Hidden</title>
+    <input aria-label="Shown">
+    <input aria-label="Attribute" hidden>
+    <input aria-label="Overridden" hidden style="display: block">
+    <div style="display: none"><input aria-label="Undisplayed"></div>
+    <div style="visibility: hidden"><input aria-label="Invisible"></div>
+    <div style="visibility: collapse"><input aria-label="Collapsed"></div>
+    <div aria-hidden="true"><input aria-label="Aria"></div>
+    <details><summary>More</summary><label>Closed <input></label></details>`)
+  const runner = createRunner()
+  const counts = {}
+  for (const name of [
+    'Shown',
+    'Attribute',
+    'Overridden',
+    'Undisplayed',
+    'Invisible',
+    'Collapsed',
+    'Aria',
+    'Closed',
+  ]) {
+    counts[name] = await page
+      .getByRole('textbox', { name, exact: true })
+      .count()
+    const step = runner.run({ page }, `the "${name}" field has the value ""`)
+    if (counts[name] === 1) await step
+    else await expect(step, name).rejects.toThrow('found none')
+  }
+  // Both answers occur, so the comparison above is not one-sided.
+  expect(counts).toMatchObject({ Shown: 1, Collapsed: 0 })
 })
 
 test('focus is on a link and on a heading', async ({ page }) => {
@@ -219,6 +258,12 @@ function secondList() {
     .insertAdjacentHTML('beforeend', '<ul aria-label="Rules"></ul>')
 }
 
+// Planted: the field gives up focus once a key has been typed into it.
+function blursOnKeyup() {
+  const name = document.querySelector('#name')
+  name.addEventListener('keyup', () => name.blur())
+}
+
 const MASKED_WHEN =
   'the "Password" field is masked exactly when the "Show password" button is not pressed'
 const CONTROLS = 'the "Show password" button controls the "Password" field'
@@ -315,6 +360,12 @@ for (const [how, fault, steps, message] of [
     focusStolen,
     ['I type "x" into the "Name" field', 'focus is on the "Name" field'],
     'focus is on nothing (the body)',
+  ],
+  [
+    'a field that loses focus as it is typed into',
+    blursOnKeyup,
+    ['I type "x" into the "Name" field', 'focus is not lost'],
+    'and is on none now',
   ],
   [
     'focus on another element',

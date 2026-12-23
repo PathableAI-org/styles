@@ -14,8 +14,8 @@ const chooserPages = new WeakSet()
 /**
  * Handles every file chooser `page` opens, by choosing nothing. Enter or Space
  * on a focused file input opens one; with a listener, Playwright keeps the
- * browser from showing it, so a walk or a scenario neither hangs nor leaves a
- * chooser pending. The runs that drive a page call this before they do.
+ * browser from showing it. It is a precaution: a run in headless Chromium does
+ * not hang without it. The runs that drive a page call this before they do.
  */
 export function dismissFileChoosers(page) {
   if (chooserPages.has(page)) return

@@ -218,12 +218,13 @@ A scenario can choose files with `I choose the file "<name>" in the "<name>"
 field` and assert `the "<name>" field holds the file "<name>"` or
 `... holds no files`. The walk chooses no files. The scenario runner and the
 walk handle the file chooser that Enter or Space opens on a file input, and
-choose nothing, so no run hangs on it. The
+choose nothing, which keeps the browser from showing it. This is a precaution: a
+run in headless Chromium does not hang without the handler. The
 [harness README](../../packages/behaviour-harness/README.md#file-inputs) gives
 the details. The self-test in
 [`browser/file-input.spec.mjs`](../../packages/behaviour-harness/browser/file-input.spec.mjs)
-shows that the steps and the chooser handling work and fail when the behaviour
-they check is broken.
+shows that the steps work and fail when the behaviour they check is broken, and
+checks that every page a run drives has the handler.
 
 ### Popups and portals
 

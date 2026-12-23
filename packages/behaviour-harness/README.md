@@ -238,10 +238,11 @@ the given text. Its self-test is
 
 The walk does not choose files. Enter or Space on a focused file input opens the
 browser's file chooser, so the scenario runner and the walk handle Playwright's
-`filechooser` event on every page they drive and choose nothing: a run neither
-hangs nor leaves a chooser pending.
+`filechooser` event on every page they drive and choose nothing, which keeps the
+browser from showing a chooser. This is a precaution: a run in headless Chromium
+does not hang without it.
 [`browser/file-input.spec.mjs`](browser/file-input.spec.mjs) is the self-test of
-these steps and of the chooser handling.
+these steps, and checks that every page a run drives has the handler.
 
 ### Popups and portals
 
