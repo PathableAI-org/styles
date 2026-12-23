@@ -4,7 +4,8 @@
 
 **Breaking change**: `@pathableai/react/styles.css` now loads every component's
 CSS once, in the order of the styles CSS manifest, and components no longer
-import CSS.
+import it. A component with an internal styles implementation, such as
+`Accordion`, still imports its own internal stylesheet.
 
 - A component renders the same whatever order components are exported or
   imported in. Before, that order could change which rule won, such as the
