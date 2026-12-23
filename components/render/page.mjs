@@ -104,6 +104,7 @@ import {
   variantProblems,
 } from '../declaration.mjs'
 import {
+  clientOnlyStates,
   isInteractiveIn,
   isInternalOnly,
   isPublicIn,
@@ -855,6 +856,9 @@ function renderMarkdown(source, target, sources) {
     return finish(page.markdown)
   }
   const resolved = resolveAll(segments, page.slug, target, sources)
+  // A declared client-only state has no React example, so the React page
+  // leaves it out.
+  const omitted = new Set(target === 'react' ? clientOnlyStates(page) : [])
 
   const code = (state) =>
     target === 'react'
@@ -874,15 +878,20 @@ function renderMarkdown(source, target, sources) {
       if (item.type === 'accessibility') {
         return target === 'react' ? [] : [accessibilitySection(page)]
       }
-      if (item.type === 'example') return [code(item.state)]
-      return resolved.get(item).flatMap((state) => {
-        const { description } = sources.fixtures.get(state)
-        return [
-          `### ${stateTitle(state)}`,
-          ...(description ? [description] : []),
-          code(state),
-        ]
-      })
+      if (item.type === 'example') {
+        return omitted.has(item.state) ? [] : [code(item.state)]
+      }
+      return resolved
+        .get(item)
+        .filter((state) => !omitted.has(state))
+        .flatMap((state) => {
+          const { description } = sources.fixtures.get(state)
+          return [
+            `### ${stateTitle(state)}`,
+            ...(description ? [description] : []),
+            code(state),
+          ]
+        })
     })
 
   const output = `${blocks(segments).filter(Boolean).join('\n\n')}\n`
@@ -1047,6 +1056,7 @@ function renderStories(page, sources) {
     '  ],',
     '}',
   ]
+  const clientOnly = new Set(clientOnlyStates(page))
   for (const [state, fixture] of sources.fixtures) {
     lines.push(
       '',
@@ -1055,7 +1065,7 @@ function renderStories(page, sources) {
       '  parameters: {',
       '    componentDocs: {',
       `      html: ${literal(fixture.html)},`,
-      ...(sources.examples
+      ...(sources.examples && !clientOnly.has(state)
         ? [
             `      react: ${literal(shownExample(sources.examples.get(state)))},`,
           ]
@@ -1116,7 +1126,9 @@ function renderReactStories(page, sources) {
   }
   const parts = new Map()
   const merged = new Map()
+  const clientOnly = new Set(clientOnlyStates(page))
   for (const state of sources.fixtures.keys()) {
+    if (clientOnly.has(state)) continue
     const source = sources.examples.get(state)
     if (source === undefined) {
       throw new ComponentDocsError([
@@ -1308,6 +1320,9 @@ function renderMdx(page, name, sources) {
     segments[0] = { ...segments[0], text: stripFrontMatter(segments[0].text) }
   }
   const reactOnly = isReactOnly(page)
+  // A React-only page's stories are live React, so a declared client-only
+  // state has none.
+  const omitted = new Set(reactOnly ? clientOnlyStates(page) : [])
   const problems = [
     ...variantsProblems(page, segments),
     ...accessibilityProblems(page, segments),
@@ -1375,18 +1390,23 @@ function renderMdx(page, name, sources) {
         return markdown(variantsTable(page, 'storybook'))
       if (item.type === 'accessibility')
         return markdown(accessibilitySection(page))
-      if (item.type === 'example') return example(item.state)
-      return resolved.get(item).flatMap((state) => {
-        const { description } = sources.fixtures.get(state)
-        return [
-          ...markdown(
-            [`### ${stateTitle(state)}`, description]
-              .filter(Boolean)
-              .join('\n\n'),
-          ),
-          ...example(state),
-        ]
-      })
+      if (item.type === 'example') {
+        return omitted.has(item.state) ? [] : example(item.state)
+      }
+      return resolved
+        .get(item)
+        .filter((state) => !omitted.has(state))
+        .flatMap((state) => {
+          const { description } = sources.fixtures.get(state)
+          return [
+            ...markdown(
+              [`### ${stateTitle(state)}`, description]
+                .filter(Boolean)
+                .join('\n\n'),
+            ),
+            ...example(state),
+          ]
+        })
     })
 
   // A page with no fixtures (a settings page) has no stories file and no

@@ -48,9 +48,15 @@ checks fail when:
   specifier (`{ A as B }` is allowed and checks `A`);
 - an imported name is not a public value export of `@pathableai/react`, read
   from its built types entry (`pnpm --filter @pathableai/react build` first);
-- the folder has any React example but an HTML fixture has none. A folder
-  that is not an official component folder and has no React example is not
-  checked.
+- the folder has any React example but an HTML fixture has none, unless its
+  page declares that state client-only
+  ([Client-only states](../components/README.md#client-only-states), which
+  also says when a declaration fails). A folder that is not an official
+  component folder and has no React example is not checked.
+
+The harness contract check (`harness/contract.mjs`) and the docs generator run
+the coverage and declaration rules; this workspace's `check` reads no page, so
+it does not.
 
 Every official component folder (a page static and public in styles with a public React implementation) needs React
 examples. The parity check renders each example and compares it with the

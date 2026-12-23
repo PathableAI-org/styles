@@ -22,6 +22,7 @@ import { join } from 'node:path'
 import { behaviourOf } from '@pathableai/behaviour-specification'
 import {
   behaviourSpecificationPaths,
+  clientOnlyStates,
   isStaticPublic,
   needsReactExamples,
   pagesDir as sourcePagesDir,
@@ -33,7 +34,11 @@ import {
   storybookOnly,
 } from '@pathableai/component-pages'
 
-import { checkOfficialFolder, checkReactCoverage } from '@pathableai/fixtures'
+import {
+  checkClientOnly,
+  checkOfficialFolder,
+  checkReactCoverage,
+} from '@pathableai/fixtures'
 import { buildRenderedExamples } from './class-name-page.mjs'
 import { modulesFor } from './css-modules.mjs'
 import { coverageOf, examplesOf, fixturesOf } from './sources.mjs'
@@ -103,18 +108,25 @@ export const STORYBOOK_BLOCKS = '../.storybook/component-docs-blocks'
 /**
  * The problems the gathering rules find on one page, to join that page's
  * render problems: the React coverage rule (a folder with any React example
- * needs one for every fixture) and, for a page with no example, the
+ * needs one for every fixture the page does not declare client-only), the
+ * declared client-only states' own rule and, for a page with no example, the
  * official-folder rule (a page static and public in styles with a public
  * React implementation needs one).
  */
 export function reactRuleProblems(page, fixtures, examples) {
-  if (!examples)
-    return checkOfficialFolder(page.slug, needsReactExamples(page), [])
-  return checkReactCoverage(
-    `fixtures/${page.slug}`,
-    [...fixtures.keys()].map((state) => `${state}.html`),
-    [...examples.keys()].map((state) => `${state}.jsx`),
+  const folder = `fixtures/${page.slug}`
+  const htmlFiles = [...fixtures.keys()].map((state) => `${state}.html`)
+  const exampleFiles = [...(examples?.keys() ?? [])].map(
+    (state) => `${state}.jsx`,
   )
+  const clientOnly = clientOnlyStates(page)
+  return [
+    ...checkReactCoverage(folder, htmlFiles, exampleFiles, clientOnly),
+    ...checkClientOnly(folder, htmlFiles, exampleFiles, clientOnly),
+    ...(examples
+      ? []
+      : checkOfficialFolder(page.slug, needsReactExamples(page), [])),
+  ]
 }
 
 /**

@@ -392,8 +392,10 @@ is the pilot.
   server-safe guarantee.
 - Follow the pre-hydration rule: a component that renders its client part
   before hydration renders the markup of its static fixture or initial state,
-  and never markup that hydration then changes. Only interaction changes the
-  markup afterwards.
+  and never markup that hydration then changes, except to reach one of the
+  page's
+  [client-only states](https://github.com/PathableAI-org/styles/blob/main/components/README.md#client-only-states).
+  Only interaction changes the markup otherwise.
 - Depend on the exact `@pathableai/styles` version. This is the React package's
   own decision, not a rule for every package.
 - Add no runtime dependency without the maintainer's decision. Use native
