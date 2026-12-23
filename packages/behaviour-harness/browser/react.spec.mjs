@@ -8,7 +8,7 @@ import { createAxeChecker } from '../a11y.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { walkFeature } from '../walk.mjs'
 import { defineTarget } from '../target.mjs'
-import { react, reactControlled } from '../targets.mjs'
+import { react, reactControlled } from '../targets/accordion.mjs'
 import { walkBounds } from '../walk-config.mjs'
 import { withFault } from './plant-fault.mjs'
 

@@ -54,8 +54,9 @@ request, `orchestrate`.
 
 ## Why grilling settles contract decisions here
 
-The shared grilling skill parks a decision a consumer would have to be told
-about, so that a repository with written requirements settles it there. This
-repository keeps none, and most of its decisions are visible CSS or API
-changes, so parking them would leave them with no owner. Grilling settles them
-with you instead, and the epic records them under Contract impact.
+In a repository with written requirements, the shared grilling skill parks a
+decision a consumer would have to be told about, so that a requirement settles
+it. This repository keeps none, and most of its decisions are visible CSS or
+API changes, so parking them would leave them with no owner. The skill
+therefore settles them with you, and the epic records them under Contract
+impact.

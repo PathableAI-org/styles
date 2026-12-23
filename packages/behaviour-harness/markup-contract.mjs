@@ -3,8 +3,10 @@
  * target, must be markup the component's canonical fixtures contain.
  *
  * - A class token must appear in the component's fixtures and in the styles
- *   class list (the compiled manifest's module classes and the classes of the
- *   component's internal stylesheet).
+ *   class list: the compiled manifest's module classes, the `pathable-`
+ *   classes of the component's internal stylesheet, and every class of the
+ *   public utilities output (`@pathableai/styles/css/utilities.css`: the USWDS
+ *   utilities and the layout grid).
  * - An attribute named `role`, `hidden`, `aria-*` or `data-*` must appear in
  *   the fixtures. Names only: a value is the behaviour's to change.
  * - A `style` attribute is never allowed.
@@ -28,6 +30,7 @@ import {
   classOwners,
   rootClassesIn,
 } from '@pathableai/component-docs/css-modules'
+import { readSelectorClasses } from '@pathableai/component-docs/utilities'
 import { readFixtures } from '@pathableai/fixtures'
 
 const require = createRequire(import.meta.url)
@@ -125,7 +128,25 @@ export function checkMarkup(elements, allowed) {
   return problems
 }
 
-/** The classes of the compiled manifest's modules plus the slug's internal stylesheet. */
+/**
+ * The styles class list: the classes of the compiled `manifest`'s modules, of
+ * the component's internal stylesheet (`internalCss`, `undefined` when it has
+ * none) and of the public utilities output (`utilitiesCss`).
+ *
+ * @param {Parameters<typeof classOwners>[0]} manifest
+ * @param {string | undefined} internalCss
+ * @param {string} utilitiesCss
+ * @returns {Set<string>}
+ */
+export function stylesClassesFrom(manifest, internalCss, utilitiesCss) {
+  return new Set([
+    ...classOwners(manifest).keys(),
+    ...(internalCss === undefined ? [] : classesInCss(internalCss)),
+    ...readSelectorClasses(utilitiesCss),
+  ])
+}
+
+/** The styles class list of the component `slug`, read from the built styles. */
 function readStylesClasses(slug) {
   const manifest = JSON.parse(
     readFileSync(
@@ -133,15 +154,16 @@ function readStylesClasses(slug) {
       'utf8',
     ),
   )
-  const classes = new Set(classOwners(manifest).keys())
   const root = dirname(require.resolve('@pathableai/styles/package.json'))
   const internal = join(root, 'dist', 'internal', `${slug}.css`)
-  if (existsSync(internal)) {
-    for (const name of classesInCss(readFileSync(internal, 'utf8'))) {
-      classes.add(name)
-    }
-  }
-  return classes
+  return stylesClassesFrom(
+    manifest,
+    existsSync(internal) ? readFileSync(internal, 'utf8') : undefined,
+    readFileSync(
+      require.resolve('@pathableai/styles/css/utilities.css'),
+      'utf8',
+    ),
+  )
 }
 
 /**

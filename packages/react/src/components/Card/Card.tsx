@@ -138,7 +138,7 @@ export function Card({
           )}
         >
           {createElement(
-            `h${headingLevel}`,
+            `h${String(headingLevel)}`,
             {
               className: mergeClasses(
                 'pathable-card__heading',

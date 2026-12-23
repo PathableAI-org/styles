@@ -175,6 +175,11 @@ examples where an HTML fixture has none. A folder with no example is not
 checked, except an official component folder (a page static and public in styles with a public React implementation),
 which needs React examples.
 
+A page's
+[client-only states](../../components/README.md#client-only-states) need no
+example. Because the coverage rule reads that declaration, it runs in the
+harness contract check, not in the fixtures workspace's `check`.
+
 The public exports are read from the built types entry of
 `@pathableai/react`, and only when an example exists, so run
 `pnpm --filter @pathableai/react build` before the contract check on a folder
@@ -264,8 +269,10 @@ shows here that it still reads as its static fixture without JavaScript.
 `pnpm --filter @pathableai/harness check:react-server`
 (`harness/react-server.mjs`) proves each example renders as a React Server
 Component with no client boundary, except in the built modules `ALLOWED_CLIENT_MODULES`
-names (the accordion's `Accordion`, `AccordionButton` and `AccordionPanel`, the toggle `Button`'s `ButtonToggle`, and the sortable `Table`'s `TableSortable`). Like the parity check it is not part of the
-`check` aggregate.
+names: the `clientModules` that the `@pathableai/react` conformance targets
+declare in
+[`targets/`](../../packages/behaviour-harness/targets/). Like the parity check
+it is not part of the `check` aggregate.
 
 For each example it compiles the example as the parity check does (an example
 with format errors reports them and is not rendered), then:

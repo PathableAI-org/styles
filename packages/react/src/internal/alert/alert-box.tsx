@@ -14,9 +14,9 @@ export type AlertBoxProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   modifiers?: (string | undefined)[]
   /** The heading above the body content; no heading renders when empty. */
   heading?: ReactNode
-  headingLevel?: AlertBoxHeadingLevel
-  headingClassName?: string
-  bodyClassName?: string
+  headingLevel?: AlertBoxHeadingLevel | undefined
+  headingClassName?: string | undefined
+  bodyClassName?: string | undefined
   /** The body content after the heading: the paragraph or a list. */
   children: ReactNode
   ref?: Ref<HTMLElement>
@@ -52,7 +52,7 @@ export function AlertBox({
       heading === ''
         ? null
         : createElement(
-            `h${headingLevel}`,
+            `h${String(headingLevel)}`,
             {
               className: mergeClasses(
                 'pathable-alert__heading',

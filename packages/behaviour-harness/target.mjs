@@ -32,6 +32,7 @@ export const packageOfImplementation = (key) => `@pathableai/${key}`
  *   maxOpen?: Record<string, number>,
  *   configurable?: boolean,
  *   modules?: string[],
+ *   clientModules?: string[],
  *   package?: string,
  * }} Target
  *
@@ -46,6 +47,9 @@ export const packageOfImplementation = (key) => `@pathableai/${key}`
  * the target implements. Every target but `reference` names at least one;
  * `reference` names none, because its script is a harness self-test. The
  * oracle guard reads the declared targets' modules as the behaviour code.
+ * `clientModules` are those of the target's `modules` that hold client code
+ * (`'use client'`), each named once; `reference` declares none. The harness's
+ * allowed client modules are computed from them.
  * `package` is the npm package the target belongs to. Every target but
  * `reference` declares one, and its modules must belong to it; `reference`
  * ships in no package and declares none.
@@ -98,7 +102,41 @@ export function defineTarget(target) {
   }
   validatePackage(target)
   validateModules(target)
+  validateClientModules(target)
   return target
+}
+
+/**
+ * Checks the target's optional `clientModules`: the `reference` target declares
+ * none; every other target's are distinct entries of its `modules`.
+ *
+ * @param {Target} target
+ */
+function validateClientModules(target) {
+  const { name, modules, clientModules } = target
+  if (clientModules === undefined) return
+  if (name === 'reference') {
+    throw new Error(
+      'the target "reference" must not declare clientModules: it names no modules',
+    )
+  }
+  if (!Array.isArray(clientModules)) {
+    throw new Error(`clientModules of the target "${name}" must be an array`)
+  }
+  const seen = new Set()
+  for (const path of clientModules) {
+    if (!modules.includes(path)) {
+      throw new Error(
+        `a client module of the target "${name}" must be one of its modules: ${JSON.stringify(path)}`,
+      )
+    }
+    if (seen.has(path)) {
+      throw new Error(
+        `the target "${name}" names the client module "${path}" twice`,
+      )
+    }
+    seen.add(path)
+  }
 }
 
 /**

@@ -93,17 +93,17 @@ export function Pagination({
 }: PaginationProps) {
   if (!isWhole(currentPage)) {
     throw new RangeError(
-      `Pagination currentPage must be a whole number from 1, received ${currentPage}.`,
+      `Pagination currentPage must be a whole number from 1, received ${String(currentPage)}.`,
     )
   }
   if (totalPages !== undefined && !isWhole(totalPages)) {
     throw new RangeError(
-      `Pagination totalPages must be a whole number from 1, received ${totalPages}.`,
+      `Pagination totalPages must be a whole number from 1, received ${String(totalPages)}.`,
     )
   }
   if (totalPages !== undefined && currentPage > totalPages) {
     throw new RangeError(
-      `Pagination currentPage ${currentPage} is greater than totalPages ${totalPages}.`,
+      `Pagination currentPage ${String(currentPage)} is greater than totalPages ${String(totalPages)}.`,
     )
   }
 
@@ -126,7 +126,7 @@ export function Pagination({
     const icon = (
       <Icon
         name={kind === 'previous' ? 'navigate_before' : 'navigate_next'}
-        sprite={sprite}
+        {...(sprite === undefined ? {} : { sprite })}
       />
     )
     return (
@@ -161,7 +161,7 @@ export function Pagination({
         {entries(currentPage, totalPages).map((entry, index) =>
           entry === 'overflow' ? (
             <li
-              key={`overflow-${index}`}
+              key={`overflow-${String(index)}`}
               className="pathable-pagination__item pathable-pagination__overflow"
             >
               <span aria-hidden="true">…</span>{' '}

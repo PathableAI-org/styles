@@ -154,6 +154,7 @@ export function readFixtures(dir = fixturesDir, { folders } = {}) {
 export {
   REACT_PACKAGE,
   analyseReactExample,
+  checkClientOnly,
   checkOfficialFolder,
   checkReactCoverage,
   checkReactExample,

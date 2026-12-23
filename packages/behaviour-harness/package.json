@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     "./axe-rules": "./axe-rules.mjs",
-    "./oracle": "./oracle.mjs"
+    "./oracle": "./oracle.mjs",
+    "./targets": "./targets.mjs"
   },
   "scripts": {
     "test": "node --test \"*.test.mjs\"",

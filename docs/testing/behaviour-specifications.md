@@ -32,9 +32,11 @@ contributors who write or change a specification, a target or a step.
   [at a narrow viewport](#narrow-viewports).
 - Every state a scenario or walk reaches, on every target, must also be markup
   the component's canonical fixtures contain: no class outside the fixtures
-  and the styles class list, no `role`, `hidden`, `aria-*` or `data-*`
-  attribute name the fixtures lack, no `style` attribute. The harness checks it
-  without a step in the feature; see the markup contract in the
+  and the styles class list (the styles modules' classes, the component's
+  internal stylesheet and the public utilities, layout grid included), no
+  `role`, `hidden`, `aria-*` or `data-*` attribute name the fixtures lack, no
+  `style` attribute. The harness checks it without a step in the feature; see
+  the markup contract in the
   [harness README](../../packages/behaviour-harness/README.md#running-a-feature).
 - Cite references in the feature description, for behaviour and not for code.
 - List each deviation from the references in one Feature description paragraph
@@ -88,12 +90,17 @@ to the specification.
 A conformance target renders the examples a feature names. Define one with
 `defineTarget` in
 [`target.mjs`](../../packages/behaviour-harness/target.mjs) as
-`{ name, package, examples, maxOpen?, modules }`, where `examples` maps an
+`{ name, package, examples, maxOpen?, modules, clientModules? }`, where `examples` maps an
 example name to a function that renders it in a Playwright page, `package` is
 the npm package the target belongs to and `modules` lists the
 repository-relative paths of the behaviour modules the target implements, which
-must belong to that package (the `reference` target names neither), and add it to
-[`targets.mjs`](../../packages/behaviour-harness/targets.mjs). A feature then
+must belong to that package (the `reference` target names neither).
+`clientModules` lists those of the `modules` that hold client code
+(`'use client'`). Declare the target in the component's file in
+[`targets/`](../../packages/behaviour-harness/targets/), which exports a
+`targets` array;
+[`targets.mjs`](../../packages/behaviour-harness/targets.mjs) finds the file by
+itself. A feature then
 opts in with `@target:<name>`. The `reference` target is the harness's
 reference accordion behaviour; its examples are named after the canonical
 accordion fixtures and render them. A test that needs a faulty target builds
@@ -272,17 +279,20 @@ the [harness README](../../packages/behaviour-harness/README.md#bounds).
 
 ## Strict static analysis
 
-The behaviour code (the `modules` of the declared targets) is held to strict,
-type-checked static analysis. The scope is the `files` list of
-`packages/react/tsconfig.strict.json`, the single place it is listed. That
-tsconfig turns on `strict`, `noUncheckedIndexedAccess` and
-`exactOptionalPropertyTypes`, and `eslint.config.js` applies
+Every source file of `@pathableai/react`, the behaviour code among them, is
+held to strict, type-checked static analysis. The scope is the root files of
+`packages/react/tsconfig.strict.json`: its `include` globs take in every `.ts`
+and `.tsx` file under `packages/react/src`, and its `exclude` leaves out only
+the `__tests__` folders. A new source file is therefore in the scope with no
+configuration change. That tsconfig turns on `strict`,
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, and
+`eslint.config.js` reads its resolved file list and applies
 `typescript-eslint`'s `strictTypeChecked` rules to the same files, beside the
 React hooks recommended rules. `pnpm typecheck` runs the strict tsconfig and
 `pnpm lint` runs the rules. The harness test `strict-scope.test.mjs` fails when
-a declared target's module is missing from the scope, so a new target's modules
-must be added to the tsconfig. The behaviour harness's own files are not yet in
-the scope ([#1467](https://github.com/PathableAI-org/styles/issues/1467)).
+a source file or a declared target's module (one of its `modules`) is outside
+the scope. The behaviour harness's own files are not yet in the scope
+([#1467](https://github.com/PathableAI-org/styles/issues/1467)).
 
 ## Running the checks
 
@@ -303,8 +313,8 @@ From the repository root:
   `pnpm --filter @pathableai/styles build` and
   `pnpm --filter @pathable/storybook build`.
 
-To run a second component's React targets, declare them in
-[`targets.mjs`](../../packages/behaviour-harness/targets.mjs) with `package`
+To run a second component's React targets, declare them in its own file in
+[`targets/`](../../packages/behaviour-harness/targets/) with `package`
 `@pathableai/react` and tag its specification with `@target:<name>` for each.
 `react.spec.mjs` then runs its scenarios and the exhaustive walk on each
 example, and the random runs for a `configurable` target; CI adds a job for

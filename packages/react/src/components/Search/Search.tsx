@@ -92,7 +92,7 @@ export function Search({
     <Icon
       name="search"
       className="pathable-search__submit-icon"
-      sprite={sprite}
+      {...(sprite === undefined ? {} : { sprite })}
     />
   )
 

@@ -85,8 +85,9 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   session" in the shared skill's `parallel-delivery.md`.
   Merge `origin/main` only as
   [Keeping up to date](../../git-workflow.md#keeping-up-to-date) sets; this
-  replaces "Keeping up to date" in the shared skill's `merging.md`. Tell the
-  person its URL once it has merged.
+  replaces "Keeping up to date" in the shared skill's `merging.md`. Once it
+  has merged, give its URL to your coordinating session, or to the person when
+  none coordinates you.
 
 ## Requests
 

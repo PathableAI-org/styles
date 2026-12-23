@@ -75,8 +75,8 @@
  * built stylesheet (dist/styles.css). It proves:
  *   - every placeholder resolves: each fixture it names exists, package
  *     blocks are well formed and, for a component the React package covers,
- *     each state has a React example
- *     fixtures/<slug>/<state>.jsx;
+ *     each state has a React example fixtures/<slug>/<state>.jsx, except a
+ *     state the page declares in `react.client-only`;
  *   - a page with placeholders shows every fixture in its folder, and a page
  *     whose component the React package covers has placeholders;
  *   - the front matter has the known fields and the body the required sections;

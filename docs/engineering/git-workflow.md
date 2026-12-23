@@ -119,9 +119,10 @@ CI passed on that head and nothing holds it.
 Agent sessions act on GitHub as the code owner's own account, so GitHub cannot
 record an approving review from them and enforces none; the written rules are
 the only approval gate. For High work, one session asks the person once,
-naming the head SHA, and no session re-posts the question. The person answers
-on the pull request with a review on that head: an approving review where
-GitHub allows one, or, because GitHub refuses an approving review from the
+naming the head SHA, and no session re-posts the question; a coordinating
+session may send one reminder when the answer blocks other work. The person
+answers on the pull request with a review on that head: an approving review
+where GitHub allows one, or, because GitHub refuses an approving review from the
 pull request's author and agents open pull requests under the person's own
 account, a review or comment by that author whose whole body is
 `approve <head SHA>`. The lead reads it on GitHub itself, so no session needs

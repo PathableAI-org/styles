@@ -183,12 +183,11 @@ The `TextInput` component is the pilot.
 - Give each page one public export in `src/components/<Name>/`, re-exported
   from `src/index.ts`. A static component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. An interactive component is the
-  exception: client code only in the modules its page names (`Accordion`,
-  `AccordionButton`, `AccordionPanel`, `Button`'s toggle part,
-  `ButtonToggle`, and `Table`'s sorting part, `TableSortable`), which the
-  server-safe check allowlists, and its other parts and its content stay
-  server-safe. `Button` without `defaultPressed` or `pressed`, and `Table`
-  without `sortableColumns`, render on the server. `useId` is allowed.
+  exception: client code only in the modules the component's conformance targets
+  declare as `clientModules` in `packages/behaviour-harness/targets/`, which the
+  server-safe check allows, and its other parts and its content stay
+  server-safe. `Button` without `defaultPressed` or `pressed` renders on the
+  server. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy
   component, its legacy-only stories and its legacy README section in the same
   change. Legacy stories that used it keep working without it.
@@ -393,8 +392,10 @@ is the pilot.
   server-safe guarantee.
 - Follow the pre-hydration rule: a component that renders its client part
   before hydration renders the markup of its static fixture or initial state,
-  and never markup that hydration then changes. Only interaction changes the
-  markup afterwards.
+  and never markup that hydration then changes, except to reach one of the
+  page's
+  [client-only states](https://github.com/PathableAI-org/styles/blob/main/components/README.md#client-only-states).
+  Only interaction changes the markup otherwise.
 - Depend on the exact `@pathableai/styles` version. This is the React package's
   own decision, not a rule for every package.
 - Add no runtime dependency without the maintainer's decision. Use native

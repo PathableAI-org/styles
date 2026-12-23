@@ -8,7 +8,7 @@ Each of these is expected behaviour of the React package, and a break is a bug.
 <!-- interactive -->
 
 - **Server-safe exception**: this component is interactive, so the one exception to server-safe applies: client code is only in the parts this page names under **Guarantees**. You still import it from a Server Component, and the content you pass to it renders on the server.
-- **Pre-hydration markup**: before hydration, the component renders the markup of its static example or its initial state, and hydrating it changes none of that markup; only interaction changes it afterwards.
+- **Pre-hydration markup**: before hydration, the component renders the markup of its static example or its initial state, and hydrating it changes none of that markup, except to reach a state this page names under **Guarantees**; only interaction changes it otherwise.
 
 <!-- /interactive -->
 

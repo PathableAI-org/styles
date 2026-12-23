@@ -137,7 +137,7 @@ export function Collection({
   className,
   ...attributes
 }: CollectionProps) {
-  const Heading = `h${headingLevel}` as const
+  const Heading = `h${String(headingLevel)}` as `h${CollectionHeadingLevel}`
   // The types refuse this; strip it for callers that bypass the types.
   const { dangerouslySetInnerHTML: _html, ...rest } =
     attributes as typeof attributes & Record<string, unknown>

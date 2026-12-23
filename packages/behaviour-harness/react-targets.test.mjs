@@ -5,26 +5,10 @@ import {
   accordionFixtureConfigurations,
   react,
   reactControlled,
-  targets,
-} from './targets.mjs'
+} from './targets/accordion.mjs'
 
 const [record] = readFixtures(undefined, { folders: ['accordion'] })
 const fixtureNames = [...record.fixtures.keys()].sort()
-
-test('the declared targets are the reference and the React targets, by name', () => {
-  assert.deepEqual(
-    targets.map((target) => target.name),
-    [
-      'reference',
-      'react',
-      'react-controlled',
-      'react-button',
-      'react-button-controlled',
-      'react-table',
-      'react-table-controlled',
-    ],
-  )
-})
 
 test('the fixture configurations are keyed by exactly the canonical fixtures', () => {
   assert.deepEqual(
