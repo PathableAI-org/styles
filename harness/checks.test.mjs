@@ -187,6 +187,19 @@ test('the contract check reads the public exports only when an example exists', 
   assert.deepEqual(reactErrors(errors), [])
 })
 
+test('a folder with any example needs one for every fixture', async () => {
+  fixture('alert-cover', 'default.html', '<div>Text</div>\n')
+  fixture('alert-cover', 'default.jsx', ';<div>Text</div>\n')
+  fixture('alert-cover', 'other.html', '<div>Other</div>\n')
+  const errors = await checkFolders(['alert-cover'], root, {
+    publicExports: PUBLIC,
+  })
+  assert.match(
+    errors.join('\n'),
+    /alert-cover\/other\.html: no other\.jsx React example/u,
+  )
+})
+
 test('the all-official-folders rule fails a static folder without examples', async () => {
   fixture(
     'button',

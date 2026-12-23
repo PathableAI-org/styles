@@ -46,6 +46,7 @@ export {
 } from './declaration.mjs'
 
 export {
+  clientOnlyStates,
   implementationOf,
   interactivePackages,
   isComponentPage,
