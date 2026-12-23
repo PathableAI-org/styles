@@ -1,6 +1,4 @@
 import type { FieldsetHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/shared-form-control.css'
-import '@pathableai/styles/css/fieldset.css'
 import { mergeClasses } from '../resolvers/mergeClasses.js'
 
 export interface FormFieldFieldsetProps extends Omit<

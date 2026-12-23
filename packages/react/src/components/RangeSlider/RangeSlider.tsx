@@ -1,8 +1,5 @@
 import { useId } from 'react'
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/shared-form-control.css'
-import '@pathableai/styles/css/shared-form-control-box.css'
-import '@pathableai/styles/css/range.css'
 import { fieldDescription } from '../../internal/form-field/field-description.js'
 import { FormFieldGroup } from '../../internal/form-field/form-group.js'
 import { FormFieldHint } from '../../internal/form-field/hint.js'

@@ -344,36 +344,21 @@ describe('fieldDescription', () => {
 })
 
 describe('form-field sources', () => {
-  const parts = {
-    'form-group.tsx': ['form-group.css'],
-    'label.tsx': ['label.css'],
-    'hint.tsx': ['shared-form-control.css', 'hint.css'],
-    'error-message.tsx': ['error-message.css'],
-    'fieldset.tsx': ['shared-form-control.css', 'fieldset.css'],
-    'legend.tsx': ['legend.css'],
-    'required-marker.tsx': ['shared-form-control.css', 'hint.css'],
-  }
+  const parts = [
+    'form-group.tsx',
+    'label.tsx',
+    'hint.tsx',
+    'error-message.tsx',
+    'fieldset.tsx',
+    'legend.tsx',
+    'required-marker.tsx',
+  ]
 
-  it.each(Object.entries(parts))(
-    '%s imports its own CSS and the modules it requires',
-    (file, css) => {
-      const source = readFileSync(resolve(fieldDir, file), 'utf8')
-      const imports = [...source.matchAll(/import\s+'([^']+\.css)'/g)].map(
-        (m) => m[1],
-      )
-      expect(imports).toEqual(
-        css.map((name) => `@pathableai/styles/css/${name}`),
-      )
-    },
-  )
-
-  it('field-description.ts imports no CSS', () => {
-    expect(
-      readFileSync(resolve(fieldDir, 'field-description.ts'), 'utf8'),
-    ).not.toMatch(/\.css/)
+  it.each([...parts, 'field-description.ts'])('%s imports no CSS', (file) => {
+    expect(readFileSync(resolve(fieldDir, file), 'utf8')).not.toMatch(/\.css/)
   })
 
-  it.each([...Object.keys(parts), 'field-description.ts'])(
+  it.each([...parts, 'field-description.ts'])(
     '%s is stateless and server-safe',
     (file) => {
       const source = readFileSync(resolve(fieldDir, file), 'utf8')

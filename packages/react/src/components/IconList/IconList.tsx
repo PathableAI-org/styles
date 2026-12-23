@@ -1,5 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/icon-list.css'
 import { Icon } from '../Icon/index.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 

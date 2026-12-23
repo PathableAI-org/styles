@@ -1,5 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/card.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 type CardGroupNaming =

@@ -30,10 +30,10 @@ Import the root stylesheet once, in the application root:
 import '@pathableai/react/styles.css'
 ```
 
-It loads the base CSS (tokens and font faces) and the utility CSS. Component
-CSS arrives with each component: importing a component brings in the CSS it
-renders, so import no component stylesheet yourself. No component imports the
-base or utility CSS, so leaving out the root import is an error.
+It loads the base CSS (tokens and font faces), every component's CSS in the
+order of the styles CSS manifest, and the utility CSS. No component imports
+CSS, so import no component stylesheet yourself; leaving out the root import is
+an error.
 
 Do not add `@pathableai/styles` to the application's dependencies or import
 its stylesheets. `@pathableai/react` depends on the styles version its

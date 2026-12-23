@@ -37,21 +37,17 @@ The check parses every module file listed in the packed styles
 the whitespace-normalised selector. Declarations are ignored, because bundlers
 rewrite `url()`. A file's unique keys are the keys no other manifest file has.
 In the emitted CSS a file is present when all its unique keys are present and
-absent when none are. A partial match fails and names the file. An expected
-file with no unique keys fails as one that cannot be identified.
+absent when none are. A partial match fails and names the file. A file with no
+unique keys fails as one that cannot be identified.
 
 For each bundler:
 
-- The Text input application ships exactly `base.css`, `utilities.css` and
-  Text input's ten module files: `shared-form-control.css`,
-  `shared-form-control-box.css`, `shared-input.css`, `input.css`,
-  `input-prefix-suffix.css`, `textarea.css`, `label.css`, `hint.css`,
-  `error-message.css` and `form-group.css`. These are the seven files the
-  parent epic (#915, V-004 and V-007) lists, the two shared
-  form-control files, and the Input prefix and suffix file that `TextInput`
-  imports for its `prefix` and `suffix` props (#811).
-- The application importing nothing ships no component module file. The base
-  and utility files are not component rules.
+- The Text input application ships every manifest file, each exactly once: every
+  unique key occurs as often as in the module file.
+- The files ship in the order the root stylesheet imports them: `base.css`, the
+  component modules in manifest order, then `utilities.css`. All of one file's
+  unique rules come before the first of the next.
+- The application importing nothing ships no component module file.
 - The root stylesheet resolves from the packed tarball:
   `@pathableai/react/styles.css` is among the resolved modules, and every
   resolved `@pathableai/*` file lies inside the temporary application.
@@ -62,18 +58,25 @@ lists all of them before it exits non-zero.
 ## Mutation tests
 
 `smoke.test.mjs` uses `node:test`. Each test unpacks one tarball, changes it,
-packs it again and runs the check against the result:
+packs it again and runs the check against the result. A planted module is
+imported from `dist/index.js`, and unless stated it imports its own copy of
+`card.css`:
 
-- Control: a planted `dist/components/Planted.js` imports `card.css` and is
-  re-exported from `dist/index.js` with `sideEffects` untouched. The check
-  passes in both bundlers, which shows pruning is real.
+- Control: a planted `dist/components/Planted.js` is re-exported with
+  `sideEffects` untouched. The check passes in both bundlers, which shows
+  pruning is real.
 - The same plant with `sideEffects` removed from the React manifest fails,
-  because the card CSS ships in both bundlers.
-- A planted `dist/planted.js` imports `card.css`, is imported by
-  `dist/index.js`, and is listed with `dist/index.js` in `sideEffects`. The
-  card CSS ships in both bundlers and the check fails.
-- A styles manifest with `"sideEffects": false` fails, because webpack drops
-  Text input's component CSS.
+  because `card.css` ships twice in both bundlers.
+- A planted `dist/planted.js` listed with its stylesheet and `dist/index.js` in
+  `sideEffects` fails the same way.
+- A planted module that imports `@pathableai/styles/css/card.css` itself, kept
+  by `sideEffects`, fails in Vite, which ships the file twice. webpack merges
+  the two imports into the root stylesheet's copy, so its output stays right.
+- A root stylesheet with `card.css` moved to the end fails the order rule in
+  both bundlers.
+- Control: a styles manifest with `"sideEffects": false` passes. Component CSS
+  comes through the root stylesheet's `@import`, which that field does not
+  prune.
 
 ## Running it locally
 

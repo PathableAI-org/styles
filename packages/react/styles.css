@@ -1,8 +1,55 @@
 /*
  * Root stylesheet for @pathableai/react. Import it once in the application
- * root. It loads the base CSS (tokens and font faces) and the utility CSS of
- * the @pathableai/styles copy this package resolves. Component CSS arrives
- * with each component.
+ * root. It loads the base CSS (tokens and font faces), then every component
+ * module of the @pathableai/styles copy this package resolves, in the order of
+ * the styles CSS manifest (dist/css/manifest.json), then the utility CSS.
+ * Components import no component CSS, so the order never depends on which
+ * components an application imports. The CSS coverage check keeps this list
+ * equal to the manifest.
  */
 @import '@pathableai/styles/css/base.css';
+@import '@pathableai/styles/css/shared-form-control.css';
+@import '@pathableai/styles/css/shared-form-control-box.css';
+@import '@pathableai/styles/css/button.css';
+@import '@pathableai/styles/css/button-group.css';
+@import '@pathableai/styles/css/sr-only.css';
+@import '@pathableai/styles/css/checkbox.css';
+@import '@pathableai/styles/css/shared-input.css';
+@import '@pathableai/styles/css/icon.css';
+@import '@pathableai/styles/css/error-message.css';
+@import '@pathableai/styles/css/fieldset.css';
+@import '@pathableai/styles/css/form.css';
+@import '@pathableai/styles/css/form-group.css';
+@import '@pathableai/styles/css/hint.css';
+@import '@pathableai/styles/css/input.css';
+@import '@pathableai/styles/css/input-prefix-suffix.css';
+@import '@pathableai/styles/css/label.css';
+@import '@pathableai/styles/css/legend.css';
+@import '@pathableai/styles/css/memorable-date.css';
+@import '@pathableai/styles/css/radio.css';
+@import '@pathableai/styles/css/range.css';
+@import '@pathableai/styles/css/select.css';
+@import '@pathableai/styles/css/textarea.css';
+@import '@pathableai/styles/css/shared-alert.css';
+@import '@pathableai/styles/css/dark-background.css';
+@import '@pathableai/styles/css/intro.css';
+@import '@pathableai/styles/css/link.css';
+@import '@pathableai/styles/css/list.css';
+@import '@pathableai/styles/css/paragraph.css';
+@import '@pathableai/styles/css/prose.css';
+@import '@pathableai/styles/css/breadcrumb.css';
+@import '@pathableai/styles/css/footer.css';
+@import '@pathableai/styles/css/pagination.css';
+@import '@pathableai/styles/css/search.css';
+@import '@pathableai/styles/css/sidenav.css';
+@import '@pathableai/styles/css/alert.css';
+@import '@pathableai/styles/css/card.css';
+@import '@pathableai/styles/css/collection.css';
+@import '@pathableai/styles/css/icon-list.css';
+@import '@pathableai/styles/css/process-list.css';
+@import '@pathableai/styles/css/site-alert.css';
+@import '@pathableai/styles/css/step-indicator.css';
+@import '@pathableai/styles/css/summary-box.css';
+@import '@pathableai/styles/css/table.css';
+@import '@pathableai/styles/css/tag.css';
 @import '@pathableai/styles/css/utilities.css';

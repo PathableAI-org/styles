@@ -1,7 +1,5 @@
 import { createElement } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/alert.css'
-import '@pathableai/styles/css/shared-alert.css'
 import { mergeClasses } from '../resolvers/mergeClasses.js'
 
 /** The heading levels an alert heading can take. */

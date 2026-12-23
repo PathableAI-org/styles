@@ -6,12 +6,6 @@ import type {
   Ref,
   SelectHTMLAttributes,
 } from 'react'
-import '@pathableai/styles/css/shared-form-control.css'
-import '@pathableai/styles/css/shared-form-control-box.css'
-import '@pathableai/styles/css/shared-input.css'
-import '@pathableai/styles/css/input.css'
-import '@pathableai/styles/css/select.css'
-import '@pathableai/styles/css/memorable-date.css'
 import { FormFieldErrorMessage } from '../../internal/form-field/error-message.js'
 import { fieldDescription } from '../../internal/form-field/field-description.js'
 import { FormFieldFieldset } from '../../internal/form-field/fieldset.js'

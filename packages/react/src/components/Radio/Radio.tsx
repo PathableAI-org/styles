@@ -1,7 +1,5 @@
 import { useId } from 'react'
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/shared-form-control.css'
-import '@pathableai/styles/css/radio.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The look of a Radio choice. */

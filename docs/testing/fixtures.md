@@ -315,33 +315,36 @@ fake built packages, so they need no React build.
 ### The CSS coverage check
 
 `pnpm --filter @pathableai/harness check:react-css`
-(`harness/react-css.mjs`) proves each React component imports the CSS its
-examples need, and no more. Like the other React checks it is not part of the
-`check` aggregate.
+(`harness/react-css.mjs`) proves the root stylesheet
+`@pathableai/react/styles.css` brings in every component's CSS in the order of
+the `@pathableai/styles` CSS manifest, and that no component imports any. Like
+the other React checks it is not part of the `check` aggregate.
 
 It renders every example as the parity check does and uses the CSS imports and
 module import graph that check records. A component's CSS is every `.css` file
 reachable from the module that defines it, inside `@pathableai/react`, so a
-component importing another component's module brings that module's CSS. Each
-file is classified by the `@pathableai/styles` CSS manifest. The check is judged
-per component across all of its examples, and an example's needed files are the
-owners of its `pathable-*` classes, closed over the manifest's `requires`. It
-fails, naming the component and the file, when:
+component importing another module brings that module's CSS. Each file is
+classified by the manifest. An example's needed files are the owners of its
+`pathable-*` classes, closed over the manifest's `requires`. The check fails,
+naming the component or the stylesheet and the file, when:
 
-- a file needed by a `pathable-*` class in an example's output is imported by
-  none of the components the example uses:
-  `thing/state.jsx: Button: button.css is needed by pathable-button but no component the example uses imports it`;
-- a component imports a per-component file none of its examples need:
-  `Button: imports card.css, which none of its examples need`;
+- a component imports a per-component file:
+  `Button: imports button.css; component CSS comes only from the root stylesheet`;
+- the root stylesheet does not import `base.css`, every component module in
+  manifest order and `utilities.css`, each once and nothing else:
+  `styles.css: does not import @pathableai/styles/css/button.css`;
+- a file an example needs is not imported by the root stylesheet:
+  `thing/state.jsx: Button: button.css is needed by pathable-button but the root stylesheet does not import it`;
 - a component imports base or utility CSS, which only the root stylesheet
   carries:
   `Button: imports base.css; base and utility CSS come only from the root stylesheet`.
 
 The internal stylesheet `dist/internal/<slug>.css` of a page whose styles
-implementation is internal counts as a per-component file: an example needs it
-exactly when its output renders a class the stylesheet defines, and a
-component importing one no example needs fails like any other file. Any other
-CSS file outside the styles manifest fails. Examples that fail to render
+implementation is internal is the one styles CSS a component imports. An
+example needs it exactly when its output renders a class the stylesheet
+defines: the check fails when none of the components the example uses imports
+it, and when a component imports one none of its examples need. Any other CSS
+file outside the styles manifest fails. Examples that fail to render
 are skipped and left to the parity check, and the check says so. With no React examples the check passes and says
 `no React examples; nothing to check`; with examples and no built package it
 fails and names `pnpm --filter @pathableai/react build`.
