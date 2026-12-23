@@ -6,6 +6,9 @@ import '@pathableai/styles/css/footer.css'
 import '@pathableai/styles/css/paragraph.css'
 import { List } from '../List/index.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
+import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
+import type { RefuseGenerated } from '../../internal/generated-attributes/generated-attributes.js'
+import { FooterGroup } from './FooterGroup.js'
 
 /** The size axis of the Footer component page. */
 export type FooterSize = 'default' | 'slim' | 'big'
@@ -46,6 +49,47 @@ export type FooterGroup = {
   /** The links of the group. */
   links: FooterLink[]
 }
+
+/** A group of a footer that does not collapse takes no state props. */
+type NoExpandedProps = {
+  defaultExpanded?: never
+  expanded?: never
+  onExpandedChange?: never
+}
+
+/**
+ * The state props of a collapsing group: uncontrolled with `defaultExpanded`,
+ * or controlled with `expanded`. The types refuse both together. Left out, the
+ * group holds its own state and starts collapsed.
+ */
+type ExpandedProps =
+  | ControllableStateProps<
+      {
+        /** Whether the group is expanded at first on narrow screens. Default `false`. */
+        defaultExpanded: boolean
+        /** Whether the group is expanded now on narrow screens, when the application holds the state. */
+        expanded: boolean
+        /** Called with the new state each time the group's button is pressed, in both modes. */
+        onExpandedChange?: (expanded: boolean) => void
+      },
+      'defaultExpanded',
+      'expanded',
+      'onExpandedChange'
+    >
+  | NoExpandedProps
+
+/** The attributes a collapsing group generates on its button and list. */
+type GeneratedGroupAttributes = RefuseGenerated<
+  'aria-expanded' | 'aria-controls' | 'hidden'
+>
+
+/**
+ * A headed group of links in a big footer whose groups collapse on narrow
+ * screens: a `FooterGroup` that may also take its state props.
+ */
+export type FooterCollapsibleGroup = FooterGroup &
+  ExpandedProps &
+  GeneratedGroupAttributes
 
 /** The logo of the organization. */
 export type FooterLogo = {
@@ -101,6 +145,7 @@ type FooterDefaultProps = FooterCommonProps &
     links: FooterLink[]
     groups?: never
     signUp?: never
+    collapsible?: never
   }
 
 type FooterSlimProps = FooterCommonProps &
@@ -110,17 +155,36 @@ type FooterSlimProps = FooterCommonProps &
     links: FooterLink[]
     groups?: never
     signUp?: never
+    collapsible?: never
   }
 
-type FooterBigProps = FooterCommonProps &
+type FooterBigCommonProps = FooterCommonProps &
   FooterSecondaryProps & {
     size: 'big'
-    /** The headed groups of primary links. */
-    groups: FooterGroup[]
     /** The sign-up heading and form. */
     signUp: FooterSignUp
     links?: never
   }
+
+type FooterBigProps = FooterBigCommonProps &
+  (
+    | {
+        /**
+         * Whether the groups collapse on narrow screens. Default `true`: below
+         * 480 px, after hydration, each group heading holds a button that
+         * shows and hides the group's links. `false` keeps every group
+         * expanded and the footer a server component with no client code.
+         */
+        collapsible?: true
+        /** The headed groups of primary links. */
+        groups: FooterCollapsibleGroup[]
+      }
+    | {
+        collapsible: false
+        /** The headed groups of primary links. */
+        groups: (FooterGroup & NoExpandedProps)[]
+      }
+  )
 
 export type FooterProps = FooterDefaultProps | FooterSlimProps | FooterBigProps
 
@@ -146,23 +210,52 @@ function SocialLink({
   )
 }
 
-function BigGroup({ heading, headingId, links }: FooterGroup) {
+function BigGroup({
+  group,
+  collapsible,
+}: {
+  group: FooterCollapsibleGroup
+  collapsible: boolean
+}) {
+  // Only the props named here are read, so a generated attribute passed in a
+  // group despite the types is dropped.
+  const {
+    heading,
+    headingId,
+    links,
+    defaultExpanded,
+    expanded,
+    onExpandedChange,
+  } = group
   const generatedId = useId()
   const id = headingId ? headingId : generatedId
+  const items = links.map((link, index) => (
+    <li key={index} className="pathable-footer__secondary-link">
+      <a href={link.href}>{link.label}</a>
+    </li>
+  ))
   return (
     <div className="mobile-lg:grid-col-6 desktop:grid-col-3">
-      <section className="pathable-footer__primary-content pathable-footer__primary-content--collapsible">
-        <h4 className="pathable-footer__primary-link" id={id}>
-          {heading}
-        </h4>
-        <List marker="unstyled" aria-labelledby={id}>
-          {links.map((link, index) => (
-            <li key={index} className="pathable-footer__secondary-link">
-              <a href={link.href}>{link.label}</a>
-            </li>
-          ))}
-        </List>
-      </section>
+      {collapsible ? (
+        <FooterGroup
+          headingId={id}
+          heading={heading}
+          defaultExpanded={defaultExpanded}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+        >
+          {items}
+        </FooterGroup>
+      ) : (
+        <section className="pathable-footer__primary-content pathable-footer__primary-content--collapsible">
+          <h4 className="pathable-footer__primary-link" id={id}>
+            {heading}
+          </h4>
+          <List marker="unstyled" aria-labelledby={id}>
+            {items}
+          </List>
+        </section>
+      )}
     </div>
   )
 }
@@ -249,8 +342,12 @@ function SecondaryRow({
 
 /**
  * The footer at the end of a page, in three sizes: `default`, `slim` and
- * `big`. The props are a union on `size`: `groups` and `signUp` belong to
- * `big` only, and `slim` takes no social links, contact heading or sprite.
+ * `big`. The props are a union on `size`: `groups`, `signUp` and
+ * `collapsible` belong to `big` only, and `slim` takes no social links,
+ * contact heading or sprite. The big footer's groups collapse on narrow
+ * screens unless `collapsible` is `false`. Only while they collapse does it
+ * render a client part, one per group; before hydration that part renders the
+ * expanded group of the big footer fixture.
  * Native `<footer>` attributes and `ref` pass through; `className` is added
  * after the component classes.
  */
@@ -266,6 +363,7 @@ export function Footer(props: FooterProps) {
     links,
     groups,
     signUp,
+    collapsible,
     socialLinks,
     contactHeading,
     sprite,
@@ -306,9 +404,15 @@ export function Footer(props: FooterProps) {
             <div className="tablet:grid-col-8">
               <nav className="pathable-footer__nav" aria-label={navLabel}>
                 <div className="grid-row mobile-lg:grid-gap-4">
-                  {(groups ?? []).map((group, index) => (
-                    <BigGroup key={index} {...group} />
-                  ))}
+                  {((groups ?? []) as FooterCollapsibleGroup[]).map(
+                    (group, index) => (
+                      <BigGroup
+                        key={index}
+                        group={group}
+                        collapsible={collapsible !== false}
+                      />
+                    ),
+                  )}
                 </div>
               </nav>
             </div>

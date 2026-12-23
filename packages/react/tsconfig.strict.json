@@ -13,6 +13,8 @@
     "src/components/Accordion/AccordionPanel.tsx",
     "src/components/Button/Button.tsx",
     "src/components/Button/ButtonToggle.tsx",
+    "src/components/Footer/Footer.tsx",
+    "src/components/Footer/FooterGroup.tsx",
     "src/internal/controllable-state/controllable-state.tsx",
     "src/internal/generated-attributes/generated-attributes.tsx"
   ]

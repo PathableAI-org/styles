@@ -20,6 +20,8 @@ test('the declared targets are the reference and the React targets, by name', ()
       'react-controlled',
       'react-button',
       'react-button-controlled',
+      'react-footer',
+      'react-footer-controlled',
     ],
   )
 })

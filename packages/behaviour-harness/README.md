@@ -261,6 +261,20 @@ accordion, a controlled toggle that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
 
+The `react-footer` and `react-footer-controlled` targets run the Footer
+specification against `@pathableai/react`'s big `Footer`, whose groups collapse
+on narrow screens, in the same built Storybook. Their one example, `big`, is
+named after the canonical big footer fixture, and neither target is
+configurable. `react-footer` lets each group hold its own state;
+`react-footer-controlled` holds each group's `expanded` in a parent
+(`onExpandedChange`). They load the stories `conformance-footer--big` and
+`conformance-footer--controlled-big` of
+[`apps/storybook/conformance/footer.stories.tsx`](../../apps/storybook/conformance/footer.stories.tsx),
+which repeat the fixture's JSX and are hidden from the docs. A controlled group
+that falls back to its own state looks the same under a parent that stores what
+it reports; `packages/react/src/components/Footer/__tests__/Footer.test.tsx`
+covers it.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -307,7 +321,8 @@ name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
 `react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
 `AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`. The
 `react-button` and `react-button-controlled` targets name `Button.tsx` and
-`ButtonToggle.tsx`.
+`ButtonToggle.tsx`. The `react-footer` and `react-footer-controlled` targets
+name `Footer.tsx`, `FooterGroup.tsx` and the `List.tsx` a group renders.
 
 [`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
 request that changes an oracle path and behaviour code together is flagged and

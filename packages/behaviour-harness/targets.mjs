@@ -217,6 +217,61 @@ export const reactButtonControlled = reactButtonTarget(
   true,
 )
 
+/**
+ * The behaviour modules of the React big Footer with collapsing groups:
+ * `Footer`, which decides whether its groups collapse, the `'use client'` part
+ * of one group, the `List` that part renders, and the shared internal helpers
+ * they use for their state and their generated attributes.
+ */
+const reactFooterModules = [
+  'packages/react/src/components/Footer/Footer.tsx',
+  'packages/react/src/components/Footer/FooterGroup.tsx',
+  'packages/react/src/components/List/List.tsx',
+  'packages/react/src/internal/controllable-state/controllable-state.tsx',
+  'packages/react/src/internal/generated-attributes/generated-attributes.tsx',
+]
+
+/**
+ * The example of a Footer target: the conformance story of the big footer
+ * fixture (`apps/storybook/conformance/footer.stories.tsx`), loaded from the
+ * built Storybook. `controlled` selects the story whose parent holds each
+ * group's `expanded`. It takes no walk configuration.
+ */
+function footerStoryExample(controlled) {
+  return async (page) => {
+    const id = `conformance-footer--${controlled ? 'controlled-' : ''}big`
+    await page.goto(
+      `${await storybookUrl()}/iframe.html?viewMode=story&id=${id}`,
+    )
+    await page.locator('.pathable-footer').waitFor()
+  }
+}
+
+/** A Footer target: the big footer as a story of the built Storybook. */
+function reactFooterTarget(name, controlled) {
+  return defineTarget({
+    name,
+    package: '@pathableai/react',
+    modules: reactFooterModules,
+    examples: { big: footerStoryExample(controlled) },
+  })
+}
+
+/**
+ * The `react-footer` target: `@pathableai/react`'s big `Footer` whose groups
+ * each hold their own state.
+ */
+export const reactFooter = reactFooterTarget('react-footer', false)
+
+/**
+ * The `react-footer-controlled` target: the same footer with each group's state
+ * held in a parent (`expanded` and `onExpandedChange`).
+ */
+export const reactFooterControlled = reactFooterTarget(
+  'react-footer-controlled',
+  true,
+)
+
 /** @type {import('./target.mjs').Target[]} */
 export const targets = [
   reference,
@@ -224,4 +279,6 @@ export const targets = [
   reactControlled,
   reactButton,
   reactButtonControlled,
+  reactFooter,
+  reactFooterControlled,
 ]
