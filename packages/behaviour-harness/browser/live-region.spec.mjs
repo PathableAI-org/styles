@@ -313,6 +313,44 @@ test('comes to say passes on a text shown only for a moment', async ({
   expect(await runComes(page, { delay: 500, shown: 5 })).toEqual([])
 })
 
+// "Save" writes "Saved" while CSS keeps the region hidden, and an animation
+// shows it later, with no further change to the DOM.
+function shownByCss() {
+  document.body.innerHTML = `<style>
+      [role="status"].saved { visibility: hidden; animation: show 0s 300ms forwards }
+      @keyframes show { to { visibility: visible } }
+    </style>
+    <main><h1>Delayed</h1><button type="button">Save</button><div role="status" aria-label="Updates">Waiting</div></main>`
+  const region = document.querySelector('[role="status"]')
+  document.querySelector('button').addEventListener('click', () => {
+    setTimeout(() => {
+      region.className = 'saved'
+      region.textContent = 'Saved'
+    }, 200)
+  })
+}
+
+test('comes to say passes on a region that CSS alone comes to show', async ({
+  page,
+}) => {
+  const target = defineTarget({
+    name: 'reference',
+    examples: {
+      Delayed: async (rendered) => {
+        await rendered.setContent('<!doctype html><title>Delayed</title>')
+        await rendered.evaluate(shownByCss)
+      },
+    },
+  })
+  const failures = await runScenarios(
+    page,
+    loadFeature(COMES, 'comes.feature', [target]),
+    createRunner(),
+    { check: async () => {} },
+  )
+  expect(failures).toEqual([])
+})
+
 test('comes to say fails on a text written after the time runs out', async ({
   page,
 }) => {

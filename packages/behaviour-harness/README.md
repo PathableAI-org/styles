@@ -169,8 +169,11 @@ for a moment, and fails on one written after the time runs out.
 ### Text fields
 
 A field is the one `input` or `textarea` element whose accessible name is
-exactly the given text and which is not hidden from the accessibility tree, as
-the live-region steps define hidden. It is not found by role, because a
+exactly the given text and which is not hidden from the accessibility tree as a
+role query decides it. `display: none`, `visibility: hidden` or `collapse`,
+`aria-hidden="true"` on it or an ancestor, a closed `details` around it and
+`display: contents` with nothing shown hide it; a `hidden` attribute that CSS
+such as `display: block` overrides does not. It is not found by role, because a
 password input has none. Every step that names a field fails when none or
 several have the name, and says which.
 

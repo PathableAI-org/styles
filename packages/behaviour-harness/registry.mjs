@@ -56,7 +56,7 @@ export const parameterTypes = [
     name: 'element',
     regexp: /link|field|heading/,
     meaning:
-      'What a step names by its accessible name: a link (role `link`), a field (the one `input` or `textarea` element whose accessible name is exactly the given text and which is not hidden from the accessibility tree, hidden as the live-region steps define it) or a heading (role `heading`). It does not take `button`, so the existing button steps stay unambiguous.',
+      'What a step names by its accessible name: a link (role `link`), a field (the one `input` or `textarea` element whose accessible name is exactly the given text and which is not hidden from the accessibility tree as a role query decides it: `display: none`, `visibility: hidden` or `collapse`, `aria-hidden="true"` on it or an ancestor, a closed `details` around it and `display: contents` with nothing shown hide it, and a `hidden` attribute that CSS such as `display: block` overrides does not) or a heading (role `heading`). It does not take `button`, so the existing button steps stay unambiguous.',
   },
 ]
 

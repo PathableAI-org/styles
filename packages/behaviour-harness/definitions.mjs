@@ -443,8 +443,9 @@ async function fromField(page, name, read) {
 
 /**
  * The one field whose accessible name is exactly `name`: an `input` or
- * `textarea`, not hidden from the accessibility tree as the live-region steps
- * define it. It is not a role query, because a password input has no role.
+ * `textarea`, not hidden from the accessibility tree as a role query decides
+ * it (`hiddenRule`). It is not a role query, because a password input has no
+ * role.
  * Returns a handle on that one element, so a later change to the page cannot
  * make the step act on another.
  */
@@ -456,12 +457,9 @@ async function field(page, name) {
     (elements, isHidden) => elements.map(isHidden),
     await hiddenRule(page),
   )
+  // Flags and names pair by index: both are read from the elements of `list`,
+  // one for each.
   const names = await accessibleNames(page, list, hidden.length)
-  assert.equal(
-    names.length,
-    hidden.length,
-    `read ${names.length} names for ${hidden.length} fields`,
-  )
   const found = names.flatMap((each, index) =>
     each === name && !hidden[index] ? [index] : [],
   )
@@ -593,9 +591,11 @@ function countVisibleText(page, text) {
 const COMES_TO_SAY = 2000
 
 /**
- * Watches the live region `region` with one observer, without a break, until it
- * says `text` while shown, it leaves the document or `limit` milliseconds pass,
- * so that a text shown only for a moment is seen. Resolves to
+ * Watches the live region `region` until it says `text` while shown, it leaves
+ * the document or `limit` milliseconds pass. One observer runs without a break,
+ * so that a text shown only for a moment is seen. CSS alone can also show the
+ * region, with no mutation to observe, so it is looked at on an interval and
+ * once more when the time runs out. Resolves to
  * `{ said, removed, last, hidden }`: `last` and `hidden` describe the region
  * when the time runs out.
  */
@@ -605,13 +605,18 @@ function watchForText(region, isHidden, text, limit) {
       new Promise((resolve) => {
         const last = () => element.textContent.replace(/\s+/g, ' ').trim()
         let timer
+        let interval
+        let done = false
         const observer = new MutationObserver(() => look())
         const finish = (outcome) => {
+          done = true
           observer.disconnect()
           clearTimeout(timer)
+          clearInterval(interval)
           resolve(outcome)
         }
         const look = () => {
+          if (done) return
           if (!element.isConnected) finish({ removed: true })
           else if (last() === text && !isHidden(element)) {
             finish({ said: true })
@@ -626,10 +631,11 @@ function watchForText(region, isHidden, text, limit) {
             subtree: true,
           })
         }
-        timer = setTimeout(
-          () => finish({ last: last(), hidden: isHidden(element) }),
-          limit,
-        )
+        interval = setInterval(look, 50)
+        timer = setTimeout(() => {
+          look()
+          if (!done) finish({ last: last(), hidden: isHidden(element) })
+        }, limit)
         look()
       }),
     { isHidden, text, limit },

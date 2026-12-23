@@ -195,7 +195,11 @@ assert its state with `the "<name>" field has the value "<text>"`,
 `... is not invalid`, and `the "<name>" button controls the "<name>" field`. An
 `@invariant` scenario can require
 `the "<name>" field is masked exactly when the "<name>" button is not pressed`.
-The walk neither types nor clears. The
+The walk neither types nor clears. A field
+is not hidden from the accessibility tree as a role query decides it:
+`display: none`, `visibility: hidden` or `collapse`, `aria-hidden="true"` on it
+or an ancestor, a closed `details` around it and `display: contents` with
+nothing shown hide it, and a `hidden` attribute that CSS overrides does not. The
 [harness README](../../packages/behaviour-harness/README.md#text-fields) defines
 a field and each step. The self-test in
 [`browser/fields.spec.mjs`](../../packages/behaviour-harness/browser/fields.spec.mjs)
