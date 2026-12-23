@@ -87,15 +87,5 @@ Feature: Input mask
     And the text "__-_____" is visible
 
   @invariant
-  Scenario: The phone number always fits its format
-    Given the "default" example
-    Then the "Phone number" field fits the mask "###-###-####"
-
-  @invariant
-  Scenario: The case number always fits its format
-    Given the "alphanumeric" example
-    Then the "Case number" field fits the mask "AA-#####"
-
-  @invariant
   Scenario: Focus is never lost
     Then focus is not lost

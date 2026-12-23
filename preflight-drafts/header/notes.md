@@ -1,5 +1,7 @@
 # Header: draft behaviour specification notes (#1193)
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Draft only. Nothing here is in the repository. Files: `header.feature`,
 `fixtures/two-submenus.html` (new). The specification also uses the existing
 `fixtures/header/basic.html` and `megamenu.html`. The target may also declare
@@ -17,9 +19,10 @@ button opens the navigation as a drawer: focus moves to "Close menu", Tab and
 Shift+Tab wrap inside the "Primary navigation" landmark, and the close button,
 Escape (after any open submenu) and a press outside close it, returning focus
 to "Menu". The specification has 8 default-width scenarios, 5 narrow-width
-scenarios and 6 invariants. It needs one new action, `I press outside the
-{string} panel`, the shared `focus is on the {string} link`, and two per-panel
-invariant assertions. The general panel invariants cannot be used: at
+scenarios and 6 invariants. It uses four approved new steps: S13 (`I press
+outside the {string} {outside}`, as the panel form), S10 (`focus is on the
+{string} {element}`, as the link form) and the two per-panel invariants of
+S24. The general panel invariants cannot be used: at
 1280 px the drawer's nav is visible while "Menu" has
 `aria-expanded="false"`, and the nav never takes `hidden`. One new fixture,
 `two-submenus`, is drafted so that "one submenu at a time" can be observed.
@@ -27,7 +30,7 @@ The existing fixtures have only one toggle.
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
-- **The drawer is not a dialog.** The APG's modal dialog contains focus and
+- **The drawer is not a dialog** (approved). The APG's modal dialog contains focus and
   closes on Escape. The drawer does both but keeps its `nav` landmark, with no
   `role="dialog"` or `aria-modal`, as in USWDS. Reason: the navigation reads
   the same at every width, and no fixture holds a dialog role, so adding one
@@ -85,55 +88,37 @@ The existing fixtures have only one toggle.
 
 ## New steps
 
-| Pattern | Kind | Meaning | Walk takes it? |
-| --- | --- | --- | --- |
-| `focus is on the {string} link` | assertion | The focused element is the link whose accessible name is exactly the given text. Shared with In-page navigation and Language selector. | n/a |
-| `I press outside the {string} panel` | action | The user presses, with a pointer, a point in the viewport outside both the button whose accessible name is exactly the given text and the element it names in `aria-controls`: the point nearest the viewport's top-left corner that neither box covers. Shared with Language selector. For the drawer it lands on the overlay, which is inside the header root. | No (see Language selector notes: the alphabet is fixed at the first render). |
-| `the {string} panel is visible exactly when its button is expanded` | assertion | The button whose accessible name is exactly the given text has `aria-expanded="true"` and the element it names in `aria-controls` is visible, or it has another value and that element is not visible. This is the single-button form of the `every panel…` invariant, for components where some other `aria-expanded` button's panel is shown by layout. | n/a (invariant) |
-| `the {string} panel has hidden exactly when its button is collapsed` | assertion | The element that the button with exactly the given accessible name names in `aria-controls` has the `hidden` attribute when that button's `aria-expanded` is not `"true"`, and does not have it when it is `"true"`. | n/a (invariant) |
+All approved, with the wording of the #1582 gap list; they are delivered by
+the follow-up harness issue (a child of #1169) that this component waits for.
 
-Alternative to the two per-panel steps: a scoped form, `every panel in the
-{string} navigation is visible exactly when its button is expanded`. Because the
-menu button is outside the nav, its drawer would be excluded without naming
-each submenu. It is shorter in the feature, but one more container rule to
-define. Either way a person approves it.
+| # | Pattern | Kind | Meaning | Walk takes it? |
+| --- | --- | --- | --- | --- |
+| S10 | `focus is on the {string} {element}` | assertion | The focused element is the one link, field or heading (`element` = `link`, `field` or `heading`) whose accessible name is exactly the given text. Used here as the link form. Shared with In-page navigation, Language selector, Text input and File input. | n/a |
+| S13 | `I press outside the {string} {outside}` | action | `outside` = `panel` or `dialog`. For `panel`: the user presses, with a pointer, a point in the viewport outside both the button whose accessible name is exactly the given text and the element it names in `aria-controls`: the point nearest the viewport's top-left corner that neither box covers. Shared with Language selector and Modal. For the drawer it lands on the overlay, which is inside the header root. | No (approved: the press outside is scenario-only). |
+| S24 | `the {string} panel is visible exactly when its button is expanded` | assertion | The button whose accessible name is exactly the given text has `aria-expanded="true"` and the element it names in `aria-controls` is visible, or it has another value and that element is not visible. The single-button form of the `every panel…` invariant, for components where some other `aria-expanded` button's panel is shown by layout. | n/a (invariant) |
+| S24 | `the {string} panel has hidden exactly when its button is collapsed` | assertion | The element that the button with exactly the given accessible name names in `aria-controls` has the `hidden` attribute when that button's `aria-expanded` is not `"true"`, and does not have it when it is `"true"`. | n/a (invariant) |
 
 ## Walk
 
 - **Alphabet at 1280 px:** "Menu" and "Close menu" are `display: none`, so
   they are ignored nodes in the accessibility tree and not in the alphabet. The
-  close button also has no `aria-expanded`. So the alphabet is each submenu
-  toggle plus the four keys: 5 actions for basic, extended, megamenu,
-  submenu-open and mobile-menu-open, and 6 for two-submenus.
-- **Cost:** 155 sequences per one-toggle example and 258 for two-submenus.
-  - With basic, extended, megamenu and two-submenus: 723 sequences, about 7 to
-    11 minutes at the accordion's React rate, plus 13 scenarios. About 10 to
-    13 minutes per job.
-  - Adding submenu-open and mobile-menu-open as examples (at 1280 px they walk
-    like megamenu and basic): 1033 sequences, about 10 to 16 minutes, which
-    approaches the 20-minute soft budget.
-
-  Recommendation: declare four examples, or raise the header's
-  `REACT_TARGET_SHARDS` to 2.
-- **Narrow walk (320 px):** wanted, because the drawer's focus containment and
-  Escape are its defining behaviour and only scenarios cover them. It needs
-  harness work outside this issue:
-  - walks at the narrow width;
-  - an alphabet that includes "Close menu", which has no `aria-expanded`,
-    and the toggles inside the drawer, which are hidden at the first render
-    (for example, recompute the alphabet after each step, or add each button
-    inside a panel);
-  - invariants allowed at the narrow width, with a conditional assertion such
-    as `focus is inside the {string} navigation while the {string} panel is
-    expanded`.
-
-  Its alphabet from a closed drawer would be "Menu" plus the keys (5, so 155
-  sequences, about 2 to 3 minutes), or about 7 with "Close menu" and "Care
-  team" (399, about 4 to 6 minutes).
-- **Covered only by scenarios:** the whole drawer (narrow), Escape, the press
-  outside, focus moving to "Close menu" and back to "Menu", focus wrap, and
-  closing on Shift+Tab out of the primary navigation (the walk reaches that
-  last one too).
+  close button also has no `aria-expanded`. With W1 (approved), Escape joins
+  the alphabet. So the alphabet is each submenu toggle plus the five keys: 6
+  actions for basic, extended and megamenu, and 7 for two-submenus.
+- **Examples:** four, basic, extended, megamenu and two-submenus (approved).
+  `submenu-open` and `mobile-menu-open` stay fixtures for the drawer
+  scenarios.
+- **Narrow walk (320 px), W4 (approved):** the drawer's focus containment and
+  Escape are its defining behaviour. The feature names an example `at a
+  narrow viewport`, so that example is also walked at 320 px; the alphabet is
+  recomputed after each step, so "Close menu" and the toggles inside the
+  drawer join once shown, and invariants may apply at the narrow width.
+- **Covered only by scenarios:** the press outside (S13 is not a walk
+  action), focus moving to "Close menu" and back to "Menu", and focus wrap
+  beyond length 3.
+- **Cost:** about 10 to 13 minutes for the default walk plus 4 to 6 minutes
+  for the narrow walk per React target job, so the header runs in **2
+  shards** (approved).
 
 ## Markup-contract risks
 
@@ -157,12 +142,25 @@ define. Either way a person approves it.
 - **The general panel invariants** (`every panel is visible exactly when its
   button is expanded`, `every panel has hidden exactly when its button is
   collapsed`) fail on every header example at 1280 px because of the drawer
-  nav. This is why the per-panel steps are proposed.
+  nav. This is why the per-panel steps (S24) are used.
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/header.feature`, run from
-`/home/user/styles` (read-only):
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+header.feature:1: @target:react-header names no declared target
+header.feature:1: @target:react-header-controlled names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs header.feature` reports 12
+undefined steps (each one an approved new step) and 0 ambiguous:
 
 ```text
 header.feature:68: undefined step "focus is on the "Care team roster" link": it matches no registry entry
@@ -181,9 +179,3 @@ header.feature:1: @target:react-header names no declared target
 header.feature:1: @target:react-header-controlled names no declared target
 exit 1
 ```
-
-The undefined steps are the four proposed steps above. None is ambiguous.
-With them added in memory and stand-in targets that provide `basic`,
-`extended`, `megamenu` and `two-submenus`, the scratch check reported no
-problems: no step is undefined or ambiguous, the invariants use only
-assertions, and no invariant names a narrow example.

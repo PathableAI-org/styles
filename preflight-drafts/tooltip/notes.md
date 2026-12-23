@@ -1,5 +1,7 @@
 # Tooltip: draft behaviour specification notes
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Issue: PathableAI-org/styles#1186 (parent #1169). Draft only; nothing here is
 in the repository.
 
@@ -10,14 +12,14 @@ button's `aria-describedby` at all times) that opens while the pointer is over
 the button or the tooltip, or while the button has focus, and closes when
 neither holds or on Escape. The draft has one target, `react-tooltip`. It has no
 `-controlled` target: the open state belongs to the pointer and focus, so no
-prop holds it. That is a proposal. If the maintainer wants `open` and
-`onOpenChange`, add `@target:react-tooltip-controlled`, and the open fixtures
-stop being client-only, because the server could then render them. The closed
+prop holds it, and the open fixtures are client-only (approved). The closed
 tooltip has `hidden`. Placement is a modifier class on the body (top is the
 default, with `--bottom`, `--left` and `--right`), done in CSS with no inline
 style. The tooltip opens with no delay and does not move away from a viewport
-edge. Both are recorded as deviations. The specification has 8 scenarios and 2
-invariants. It needs three new steps and one new parameter type.
+edge. Both are recorded as deviations. The specification has 7 scenarios and 2
+invariants. It uses the three approved forms of S12. The scenario in which the
+pointer moves onto the tooltip itself (WCAG 1.4.13) is removed, because S12
+has no form that hovers over a tooltip; see Open items.
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -70,51 +72,54 @@ Prettier, both run read-only.
 
 ## New steps
 
-New parameter type **`element`**: regexp `button|link|tooltip`. Meaning: "The
-ARIA role of an element a step finds by role and accessible name: button, link
-or tooltip." It is kept separate from `owner` and `popup` so that one hover step
-covers both the trigger and the tooltip, and so the File input and later
-components (In-page navigation, Header) can reuse it.
+All approved, with the wording of the #1582 gap list; they are delivered by
+the follow-up harness issue (a child of #1169) that this component waits for.
+No new parameter type is needed: S12 names the button and the link forms in
+full.
 
-1. `I hover over the {string} {element}`, kind **action**. Meaning: "The user
-   moves the pointer to the centre of the one element with the given role (button,
-   link or tooltip), not hidden from the accessibility tree, whose accessible name is
-   exactly the given text, and leaves it there. It fails when none or several
-   have the name, or when the element is not visible." The walk **should** take
-   it, for each button described by a tooltip (`aria-describedby` naming a
-   `role="tooltip"` element). Hovering the tooltip itself only matters once it
-   is open, so the walk should not add it.
-2. `I move the pointer away`, kind **action**. Meaning: "The user moves the
-   pointer to the top-left corner of the viewport, (0, 0), and leaves it there.
-   The step fails when an element with the role button, link or tooltip is at
-   that point." The walk **should** take it, but only for features that also
-   hover. Otherwise it is a no-op that only inflates the alphabet.
-3. Escape: no new step (`I press Escape`). The walk would need **Escape** in its
-   alphabet for this feature. Today the walk never presses it.
+| # | Pattern | Kind | Meaning |
+| --- | --- | --- | --- |
+| S12 | `I hover over the {string} button` | action | The user moves the pointer to the centre of the one button, not hidden from the accessibility tree, whose accessible name is exactly the given text, and leaves it there. It fails when none or several have the name, or when the button is not visible. |
+| S12 | `I hover over the {string} link` | action | As the button form, for a link. Not used by this draft. |
+| S12 | `I move the pointer away` | action | The user moves the pointer to the top-left corner of the viewport, (0, 0), and leaves it there. The step fails when an element with the role button, link or tooltip is at that point. |
 
-No focus step is needed: the trigger is the first tabbable, so `I press Tab`
-focuses it. A shared `I focus the {string} {element}` was considered and left
-out, because it would add a walk action that Tab already covers.
+Escape needs no new step (`I press Escape`). No focus step is needed: the
+trigger is the first tabbable, so `I press Tab` focuses it.
+
+## Open items
+
+- **A `I hover over the {string} tooltip` step must be proposed for
+  approval** in the follow-up harness issue that delivers S12. Without it the
+  scenario "The pointer can move onto the tooltip without closing it" (WCAG
+  1.4.13: hoverable content) cannot be written, so it is removed from the
+  draft and the behaviour is stated in the feature description but not
+  checked. Once the step is approved, restore the scenario:
+
+  ```gherkin
+  Scenario: The pointer can move onto the tooltip without closing it
+    Given the "default" example
+    When I hover over the "Save draft" button
+    And I hover over the "Saves your answers without submitting them" tooltip
+    Then the "Saves your answers without submitting them" tooltip is open
+    When I move the pointer away
+    Then the "Saves your answers without submitting them" tooltip is closed
+  ```
 
 ## Walk
 
-- **Current alphabet on `default`:** Enter, Space, Tab and Shift+Tab (the
-  trigger has neither `aria-expanded` nor `aria-pressed`). Tab opens the tooltip
-  by focus, so focus behaviour is walked. Hover and Escape are not, because the
-  walk never hovers or presses Escape.
-- **Needed:** hover over each tooltip trigger, move the pointer away, and Escape.
-  That makes 7 actions.
+- **Alphabet on `default`:** Enter, Space, Tab and Shift+Tab (the trigger has
+  neither `aria-expanded` nor `aria-pressed`), plus, approved, W1 Escape and
+  W3 hovering over each element whose `aria-describedby` names a tooltip and
+  moving the pointer away: 7 actions. Tab opens the tooltip by focus, so
+  focus behaviour is walked too.
 - **Narrow width:** not needed. No behaviour differs at 320 px. Viewport
   flipping is a deviation.
-- **States only scenarios cover:** the pointer on the tooltip itself, which
-  needs the tooltip open first. Under the current alphabet, all hover states.
-- **Cost:** sequences per example = a + a² + a³. At a = 4 that is 84
-  sequences, about 1 to 1.5 minutes per example on a React target. That uses the
-  README's figure of about 4 to 6 minutes for the accordion's 399 sequences,
-  roughly 0.6 to 0.9 s per sequence. At a = 7 it is 399 sequences, about 4 to 6
-  minutes. One example and one target (one CI job), plus about 8 scenarios: well
-  inside the 20-minute soft budget, even at a = 8 (584 sequences, about 6 to 9
-  minutes).
+- **States no scenario or walk covers:** the pointer on the tooltip itself
+  (see Open items).
+- **Cost:** sequences per example = a + a² + a³. At a = 7 it is 399
+  sequences, about 4 to 6 minutes at roughly 0.6 to 0.9 s per sequence on a
+  React target. One example and one target (one CI job), plus 7 scenarios:
+  well inside the 20-minute soft budget.
 
 ## Markup-contract risks
 
@@ -139,30 +144,30 @@ out, because it would add a walk action that Tab already covers.
 - **Pre-hydration:** the server renders `default` exactly. Hydration changes the
   markup only to reach the declared client-only open states.
 
-## `check.mjs` output (read-only, from /home/user/styles)
+## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/tooltip/tooltip.feature`
-gives exit 1:
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
 
 ```text
-tooltip.feature:47: undefined step "I hover over the "Save draft" button": it matches no registry entry
-tooltip.feature:52: undefined step "I hover over the "Save draft" button": it matches no registry entry
-tooltip.feature:53: undefined step "I move the pointer away": it matches no registry entry
-tooltip.feature:58: undefined step "I hover over the "Save draft" button": it matches no registry entry
-tooltip.feature:59: undefined step "I hover over the "Saves your answers without submitting them" tooltip": it matches no registry entry
-tooltip.feature:61: undefined step "I move the pointer away": it matches no registry entry
-tooltip.feature:81: undefined step "I hover over the "Save draft" button": it matches no registry entry
-tooltip.feature:88: undefined step "I hover over the "Save draft" button": it matches no registry entry
-tooltip.feature:89: undefined step "I move the pointer away": it matches no registry entry
 tooltip.feature:1: @target:react-tooltip names no declared target
 ```
 
-- **Undefined:** only the two proposed hover and pointer-away patterns.
-- **Ambiguous:** none.
-- **Lint and invariant rules:** no problems.
-- **Target:** the undeclared-target error was expected.
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs tooltip.feature` reports 6
+undefined steps (each one an approved new step) and 0 ambiguous:
 
-A scratch re-run with the proposed entries added to a copy of the registry in
-memory (`scratchpad/tools/check-proposed.mjs`) left only the target error. The
-new patterns are therefore unambiguous against the existing vocabulary and
-against each other.
+```text
+tooltip.feature:49: undefined step "I hover over the "Save draft" button": it matches no registry entry
+tooltip.feature:54: undefined step "I hover over the "Save draft" button": it matches no registry entry
+tooltip.feature:55: undefined step "I move the pointer away": it matches no registry entry
+tooltip.feature:75: undefined step "I hover over the "Save draft" button": it matches no registry entry
+tooltip.feature:82: undefined step "I hover over the "Save draft" button": it matches no registry entry
+tooltip.feature:83: undefined step "I move the pointer away": it matches no registry entry
+tooltip.feature:1: @target:react-tooltip names no declared target
+exit 1
+```

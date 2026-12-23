@@ -31,10 +31,11 @@ Feature: Validation
   - The requirements are a plain list before hydration and gain their state
     text only after it. Without JavaScript nothing would update the state,
     so a stated "status incomplete" would stay wrong after typing.
-  - The status region's text is checked within two seconds of the last
-    keystroke rather than at an exact moment. USWDS updates it one second
-    after typing pauses, so that a screen reader is not interrupted on every
-    keystroke; the specification allows that delay but does not require it.
+  - The status region is checked for the text it comes to say after typing,
+    not for its text at the moment of the last keystroke. USWDS updates it
+    one second after typing pauses, so that a screen reader is not
+    interrupted on every keystroke; the specification allows that delay but
+    does not require it.
   - The status region takes its accessible name from the checklist's
     heading through aria-labelledby, where USWDS leaves it unnamed, so that
     the specification can find it by role and name.
@@ -58,13 +59,13 @@ Feature: Validation
     Given the "default" example
     When I type "River7" into the "Access code" field
     Then the items of the "Access code requirements" list read "Use at least one uppercase letter status complete, Use at least one number status complete"
-    And the "Access code requirements" live region says "Use at least one uppercase letter status complete. Use at least one number status complete." within 2 seconds
+    And the "Access code requirements" live region comes to say "Use at least one uppercase letter status complete. Use at least one number status complete."
 
   Scenario: Text that meets no requirement leaves them unmet
     Given the "default" example
     When I type "river" into the "Access code" field
     Then the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"
-    And the "Access code requirements" live region says "Use at least one uppercase letter status incomplete. Use at least one number status incomplete." within 2 seconds
+    And the "Access code requirements" live region comes to say "Use at least one uppercase letter status incomplete. Use at least one number status incomplete."
 
   Scenario: Clearing the field unchecks every requirement
     Given the "default" example

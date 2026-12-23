@@ -1,0 +1,54 @@
+<!-- description: The large modal, for content that needs more width. The dialog is open as a modal (opened by showModal), so only the client part reaches this state. -->
+<dialog
+  class="pathable-modal pathable-modal--lg"
+  open
+  aria-labelledby="modal-large-heading"
+  aria-describedby="modal-large-description"
+>
+  <div class="pathable-modal__content">
+    <div class="pathable-modal__main">
+      <h2 class="pathable-modal__heading" id="modal-large-heading">
+        Review the participant’s consent to share information
+      </h2>
+      <div class="pathable-prose">
+        <p id="modal-large-description">
+          Jordan Rivera agreed to share their intake answers, goals and
+          progress notes with the care team at Harbor Community Services. The
+          consent lasts for one year, and Jordan can withdraw it at any time
+          by telling a member of the team.
+        </p>
+      </div>
+      <div class="pathable-modal__footer">
+        <ul class="pathable-button-group">
+          <li class="pathable-button-group__item">
+            <button type="button" class="pathable-button">
+              Confirm consent
+            </button>
+          </li>
+          <li class="pathable-button-group__item">
+            <button
+              type="button"
+              class="pathable-button pathable-button--unstyled"
+            >
+              Go back
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="pathable-button pathable-modal__close"
+      aria-label="Close this window"
+    >
+      <svg
+        class="pathable-icon"
+        aria-hidden="true"
+        focusable="false"
+        role="img"
+      >
+        <use href="/assets/img/sprite.svg#close"></use>
+      </svg>
+    </button>
+  </div>
+</dialog>

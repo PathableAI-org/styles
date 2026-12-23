@@ -8,7 +8,9 @@ Feature: Tooltip
   or closed. The tooltip has no controlled variant: its open state belongs to
   the pointer and focus, and no prop sets it. The example is the canonical
   tooltip fixture default: a "Save draft" button whose tooltip, above it, is
-  closed.
+  closed. That the tooltip stays open while the pointer is over the tooltip
+  itself (WCAG 1.4.13) has no scenario yet, because no approved step hovers
+  over a tooltip.
 
   References, cited for behaviour and not for code:
   - WAI-ARIA Authoring Practices, Tooltip Pattern:
@@ -51,14 +53,6 @@ Feature: Tooltip
     Given the "default" example
     When I hover over the "Save draft" button
     And I move the pointer away
-    Then the "Saves your answers without submitting them" tooltip is closed
-
-  Scenario: The pointer can move onto the tooltip without closing it
-    Given the "default" example
-    When I hover over the "Save draft" button
-    And I hover over the "Saves your answers without submitting them" tooltip
-    Then the "Saves your answers without submitting them" tooltip is open
-    When I move the pointer away
     Then the "Saves your answers without submitting them" tooltip is closed
 
   Scenario: Focus opens the tooltip and moving focus away closes it

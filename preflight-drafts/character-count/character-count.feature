@@ -31,10 +31,11 @@ Feature: Character count
     a custom validity message (setCustomValidity) after a delay. The
     attribute is DOM state with no timing, and it does not block the form's
     native submission, which stays the consumer's decision.
-  - The status region's text is checked within two seconds of the last
-    keystroke rather than at an exact moment. USWDS updates it 1.2 seconds
-    after typing pauses, so that a screen reader is not interrupted on every
-    keystroke; the specification allows that delay but does not require it.
+  - The status region is checked for the text it comes to say after typing,
+    not for its text at the moment of the last keystroke. USWDS updates it
+    1.2 seconds after typing pauses, so that a screen reader is not
+    interrupted on every keystroke; the specification allows that delay but
+    does not require it.
 
   Scenario: The count starts at the limit
     Given the "default" example
@@ -47,7 +48,7 @@ Feature: Character count
     Given the "default" example
     When I type "Amara" into the "Preferred name" field
     Then the text "15 characters left" is visible
-    And the "Preferred name" live region says "15 characters left" within 2 seconds
+    And the "Preferred name" live region comes to say "15 characters left"
     And the "Preferred name" field is not invalid
 
   Scenario: Typing past the limit keeps the text and marks the field invalid
@@ -56,7 +57,7 @@ Feature: Character count
     Then the "Preferred name" field has the value "Amara Okafor-Nwosu Jr"
     And the text "1 character over limit" is visible
     And the "Preferred name" field is invalid
-    And the "Preferred name" live region says "Character limit exceeded. 1 character over limit" within 2 seconds
+    And the "Preferred name" live region comes to say "Character limit exceeded. 1 character over limit"
     And the "Preferred name" live region is assertive
 
   Scenario: Coming back under the limit clears the error
@@ -66,7 +67,7 @@ Feature: Character count
     And I type "Amara" into the "Preferred name" field
     Then the text "15 characters left" is visible
     And the "Preferred name" field is not invalid
-    And the "Preferred name" live region says "15 characters left" within 2 seconds
+    And the "Preferred name" live region comes to say "15 characters left"
     And the "Preferred name" live region is polite
 
   Scenario: Clearing the field shows the limit again
@@ -74,7 +75,7 @@ Feature: Character count
     When I type "Amara" into the "Preferred name" field
     And I clear the "Preferred name" field
     Then the text "20 characters allowed" is visible
-    And the "Preferred name" live region says "20 characters allowed" within 2 seconds
+    And the "Preferred name" live region comes to say "20 characters allowed"
 
   Scenario: Exactly at the limit the field is still valid
     Given the "default" example

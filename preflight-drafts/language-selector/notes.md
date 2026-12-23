@@ -1,5 +1,7 @@
 # Language selector: draft behaviour specification notes (#1189)
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Draft only. Nothing here is in the repository. Files:
 `language-selector.feature`, `fixtures/default.html`, `fixtures/open.html`,
 `fixtures/two-languages.html`.
@@ -15,9 +17,10 @@ Escape from a link (closes and returns focus to the button) and from the
 button; closing when focus moves past the last link or before the button;
 and closing on a press outside. Its invariants are the accordion's three
 panel invariants plus `focus is not lost`. For two languages the selector is a
-single link with no behaviour, so no scenario names that fixture. It needs one
-new action, `I press outside the {string} panel` (shared with Header), and the
-shared `focus is on the {string} link`.
+single link with no behaviour, so no scenario names that fixture. It uses two
+approved new steps: S13, `I press outside the {string} {outside}` (as the
+panel form, shared with Header and Modal), and S10, `focus is on the {string}
+{element}` (as the link form).
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -41,8 +44,8 @@ shared `focus is on the {string} link`.
   on a link press. Reason: the link leaves the page, so no later state remains
   to observe.
 - **The press outside closes the list,** as USWDS's body click handler does. It
-  is specified with the proposed step. Without the step, record it here as
-  pointer behaviour that no step can observe.
+  is specified with the approved S13. Not a deviation; listed here because no
+  existing step could observe it.
 - **The `usa-language--small` variant, the `role` option and `usa-focus`** are
   styling or test options, not behaviour. The header placement
   (`usa-language-selector--header`) is composition with the Header and is
@@ -64,25 +67,25 @@ example dropped. All three fixtures pass `html-validate` and Prettier
 
 ## New steps
 
-| Pattern | Kind | Meaning | Walk takes it? |
-| --- | --- | --- | --- |
-| `focus is on the {string} link` | assertion | The focused element is the link whose accessible name is exactly the given text. Shared with In-page navigation and Header. | n/a |
-| `I press outside the {string} panel` | action | The user presses, with a pointer, a point in the viewport outside both the button whose accessible name is exactly the given text and the element that button names in `aria-controls`. The point is the one nearest the viewport's top-left corner that neither box covers. Fails when no such point exists, or when the button or panel is missing or duplicated. Shared with Header (submenu and drawer). | No. The alphabet is built once from the first render, and the press only matters while a panel is open. A later walk could add it for each button with `aria-expanded` (5 to 6 actions instead of 5) at about 40% more cost. |
+All approved, with the wording of the #1582 gap list; they are delivered by
+the follow-up harness issue (a child of #1169) that this component waits for.
+
+| # | Pattern | Kind | Meaning | Walk takes it? |
+| --- | --- | --- | --- | --- |
+| S10 | `focus is on the {string} {element}` | assertion | The focused element is the one link, field or heading (`element` = `link`, `field` or `heading`) whose accessible name is exactly the given text. Used here as the link form. Shared with In-page navigation, Header, Text input and File input. | n/a |
+| S13 | `I press outside the {string} {outside}` | action | `outside` = `panel` or `dialog`. For `panel`: the user presses, with a pointer, a point in the viewport outside both the button whose accessible name is exactly the given text and the element that button names in `aria-controls`, the point nearest the viewport's top-left corner that neither box covers. Fails when no such point exists, or when the button or panel is missing or duplicated. Shared with Header and Modal. | No (approved: the press outside is scenario-only). |
 
 ## Walk
 
-- **Alphabet at 1280 px:** `I press the "Languages" button` plus the four
-  keys: 5 actions. Enter or Space on the focused button opens the list, Tab
-  moves into it, and Tab past the last link leaves the page and closes it. So
-  the walk reaches open, closed, focus in the list and the focus-out close.
+- **Alphabet at 1280 px:** `I press the "Languages" button` plus Enter,
+  Space, Tab, Shift+Tab and, with W1 (approved), Escape: 6 actions. Enter or
+  Space on the focused button opens the list, Tab moves into it, Tab past the
+  last link leaves the page and closes it, and Escape closes it.
 - **Narrow walk:** not needed. The behaviour does not change with width.
-- **Covered only by scenarios:** Escape (the walk does not press it), the
-  press outside, and Shift+Tab on the button from the open example (which the
-  walk also reaches).
-- **Cost:** 155 sequences for each of default and open. Two-languages, if the
-  target declares it as an example, has 4 actions and 84 sequences. Total 394,
-  about 4 to 6 minutes at the accordion's React rate, plus 8 scenarios: about
-  6 to 7 minutes per job.
+- **Covered only by scenarios:** the press outside (S13 is not a walk
+  action).
+- **Cost:** about 6 to 7 minutes per React target job, as the #1582 gap list
+  estimates, inside the 20-minute soft budget.
 
 ## Markup-contract risks
 
@@ -102,8 +105,21 @@ example dropped. All three fixtures pass `html-validate` and Prettier
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/language-selector.feature`,
-run from `/home/user/styles` (read-only):
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+language-selector.feature:1: @target:react-language-selector names no declared target
+language-selector.feature:1: @target:react-language-selector-controlled names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs language-selector.feature` reports 4
+undefined steps (each one an approved new step) and 0 ambiguous:
 
 ```text
 language-selector.feature:55: undefined step "focus is on the "Español Spanish" link": it matches no registry entry
@@ -114,7 +130,3 @@ language-selector.feature:1: @target:react-language-selector names no declared t
 language-selector.feature:1: @target:react-language-selector-controlled names no declared target
 exit 1
 ```
-
-The undefined steps are the two proposed steps above. None is ambiguous. With
-the proposed steps added in memory and stand-in targets that provide
-`default`, `open` and `two-languages`, the scratch check reported no problems.

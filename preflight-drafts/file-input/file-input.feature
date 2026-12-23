@@ -36,7 +36,7 @@ Feature: File input
   - A preview shows the file's name and an icon for its type, with no image
     thumbnail. USWDS reads each image with FileReader to draw a thumbnail,
     which is asynchronous and puts a data URL in the markup; it adds no
-    behaviour the steps can observe. Proposed for the maintainer's decision.
+    behaviour the steps can observe.
   - Dragging files onto the drop zone is native to the input and is not
     specified: no step drags. The drag highlight is a client-only state with
     its own fixture, so the markup contract still holds it.

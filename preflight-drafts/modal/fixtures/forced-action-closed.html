@@ -6,48 +6,45 @@
 >
   Withdraw consent
 </button>
-<div class="pathable-modal-overlay" data-force-action="true" hidden>
-  <div
-    class="pathable-modal"
-    id="modal-forced-action-closed"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modal-forced-action-closed-heading"
-    aria-describedby="modal-forced-action-closed-description"
-  >
-    <div class="pathable-modal__content">
-      <div class="pathable-modal__main">
-        <h2
-          class="pathable-modal__heading"
-          id="modal-forced-action-closed-heading"
-        >
-          Withdraw consent to share information?
-        </h2>
-        <div class="pathable-prose">
-          <p id="modal-forced-action-closed-description">
-            The care team at Harbor Community Services will no longer see
-            Jordan Rivera’s intake answers, goals or progress notes. Choose
-            whether to withdraw consent or keep sharing.
-          </p>
-        </div>
-        <div class="pathable-modal__footer">
-          <ul class="pathable-button-group">
-            <li class="pathable-button-group__item">
-              <button type="button" class="pathable-button">
-                Keep sharing
-              </button>
-            </li>
-            <li class="pathable-button-group__item">
-              <button
-                type="button"
-                class="pathable-button pathable-button--unstyled"
-              >
-                Withdraw
-              </button>
-            </li>
-          </ul>
-        </div>
+<dialog
+  class="pathable-modal"
+  data-force-action="true"
+  id="modal-forced-action-closed"
+  aria-labelledby="modal-forced-action-closed-heading"
+  aria-describedby="modal-forced-action-closed-description"
+>
+  <div class="pathable-modal__content">
+    <div class="pathable-modal__main">
+      <h2
+        class="pathable-modal__heading"
+        id="modal-forced-action-closed-heading"
+      >
+        Withdraw consent to share information?
+      </h2>
+      <div class="pathable-prose">
+        <p id="modal-forced-action-closed-description">
+          The care team at Harbor Community Services will no longer see
+          Jordan Rivera’s intake answers, goals or progress notes. Choose
+          whether to withdraw consent or keep sharing.
+        </p>
+      </div>
+      <div class="pathable-modal__footer">
+        <ul class="pathable-button-group">
+          <li class="pathable-button-group__item">
+            <button type="button" class="pathable-button">
+              Keep sharing
+            </button>
+          </li>
+          <li class="pathable-button-group__item">
+            <button
+              type="button"
+              class="pathable-button pathable-button--unstyled"
+            >
+              Withdraw
+            </button>
+          </li>
+        </ul>
       </div>
     </div>
   </div>
-</div>
+</dialog>

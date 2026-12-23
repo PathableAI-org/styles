@@ -1,5 +1,7 @@
 # File input: draft behaviour specification notes
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Issue: PathableAI-org/styles#1187 (parent #1169). Draft only; nothing here is
 in the repository.
 
@@ -25,8 +27,8 @@ deliberately differs from USWDS in a few places:
 - the status updates at once;
 - a refused file sets `aria-invalid`.
 
-There are 6 scenarios and 4 invariants. The draft needs six new steps, five of
-which share the word "field".
+There are 6 scenarios and 4 invariants. The draft uses six approved new
+steps: S7 (both forms), S8, S9 (both forms) and S10.
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -45,7 +47,7 @@ All of these are also in the feature description.
    (`aria-hidden`), folds it into `aria-label` and marks the target with
    `has-invalid-file`. Here the CSS should key on the input's `aria-invalid`, or
    on the message, instead of a state class.
-5. **No image thumbnails** (proposal for the maintainer). Each preview shows the
+5. **No image thumbnails** (approved). Each preview shows the
    file name and a type icon (`--pdf`, `--word`, `--excel`, `--video`,
    `--generic`). USWDS's FileReader thumbnail is asynchronous, adds `is-loading`,
    and writes a data URL into `src`. No step observes it.
@@ -105,65 +107,38 @@ Prettier, both run read-only.
 
 ## New steps
 
-The shared noun is **field**: the one form control (`input`, `select` or
-`textarea`) whose accessible name is exactly the given text and which is not
-hidden from the accessibility tree. These steps fail when none or several have
-the name.
+All approved, with the wording of the #1582 gap list. A **field** is the one
+`input` or `textarea` whose accessible name is exactly the given text and
+which is not hidden from the accessibility tree; each step fails when none or
+several have the name.
 
-1. `I choose the file(s) {string} in the {string} field`, kind **action**.
-   Meaning: "The user chooses, as the files of the field with exactly the
-   second text as its accessible name, files named by the first text, split at
-   each comma and space. Each file holds a few bytes, and its type follows its
-   extension: .pdf application/pdf, .docx the Word type, .jpg image/jpeg, .png
-   image/png, .txt text/plain. The choice replaces the field's files and fires
-   input and change, as a file picker does. The step fails when the field is not
-   a file input, or is disabled." (In Playwright this is `setInputFiles` with
-   buffers. It bypasses `accept`, as dropping a file does, which is how the
-   refused-type scenario works.) Walk: **yes**, for each file input. Take one
-   canned file of a type the field accepts, and, when the field has `accept`,
-   one canned file of a type it does not. The canned names would be fixed in the
-   walk, and the meaning would say so.
-2. `the {string} field holds the file(s) {string}`, kind **assertion**.
-   Meaning: "The names of the files of the field, in order, joined with a comma
-   and a space, are exactly the second text."
-3. `the {string} field holds no files`, kind **assertion**. Meaning: "The field
-   is a file input whose list of files is empty."
-4. `the {string} field is invalid`, kind **assertion**. Meaning: "The field has
-   aria-invalid="true"." This can be shared with Validation (#1169) and Text
-   input.
-5. `the {string} field is not invalid`, kind **assertion**. Meaning: "The field
-   has no aria-invalid attribute, or has aria-invalid="false"."
-6. `focus is on the {string} field`, kind **assertion**. Meaning: "The focused
-   element is the field." It sits beside `focus is on the {string} button` and
-   is not ambiguous with it.
+| # | Pattern | Kind | Meaning |
+| --- | --- | --- | --- |
+| S8 | `I choose the file(s) {string} in the {string} field` | action | The user chooses, as the files of the field, files named by the first text, split at each comma and space. Each file holds a few bytes, and its type follows its extension: .pdf application/pdf, .docx the Word type, .jpg image/jpeg, .png image/png, .txt text/plain. The choice replaces the field's files and fires input and change, as a file picker does. The step fails when the field is not a file input, or is disabled. (In Playwright, `setInputFiles` with buffers; it bypasses `accept`, as dropping a file does, which is how the refused-type scenario works.) |
+| S9 | `the {string} field holds the file(s) {string}` | assertion | The names of the field's files, in order, joined with a comma and a space, are exactly the second text. |
+| S9 | `the {string} field holds no files` | assertion | The field is a file input whose list of files is empty. |
+| S7 | `the {string} field is invalid` | assertion | The field has `aria-invalid="true"`. Shared with character count. |
+| S7 | `the {string} field is not invalid` | assertion | The field has no `aria-invalid` attribute, or has `aria-invalid="false"`. |
+| S10 | `focus is on the {string} {element}` | assertion | The focused element is the one link, field or heading (the `element` parameter type: `link`, `field` or `heading`) whose accessible name is exactly the given text. Here used as `focus is on the "…" field`. It does not take `button`, so the existing `focus is on the {string} button` stays unambiguous. |
 
-No focus action is needed: `I press Tab` reaches the field. The scratch check
-confirmed that `file(s)` (an optional Cucumber `(s)`) matches both "file" and
-"files", with no ambiguity.
+No focus action is needed: `I press Tab` reaches the field. `file(s)` (an
+optional Cucumber `(s)`) matches both "file" and "files", with no ambiguity.
 
 ## Walk
 
-- **Current alphabet:** Enter, Space, Tab and Shift+Tab. No button has
+- **Alphabet:** Enter, Space, Tab and Shift+Tab. No button has
   `aria-expanded` or `aria-pressed`. The walk therefore only ever sees the
   initial state, with and without focus on the input. Every selected, refused
   and replaced state is covered by scenarios only.
-- **Needed:** "choose an accepted file" in each field, plus "choose a refused
-  file" in fields with `accept`.
-- **Risk to verify:** pressing Enter or Space on a focused `type=file` opens
-  the browser's file chooser. The harness must check, with a self-test, that
-  headless Chromium neither hangs nor leaves a pending chooser. It may need to
-  listen for Playwright's `filechooser` event and cancel it.
+- **S8 is not a walk action** (approved): the walk has no files to choose.
+- **W5 File chooser** (approved): the walk cancels Playwright's
+  `filechooser` event, so Enter or Space on a focused file input neither hangs
+  nor leaves a chooser open. A harness self-test confirms it.
 - **Narrow width:** not needed. The drag text follows pointer type, not width.
   The walk renders at 1280 px only, with a fine pointer.
-- **Cost:** a + a² + a³ sequences per example. Today: 84 per example, three
-  examples, 252 sequences, about 3 to 4 minutes. With the choose actions:
-  - `default` and `multiple` at a = 5: 155 each;
-  - `accepted-types` at a = 6: 258;
-  - 568 sequences in total, about 6 to 9 minutes on one React target, plus 6
-    scenarios.
-
-  That is within the 20-minute soft budget. If time runs tight, drop `multiple`
-  from the walk; it is the same behaviour with a different count.
+- **Cost:** a + a² + a³ sequences per example: 84 per example, three
+  examples, 252 sequences, about 3 to 4 minutes on one React target, plus 6
+  scenarios. Well within the 20-minute soft budget.
 
 ## Markup-contract risks
 
@@ -185,10 +160,22 @@ confirmed that `file(s)` (an optional Cucumber `(s)`) matches both "file" and
   makes that possible. Script-built instructions would change the markup on
   hydration without reaching a declared client-only state.
 
-## `check.mjs` output (read-only, from /home/user/styles)
+## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/file-input/file-input.feature`
-gives exit 1:
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+file-input.feature:1: @target:react-file-input names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs file-input.feature` reports 19
+undefined steps (each one an approved new step) and 0 ambiguous:
 
 ```text
 file-input.feature:49: undefined step "the "Proof of income" field holds no files": it matches no registry entry
@@ -211,13 +198,5 @@ file-input.feature:88: undefined step "focus is on the "Proof of income" field":
 file-input.feature:89: undefined step "I choose the file "pay-stub-june.pdf" in the "Proof of income" field": it matches no registry entry
 file-input.feature:90: undefined step "focus is on the "Proof of income" field": it matches no registry entry
 file-input.feature:1: @target:react-file-input names no declared target
+exit 1
 ```
-
-- **Undefined:** only the six proposed field patterns.
-- **Ambiguous:** none.
-- **Existing live-region steps:** they all match.
-- **Lint and invariant rules:** no problems.
-- **Target:** the undeclared-target error was expected.
-
-A scratch re-run with the proposed entries added to an in-memory copy of the
-registry left only the target error.

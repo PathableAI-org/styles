@@ -1,5 +1,7 @@
 # In-page navigation: draft behaviour specification notes (#1185)
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Draft only. Nothing here is in the repository. Files:
 `in-page-navigation.feature`, `fixtures/default.html`, `fixtures/nested.html`.
 
@@ -11,10 +13,10 @@ section being read has `aria-current="location"`. The specification covers:
 the first link being current at first; following a link by pointer and by
 Enter, which makes that link current, moves focus to the section heading and
 sets the page's fragment; a subsection link; Tab order through the links; and
-scroll-spy, expressed as DOM state through a proposed `I scroll to the
-{string} heading` step. Its invariants are at most one current link, every
-link leading to an element on the page, and `focus is not lost`. No current
-step talks about links, so it needs eight new assertions and three new actions.
+scroll-spy, expressed as DOM state through the approved S20, `I scroll to
+the {string} heading`. Its invariants are at most one current link, every
+link leading to an element on the page, and `focus is not lost`. No existing
+step talks about links, so it uses the approved S10, S11 and S17 to S21.
 Scrolling itself (smooth, offset) stays a recorded deviation. The draft
 renders the list on the server from consumer-given sections instead of
 USWDS's browser-side heading scan, so the nav reads correctly before
@@ -51,13 +53,12 @@ The APG has no in-page navigation pattern. The references are USWDS, WAI-ARIA
   attributes. Reason: how the page scrolls is viewport behaviour, and the
   options become props, so the fixtures hold no `data-*`. Smooth scrolling
   under `prefers-reduced-motion` should be off in any case.
-- **Scroll-spy is specified only through the proposed scroll step.** USWDS
-  uses an IntersectionObserver with threshold 1, and the last fully visible
-  heading wins, so on a short page the last section is current at load. The
-  draft's rule is that the current link belongs to the last section whose
-  heading is at or above the top of the viewport, or to the first section when
-  none is. If the scroll step is not approved, move the scroll scenario into
-  this list as viewport behaviour.
+- **Scroll-spy follows the top of the viewport**, specified through the
+  approved scroll step (S20). USWDS uses an IntersectionObserver with
+  threshold 1, and the last fully visible heading wins, so on a short page
+  the last section is current at load. The draft's rule is that the current
+  link belongs to the last section whose heading is at or above the top of
+  the viewport, or to the first section when none is.
 - **Hidden below tablet width.** USWDS hides the nav below `tablet`. That is
   layout, so no scenario observes it.
 
@@ -76,12 +77,11 @@ The APG has no in-page navigation pattern. The references are USWDS, WAI-ARIA
   no extra fixture: the attribute names are the same. **If React does not
   expose the prop**, a fixture with a non-first current link (for example
   `current-apply.html`) must be added and declared client-only.
-- Root and content: the draft makes the root `pathable-in-page-navigation` a
+- Root and content (approved): the root `pathable-in-page-navigation` is a
   container that holds both the `nav` and the consumer's content
-  (`__content`). That follows USWDS's `usa-in-page-nav-container`, and the
-  fragment links and scroll steps need the target headings on the page. The
-  alternative is a root on the `nav` only, with the content as a second
-  top-level element of the fixture outside the root. Decide on the page.
+  (`__content`), with no `aside`. That follows USWDS's
+  `usa-in-page-nav-container`, and the fragment links and scroll steps need
+  the target headings on the page.
 - Both fixtures pass `html-validate` and Prettier (repository configuration,
   run from the scratchpad). No `style` attribute is needed. The content is
   long enough (four paragraphs a section) that the third heading can scroll
@@ -89,21 +89,21 @@ The APG has no in-page navigation pattern. The references are USWDS, WAI-ARIA
 
 ## New steps
 
-Shared wording, proposed for every component (Header and Language selector
-reuse the link-focus step).
+All approved, with the wording of the #1582 gap list; they are delivered by
+the follow-up harness issue (a child of #1169) that this component waits for.
+`element` = `link`, `field` or `heading`.
 
-| Pattern | Kind | Meaning | Walk takes it? |
-| --- | --- | --- | --- |
-| `I follow the {string} link` | action | The user presses the link whose accessible name is exactly the given text with a pointer. Fails when no such link or several are on the page. | No: links are 4 to 6 per example and following one only changes the fragment; Tab then Enter already reaches it. See Walk. |
-| `I press {key} on the {string} link` | action | The user moves focus to the link whose accessible name is exactly the given text, then presses the key. As for the button form, the link counts as the element that had focus for `focus is not lost`. | No (as above). |
-| `focus is on the {string} link` | assertion | The focused element is the link whose accessible name is exactly the given text. | n/a |
-| `focus is on the {string} heading` | assertion | The focused element is the heading (role `heading`) whose accessible name is exactly the given text. | n/a |
-| `the {string} link is current` | assertion | The link whose accessible name is exactly the given text has an `aria-current` attribute whose value is not `false`. | n/a |
-| `the {string} link is not current` | assertion | The link found as in `is current` has no `aria-current` attribute, or has `aria-current="false"`. | n/a |
-| `at most one link in the {string} navigation is current` | assertion | Inside the one element with the role `navigation` whose accessible name is exactly the given text, at most one link has an `aria-current` value other than `false`. Fails when no such navigation or several exist. | n/a (invariant) |
-| `every link in the {string} navigation points to an element on the page` | assertion | Every link inside that navigation has an `href` that is a fragment (`#id`), and exactly one element in the document has that id. | n/a (invariant) |
-| `the page's fragment is {string}` | assertion | The fragment of the page's current URL, with its `#`, is exactly the given text. | n/a |
-| `I scroll to the {string} heading` | action | The page scrolls, instantly, so that the top of the heading whose accessible name is exactly the given text is at the top of the viewport (or as near as the page's height allows). The step then waits two animation frames, so that scroll and intersection observers have run. | No: the walk does not scroll. |
+| # | Pattern | Kind | Meaning | Walk takes it? |
+| --- | --- | --- | --- | --- |
+| S17 | `I follow the {string} link` | action | The user presses the link whose accessible name is exactly the given text with a pointer. Fails when no such link or several are on the page. | No (approved: scenario-only). |
+| S11 | `I press {key} on the {string} {element}` | action | The user moves focus to the one link, field or heading whose accessible name is exactly the given text, then presses the key. As for the button form, that element counts as the one that had focus for `focus is not lost`. Used here as the link form. | No. |
+| S10 | `focus is on the {string} {element}` | assertion | The focused element is the one link, field or heading whose accessible name is exactly the given text. Used here as the link and heading forms (role `heading` for the latter). | n/a |
+| S18 | `the {string} link is current` | assertion | The link whose accessible name is exactly the given text has an `aria-current` attribute whose value is not `false`. | n/a |
+| S18 | `the {string} link is not current` | assertion | That link has no `aria-current` attribute, or has `aria-current="false"`. | n/a |
+| S21 | `at most one link in the {string} navigation is current` | assertion | Inside the one element with the role `navigation` whose accessible name is exactly the given text, at most one link has an `aria-current` value other than `false`. Fails when no such navigation or several exist. | n/a (invariant) |
+| S21 | `every link in the {string} navigation points to an element on the page` | assertion | Every link inside that navigation has an `href` that is a fragment (`#id`), and exactly one element in the document has that id. | n/a (invariant) |
+| S19 | `the page's fragment is {string}` | assertion | The fragment of the page's current URL, with its `#`, is exactly the given text. | n/a |
+| S20 | `I scroll to the {string} heading` | action | The page scrolls, instantly, so that the top of the heading whose accessible name is exactly the given text is at the top of the viewport (or as near as the page's height allows). The step then waits two animation frames, so that scroll and intersection observers have run. | No: the walk does not scroll. |
 
 A planted fault that each step must catch: a link with `aria-current` on the
 wrong item, a heading that never takes focus, a fragment that is never set,
@@ -141,8 +141,7 @@ and a current link that does not follow scrolling.
   consumer-written.
 - **Consumer content inside the root** is checked by the contract. Any class
   on it in a story (such as `pathable-prose`) must also be in the fixtures, or
-  the story must use plain markup. This risk goes away with a root on the
-  `nav` only.
+  the story must use plain markup.
 - **The fragment in the harness:** the harness loads the Storybook
   `iframe.html` directly, so `location.hash` is the story page's. A router
   that intercepts hash changes in the story would break the fragment step.
@@ -153,8 +152,21 @@ and a current link that does not follow scrolling.
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/in-page-navigation.feature`,
-run from `/home/user/styles` (read-only):
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+in-page-navigation.feature:1: @target:react-in-page-navigation names no declared target
+in-page-navigation.feature:1: @target:react-in-page-navigation-controlled names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs in-page-navigation.feature` reports 27
+undefined steps (each one an approved new step) and 0 ambiguous:
 
 ```text
 in-page-navigation.feature:49: undefined step "the "Eligibility" link is current": it matches no registry entry
@@ -188,9 +200,3 @@ in-page-navigation.feature:1: @target:react-in-page-navigation names no declared
 in-page-navigation.feature:1: @target:react-in-page-navigation-controlled names no declared target
 exit 1
 ```
-
-Every undefined step is one of the proposed steps above. None is ambiguous. A
-scratch check that added the 13 proposed patterns (this page's and the
-header's) to a copy of the registry in memory, with stand-in targets that
-provide `default` and `nested`, reported no problems: no step is undefined or
-ambiguous, and the invariants use only assertions.

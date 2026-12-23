@@ -1,5 +1,7 @@
 # Banner: draft behaviour specification notes (#1182)
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 Draft only. Nothing here is in the repository. Files: `banner.feature`,
 `fixtures/default.html`, `fixtures/expanded.html`.
 
@@ -12,10 +14,10 @@ with focus kept on the button, starting expanded, Tab reaching the button, the
 same toggling at the 320 px width (where USWDS restyles the header as one large
 button), and the accordion's three panel invariants plus `focus is not lost`.
 Every step it uses is already in the registry, so the banner can run as soon
-as its targets are declared. Two decisions are proposed for the lead: no
+as its targets are declared. One choice is proposed for the lead: no
 expanded modifier class (the styles key on `aria-expanded`, as the header's
-drawer does), and PathAble wording in place of the US-government wording
-(see the content question under Markup-contract risks).
+drawer does). The fixtures keep placeholder PathAble wording in place of the
+US-government wording; the final wording is an open item (see Open items).
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -64,9 +66,16 @@ Prettier configuration (checked from the scratchpad, read-only). Neither has a
 
 ## New steps
 
-None. Every step is in the current registry. The banner would also use the
-shared `focus is on the {string} link` if its guidance ever held a link; it
-does not.
+None. Every step is in the current registry. If the banner's guidance ever
+held a link, it would use the approved S10, `focus is on the {string}
+{element}` (as `focus is on the "…" link`); it does not.
+
+## Open items
+
+- **The banner's final wording is not decided.** The fixtures keep the
+  placeholder wording ("An official website of PathAble", `pathable.ai`).
+  Ask the maintainer what PathAble's banner says before the Banner pull
+  request (#1182) is opened.
 
 ## Walk
 
@@ -88,10 +97,8 @@ does not.
   `pathable-banner__header--expanded`, the contract fails unless
   `expanded.html` holds the class. Decide before building (see Deviations).
 - **Content:** the PathAble wording ("An official website of PathAble",
-  `pathable.ai`) is a placeholder for a product decision. USWDS's banner is a
-  US-government trust mark. Product owners should confirm that PathAble wants
-  this banner, and what it says, before the fixtures are final. It is a
-  blocker for the fixtures' text, not for the behaviour.
+  `pathable.ai`) is a placeholder. USWDS's banner is a US-government trust
+  mark. See Open items: it blocks the fixtures' text, not the behaviour.
 - **`aria-hidden` text group:** the visible "An official website…" text is
   `aria-hidden`, as in USWDS, and the section's `aria-label` names the
   landmark. ARIA rule 1 forbids an `aria-label` that replaces visible text.
@@ -106,15 +113,24 @@ does not.
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <draft>/banner.feature`, run from
-`/home/user/styles` (read-only):
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+banner.feature:1: @target:react-banner names no declared target
+banner.feature:1: @target:react-banner-controlled names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs banner.feature` reports no
+undefined or ambiguous step:
 
 ```text
 banner.feature:1: @target:react-banner names no declared target
 banner.feature:1: @target:react-banner-controlled names no declared target
 exit 1
 ```
-
-Only the expected undeclared-target errors. No step is undefined or
-ambiguous. A scratch check with stand-in targets that provide `default` and
-`expanded` reported no problems.

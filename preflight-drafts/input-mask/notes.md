@@ -1,5 +1,7 @@
 # Input mask (#1188), draft notes
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 ## Summary
 
 Input mask becomes an interactive component, internal in styles and public
@@ -13,10 +15,10 @@ hidden from assistive technology, shows the rest of the format after the
 typed part. Before hydration the server renders a field whose native
 `placeholder` shows the format, inside the `pathable-input-mask` shell; after
 hydration the placeholder is replaced by the drawn format. The draft has 9
-scenarios and 3 invariants over two examples, `default` (US phone number)
+scenarios and 1 invariant over two examples, `default` (US phone number)
 and `alphanumeric` (case number `AA-#####`), and governs
 `react-input-mask` and `react-input-mask-controlled` (the value is the
-controllable state). It needs 5 new steps, one of them mask-specific.
+controllable state). It uses four approved new steps: S1, S2, S3 and S14.
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -62,20 +64,25 @@ All drafted fixtures pass html-validate and Prettier.
 
 ## New steps
 
-Shared: `I type {string} into the {string} field`, `I clear the {string} field`,
-`the {string} field has the value {string}`, `the text {string} is visible`
-(meanings in `text-input/notes.md` and `character-count/notes.md`). The
-"visible" step matches the drawn format's text content, which includes the
-typed part even though that part is `visibility: hidden`; it observes the
-DOM text of a drawn element, not pixels. New here:
+All approved, with the wording of the #1582 gap list, and shared with the
+other field drafts (meanings in `text-input/notes.md` and
+`character-count/notes.md`):
 
-| Pattern                                       | Kind      | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                         | Walk action? |
-| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `the {string} field fits the mask {string}`   | assertion | The value of the field whose accessible name is exactly the first text is no longer than the second text (the mask) and, at every position it has, holds a digit where the mask has `#`, a letter where the mask has `A`, and exactly the mask's character anywhere else. An empty value fits. Intended for an `@invariant` scenario; the mask notation is the step's own, not the component's API. | n/a          |
+| # | Pattern | Kind |
+| --- | --- | --- |
+| S1 | `I type {string} into the {string} field` | action |
+| S2 | `I clear the {string} field` | action |
+| S3 | `the {string} field has the value {string}` | assertion |
+| S14 | `the text {string} is visible` | assertion |
 
-Optional: the invariant could be dropped if the maintainer prefers not to add
-a component-specific step; the scenarios cover the same rules on fixed
-inputs.
+S14 matches the drawn format's text content, which includes the typed part
+even though that part is `visibility: hidden`; it observes the DOM text of a
+drawn element, not pixels.
+
+**Dropped (approved):** the mask-specific `the {string} field fits the mask
+{string}`. The two invariant scenarios that used it are removed; S3 observes
+the formatted value after each typed input in the scenarios instead, so the
+format rules are checked on fixed inputs only, not in every walked state.
 
 Existing steps reused: `the {example} example`, `focus is not lost`.
 
@@ -85,8 +92,8 @@ Existing steps reused: `the {example} example`, `focus is not lost`.
   action.
 - **Narrow width:** not needed.
 - **Reached by the walk:** Space typed into either field, which the mask
-  must drop (a useful invariant check: the value stays empty and still fits
-  the mask).
+  must drop. No invariant observes the value (see New steps), so the walk
+  checks only `focus is not lost` there.
 - **Covered only by scenarios:** every digit or letter typed, separators,
   the length limit, the drawn format's text.
 - **Cost:** 84 sequences per example, 2 examples, 168 sequences: about 2 to
@@ -114,11 +121,21 @@ Existing steps reused: `the {example} example`, `focus is not lost`.
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <feature>` exited 1. No lint
-error and no ambiguous step. Undefined steps (24 lines, 5 distinct patterns):
-`field has the value`, `the text … is visible`, `I type … into the … field`,
-`I clear the … field`, `field fits the mask`. The two target tags are
-undeclared, as expected.
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
+
+```text
+input-mask.feature:1: @target:react-input-mask names no declared target
+input-mask.feature:1: @target:react-input-mask-controlled names no declared target
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs input-mask.feature` reports 22
+undefined steps (each one an approved new step) and 0 ambiguous:
 
 ```text
 input-mask.feature:42: undefined step "the "Phone number" field has the value """: it matches no registry entry
@@ -143,9 +160,7 @@ input-mask.feature:81: undefined step "the "Case number" field has the value "CW
 input-mask.feature:85: undefined step "I type "20418" into the "Case number" field": it matches no registry entry
 input-mask.feature:86: undefined step "the "Case number" field has the value """: it matches no registry entry
 input-mask.feature:87: undefined step "the text "__-_____" is visible": it matches no registry entry
-input-mask.feature:92: undefined step "the "Phone number" field fits the mask "###-###-####"": it matches no registry entry
-input-mask.feature:97: undefined step "the "Case number" field fits the mask "AA-#####"": it matches no registry entry
 input-mask.feature:1: @target:react-input-mask names no declared target
 input-mask.feature:1: @target:react-input-mask-controlled names no declared target
-exit=1
+exit 1
 ```

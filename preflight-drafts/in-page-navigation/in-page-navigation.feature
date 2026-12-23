@@ -37,10 +37,10 @@ Feature: In-page navigation
     the heading less a configured offset; how the page scrolls is viewport
     behaviour, and the step vocabulary observes only which link is current,
     where focus is and the page's fragment.
-  - The scenario "Scrolling a section to the top makes its link current"
-    needs the proposed scroll step; until a person approves it, the current
-    link set by scroll position is viewport behaviour outside the step
-    vocabulary, as USWDS's IntersectionObserver is.
+  - The link of the last section whose heading is at or above the top of
+    the viewport is current, or the first link when no heading is. USWDS
+    makes the link of the last fully visible heading current, so on a short
+    page the last section is current as soon as the page loads.
   - Below the tablet width the navigation is not shown, as in USWDS. That is
     layout, not DOM or ARIA state, so no scenario observes it.
 

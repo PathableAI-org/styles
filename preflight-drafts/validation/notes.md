@@ -1,20 +1,26 @@
 # Validation (#1184), draft notes
 
+Approved by the maintainer on 2026-12-23 as recommended in the #1582 gap list.
+
 ## Summary
 
 Validation becomes an interactive component, internal in styles and public
 in React. Its defining behaviour: a text field with a checklist of
 requirements (each a pattern the value must match) marks each requirement met
-or not met as the user types, by a check mark (`pathable-checklist__item--checked`)
+or not met as the user types, by a check mark (`pathable-validation__item--checked`)
 and by visually hidden text inside the item ("status complete" or "status
 incomplete", USWDS's default wording), and a status region (`role="status"`,
 `aria-atomic`, named from the checklist heading) sums up the checklist after
-typing, within about two seconds. Before hydration the server renders the
+typing (the approved S15 waits for it). Before hydration the server renders the
 field and a plain list of the requirements, with no state text. The draft has
 6 scenarios and 1 invariant over one example, `default` ("Access code", at
 least one uppercase letter and at least one number), and governs
 `react-validation` and `react-validation-controlled` (the value is the
-controllable state). It needs 1 step of its own and 4 shared ones.
+controllable state). It uses five approved new steps: S1, S2, S3, S15 and
+S16. Under C3 (approved), it uses its own classes
+`pathable-validation__checklist`, `pathable-validation__item` and
+`pathable-validation__item--checked`, and no borrowed checklist classes and no
+alert validation modifier.
 
 ## Deviations from USWDS and the WAI-ARIA Authoring Practices
 
@@ -30,8 +36,9 @@ The APG has no validation-checklist pattern. Recorded in the feature:
   would otherwise be read again as the field's description.
 - **Plain list before hydration**, state text only after it: without
   JavaScript a stated "status incomplete" would stay wrong after typing.
-- **"Within 2 seconds"** for the status region, allowing USWDS's 1 s
-  debounce (same decision as character count).
+- **The status region is checked for the text it comes to say** (S15),
+  allowing USWDS's 1 s debounce (as for character count). The bound S15
+  waits for is in the step's meaning, not in the specification's wording.
 - **The status region is named** from the checklist heading, where USWDS
   leaves it unnamed.
 
@@ -44,9 +51,9 @@ USWDS (which listens to `input` and `change`).
 
 | State        | Reached by                      | Client-only (#1576) | Notes                                                                                                                                                                       |
 | ------------ | ------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default`    | server render, before hydration | no                  | Info alert with the validation modifier, heading, `ul.pathable-checklist` (`role="list"`, named by the heading), label, hint, field. React example; pre-hydration parity. |
+| `default`    | server render, before hydration | no                  | Info alert (`pathable-alert--info`, no validation modifier), heading, `ul.pathable-validation__checklist` of `pathable-validation__item` (`role="list"`, named by the heading), label, hint, field. React example; pre-hydration parity. |
 | `checking`   | hydration                       | **yes**             | Each item gains `<span class="pathable-sr-only"> status incomplete</span>`; an empty, named `role="status"` region with `aria-atomic="true"` is added.                    |
-| `partly-met` | typing "River"                  | **yes**             | First item `--checked` with "status complete"; the region holds the summary.                                                                                               |
+| `partly-met` | typing "River"                  | **yes**             | First item `pathable-validation__item--checked` with "status complete"; the region holds the summary.                                                                    |
 
 Open question: a `defaultValue` that already meets a requirement. The draft
 assumes the server still renders the plain list and the checks appear only
@@ -60,19 +67,18 @@ the empty status `span` in `checking`; axe should be watched for it.
 
 ## New steps
 
-Shared: `I type {string} into the {string} field`, `I clear the {string} field`,
-`the {string} field has the value {string}`,
-`the {string} live region says {string} within {int} second(s)` (meanings
-in `text-input/notes.md` and `character-count/notes.md`). New here:
+All approved, with the wording of the #1582 gap list. Shared:
+S1 `I type {string} into the {string} field`, S2 `I clear the {string} field`,
+S3 `the {string} field has the value {string}` and
+S15 `the {string} live region comes to say {string}` (meanings in
+`text-input/notes.md` and `character-count/notes.md`). New here:
 
-| Pattern                                         | Kind      | Meaning                                                                                                                                                                                                                                                                                                                                                                                        | Walk action? |
-| ----------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `the items of the {string} list read {string}`  | assertion | The one element with the role `list`, not hidden from the accessibility tree, whose accessible name is exactly the first text is found. The text contents of its child list items, top to bottom, each with runs of whitespace collapsed to one space and trimmed (visually hidden text included), joined with ", ", are exactly the second text. It fails when no such list or several exist. Modelled on `the cells of the {string} column read {string}`. | n/a          |
+| # | Pattern | Kind | Meaning | Walk action? |
+| --- | --- | --- | --- | --- |
+| S16 | `the items of the {string} list read {string}` | assertion | The one element with the role `list`, not hidden from the accessibility tree, whose accessible name is exactly the first text is found. The text contents of its child list items, top to bottom, each with runs of whitespace collapsed to one space and trimmed (visually hidden text included), joined with ", ", are exactly the second text. It fails when no such list or several exist. Modelled on `the cells of the {string} column read {string}`. | n/a |
 
-Alternative considered: one step per requirement (for example "the
-requirement X is met"), which would bake the "status complete" wording into
-the step's definition. The list step keeps the wording in the fixture and
-the feature, where the consumer can change it.
+The list step keeps the "status complete" wording in the fixture and the
+feature, where the consumer can change it, rather than in a step definition.
 
 Existing steps reused: `the {example} example`,
 `the {string} live region is empty`, `focus is not lost`.
@@ -90,19 +96,21 @@ Existing steps reused: `the {example} example`,
   which no step does today (steps observe roles, names and ARIA); the markup
   contract and the fixture checks cover the class.
 - **Cost:** 84 sequences, one example: about 1 to 1.5 minutes on the React
-  targets, plus about a minute of scenarios (2 `within 2 seconds` steps).
+  targets, plus about a minute of scenarios (2 S15 steps).
   Roughly 2.5 minutes per target job.
 
 ## Markup-contract risks
 
-- **Root and checklist classes need rules.** `pathable-validation` (the
-  root, which USWDS does not have), `pathable-checklist`, `__item`,
-  `__item--checked` and `pathable-alert--validation` must all be in
-  `dist/internal/validation.css` or a manifest module. The public alert
-  wrapper has no `--validation` modifier today (USWDS's
-  `.usa-alert--validation` is not mapped), so the internal stylesheet must
-  supply it, and the root must carry at least one rule so it is in the
-  class list.
+- **Root and checklist classes need rules (C3, approved).**
+  `pathable-validation` (the root, which USWDS does not have),
+  `pathable-validation__checklist`, `pathable-validation__item` and
+  `pathable-validation__item--checked` must all be in
+  `dist/internal/validation.css`; the root must carry at least one rule so it
+  is in the class list. The draft uses no class of the checklist module and
+  no validation modifier on the alert (the public alert has none), so no
+  class is borrowed from another module; the alert's own public classes
+  (`pathable-alert`, `--info`, `__body`, `__heading`) are manifest classes.
+  The #1184 pull request settles the final names.
 - **Attribute names** the hydrated states add: `role` (also on the list),
   `aria-atomic`, `aria-labelledby`; all in the client-only fixtures.
   USWDS's `data-validation-status`, `data-validator`,
@@ -112,30 +120,39 @@ Existing steps reused: `the {example} example`,
 
 ## Check output
 
-`node packages/behaviour-harness/check.mjs <feature>` exited 1. No lint
-error and no ambiguous step. Undefined steps (15 lines, 5 distinct patterns):
-`the items of the … list read`, `I type … into the … field`,
-`I clear the … field`, `field has the value`,
-`live region says … within 2 seconds`. The two target tags are undeclared,
-as expected.
+Re-run on 2026-12-23, read-only, from `/home/user/styles`.
+
+With the approved steps (S1 to S24 and the `element` and `outside` parameter
+types) added to an in-memory copy of the registry
+(`scratchpad/tools/check-proposed.mjs`), only the expected undeclared-target
+errors remain: no step is undefined or ambiguous.
 
 ```text
-validation.feature:44: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
-validation.feature:49: undefined step "I type "R" into the "Access code" field": it matches no registry entry
-validation.feature:50: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status complete, Use at least one number status incomplete"": it matches no registry entry
-validation.feature:54: undefined step "I type "7" into the "Access code" field": it matches no registry entry
-validation.feature:55: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status complete"": it matches no registry entry
-validation.feature:59: undefined step "I type "River7" into the "Access code" field": it matches no registry entry
-validation.feature:60: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status complete, Use at least one number status complete"": it matches no registry entry
-validation.feature:61: undefined step "the "Access code requirements" live region says "Use at least one uppercase letter status complete. Use at least one number status complete." within 2 seconds": it matches no registry entry
-validation.feature:65: undefined step "I type "river" into the "Access code" field": it matches no registry entry
-validation.feature:66: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
-validation.feature:67: undefined step "the "Access code requirements" live region says "Use at least one uppercase letter status incomplete. Use at least one number status incomplete." within 2 seconds": it matches no registry entry
-validation.feature:71: undefined step "I type "River7" into the "Access code" field": it matches no registry entry
-validation.feature:72: undefined step "I clear the "Access code" field": it matches no registry entry
-validation.feature:73: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
-validation.feature:74: undefined step "the "Access code" field has the value """: it matches no registry entry
 validation.feature:1: @target:react-validation names no declared target
 validation.feature:1: @target:react-validation-controlled names no declared target
-exit=1
+```
+
+Against the current registry alone,
+`node packages/behaviour-harness/check.mjs validation.feature` reports 15
+undefined steps (each one an approved new step) and 0 ambiguous:
+
+```text
+validation.feature:45: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
+validation.feature:50: undefined step "I type "R" into the "Access code" field": it matches no registry entry
+validation.feature:51: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status complete, Use at least one number status incomplete"": it matches no registry entry
+validation.feature:55: undefined step "I type "7" into the "Access code" field": it matches no registry entry
+validation.feature:56: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status complete"": it matches no registry entry
+validation.feature:60: undefined step "I type "River7" into the "Access code" field": it matches no registry entry
+validation.feature:61: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status complete, Use at least one number status complete"": it matches no registry entry
+validation.feature:62: undefined step "the "Access code requirements" live region comes to say "Use at least one uppercase letter status complete. Use at least one number status complete."": it matches no registry entry
+validation.feature:66: undefined step "I type "river" into the "Access code" field": it matches no registry entry
+validation.feature:67: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
+validation.feature:68: undefined step "the "Access code requirements" live region comes to say "Use at least one uppercase letter status incomplete. Use at least one number status incomplete."": it matches no registry entry
+validation.feature:72: undefined step "I type "River7" into the "Access code" field": it matches no registry entry
+validation.feature:73: undefined step "I clear the "Access code" field": it matches no registry entry
+validation.feature:74: undefined step "the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"": it matches no registry entry
+validation.feature:75: undefined step "the "Access code" field has the value """: it matches no registry entry
+validation.feature:1: @target:react-validation names no declared target
+validation.feature:1: @target:react-validation-controlled names no declared target
+exit 1
 ```

@@ -5,13 +5,17 @@ Feature: Modal
   page inert, closing it with Escape, its close button, a footer button or a
   press outside it, returning focus to the opener, a forced-action modal that
   only its own buttons close, and the invariants every state must keep. The
-  opener is a button that names the dialog in aria-controls. A closed modal
-  stays in the page, hidden, so the dialog and its markup are always present.
-  The examples start closed, because an example renders with nothing focused
-  and an open modal holds focus: closed (a modal that can be closed, opened by
-  "Finish assessment") and forced-action-closed (a forced-action modal, opened
-  by "Withdraw consent"). The open fixtures default, large and forced-action
-  are the states the scenarios reach.
+  modal is a dialog element with the pathable-modal class, opened with
+  showModal, so the open dialog is in the top layer and its scrim is the
+  dialog's backdrop; there is no overlay wrapper. The opener is a button
+  beside the dialog that names it in aria-controls. A closed modal stays in
+  the page as a dialog without the open attribute, so the dialog and its
+  markup are always present. The examples start closed, because an example
+  renders with nothing focused and an open modal holds focus: closed (a modal
+  that can be closed, opened by "Finish assessment") and forced-action-closed
+  (a forced-action modal, opened by "Withdraw consent"). The open fixtures
+  default, large and forced-action are the states the scenarios reach; they
+  are client-only, because only showModal opens a modal dialog.
 
   References, cited for behaviour and not for code:
   - WAI-ARIA Authoring Practices, Dialog (Modal) Pattern:
