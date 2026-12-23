@@ -132,6 +132,59 @@ test('W2: a walk presses a dialog opener, and not one behind a modal', async ({
   expect(failures[0]).toContain('expected focus inside the open dialog')
 })
 
+// Not modal: the dialog makes the rest of the page inert until it closes.
+function inertDialog() {
+  document.body.innerHTML = `<main>
+    <button type="button" aria-controls="ask">Finish</button>
+    <dialog id="ask" aria-label="Submit?"><button type="button">Keep editing</button></dialog>
+  </main>`
+  const dialog = document.querySelector('dialog')
+  const opener = document.querySelector('button')
+  const close = () => {
+    opener.inert = false
+    dialog.close()
+  }
+  opener.addEventListener('click', () => {
+    opener.inert = true
+    dialog.show()
+  })
+  dialog.querySelector('button').addEventListener('click', close)
+  dialog.addEventListener('keydown', (event) => {
+    // One button: Tab keeps focus on it.
+    if (event.key === 'Tab') event.preventDefault()
+    if (event.key === 'Escape') close()
+  })
+}
+
+// Planted: Escape closes the dialog and leaves the page inert.
+function escapeLeavesInert() {
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      document.querySelector('dialog').close()
+    },
+    true,
+  )
+}
+
+test('W2: a walk presses an opener left inert after its dialog closes, and fails', async ({
+  page,
+}) => {
+  const steps = ['I press Escape']
+  const working = target(inertDialog)
+  // While the dialog is open the opener is inert, and no walk presses it.
+  expect(await walk(page, working, steps, HELD, 3)).toEqual([])
+  const broken = withFault(working, escapeLeavesInert)
+  const failures = await walk(page, broken, steps, HELD, 3)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('1. I press the "Finish" button')
+  expect(failures[0]).toContain('2. I press Escape')
+  expect(failures[0]).toContain('3. I press the "Finish" button')
+  expect(failures[0]).toContain('the step "I press the "Finish" button" failed')
+})
+
 function tooltip() {
   document.body.innerHTML = `<main style="padding: 40px">
     <button type="button" aria-describedby="tip">Save</button>

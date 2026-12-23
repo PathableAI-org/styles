@@ -568,8 +568,12 @@ Steps run through the registry's definitions, with the world
 button` (or `link`) for each button or link whose `aria-describedby` names a
     tooltip, and `I move the pointer away`.
 - **Unreachable presses.** On a page with a dialog opener, a walk does not try
-  a sequence past a press of a button that is inert or behind an open modal
-  dialog, which no user can make.
+  a sequence past a press of a button that no user can make: a visible element
+  with the role `dialog` is open that does not contain the button, and the
+  button is then inert (itself or an ancestor) or behind an open modal dialog.
+  With no visible dialog open, the press runs as any press does, and fails if
+  it cannot be made: on such a page, a shown button that cannot be clicked
+  within 5 seconds fails the walk.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.

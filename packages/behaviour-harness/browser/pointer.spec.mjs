@@ -242,6 +242,52 @@ function tooltipClosesUnderPointer() {
   tip.addEventListener('mouseenter', () => (tip.hidden = true))
 }
 
+// The button covers the viewport's top-left corner, with its panel below it.
+// Each press records where it landed and the two boxes as they were then.
+function cornerToggle() {
+  const toggle = document.querySelector('[aria-expanded]')
+  const list = document.querySelector('#list')
+  toggle.style.cssText =
+    'position: fixed; top: 0; left: 0; width: 100px; height: 40px'
+  list.style.cssText =
+    'position: fixed; top: 40px; left: 0; margin: 0; width: 200px; height: 100px'
+  window.presses = []
+  document.addEventListener(
+    'click',
+    (event) => {
+      const { clientX: x, clientY: y, target } = event
+      const inBox = (element) => {
+        const box = element.getBoundingClientRect()
+        return x >= box.left && x < box.right && y >= box.top && y < box.bottom
+      }
+      window.presses.push({
+        onPair: toggle.contains(target) || list.contains(target),
+        inButton: inBox(toggle),
+        inPanel: inBox(list),
+      })
+    },
+    true,
+  )
+}
+
+test('a press outside a panel misses a button that covers the corner', async ({
+  page,
+}) => {
+  const steps = [
+    'I press the "Languages" button',
+    'I press outside the "Languages" panel',
+    'the "Languages" panel is collapsed',
+  ]
+  expect(await run(page, [steps], withFault(pointer, cornerToggle))).toEqual([])
+  const presses = await page.evaluate(() => window.presses)
+  expect(presses).toHaveLength(2)
+  expect(presses[1]).toEqual({
+    onPair: false,
+    inButton: false,
+    inPanel: false,
+  })
+})
+
 // The dialog is not modal, and the rest of the page is made inert.
 function inertByHand() {
   const dialog = document.querySelector('dialog')

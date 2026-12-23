@@ -40,6 +40,9 @@ const KEY_STEPS = [
   'I press Shift+Tab',
 ]
 
+/** How long a walk waits for a button to be reachable, in milliseconds. */
+const PRESS_LIMIT = 5000
+
 /** The backend DOM node ids of the header cells of every table head. */
 async function headerCellIds(cdp) {
   const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
@@ -143,10 +146,11 @@ async function render(page, target, example, options, viewport) {
 }
 
 /**
- * Whether `text` presses a button that no user can reach now: it is inert, or
- * a modal dialog that does not hold it is open. A walk does not press it: the
- * click would wait for ever. Every state the rest of such a sequence could
- * reach is also reached without the press.
+ * Whether `text` presses a button that no user can reach now: a visible dialog
+ * that does not hold it is open, and it is inert or an open modal dialog does
+ * not hold it. A walk does not press it: the click would wait for ever. Every
+ * state the rest of such a sequence could reach is also reached without the
+ * press. With no dialog open, an inert button is a fault, and is pressed.
  */
 async function isBlocked(world, text, runner) {
   const { pattern, args } = runner.match(text)
@@ -157,13 +161,33 @@ async function isBlocked(world, text, runner) {
     includeHidden: true,
   })
   if ((await found.count()) !== 1) return false
-  return found.evaluate((element) => {
+  const dialogs = await world.page
+    .getByRole('dialog')
+    .filter({ visible: true })
+    .elementHandles()
+  return found.evaluate((element, open) => {
+    if (open.every((dialog) => dialog.contains(element))) return false
     const modals = [...document.querySelectorAll(':modal')]
     return (
       Boolean(element.closest('[inert]')) ||
       (modals.length > 0 && !modals.some((modal) => modal.contains(element)))
     )
+  }, dialogs)
+}
+
+/**
+ * Fails when `text` presses a shown button that cannot be clicked: the step's
+ * own click has no time limit, so the walk would report nothing.
+ */
+async function assertPressable(world, text, runner) {
+  const { pattern, args } = runner.match(text)
+  if (pattern !== 'I press the {string} button') return
+  const shown = world.page.getByRole('button', {
+    name: args[0].getValue(null),
+    exact: true,
   })
+  if ((await shown.count()) !== 1) return
+  await shown.click({ trial: true, timeout: PRESS_LIMIT })
 }
 
 /**
@@ -196,11 +220,11 @@ async function checkState(world, { invariants, runner, axe, contract }) {
 async function play(world, sequence, context) {
   for (const [index, text] of sequence.entries()) {
     try {
-      if (
-        context.opensDialogs &&
-        (await isBlocked(world, text, context.runner))
-      ) {
-        return { failure: null, blocked: true }
+      if (context.opensDialogs) {
+        if (await isBlocked(world, text, context.runner)) {
+          return { failure: null, blocked: true }
+        }
+        await assertPressable(world, text, context.runner)
       }
       await context.runner.run(world, text)
     } catch (error) {
