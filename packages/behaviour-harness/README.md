@@ -6,7 +6,8 @@ lints and checks [behaviour specifications](../../GLOSSARY.md) (the Gherkin
 registry and the declared conformance targets. Its checks run no
 browser; its runner and walks drive one through Playwright. Root scripts
 and CI call it. The workspaces that import it are `@pathableai/harness`,
-for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`), and the
+for the shared axe rules (`@pathableai/behaviour-harness/axe-rules`) and the
+declared targets (`@pathableai/behaviour-harness/targets`), and the
 root, for the oracle paths (`@pathableai/behaviour-harness/oracle`).
 
 It reads feature files with `@pathableai/behaviour-specification`, which owns
@@ -250,8 +251,20 @@ fixture supplies, and the harness's own browser self-tests
 same structure, classes and attributes as the fixtures, and
 [`reference.test.mjs`](reference.test.mjs) compares it with each fixture for
 that fixture's configuration. `defineTarget` in
-[`target.mjs`](target.mjs) validates the shape; [`targets.mjs`](targets.mjs)
-lists the declared targets.
+[`target.mjs`](target.mjs) validates the shape.
+
+Each component declares its targets in its own file in [`targets/`](targets/),
+such as `targets/accordion.mjs`; the reference target's file is
+`targets/reference.mjs`. Every `*.mjs` file directly in that folder exports a
+non-empty `targets` array of `defineTarget` results.
+[`targets.mjs`](targets.mjs) finds the files by itself and exports all their
+targets together. Importing it throws when a file has no targets, an entry is
+not a target or a name is declared twice.
+
+A target may also declare `clientModules`: those of its `modules` that hold
+client code (`'use client'`), each named once. The harness computes the
+modules the server-safe and packed-guidance checks allow from those of the
+`@pathableai/react` targets (`harness/client-modules.mjs`).
 
 The `react` and `react-controlled` targets run the same four examples against
 `@pathableai/react`'s `Accordion` in the built Storybook
@@ -320,8 +333,8 @@ JavaScript; target.mjs is an oracle path, so a person approves it.
 [`targets.mjs`](targets.mjs), that no behaviour specification tags, because it
 would never be run.
 
-A package joins by declaring targets through `defineTarget` in
-[`targets.mjs`](targets.mjs), with its `package`, and tagging the
+A package joins by declaring targets through `defineTarget` in a file in
+[`targets/`](targets/), with its `package`, and tagging the
 specification with `@target:<name>` for each.
 
 ## The oracle and its guard
@@ -330,17 +343,15 @@ The behaviour oracle is what every interactive implementation is judged
 against. [`oracle.mjs`](oracle.mjs), exported as
 `@pathableai/behaviour-harness/oracle`, lists its paths once, each with what it
 is: the behaviour specifications, the step registry and definitions,
-`walk-config.mjs`, `targets.mjs`, `target.mjs`, the React target listing
+`walk-config.mjs`, the target finder (`targets.mjs`), the target declarations
+(`targets/`), `target.mjs`, the React target listing
 (`react-target-names.mjs`), `axe-rules.mjs`, the
 mutation-testing configuration and the contract-check rules. The root's
 `guardrailPaths` spreads the list, so a person reviews every change to it.
 
 The behaviour code is the sorted union of the `modules` the declared targets
-name (`behaviourCode` in [`target.mjs`](target.mjs)). The `react` and
-`react-controlled` targets name `Accordion.tsx`, `AccordionButton.tsx` and
-`AccordionPanel.tsx`, not the server-safe `AccordionItem.tsx`. The
-`react-button` and `react-button-controlled` targets name `Button.tsx` and
-`ButtonToggle.tsx`.
+name (`behaviourCode` in [`target.mjs`](target.mjs)). Each component's file in
+[`targets/`](targets/) says which modules its targets name.
 
 [`oracle-guard.mjs`](oracle-guard.mjs) decides the `Oracle guard` check: a pull
 request that changes an oracle path and behaviour code together is flagged and

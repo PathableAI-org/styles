@@ -32,6 +32,10 @@ export const oraclePaths = [
   },
   {
     pattern: 'packages/behaviour-harness/targets.mjs',
+    kind: 'conformance target discovery',
+  },
+  {
+    pattern: 'packages/behaviour-harness/targets/',
     kind: 'conformance target declarations',
   },
   {

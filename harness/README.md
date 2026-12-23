@@ -32,7 +32,9 @@ styles implementation.
 ## Exports
 
 Another workspace imports a harness module only through a role-named subpath:
-`./axe`, `./client-modules` (the React modules allowed to hold client code) and
+`./axe`, `./client-modules` (the React modules allowed to hold client code,
+computed from the `clientModules` of the `@pathableai/react` targets in
+[`targets/`](../packages/behaviour-harness/targets/)) and
 `./modules`. The utility-class rules, the claims declaration rules,
 the CSS module helpers and the React example rendering core the harness uses
 now come from `@pathableai/component-docs`, which exports them.

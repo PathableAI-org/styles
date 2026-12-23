@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
+import { ALLOWED_CLIENT_MODULES } from '@pathableai/harness/client-modules'
 import {
   checkPackedGuidance,
   frontmatterProblem,
@@ -25,12 +26,7 @@ const button = '# Button\n\n[Back](../../SKILL.md)\n'
 const className = '# className\n'
 const base = 'agent-guidance/pathable-react'
 const stylesVersion = '1.2.3'
-const clientModules = [
-  'dist/components/Accordion/Accordion.js',
-  'dist/components/Accordion/AccordionButton.js',
-  'dist/components/Accordion/AccordionPanel.js',
-  'dist/components/Button/ButtonToggle.js',
-]
+const clientModules = ALLOWED_CLIENT_MODULES
 
 function baseline() {
   return {
@@ -549,12 +545,16 @@ test('reports a use client directive in a packed module that is not allowed', as
 })
 
 test('reports an allowed client module that lost its directive', async () => {
+  const [lost] = clientModules
   const problems = await run((input) => {
-    input.react[clientModules[2]] = 'export {}\n'
+    input.react[lost] = 'export {}\n'
   })
   assertReports(
     problems,
-    /no 'use client' directive in dist\/components\/Accordion\/AccordionPanel\.js/u,
+    new RegExp(
+      `no 'use client' directive in ${lost.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')}`,
+      'u',
+    ),
   )
 })
 

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFixtures } from '@pathableai/fixtures'
 import { accordionMarkup } from './reference/accordion.mjs'
-import { accordionFixtureConfigurations, reference } from './targets.mjs'
+import { accordionFixtureConfigurations } from './targets/accordion.mjs'
+import { reference } from './targets/reference.mjs'
 
 /**
  * The structure of a piece of accordion markup: its tags in order, each open

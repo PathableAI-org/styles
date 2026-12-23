@@ -5,7 +5,7 @@ import { readFixtures } from '@pathableai/fixtures'
 import { loadFeature } from '../feature.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { createMarkupContract } from '../markup-contract.mjs'
-import { reference } from '../targets.mjs'
+import { reference } from '../targets/reference.mjs'
 import { withFault } from './plant-fault.mjs'
 
 // The faults are planted on the declared reference target, over the canonical

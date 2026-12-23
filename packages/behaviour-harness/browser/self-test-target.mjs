@@ -2,7 +2,7 @@
  * The harness's self-test target: the generated reference accordion markup
  * (`reference/accordion.mjs`) with the reference behaviour, under the example
  * names the harness's own browser tests use. The repository specification runs
- * on the declared reference target (`targets.mjs`), whose examples are the
+ * on the declared reference target (`targets/reference.mjs`), whose examples are the
  * canonical fixtures; these tests exercise the harness itself.
  */
 

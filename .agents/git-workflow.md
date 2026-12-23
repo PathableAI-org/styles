@@ -493,8 +493,8 @@ review from them, because required code-owner review is off:
 - the behaviour oracle, listed once in
   `packages/behaviour-harness/oracle.mjs` and spread into `guardrailPaths`:
   the behaviour specifications (`components/pages/*.feature`), the step
-  registry and definitions, `walk-config.mjs`, `targets.mjs`, `target.mjs`,
-  the React target listing (`react-target-names.mjs`), `axe-rules.mjs`, the
+  registry and definitions, `walk-config.mjs`, `targets.mjs`, `targets/`,
+  `target.mjs`, the React target listing (`react-target-names.mjs`), `axe-rules.mjs`, the
   mutation-testing configuration and the contract-check rules; and the
   oracle's own files, `oracle.mjs` and `oracle-guard.mjs`
 
