@@ -1,7 +1,9 @@
 // Entry point for @pathableai/react
 //
-// This module loads no CSS, and no component imports any. Applications import
-// `@pathableai/react/styles.css` once for the base, component and utility CSS.
+// This module loads no CSS. Applications import `@pathableai/react/styles.css`
+// once for the base, component and utility CSS. No component imports styles
+// component CSS; one with an internal styles implementation imports its own
+// internal stylesheet.
 
 // Export official components
 export { TextInput } from './components/TextInput/index.js'

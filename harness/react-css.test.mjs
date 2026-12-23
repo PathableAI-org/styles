@@ -234,31 +234,6 @@ test('a component importing utility CSS fails naming both', async () => {
   ])
 })
 
-test('examples of a component needing different files pass', async () => {
-  const moduleDir = makeModuleDir()
-  makePackage(moduleDir, {
-    'index.js': `import { createElement } from 'react'
-export function Box({ card }) {
-  return createElement('p', { className: card ? 'pathable-card' : 'pathable-button' }, 'x')
-}
-`,
-  })
-  const root = join(scratch, `root-${(counter += 1)}`)
-  mkdirSync(join(root, 'thing'), { recursive: true })
-  writeFileSync(
-    join(root, 'thing', 'plain.jsx'),
-    `import { Box } from '@pathableai/react'\n<Box />`,
-  )
-  writeFileSync(
-    join(root, 'thing', 'card.jsx'),
-    `import { Box } from '@pathableai/react'\n<Box card />`,
-  )
-  writeFileSync(join(root, 'thing', 'plain.html'), '<p>x</p>')
-  writeFileSync(join(root, 'thing', 'card.html'), '<p>x</p>')
-  const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
-  assert.deepEqual(result, { checked: 2, errors: [], examples: 2 })
-})
-
 test('with no examples the check passes and renders nothing', async () => {
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
@@ -323,8 +298,11 @@ const internalClasses = new Map([
 const internalComponent = (name, className, imports = []) =>
   `import '@pathableai/styles/dist/internal/widget.css'\n${component(name, className, imports)}`
 
-/** Writes the internal stylesheet into the fake styles package of a run. */
-async function runInternal(files, example) {
+/**
+ * Writes the internal stylesheet into the fake styles package of a run, then
+ * checks the examples against it, one for each of `examples`.
+ */
+async function runInternal(files, ...examples) {
   const moduleDir = makeModuleDir()
   const internalDir = join(
     moduleDir,
@@ -353,8 +331,10 @@ async function runInternal(files, example) {
   makePackage(moduleDir, files)
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
-  writeFileSync(join(root, 'thing', 'state.jsx'), example)
-  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
+  for (const [index, example] of examples.entries()) {
+    writeFileSync(join(root, 'thing', `state-${index}.jsx`), example)
+    writeFileSync(join(root, 'thing', `state-${index}.html`), '<p>x</p>')
+  }
   return checkReactCss(['thing'], {
     root,
     moduleDir,
@@ -391,4 +371,24 @@ test('a component importing an internal stylesheet nobody needs still fails', as
   assert.deepEqual(errors, [
     'Widget: imports internal/widget.css, which none of its examples need',
   ])
+})
+
+test('an internal stylesheet needed by only one example of a component passes', async () => {
+  const files = {
+    'index.js': `import '@pathableai/styles/dist/internal/widget.css'
+import { createElement } from 'react'
+export function Box({ widget }) {
+  return createElement('p', { className: widget ? 'pathable-widget' : 'other' }, 'x')
+}
+`,
+  }
+  const widget = `import { Box } from '@pathableai/react'\n<Box widget />`
+  const plain = useExample('Box')
+  for (const examples of [
+    [widget, plain],
+    [plain, widget],
+  ]) {
+    const result = await runInternal(files, ...examples)
+    assert.deepEqual(result, { checked: 2, errors: [], examples: 2 })
+  }
 })

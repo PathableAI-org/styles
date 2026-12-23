@@ -13,6 +13,6 @@ Each of these is expected behaviour of the React package, and a break is a bug.
 <!-- /interactive -->
 
 - **Resolved references**: every generated ID is unique on the page and every generated ARIA or label reference resolves to the intended element.
-- **CSS coverage and order**: the root stylesheet brings in every component's styles CSS once, in the order of the styles CSS manifest, so the component renders the same whatever order components are exported or imported in.
+- **CSS coverage and order**: the root stylesheet brings in every component's styles CSS once, in the order of the styles CSS manifest, so the component renders the same whatever order components are exported or imported in. A component with an internal styles implementation also imports its own internal stylesheet, whose selectors only it uses.
 - **Version-matched guidance**: the installed guidance for the component is generated from its component page and React examples at that version.
 - **Supported React versions**: the package declares the React versions it supports, and each one is tested.

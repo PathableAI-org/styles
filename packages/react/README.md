@@ -16,12 +16,14 @@ root layout or entry module):
 import '@pathableai/react/styles.css'
 ```
 
-The root stylesheet loads all the CSS of the `@pathableai/styles` copy that
+The root stylesheet loads the CSS of the `@pathableai/styles` copy that
 `@pathableai/react` resolves: the base CSS (tokens and font faces), then every
 component's CSS in the order of the styles CSS manifest, then the utility CSS.
-Components import no CSS, so leaving out the root import is an error:
-components render without styles. A component renders the same whatever order
-components are exported or imported in.
+No component imports styles component CSS; the one exception is a component with
+an internal styles implementation, which imports its own internal stylesheet.
+Leaving out the root import is an error: components render without styles. A
+component renders the same whatever order components are exported or imported
+in.
 
 Every application ships the CSS of every component, including those it does not
 use. The package declares only `styles.css` as having side effects, so bundlers

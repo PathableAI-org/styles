@@ -32,8 +32,9 @@ import '@pathableai/react/styles.css'
 
 It loads the base CSS (tokens and font faces), every component's CSS in the
 order of the styles CSS manifest, and the utility CSS. No component imports
-CSS, so import no component stylesheet yourself; leaving out the root import is
-an error.
+styles component CSS; the one exception is a component with an internal styles
+implementation, which imports its own internal stylesheet. Import no component
+stylesheet yourself; leaving out the root import is an error.
 
 Do not add `@pathableai/styles` to the application's dependencies or import
 its stylesheets. `@pathableai/react` depends on the styles version its
@@ -91,7 +92,7 @@ node -p "require.resolve('@pathableai/styles/components/SKILL.md', { paths: [req
 Its component, token and utility pages sit beside it in `components/`, and the
 brand rules in `BRAND_RULES.md` at the package root. Follow the brand rules
 whenever you choose colours, type or layout. Skip its instructions for loading
-the CSS: the root stylesheet and the components load it.
+the CSS: the root stylesheet loads it.
 
 <!-- /package -->
 

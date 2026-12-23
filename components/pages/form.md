@@ -111,8 +111,9 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- package: react -->
 
-Import `Form` from `@pathableai/react`. It imports its own stylesheet, so the
-application loads no other CSS for it:
+Import `Form` from `@pathableai/react`. Its CSS comes from the
+root stylesheet `@pathableai/react/styles.css`, so the application loads no other
+CSS for it:
 
 ```tsx
 import { Form } from '@pathableai/react'
