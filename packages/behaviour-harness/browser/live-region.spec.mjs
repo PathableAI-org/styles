@@ -313,12 +313,13 @@ test('comes to say passes on a text shown only for a moment', async ({
   expect(await runComes(page, { delay: 500, shown: 5 })).toEqual([])
 })
 
-// "Save" writes "Saved" while CSS keeps the region hidden, and an animation
-// shows it later, with no further change to the DOM.
+// "Save" writes "Saved" while CSS keeps the region hidden. An animation then
+// shows it for 300 ms and hides it again before the time runs out, with no
+// further change to the DOM, so only a repeated look can see it.
 function shownByCss() {
   document.body.innerHTML = `<style>
-      [role="status"].saved { visibility: hidden; animation: show 0s 300ms forwards }
-      @keyframes show { to { visibility: visible } }
+      [role="status"].saved { visibility: hidden; animation: show 300ms 300ms }
+      @keyframes show { from, to { visibility: visible } }
     </style>
     <main><h1>Delayed</h1><button type="button">Save</button><div role="status" aria-label="Updates">Waiting</div></main>`
   const region = document.querySelector('[role="status"]')

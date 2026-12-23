@@ -355,7 +355,7 @@ export const registry = [
     pattern: 'the {string} live region comes to say {string}',
     kind: 'assertion',
     meaning:
-      "As `the {string} live region says {string}`, but it passes as soon as the region says that text at any moment within 2 seconds, and fails with the region's last text when the time runs out. The bound is in the meaning only.",
+      "As `the {string} live region says {string}`, but it passes as soon as the region says that text at any moment within 2 seconds, and fails with the region's last text when the time runs out. A change made by CSS alone, with no DOM change, is looked for only every 50 ms, so one that lasts less than that can be missed. The bound is in the meaning only.",
   },
   {
     pattern: 'the items of the {string} list read {string}',

@@ -183,8 +183,9 @@ shows that the steps pass on working live regions and fail when the behaviour
 they check is broken.
 
 `the "<name>" live region comes to say "<text>"` waits up to 2 seconds for the
-region to say the text, for a component that updates it after a pause. The
-same self-test covers it.
+region to say the text, for a component that updates it after a pause. A change
+made by CSS alone, with no DOM change, is looked for only every 50 ms, so one
+that lasts less than that can be missed. The same self-test covers the step.
 
 ### Text fields
 

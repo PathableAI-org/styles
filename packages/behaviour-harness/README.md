@@ -162,9 +162,12 @@ duplicated, or it loses its live-region role.
 `the "<name>" live region comes to say "<text>"` is the waiting form of
 `says`: it passes as soon as the region says that text at any moment within 2
 seconds, and fails with the region's last text when the time runs out. The
-bound is part of the step's meaning, so no specification states a timing.
-`live-region.spec.mjs` shows that it passes on a text written late or shown only
-for a moment, and fails on one written after the time runs out.
+bound is part of the step's meaning, so no specification states a timing. A
+change made by CSS alone, with no DOM change, is looked for only every 50 ms, so
+one that lasts less than that, such as a region shown for a shorter time, can be
+missed. `live-region.spec.mjs` shows that it passes on a text written late or
+shown only for a moment, and on a region that CSS alone shows for a while, and
+fails on a text written after the time runs out.
 
 ### Text fields
 
