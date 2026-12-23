@@ -1,0 +1,162 @@
+<!-- description: The calendar showing the months, with June selected. -->
+<label class="pathable-label" for="date-picker-month-selection-input"
+  >Appointment date</label
+>
+<span class="pathable-hint" id="date-picker-month-selection-hint"
+  >mm/dd/yyyy</span
+>
+<div class="pathable-date-picker">
+  <div class="pathable-date-picker__wrapper">
+    <input
+      class="pathable-input pathable-date-picker__external-input"
+      id="date-picker-month-selection-input"
+      type="text"
+      autocomplete="off"
+      aria-describedby="date-picker-month-selection-hint"
+      value="06/15/2026"
+    />
+    <button
+      type="button"
+      class="pathable-date-picker__button"
+      aria-label="Toggle calendar"
+      aria-haspopup="dialog"
+      aria-expanded="true"
+      aria-controls="date-picker-month-selection-calendar"
+    ></button>
+    <div
+      class="pathable-date-picker__calendar"
+      id="date-picker-month-selection-calendar"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose date"
+    >
+      <div class="pathable-date-picker__calendar__month-picker">
+        <table
+          class="pathable-date-picker__calendar__table"
+          role="grid"
+          aria-label="Months"
+        >
+          <tbody>
+            <tr>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="0"
+                >
+                  January
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="1"
+                >
+                  February
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="2"
+                >
+                  March
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="3"
+                >
+                  April
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="4"
+                >
+                  May
+                </button>
+              </td>
+              <td aria-selected="true">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="5"
+                >
+                  June
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="6"
+                >
+                  July
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="7"
+                >
+                  August
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="8"
+                >
+                  September
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="9"
+                >
+                  October
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="10"
+                >
+                  November
+                </button>
+              </td>
+              <td aria-selected="false">
+                <button
+                  type="button"
+                  class="pathable-date-picker__calendar__month"
+                  data-value="11"
+                >
+                  December
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pathable-sr-only" role="status"></div>
+  </div>
+</div>
