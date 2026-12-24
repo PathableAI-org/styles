@@ -35,9 +35,11 @@ $gap: units(1.5);
 // on the page at larger text sizes.
 // USWDS deviation DEV-tooltip-1.
 // USWDS deviation DEV-tooltip-2.
+// The text takes the brand body font. USWDS deviation DEV-tooltip-5.
 .pathable-tooltip__body {
   @extend .usa-tooltip__body;
 
+  font-family: var(--pathable-font-body);
   display: block;
   opacity: 1;
   box-sizing: border-box;
@@ -52,64 +54,151 @@ $gap: units(1.5);
 }
 
 // USWDS positions the body with inline styles written by its script. Here the
-// modifier class places it. USWDS deviation DEV-tooltip-3.
-.pathable-tooltip__body:not(
-  .pathable-tooltip__body--bottom,
-  .pathable-tooltip__body--left,
-  .pathable-tooltip__body--right
-) {
-  bottom: calc(100% + #{$gap});
-  left: 50%;
-  translate: -50% 0;
-
-  // The transparent strip that lets the pointer cross to the body. It is set
-  // here because extending usa-tooltip__body--top would also give this selector
-  // USWDS's `display: none`, which would outweigh the rule above.
-  &::before {
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: $gap;
-  }
-}
-
+// modifier class names the side. USWDS deviation DEV-tooltip-3.
 .pathable-tooltip__body--bottom {
   @extend .usa-tooltip__body--bottom;
-
-  top: calc(100% + #{$gap});
-  left: 50%;
-  translate: -50% 0;
-
-  &::before {
-    height: $gap;
-  }
 }
 
 .pathable-tooltip__body--left {
   @extend .usa-tooltip__body--left;
-
-  top: 50%;
-  right: calc(100% + #{$gap});
-  // The percentage is of the wrapper, so this is the width beside the button.
-  max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
-  translate: 0 -50%;
-
-  &::before {
-    width: $gap;
-  }
 }
 
 .pathable-tooltip__body--right {
   @extend .usa-tooltip__body--right;
+}
 
-  top: 50%;
-  left: calc(100% + #{$gap});
-  // The percentage is of the wrapper, so this is the width beside the button.
-  max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
-  translate: 0 -50%;
+// With CSS anchor positioning, the named side is the preferred one: the body
+// takes the opposite side, then below, when the viewport would clip it.
+// `anchor-scope` keeps each tooltip to its own button. USWDS deviation
+// DEV-tooltip-3.
+@supports (anchor-scope: all) and (position-area: top) {
+  .pathable-tooltip {
+    anchor-scope: --pathable-tooltip-trigger;
+  }
 
-  &::before {
-    width: $gap;
+  .pathable-tooltip__trigger {
+    anchor-name: --pathable-tooltip-trigger;
+  }
+
+  // The width is what the chosen side gives. Words break only when one is wider
+  // than the viewport: `anywhere` would let a narrow side squeeze the body
+  // instead of moving it.
+  .pathable-tooltip__body {
+    position: fixed;
+    position-anchor: --pathable-tooltip-trigger;
+    position-area: top;
+    position-try-fallbacks:
+      top span-right,
+      top span-left,
+      bottom,
+      bottom span-right,
+      bottom span-left;
+    inset: auto;
+    margin: $gap;
+    width: auto;
+    max-width: min(#{units('mobile')}, calc(100vw - 2 * #{$gap}));
+    overflow-wrap: break-word;
+  }
+
+  .pathable-tooltip__body--bottom {
+    position-area: bottom;
+    position-try-fallbacks:
+      bottom span-right,
+      bottom span-left,
+      top,
+      top span-right,
+      top span-left;
+  }
+
+  .pathable-tooltip__body--left {
+    position-area: left;
+    position-try-fallbacks:
+      right,
+      bottom,
+      bottom span-right,
+      bottom span-left;
+  }
+
+  .pathable-tooltip__body--right {
+    position-area: right;
+    position-try-fallbacks:
+      left,
+      bottom,
+      bottom span-right,
+      bottom span-left;
+  }
+
+  // The side is not known to the stylesheet, so the transparent strip that lets
+  // the pointer cross surrounds the body. It lies behind the text.
+  .pathable-tooltip__body::before {
+    inset: calc(-1 * #{$gap});
+    width: auto;
+    height: auto;
+    z-index: -1;
+  }
+
+  // The arrow is drawn for the named side only, and the stylesheet cannot tell
+  // which side the browser chose, so the body has no arrow here.
+  .pathable-tooltip__body::after {
+    display: none;
+  }
+}
+
+// Without it, the body stays on the side its modifier names. USWDS deviation
+// DEV-tooltip-3.
+@supports not ((anchor-scope: all) and (position-area: top)) {
+  .pathable-tooltip__body:not(
+    .pathable-tooltip__body--bottom,
+    .pathable-tooltip__body--left,
+    .pathable-tooltip__body--right
+  ) {
+    bottom: calc(100% + #{$gap});
+    left: 50%;
+    translate: -50% 0;
+
+    // The transparent strip that lets the pointer cross to the body. It is set
+    // here because extending usa-tooltip__body--top would also give this selector
+    // USWDS's `display: none`, which would outweigh the rule above.
+    &::before {
+      top: 100%;
+      right: 0;
+      left: 0;
+      height: $gap;
+    }
+  }
+
+  .pathable-tooltip__body--bottom {
+    top: calc(100% + #{$gap});
+    left: 50%;
+    translate: -50% 0;
+
+    &::before {
+      height: $gap;
+    }
+  }
+
+  .pathable-tooltip__body--left {
+    top: 50%;
+    right: calc(100% + #{$gap});
+    // The percentage is of the wrapper, so this is the width beside the button.
+    max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
+    translate: 0 -50%;
+
+    &::before {
+      width: $gap;
+    }
+  }
+
+  .pathable-tooltip__body--right {
+    top: 50%;
+    left: calc(100% + #{$gap});
+    // The percentage is of the wrapper, so this is the width beside the button.
+    max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
+    translate: 0 -50%;
+
+    &::before {
+      width: $gap;
+    }
   }
 }
 

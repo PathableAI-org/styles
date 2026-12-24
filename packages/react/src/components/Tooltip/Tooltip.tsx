@@ -30,7 +30,7 @@ export type TooltipProps = Omit<
     children: ReactNode
     /** The tooltip's text, which describes the button. */
     content: string
-    /** The side of the button the tooltip opens on. */
+    /** The side of the button the tooltip prefers to open on. */
     position?: 'top' | 'bottom' | 'left' | 'right'
     /** Utility classes added after the component classes on the button. */
     className?: string

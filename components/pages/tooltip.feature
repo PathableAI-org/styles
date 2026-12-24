@@ -30,10 +30,12 @@ Feature: Tooltip
     and toggles aria-hidden with an opacity transition; the hidden attribute is
     DOM state the steps observe, and it keeps the closed tooltip out of the
     accessibility tree while aria-describedby still reads its text.
-  - The tooltip keeps the side its placement modifier names and is not moved
-    when the viewport would clip it. USWDS measures the viewport and moves the
-    tooltip with inline styles; inline styles break the markup contract, and
-    placement is viewport behaviour outside the step vocabulary.
+  - The tooltip opens on the side its placement modifier names, and the
+    stylesheet may move it to another side where the browser supports CSS
+    anchor positioning; the steps do not observe placement. USWDS measures the
+    viewport and moves the tooltip with inline styles; inline styles break the
+    markup contract, and placement is viewport behaviour outside the step
+    vocabulary.
   - The trigger must be a button, and the tooltip never replaces its name.
     USWDS turns any element with a title into a trigger and adds tabindex to
     it; a button is focusable already, and a tooltip that named the control

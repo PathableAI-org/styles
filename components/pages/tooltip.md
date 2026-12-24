@@ -18,7 +18,7 @@ react:
     - name: content
       description: The tooltip's text, which describes the button. Required.
     - name: position
-      description: The side of the button the tooltip opens on, `top` (the default), `bottom`, `left` or `right`.
+      description: The side of the button the tooltip prefers to open on, `top` (the default), `bottom`, `left` or `right`.
     - name: className
       description: Utility classes added after the component classes on the button.
     - name: ref
@@ -87,8 +87,10 @@ The component also keeps the following, beside the specified behaviour:
 - It opens at once, with no delay, and stays open while the button has focus,
   even when the pointer leaves it.
 - A closed tooltip has the `hidden` attribute.
-- It keeps the side `position` names. It is not moved when the viewport would
-  cut it off.
+- The side `position` names is the preferred one. Where the browser supports
+  CSS anchor positioning, a tooltip the viewport would cut off moves to the
+  opposite side, then below the button, and one above or below the button can
+  also shift sideways. Other browsers keep the named side.
 - The trigger is always a `button` with `type="button"`, and the tooltip's text
   is its own content, which the server renders.
 - It has no prop that holds the open state: `open`, `defaultOpen` and
@@ -106,5 +108,6 @@ The component also keeps the following, beside the specified behaviour:
 ## The consumer owns
 
 - The button's content and the tooltip's text.
-- Room on the page for the tooltip on the side `position` names.
+- Room on the page for the tooltip on the side `position` names, in browsers
+  without CSS anchor positioning.
 - What pressing the button does.
