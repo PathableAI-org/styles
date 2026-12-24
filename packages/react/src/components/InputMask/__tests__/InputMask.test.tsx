@@ -142,11 +142,32 @@ describe('InputMask after hydration', () => {
   it('keeps the caret where the user edits in the middle', () => {
     render(<InputMask label="Phone number" mask={PHONE} />)
     type('555012')
+    // A "9" typed before the separator: the separator moves before it.
     fireEvent.change(field(), {
-      target: { value: '5955-012', selectionStart: 2, selectionEnd: 2 },
+      target: { value: '5559-012', selectionStart: 4, selectionEnd: 4 },
     })
-    expect(field().value).toBe('595-501-2')
-    expect(field().selectionStart).toBe(2)
+    expect(field().value).toBe('555-901-2')
+    expect(field().selectionStart).toBe(5)
+  })
+
+  it.each([
+    ['uncontrolled', { defaultValue: '555' }],
+    ['controlled', { value: '555' }],
+  ])('reports nothing for a refused character when %s', (_mode, state) => {
+    const onValueChange = vi.fn()
+    render(
+      <InputMask
+        label="Phone number"
+        mask={PHONE}
+        onValueChange={onValueChange}
+        {...state}
+      />,
+    )
+    type('555a')
+    expect(field().value).toBe('555')
+    type('555-')
+    expect(field().value).toBe('555')
+    expect(onValueChange).not.toHaveBeenCalled()
   })
 
   it('starts from a formatted defaultValue and reports each change', () => {

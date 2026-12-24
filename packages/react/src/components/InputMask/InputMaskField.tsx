@@ -233,7 +233,8 @@ export function InputMaskField({
         onChange={(event: ChangeEvent<HTMLInputElement>) => {
           const formatted = writeValue(event.target, charset)
           onChange?.(event)
-          setState(formatted)
+          // A dropped character leaves the value as it was: nothing changed.
+          if (formatted !== current) setState(formatted)
         }}
       />
     </span>
