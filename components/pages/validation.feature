@@ -72,6 +72,7 @@ Feature: Validation
     When I type "River7" into the "Access code" field
     And I clear the "Access code" field
     Then the items of the "Access code requirements" list read "Use at least one uppercase letter status incomplete, Use at least one number status incomplete"
+    And the "Access code requirements" live region comes to say "Use at least one uppercase letter status incomplete. Use at least one number status incomplete."
     And the "Access code" field has the value ""
 
   @invariant
