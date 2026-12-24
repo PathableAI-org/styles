@@ -12,25 +12,15 @@
 
 @use 'usa-character-count/src/styles';
 
-// USWDS has no rule for its root, field and screen reader status classes: its
-// script finds elements by them. They are all block boxes where the markup puts
-// them, so saying so changes nothing and gives each class a selector.
+// USWDS has no rule for its root, field, message and screen reader status
+// classes: its script finds elements by them. They are all block boxes where
+// the markup puts them, so saying so changes nothing and gives each class a
+// selector.
 .pathable-character-count,
 .pathable-character-count__field,
+.pathable-character-count__message,
 .pathable-character-count__sr-status {
   display: block;
-}
-
-// Before the script runs, the message states the limit under the field. USWDS
-// leaves it to the page's body text; here it reads like the status that
-// replaces it once the script runs: hint text with the status's space above.
-// Once the script runs the message is visually hidden, and the rule leaves the
-// hidden box alone.
-.pathable-character-count__message:not(.pathable-sr-only) {
-  @extend %block-input-general;
-  display: block;
-  padding-top: units(0.5);
-  color: var(--pathable-on-dark-text, var(--pathable-color-text-muted));
 }
 
 .pathable-character-count__status {
