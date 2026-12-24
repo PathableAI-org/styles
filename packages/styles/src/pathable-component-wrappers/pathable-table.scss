@@ -23,6 +23,10 @@
 // The width and margin of the sorted header's arrow (DEV-table-1).
 $sort-arrow-space: 1.375rem;
 
+// How far the sort button reaches into the cell above and below its text to
+// keep a 24 px target (DEV-table-1).
+$sort-button-overhang: max(0px, (1.5rem - 1lh) / 2);
+
 .pathable-table {
   @extend .usa-table;
 
@@ -146,18 +150,19 @@ $sort-arrow-space: 1.375rem;
   display: inline-block;
   font: inherit;
   letter-spacing: inherit;
-  // The 24 px target is taller than the header's line, so it reaches into the
-  // cell's padding and the row keeps its height when the button appears.
-  margin: -0.125rem 0;
+  // The 24 px target can be taller than the header's line, so it reaches into
+  // the cell's padding. The padding and the equal negative margin cancel, so
+  // the text starts where plain header text does, on one line or several.
+  margin: calc(-1 * #{$sort-button-overhang}) 0;
   min-height: 1.5rem;
   // A minimum, not a width: a percentage width would not count towards the
   // column's size, so a narrow column would be cut under the text.
   min-width: max(1.5rem, 100%);
-  padding: 0;
+  padding: $sort-button-overhang 0;
   padding-inline-end: $sort-arrow-space;
   position: relative;
   text-align: start;
-  vertical-align: middle;
+  vertical-align: top;
   white-space: normal;
   word-spacing: inherit;
 

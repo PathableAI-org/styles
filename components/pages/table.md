@@ -509,7 +509,9 @@ in the scrolling container; see Composition.
 - Rows are sorted within each `<tbody>` whose children are all `<tr>`
   elements; write the rows there as `<tr>`, not as your own row components. A
   cell sorts by its `data-sort-value` if set, such as an ISO date, and by its
-  text otherwise. Numbers inside text compare by value and case is ignored.
+  text otherwise. Numbers inside text compare by value and case is ignored. A
+  cell whose text is not in its children, such as one your own component
+  renders from props, needs `data-sort-value`.
 - Other `<table>` attributes and `className` go to the `<table>`, not the
   scrolling container; `className` is added after the component classes.
 

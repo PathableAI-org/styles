@@ -10,7 +10,10 @@ import {
   type Ref,
   type TableHTMLAttributes,
 } from 'react'
-import { useControllableState } from '../../internal/controllable-state/controllable-state.js'
+import {
+  isDevelopment,
+  useControllableState,
+} from '../../internal/controllable-state/controllable-state.js'
 
 /** Which way a sorted column is ordered. */
 export type TableSortDirection = 'ascending' | 'descending'
@@ -214,7 +217,13 @@ export function TableSortable({
     }
     if (isTag(child, 'tbody') && hydrated && active) {
       const rows = sortedRows(child, active, collator)
-      return rows ? cloneElement(child, undefined, ...rows) : child
+      if (rows) return cloneElement(child, undefined, ...rows)
+      if (isDevelopment()) {
+        console.error(
+          'Table: a <tbody> was left unsorted because a child is not a <tr>. Write its rows as <tr> elements.',
+        )
+      }
+      return child
     }
     return child
   })

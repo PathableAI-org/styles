@@ -21,7 +21,7 @@ import { Table } from '@pathableai/react'
     </tr>
     <tr>
       <th scope="row">Linh Tran</th>
-      <td data-sort-value="2026-03-25T11:00">Mar 25, 11:00 am</td>
+      <td data-sort-value="2026-04-02T11:00">Apr 2, 11:00 am</td>
       <td>Benefits pending</td>
     </tr>
     <tr>

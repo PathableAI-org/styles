@@ -151,6 +151,35 @@ describe('Table sortable columns', () => {
     expect(sortStates(container)).toEqual(['descending', null, null])
   })
 
+  it('sorts ascending again on a press on a descending column', () => {
+    const { container } = render(
+      <Table
+        sortableColumns={[0]}
+        defaultSort={{ column: 0, direction: 'descending' }}
+      >
+        {head}
+        {body}
+      </Table>,
+    )
+    press('Name')
+    expect(sortStates(container)).toEqual(['ascending', null, null])
+    expect(names(container)).toEqual(['Al', 'Bo', 'Cy'])
+  })
+
+  it('ignores a defaultSort on a column that does not sort', () => {
+    const { container } = render(
+      <Table
+        sortableColumns={[0]}
+        defaultSort={{ column: 1, direction: 'ascending' }}
+      >
+        {head}
+        {body}
+      </Table>,
+    )
+    expect(names(container)).toEqual(['Cy', 'Al', 'Bo'])
+    expect(sortStates(container)).toEqual([null, null, null])
+  })
+
   it('moves the sort to another column, keeping equal values in order', () => {
     const { container } = render(
       <Table sortableColumns={[0, 1]} defaultSort={null}>
@@ -207,6 +236,32 @@ describe('Table sortable columns', () => {
     )
     press('Name')
     expect(names(container)).toEqual(['Zed', 'Aa'])
+  })
+
+  it('logs a development error for a body it leaves unsorted', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const Row = () => (
+        <tr>
+          <th scope="row">Aa</th>
+        </tr>
+      )
+      render(
+        <Table sortableColumns={[0]}>
+          {head}
+          <tbody>
+            <Row />
+          </tbody>
+        </Table>,
+      )
+      expect(consoleError).not.toHaveBeenCalled()
+      press('Name')
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringMatching(/^Table: a <tbody> was left unsorted/),
+      )
+    } finally {
+      consoleError.mockRestore()
+    }
   })
 
   it('follows sort, reports each press and does not change by itself', () => {

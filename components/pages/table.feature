@@ -46,6 +46,14 @@ Feature: Table
     Then the "Participant" column is sorted descending
     And the cells of the "Participant" column read "Samuel Reyes, Maria Alvarez, Linh Tran, James Okafor"
 
+  Scenario: A third press sorts the column ascending again
+    Given the "sortable" example
+    When I press the "Participant" button
+    And I press the "Participant" button
+    And I press the "Participant" button
+    Then the "Participant" column is sorted ascending
+    And the cells of the "Participant" column read "James Okafor, Linh Tran, Maria Alvarez, Samuel Reyes"
+
   Scenario: Sorting another column moves the sort to it
     Given the "sortable" example
     When I press the "Participant" button
