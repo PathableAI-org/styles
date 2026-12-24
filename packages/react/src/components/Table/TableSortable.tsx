@@ -4,6 +4,8 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useEffect,
+  useRef,
   useSyncExternalStore,
   type ReactElement,
   type ReactNode,
@@ -103,6 +105,11 @@ function elementsOf(node: ReactNode): ElementWithChildren[] {
   )
 }
 
+/** Whether every element child of a body is a `<tr>`. */
+function hasOnlyRows(body: ElementWithChildren): boolean {
+  return elementsOf(body.props.children).every((row) => isTag(row, 'tr'))
+}
+
 /**
  * The rows of a body in the order of the sort, equal values keeping their
  * order; or `null` when the body holds anything other than `<tr>` elements,
@@ -113,8 +120,8 @@ function sortedRows(
   sort: TableSort,
   collator: Intl.Collator,
 ): ReactNode[] | null {
+  if (!hasOnlyRows(body)) return null
   const rows = elementsOf(body.props.children)
-  if (!rows.every((row) => isTag(row, 'tr'))) return null
   const keyed = rows.map((row, index) => ({
     row,
     index,
@@ -218,15 +225,25 @@ export function TableSortable({
     if (isTag(child, 'tbody') && hydrated && active) {
       const rows = sortedRows(child, active, collator)
       if (rows) return cloneElement(child, undefined, ...rows)
-      if (isDevelopment()) {
-        console.error(
-          'Table: a <tbody> was left unsorted because a child is not a <tr>. Write its rows as <tr> elements.',
-        )
-      }
       return child
     }
     return child
   })
+
+  const leftUnsorted =
+    hydrated &&
+    active !== null &&
+    elementsOf(children).some(
+      (child) => isTag(child, 'tbody') && !hasOnlyRows(child),
+    )
+  const warned = useRef(false)
+  useEffect(() => {
+    if (!leftUnsorted || warned.current || !isDevelopment()) return
+    warned.current = true
+    console.error(
+      'Table: a <tbody> was left unsorted because a child is not a <tr>. Write its rows as <tr> elements.',
+    )
+  }, [leftUnsorted])
 
   return <table {...attributes}>{content}</table>
 }

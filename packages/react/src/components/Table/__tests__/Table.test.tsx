@@ -264,6 +264,32 @@ describe('Table sortable columns', () => {
     }
   })
 
+  it('logs the unsorted-body error once across re-renders', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const Row = () => (
+        <tr>
+          <th scope="row">Aa</th>
+        </tr>
+      )
+      const table = () => (
+        <Table sortableColumns={[0]}>
+          {head}
+          <tbody>
+            <Row />
+          </tbody>
+        </Table>
+      )
+      const { rerender } = render(table())
+      press('Name')
+      press('Name')
+      rerender(table())
+      expect(consoleError).toHaveBeenCalledTimes(1)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
   it('follows sort, reports each press and does not change by itself', () => {
     const onSortChange = vi.fn()
     const table = (column: number | null) => (

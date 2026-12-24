@@ -152,7 +152,7 @@ $sort-button-overhang: max(0px, (1.5rem - 1lh) / 2);
   letter-spacing: inherit;
   // The 24 px target can be taller than the header's line, so it reaches into
   // the cell's padding. The padding and the equal negative margin cancel, so
-  // the text starts where plain header text does, on one line or several.
+  // the target adds nothing to where the text starts.
   margin: calc(-1 * #{$sort-button-overhang}) 0;
   min-height: 1.5rem;
   // A minimum, not a width: a percentage width would not count towards the
@@ -162,7 +162,10 @@ $sort-button-overhang: max(0px, (1.5rem - 1lh) / 2);
   padding-inline-end: $sort-arrow-space;
   position: relative;
   text-align: start;
-  vertical-align: top;
+  // Centred on the arrow after it, however many lines the text wraps to.
+  // `middle` centres on the x-height, so a single line sits under 1 px lower
+  // than plain header text, at up to 200 % text.
+  vertical-align: middle;
   white-space: normal;
   word-spacing: inherit;
 
