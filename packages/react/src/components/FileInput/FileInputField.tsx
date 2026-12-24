@@ -3,13 +3,14 @@
 import {
   useCallback,
   useEffect,
-  useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
+  type RefCallback,
 } from 'react'
 // The file input's classes are internal to `@pathableai/styles`: they are in no
 // CSS module or bundle, so the component imports their stylesheet itself.
@@ -44,11 +45,6 @@ const ICONS = new Map([
   ['doc', 'word'],
   ['docx', 'word'],
   ['pages', 'word'],
-  ['xls', 'excel'],
-  ['xlsx', 'excel'],
-  ['numbers', 'excel'],
-  ['mov', 'video'],
-  ['mp4', 'video'],
 ])
 
 function iconOf(name: string): string {
@@ -120,12 +116,51 @@ export function FileInputField({
   const [selection, setSelection] = useState(NOTHING)
   const [dragging, setDragging] = useState(false)
 
+  const description = fieldDescription({ id, hint, error })
+  const hasError = description.errorId !== undefined
+
   const input = useRef<HTMLInputElement>(null)
-  // The consumer's ref receives the same input.
-  useImperativeHandle(ref, () => input.current as HTMLInputElement, [])
+  // The files the input holds, and whether it has focus. Setting or clearing
+  // the error moves the field into or out of its error group, which makes a new
+  // input that has neither.
+  const held = useRef<FileList | null>(null)
+  const focused = useRef(false)
+
+  // The consumer's ref receives the same input, and follows a new one.
+  const attach = useCallback(
+    (node: HTMLInputElement) => {
+      input.current = node
+      let cleanup: ReturnType<RefCallback<HTMLInputElement>>
+      if (typeof ref === 'function') cleanup = ref(node)
+      else if (ref) ref.current = node
+      return () => {
+        input.current = null
+        if (typeof cleanup === 'function') cleanup()
+        else if (typeof ref === 'function') ref(null)
+        else if (ref) ref.current = null
+      }
+    },
+    [ref],
+  )
+
+  useLayoutEffect(() => {
+    const field = input.current
+    if (field === null) return
+    if ((held.current?.length ?? 0) > 0 && (field.files?.length ?? 0) === 0) {
+      field.files = held.current
+    }
+    if (
+      focused.current &&
+      field.ownerDocument.activeElement === field.ownerDocument.body
+    ) {
+      field.focus()
+    }
+  }, [hasError])
 
   const read = useCallback(() => {
-    if (input.current !== null) setSelection(readSelection(input.current))
+    if (input.current === null) return
+    setSelection(readSelection(input.current))
+    held.current = input.current.files
   }, [])
 
   // Files chosen before the page hydrated raised no change event.
@@ -135,13 +170,21 @@ export function FileInputField({
 
   // A form reset empties the field without a change event.
   useEffect(() => {
-    const field = input.current
-    if (field === null) return
-    const page = field.ownerDocument
+    const page = input.current?.ownerDocument
+    if (page === undefined) return
     let timer: ReturnType<typeof setTimeout> | undefined
     const handleReset = (event: Event) => {
+      const field = input.current
+      if (field === null || event.target !== field.form) return
       // The event comes before the values are reset.
-      if (event.target === field.form) timer = setTimeout(read)
+      timer = setTimeout(() => {
+        // A new input, made since the event, was given the files held before.
+        const current = input.current
+        if (!event.defaultPrevented && current !== null && current !== field) {
+          current.value = ''
+        }
+        read()
+      })
     }
     page.addEventListener('reset', handleReset, true)
     return () => {
@@ -154,8 +197,6 @@ export function FileInputField({
   const disabled = rest.disabled === true
   const { names, refused } = selection
   const selected = names.length > 0
-  const description = fieldDescription({ id, hint, error })
-  const hasError = description.errorId !== undefined
   const labelId = `${id}-label`
   const messageId = `${id}-message`
   const describedBy = mergeClasses(
@@ -265,13 +306,21 @@ export function FileInputField({
           ))}
           <input
             {...rest}
-            ref={input}
+            ref={attach}
             className={mergeClasses('pathable-file-input__input', className)}
             id={id}
             type="file"
             multiple={multiple}
             aria-invalid={hasError || refused ? true : undefined}
             aria-describedby={describedBy}
+            onFocus={(event) => {
+              focused.current = true
+              rest.onFocus?.(event)
+            }}
+            onBlur={(event) => {
+              focused.current = false
+              rest.onBlur?.(event)
+            }}
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
               read()
               onChange?.(event)

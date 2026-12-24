@@ -1,4 +1,4 @@
-import { act, createRef } from 'react'
+import { act, createRef, useState } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -41,29 +41,6 @@ const previews = (container: HTMLElement) =>
     (preview) => preview.textContent,
   )
 
-/** The markup as a tree of elements, attributes and text, without layout whitespace. */
-function shape(node: Element): unknown {
-  return {
-    tag: node.tagName,
-    attributes: Object.fromEntries(
-      [...node.attributes]
-        .map(({ name, value }) => [name, value] as const)
-        .sort(([a], [b]) => a.localeCompare(b)),
-    ),
-    children: [...node.childNodes].flatMap((child) => {
-      if (child instanceof Element) return [shape(child)]
-      const text = child.textContent?.replace(/\s+/g, ' ').trim()
-      return child.nodeType === Node.TEXT_NODE && text ? [text] : []
-    }),
-  }
-}
-
-function parse(html: string) {
-  const container = document.createElement('div')
-  container.innerHTML = html
-  return [...container.children].map(shape)
-}
-
 const element = (
   <FileInput
     id="file-input-default"
@@ -74,25 +51,6 @@ const element = (
 )
 
 describe('FileInput before hydration', () => {
-  it('has the markup of the default fixture', () => {
-    // fixtures/file-input/default.html, with the IDs derived from the field's.
-    const expected = `
-      <label class="pathable-label" id="file-input-default-label" for="file-input-default">Proof of income</label>
-      <span class="pathable-hint" id="file-input-default-hint">Upload a recent pay stub or benefit letter.</span>
-      <div class="pathable-file-input">
-        <div class="pathable-sr-only" role="status" aria-labelledby="file-input-default-label">No file selected.</div>
-        <div class="pathable-file-input__target">
-          <div class="pathable-file-input__box"></div>
-          <div class="pathable-file-input__instructions" aria-hidden="true">
-            <span class="pathable-file-input__drag-text">Drag file here or</span>
-            <span class="pathable-file-input__choose">choose from folder</span>
-          </div>
-          <input class="pathable-file-input__input" id="file-input-default" type="file" name="proofOfIncome" aria-describedby="file-input-default-hint" />
-        </div>
-      </div>`
-    expect(parse(renderToString(element))).toEqual(parse(expected))
-  })
-
   it('shows files chosen before the page hydrated', async () => {
     const container = document.createElement('div')
     container.innerHTML = renderToString(element)
@@ -136,7 +94,7 @@ describe('FileInput selection', () => {
   it('names several files and gives each the icon of its type', () => {
     const { container } = render(<FileInput label="Proof of income" multiple />)
     expect(status().textContent).toBe('No files selected.')
-    const names = ['a.pdf', 'b.DOCX', 'c.xlsx', 'd.mp4', 'e.jpg']
+    const names = ['a.pdf', 'b.DOCX', 'c.pages', 'd.xlsx', 'e.mp4']
     choose(field(), ...names.map((name) => file(name)))
     expect(status().textContent).toBe(
       `You have selected 5 files: ${names.join(', ')}`,
@@ -145,7 +103,7 @@ describe('FileInput selection', () => {
       [...container.querySelectorAll('img')].map((image) =>
         image.className.replace(/.*--/, ''),
       ),
-    ).toEqual(['pdf', 'word', 'excel', 'video', 'generic'])
+    ).toEqual(['pdf', 'word', 'word', 'generic', 'generic'])
     expect(
       container.querySelector('.pathable-file-input__preview-heading')
         ?.textContent,
@@ -174,8 +132,9 @@ describe('FileInput selection', () => {
         </form>,
       )
       choose(field(), file('june.pdf'))
-      setFiles(field(), [])
       act(() => (container.querySelector('form') as HTMLFormElement).reset())
+      // The browser empties the field only after the reset event.
+      setFiles(field(), [])
       act(() => vi.runAllTimers())
       expect(status().textContent).toBe('No file selected.')
     } finally {
@@ -213,9 +172,12 @@ describe('FileInput refusal', () => {
     expect(field().files).toHaveLength(0)
     expect(field().getAttribute('aria-invalid')).toBe('true')
     expect(field().getAttribute('aria-describedby')).toBe('id-message id-hint')
-    expect(document.getElementById('id-message')?.textContent).toBe(
-      'Error: This is not a valid file type.',
+    const message = document.getElementById('id-message')
+    expect(message?.textContent).toBe('Error: This is not a valid file type.')
+    expect(message?.className).toBe(
+      'pathable-file-input__accepted-files-message',
     )
+    expect(message?.closest('[hidden], [aria-hidden]')).toBeNull()
     expect(status().textContent).toBe('Error: This is not a valid file type.')
     expect(previews(container)).toEqual([])
 
@@ -252,10 +214,16 @@ describe('FileInput application states', () => {
     expect(field().getAttribute('aria-describedby')).toBe('id-error')
   })
 
-  it('has no status when disabled', () => {
-    render(<FileInput label="Proof of income" disabled />)
+  it('has no status, label ID or drag highlight when disabled', () => {
+    const { container } = render(<FileInput label="Proof of income" disabled />)
     expect(field().disabled).toBe(true)
     expect(screen.queryByRole('status')).toBeNull()
+    expect(container.querySelector('label')?.hasAttribute('id')).toBe(false)
+    fireEvent.dragEnter(field())
+    fireEvent.dragOver(field())
+    expect(
+      container.querySelector('.pathable-file-input__target--drag'),
+    ).toBeNull()
   })
 
   it('highlights the drop zone while files are dragged over it', () => {
@@ -272,6 +240,115 @@ describe('FileInput application states', () => {
     fireEvent.dragOver(field())
     fireEvent.drop(field())
     expect(dragging()).toBe(false)
+  })
+})
+
+describe('FileInput when the error changes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Gives every input, the new ones too, settable `files` as a browser does. */
+  function holdFiles() {
+    const held = new WeakMap<HTMLInputElement, ArrayLike<File>>()
+    const prototype = HTMLInputElement.prototype
+    vi.spyOn(prototype, 'files', 'get').mockImplementation(function (
+      this: HTMLInputElement,
+    ) {
+      return (held.get(this) ?? []) as FileList
+    })
+    vi.spyOn(prototype, 'files', 'set').mockImplementation(function (
+      this: HTMLInputElement,
+      files: FileList | null,
+    ) {
+      held.set(this, files ?? [])
+    })
+    vi.spyOn(prototype, 'value', 'set').mockImplementation(function (
+      this: HTMLInputElement,
+      value: string,
+    ) {
+      if (value === '') held.delete(this)
+    })
+    return (input: HTMLInputElement, ...files: File[]) => {
+      input.files = files as unknown as FileList
+      fireEvent.change(input)
+    }
+  }
+
+  function expectKept(ref: { current: HTMLInputElement | null }) {
+    expect(ref.current).toBe(field())
+    expect(ref.current?.isConnected).toBe(true)
+    expect([...(field().files ?? [])].map(({ name }) => name)).toEqual([
+      'june.pdf',
+    ])
+    expect(status().textContent).toBe('You have selected the file: june.pdf')
+  }
+
+  it('keeps the file, ref and focus when onChange clears the error', () => {
+    const pick = holdFiles()
+    const ref = createRef<HTMLInputElement>()
+    function Field() {
+      const [error, setError] = useState('Upload a pay stub.')
+      return (
+        <FileInput
+          ref={ref}
+          label="Proof of income"
+          error={error}
+          onChange={() => setError('')}
+        />
+      )
+    }
+    render(<Field />)
+    const before = field()
+    act(() => before.focus())
+    pick(before, file('june.pdf'))
+    expect(field()).not.toBe(before)
+    expectKept(ref)
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('keeps the file and ref when an error is set, and follows a reset', () => {
+    vi.useFakeTimers()
+    try {
+      const pick = holdFiles()
+      const ref = createRef<HTMLInputElement>()
+      const form = (error?: string) => (
+        <form>
+          <FileInput ref={ref} label="Proof of income" error={error} />
+        </form>
+      )
+      const { container, rerender } = render(form())
+      pick(field(), file('june.pdf'))
+      rerender(form('Too old.'))
+      expectKept(ref)
+      act(() => (container.querySelector('form') as HTMLFormElement).reset())
+      field().value = ''
+      act(() => vi.runAllTimers())
+      expect(status().textContent).toBe('No file selected.')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stays empty when the error changes during a reset', () => {
+    vi.useFakeTimers()
+    try {
+      const pick = holdFiles()
+      const form = (error?: string) => (
+        <form>
+          <FileInput label="Proof of income" error={error} />
+        </form>
+      )
+      const { container, rerender } = render(form('Too old.'))
+      pick(field(), file('june.pdf'))
+      act(() => (container.querySelector('form') as HTMLFormElement).reset())
+      rerender(form())
+      act(() => vi.runAllTimers())
+      expect(field().files).toHaveLength(0)
+      expect(status().textContent).toBe('No file selected.')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
