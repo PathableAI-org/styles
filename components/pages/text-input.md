@@ -439,7 +439,7 @@ guarantees:
   - id: success
     claim: With the success modifier, the input has a 4 px border in the theme's dark green, with 4 px less padding above and below to keep its height.
   - id: password-toggle
-    claim: 'A pathable-text-input wrapper is capped at 480 px, or uncapped inside a pathable-form, and a pathable-text-input__toggle button after its input is a link-styled button in small text against the right edge, at least 24 px high (2.75rem on a narrow or coarse-pointer device), with the focus ring of the input.'
+    claim: 'A pathable-text-input__toggle button after the input of a pathable-text-input wrapper is a link-styled button in small text under the field, its box in line with the left edge of the field, at least 24 px high (2.75rem on a narrow or coarse-pointer device), with the focus ring of the input.'
   - id: password-pressed
     claim: 'A pathable-text-input__toggle with aria-pressed="true" has a 2 px ring in its text colour inside its box, also in forced-colours mode.'
 ---
@@ -532,6 +532,9 @@ page assume a 16 px root font size.
 - `pathable-text-input__toggle`: the toggle, a `<button type="button">` after
   the input, with `aria-controls` naming the input and `aria-pressed`. Its label
   is "Show password" in both states.
+- A password field with the toggle carries `spellcheck="false"` from the server
+  render, and `autocapitalize="off"` only while the password is shown (HTML does
+  not allow `autocapitalize` on a password field).
 
 Inside `pathable-dark-background`, the text and links of this component are white and pale on the dark surface; on a light surface nested in the container (a card, summary box, table cells, breadcrumb, pagination, alert body, `bg-white` or another light background utility) they keep the colours they have outside it.
 
@@ -542,6 +545,22 @@ is expected behaviour. A password field with a show and hide toggle has two
 states that only the client part reaches: after hydration, the password masked
 with the toggle not pressed, and, once it is pressed, the password shown with
 the toggle pressed. Before that the field is a plain password field.
+
+<!-- package: react -->
+
+The React toggle also keeps the following:
+
+- Client code is only in the toggle's internal client part,
+  `TextInputPasswordToggle`, which TextInput renders only when `passwordToggle`
+  is set. Without it TextInput is a server component with no client code.
+- Before hydration the field is a plain password field with no toggle, so it
+  works without JavaScript; the toggle and any shown state appear once
+  hydrated.
+- It sets `spellCheck={false}` on the field from the server render, and
+  `autoCapitalize="off"` only while the password is shown, and drops either
+  prop passed to it.
+
+<!-- /package -->
 
 <!-- behaviour -->
 
@@ -564,8 +583,10 @@ the toggle pressed. Before that the field is a plain password field.
 - Choosing a width that suits the expected value.
 - The password toggle. The package ships no JavaScript, so the application adds
   the button, changes the input's `type` between `password` and `text`, and sets
-  `aria-pressed` to match, keeping the label "Show password". Add the button
-  only once the script that runs it has loaded.
+  `aria-pressed` to match, keeping the label "Show password". It also sets
+  `spellcheck="false"` on the field, and `autocapitalize="off"` while the
+  password is shown. Add the button only once the script that runs it has
+  loaded.
 - The disabled and `aria-disabled` state. `disabled` removes the input from
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
@@ -608,26 +629,7 @@ the toggle pressed. Before that the field is a plain password field.
 - Choosing a `width` that suits the expected value.
 - The password toggle's state. `passwordToggle` adds a "Show password" button
   after a `type="password"` field. Give each field its own toggle.
-- Client code is only in the toggle's internal client part, which TextInput
-  renders only when `passwordToggle` is set. Without it TextInput is a server
-  component with no client code. Before hydration the field is a plain password
-  field with no toggle, so it works without JavaScript; the toggle and any shown
-  state appear once hydrated. A controlled toggle (`passwordShown` with
-  `onPasswordShownChange`) needs a client component to hold the state.
-- The disabled and `aria-disabled` state. `disabled` removes the field from
-  the tab order and stops changes; `aria-disabled="true"` only changes how it
-  looks and is announced, so the application must stop the value changing
-  itself: typing, pasting and the submitted value.
-- Explaining why a field is disabled in nearby visible text: the disabled and
-  `aria-disabled` state is shown by colour alone.
-- At least 1.25 rem of space to the left of a TextInput with `state="error"`
-  and no `prefix` or `suffix`, from a viewport 64 em wide upward (20 px and
-  1024 px at a 16 px root font size). TextInput wraps an error field in a
-  `pathable-form-group--error` group only without a prefix or suffix; with
-  one, the field has no form group and needs no gutter. The group there moves
-  1.25 rem to the left so that its dark red bar hangs outside the field's left
-  edge, as in USWDS, and a container with less left
-  padding or margin clips the bar. Set the gutter in rem, not px, so it grows
-  with the reader's font size.
+- A client component to hold the state of a controlled toggle (`passwordShown`
+  with `onPasswordShownChange`).
 
 <!-- /package -->

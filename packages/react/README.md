@@ -185,10 +185,9 @@ The `TextInput` component is the pilot.
 - Give each page one public export in `src/components/<Name>/`, re-exported
   from `src/index.ts`. A static component is server-safe: no `'use client'`, state,
   effects, context or event handlers of its own. An interactive component is the
-  exception: client code only in the modules its page names (`Accordion`,
-  `AccordionButton`, `AccordionPanel`, `Button`'s toggle part, `ButtonToggle`,
-  and `TextInput`'s password toggle part, `TextInputPasswordToggle`), which the
-  server-safe check allowlists, and its other parts and its content stay
+  exception: client code only in the modules the component's conformance targets
+  declare as `clientModules` in `packages/behaviour-harness/targets/`, which the
+  server-safe check allows, and its other parts and its content stay
   server-safe. `Button` without `defaultPressed` or `pressed`, and `TextInput`
   without `passwordToggle`, render on the server. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy

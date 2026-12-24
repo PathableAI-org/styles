@@ -45,22 +45,19 @@
   }
 }
 
-// The wrapper of a password field and its show and hide toggle. It is capped
-// as the input is, so the toggle lines up with the input's right edge, and, as
-// the input, has no cap inside a form.
+// The wrapper of a password field and its show and hide toggle.
 .pathable-text-input {
-  max-width: units($theme-input-max-width);
-}
-
-.pathable-form .pathable-text-input {
-  max-width: none;
+  display: block;
 }
 
 // The show password toggle: the link-styled button of usa-show-password, set
-// after the field and against its right edge. The padding keeps its target at
-// least 24px high and holds the pressed ring clear of the focus ring. Its
-// colours take the reverse link colours on a dark surface, as .pathable-link
-// does (DEV-120).
+// under the field and at its start, so it stays by the field at any input
+// width. The padding keeps its target at least 24px high and holds the pressed
+// ring clear of the text, and the ring and focus ring stay inside the field's
+// column, so a container that clips its overflow does not cut them. The top
+// margin leaves 8px clear between the field's focus
+// outline (2px at a 2px offset) and the pressed ring. Its colours take the
+// reverse link colours on a dark surface, as .pathable-link does (DEV-120).
 // USWDS deviation DEV-text-input-1.
 .pathable-text-input__toggle {
   @include button-unstyled;
@@ -68,7 +65,7 @@
   color: var(--pathable-on-dark-link, var(--pathable-color-link));
   cursor: pointer;
   display: block;
-  margin: units(0.5) 0 units(2) auto;
+  margin: units(1.5) 0 units(2);
   padding: units(0.5) units(1);
   position: relative;
   width: auto;
