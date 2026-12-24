@@ -5,7 +5,11 @@
 //
 // These mount real `@pathableai/react` LanguageSelectors, so
 // `packages/react/src` holds no test-only branch. The fixture elements come
-// from the generated stories file, so no fixture is repeated here.
+// from the generated stories file, so no fixture is repeated here, except
+// that every language link targets a fragment of the story page, as the
+// Footer's conformance stories do: following a language link is not the
+// selector's behaviour, and a walk that pressed Enter on one would otherwise
+// leave the story and lose focus. The markup contract reads no `href` values.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -25,6 +29,20 @@ const mount = (key: string, element: React.ReactElement) => {
   return container
 }
 
+type Language = { href: string; lang: string }
+
+// The fixture's element with each language link pointing at a fragment of
+// the story page.
+const onPage = (element: React.ReactElement) => {
+  const props = element.props as { languages: readonly Language[] }
+  return React.cloneElement(element, {
+    languages: props.languages.map((language) => ({
+      ...language,
+      href: `#${language.lang}`,
+    })),
+  } as object)
+}
+
 // A canonical fixture's language selector with its state held in a parent: the fixture's
 // `defaultExpanded` is the first value of `expanded`.
 function ControlledFixture({ element }: { element: React.ReactElement }) {
@@ -38,7 +56,10 @@ function ControlledFixture({ element }: { element: React.ReactElement }) {
 }
 
 const controlledFixture = (state: string) => () =>
-  mount(`controlled-${state}`, <ControlledFixture element={examples[state]} />)
+  mount(
+    `controlled-${state}`,
+    <ControlledFixture element={onPage(examples[state])} />,
+  )
 
 export default {
   title: 'Conformance/language-selector',
@@ -58,11 +79,11 @@ export default {
 
 export const Default = {
   name: 'default',
-  render: () => mount('default', examples['default']),
+  render: () => mount('default', onPage(examples['default'])),
 }
 export const Open = {
   name: 'open',
-  render: () => mount('open', examples['open']),
+  render: () => mount('open', onPage(examples['open'])),
 }
 
 export const ControlledDefault = {
