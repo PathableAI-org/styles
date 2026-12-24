@@ -1,5 +1,4 @@
 import type { FormHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/form.css'
 import { FormFieldRequiredMarker } from '../../internal/form-field/required-marker.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 

@@ -1,5 +1,4 @@
 import type { ReactNode, Ref, TableHTMLAttributes } from 'react'
-import '@pathableai/styles/css/table.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The border axis of the Table component page. */

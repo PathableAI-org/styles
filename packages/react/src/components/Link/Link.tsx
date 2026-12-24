@@ -1,8 +1,4 @@
 import type { AnchorHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/link.css'
-// The dark-background example renders the styles-only `pathable-dark-background`
-// container, which has no React component.
-import '@pathableai/styles/css/dark-background.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The destination axis of the Link component page. */

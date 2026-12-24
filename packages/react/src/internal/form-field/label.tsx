@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import '@pathableai/styles/css/label.css'
 
 export interface FormFieldLabelProps {
   htmlFor: string

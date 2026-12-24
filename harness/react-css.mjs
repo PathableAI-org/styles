@@ -1,6 +1,6 @@
 /**
- * React CSS coverage check: every component imports the CSS its examples need,
- * and no more.
+ * React CSS coverage check: the root stylesheet brings in every component's
+ * CSS, in the order of the styles CSS manifest, and no component imports any.
  *
  *   node harness/react-css.mjs [folder …]    default: every component folder
  *
@@ -8,17 +8,20 @@
  * the built `@pathableai/react` imports and the module import graph. A
  * component's CSS is every `.css` file reachable in that graph from the module
  * that defines it, inside the `@pathableai/react` package. Each CSS file is
- * classified by the `@pathableai/styles` manifest. Judged per component across
- * all of its examples, the check fails, naming the component and the file,
- * when:
+ * classified by the `@pathableai/styles` manifest. The check fails, naming the
+ * component or the root stylesheet and the file, when:
  *
+ * - a component imports a per-component file, which only the root stylesheet
+ *   `@pathableai/react/styles.css` carries;
+ * - the root stylesheet does not import base, every component module of the
+ *   manifest in manifest order, and utilities, each once and nothing else;
  * - a file needed by a `pathable-*` class in an example's output (closed over
- *   the manifest's `requires`) is imported by none of the components the
- *   example uses;
- * - a component imports a per-component file none of its examples need;
- *   the internal stylesheet `dist/internal/<slug>.css` of a component page
- *   whose styles implementation is internal counts as one, needed by an
- *   example exactly when its output renders a class the stylesheet defines;
+ *   the manifest's `requires`) is not imported by the root stylesheet;
+ * - the internal stylesheet `dist/internal/<slug>.css` of a component page
+ *   whose styles implementation is internal, needed by an example exactly when
+ *   its output renders a class the stylesheet defines, is imported by none of
+ *   the components the example uses, or a component imports one none of its
+ *   examples need;
  * - a component imports base or utility CSS, which only the root stylesheet
  *   carries.
  *
@@ -51,6 +54,9 @@ import { exportPath, owningPackageRoot } from './react-server.mjs'
 
 const STYLES_PACKAGE = '@pathableai/styles'
 const ROOT_FILES = new Set(['styles.css', 'utilities.css'])
+
+const ROOT_STYLESHEET = 'styles.css'
+const STYLES_CSS = `${STYLES_PACKAGE}/css/`
 
 /** The package.json directory nearest above `file`, or undefined. */
 function packageDirOf(file) {
@@ -143,6 +149,59 @@ function cssReachable(start, packageUrlPrefix) {
   return [...css]
 }
 
+/**
+ * The problems of the root stylesheet of the React package at `packageDir`:
+ * it must import base, every component module of the manifest in manifest
+ * order, then utilities. Also returns `files`, the manifest files it imports.
+ */
+function checkRootStylesheet(packageDir, manifest) {
+  const path = join(packageDir, ROOT_STYLESHEET)
+  if (!existsSync(path)) {
+    return { files: new Set(), errors: [`${ROOT_STYLESHEET}: is missing`] }
+  }
+  const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '')
+  const imported = [...text.matchAll(/@import\s+(['"])([^'"]+)\1\s*;/gu)].map(
+    (match) => match[2],
+  )
+  const components = manifest.modules
+    .map((module) => module.file)
+    .filter((file) => !ROOT_FILES.has(file) && file !== 'base.css')
+  const expected = ['base.css', ...components, 'utilities.css'].map(
+    (file) => `${STYLES_CSS}${file}`,
+  )
+  const errors = []
+  for (const specifier of expected) {
+    if (!imported.includes(specifier)) {
+      errors.push(`${ROOT_STYLESHEET}: does not import ${specifier}`)
+    }
+  }
+  const seen = new Set()
+  for (const specifier of imported) {
+    if (!expected.includes(specifier)) {
+      errors.push(
+        `${ROOT_STYLESHEET}: imports ${specifier}, which is not base, utilities or a component module of the styles manifest`,
+      )
+    } else if (seen.has(specifier)) {
+      errors.push(`${ROOT_STYLESHEET}: imports ${specifier} more than once`)
+    }
+    seen.add(specifier)
+  }
+  const present = expected.filter((specifier) => seen.has(specifier))
+  const actual = [...seen].filter((specifier) => expected.includes(specifier))
+  const at = present.findIndex(
+    (specifier, index) => actual[index] !== specifier,
+  )
+  if (at !== -1) {
+    errors.push(
+      `${ROOT_STYLESHEET}: imports ${actual[at]} where the styles manifest order puts ${present[at]}`,
+    )
+  }
+  const files = new Set(
+    present.map((specifier) => specifier.slice(STYLES_CSS.length)),
+  )
+  return { files, errors }
+}
+
 /** Why `file` is needed by `html`: the class that names it, or its requirer. */
 function neededBecause(file, html, manifest, internal) {
   const own = internal.get(file)
@@ -192,7 +251,10 @@ export async function checkReactCss(folders, options = {}) {
     }
   }
   const realEntry = realpathSync(entry)
-  const prefix = pathToFileURL(`${owningPackageRoot(realEntry)}/`).href
+  const packageDir = owningPackageRoot(realEntry)
+  const prefix = pathToFileURL(`${packageDir}/`).href
+  const rootSheet = checkRootStylesheet(packageDir, manifest)
+  errors.push(...rootSheet.errors)
 
   const cssOf = new Map()
   const filesOf = (name) => {
@@ -226,11 +288,14 @@ export async function checkReactCss(folders, options = {}) {
       }
     }
     for (const file of files) {
-      if (!imported.has(file)) {
-        errors.push(
-          `${where}: ${imports.join(' + ')}: ${file} is needed by ${neededBecause(file, html, manifest, internal)} but no component the example uses imports it`,
-        )
-      }
+      const own = internal.has(file)
+      if ((own ? imported : rootSheet.files).has(file)) continue
+      const missing = own
+        ? 'no component the example uses imports it'
+        : 'the root stylesheet does not import it'
+      errors.push(
+        `${where}: ${imports.join(' + ')}: ${file} is needed by ${neededBecause(file, html, manifest, internal)} but ${missing}`,
+      )
     }
   }
 
@@ -243,6 +308,10 @@ export async function checkReactCss(folders, options = {}) {
       } else if (css.kind === 'other') {
         errors.push(
           `${name}: imports ${css.label}, which is not a per-component file in the styles manifest`,
+        )
+      } else if (!internal.has(css.file)) {
+        errors.push(
+          `${name}: imports ${css.file}; component CSS comes only from the root stylesheet`,
         )
       } else if (!wanted.has(css.file)) {
         errors.push(

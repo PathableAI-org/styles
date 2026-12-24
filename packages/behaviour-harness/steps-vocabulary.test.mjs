@@ -190,3 +190,168 @@ test('each example Given matches exactly one registry entry', () => {
     assert.deepEqual(valuesOf(found), ['Footer'])
   }
 })
+
+test('each field, file, text and list step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['I type {string} into the {string} field', ['abc', 'Name']],
+    ['I clear the {string} field', ['Name']],
+    ['the {string} field has the value {string}', ['Name', 'abc']],
+    ['the {string} field is masked', ['Password']],
+    ['the {string} field is not masked', ['Password']],
+    ['the {string} button controls the {string} field', ['Show', 'Password']],
+    [
+      'the {string} field is masked exactly when the {string} button is not pressed',
+      ['Password', 'Show'],
+    ],
+    ['the {string} field is invalid', ['Name']],
+    ['the {string} field is not invalid', ['Name']],
+    ['the {string} field holds no files', ['Proof']],
+    ['the text {string} is visible', ['2 left']],
+    ['the {string} live region comes to say {string}', ['Updates', 'Saved']],
+    ['the items of the {string} list read {string}', ['Rules', 'a, b']],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
+
+test('the file steps match exactly one entry for one file and for several', () => {
+  for (const [word, files] of [
+    ['file', 'a.pdf'],
+    ['files', 'a.pdf, b.txt'],
+  ]) {
+    const chosen = match(`I choose the ${word} "${files}" in the "Proof" field`)
+    assert.equal(
+      chosen.pattern,
+      'I choose the file(s) {string} in the {string} field',
+    )
+    assert.deepEqual(valuesOf(chosen), [files, 'Proof'])
+    const held = match(`the "Proof" field holds the ${word} "${files}"`)
+    assert.equal(held.pattern, 'the {string} field holds the file(s) {string}')
+    assert.deepEqual(valuesOf(held), ['Proof', files])
+  }
+})
+
+test('focus on a link, field or heading matches exactly one entry', () => {
+  for (const element of ['link', 'field', 'heading']) {
+    const found = match(`focus is on the "Name" ${element}`)
+    assert.equal(found.pattern, 'focus is on the {string} {element}')
+    assert.deepEqual(valuesOf(found), ['Name', element])
+  }
+})
+
+test('a button is not an element, so its focus step stays unambiguous', () => {
+  assert.equal(
+    match('focus is on the "X" button').pattern,
+    'focus is on the {string} button',
+  )
+  assert.throws(
+    () => match('focus is on the "X" region'),
+    /matches 0 registry entries/u,
+  )
+})
+
+test('a key on a link, field or heading matches exactly one entry', () => {
+  for (const element of ['link', 'field', 'heading']) {
+    const found = match(`I press Enter on the "Name" ${element}`)
+    assert.equal(found.pattern, 'I press {key} on the {string} {element}')
+    assert.deepEqual(valuesOf(found), ['Enter', 'Name', element])
+  }
+})
+
+test('a press outside matches one entry for a panel and for a dialog', () => {
+  for (const outside of ['panel', 'dialog']) {
+    const found = match(`I press outside the "Menu" ${outside}`)
+    assert.equal(found.pattern, 'I press outside the {string} {outside}')
+    assert.deepEqual(valuesOf(found), ['Menu', outside])
+  }
+  assert.throws(
+    () => match('I press outside the "Menu" button'),
+    /matches 0 registry entries/u,
+  )
+})
+
+test('each navigation, pointer and dialog step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['I hover over the {string} button', ['Save']],
+    ['I hover over the {string} link', ['Help']],
+    ['I hover over the {string} tooltip', ['Saves']],
+    ['I move the pointer away', []],
+    ['I follow the {string} link', ['Apply']],
+    ['the {string} link is current', ['Apply']],
+    ['the {string} link is not current', ['Apply']],
+    ["the page's fragment is {string}", ['#apply']],
+    ['I scroll to the {string} heading', ['Apply']],
+    ['at most one link in the {string} navigation is current', ['On']],
+    [
+      'every link in the {string} navigation points to an element on the page',
+      ['On'],
+    ],
+    ['the page outside the {string} dialog is inert', ['Submit?']],
+    ['while the {string} dialog is open, focus is inside it', ['Submit?']],
+    [
+      'the {string} panel is visible exactly when its button is expanded',
+      ['Menu'],
+    ],
+    [
+      'the {string} panel has hidden exactly when its button is collapsed',
+      ['Menu'],
+    ],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
+
+test('each combobox, option and grid step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['the {string} combobox is expanded', ['Pathway']],
+    ['the {string} combobox is collapsed', ['Pathway']],
+    ['the active option of the {string} combobox is {string}', ['P', 'IT']],
+    ['the {string} combobox has no active option', ['Pathway']],
+    ['the options of the {string} listbox read {string}', ['P', 'IT, Care']],
+    ['I press the {string} option', ['IT']],
+    [
+      'the {string} combobox is expanded exactly when the {string} listbox is open',
+      ['Pathway', 'Pathway'],
+    ],
+    ['only the active option of the {string} combobox is selected', ['P']],
+    ['the cell of the {string} button is selected', ['15']],
+    ['the cell of the {string} button is not selected', ['15']],
+    ['every grid has at most one selected cell', []],
+    ['the {string} button is current', ['22']],
+    ['the {string} button is not current', ['22']],
+    ['the {string} button is disabled', ['7']],
+    ['the {string} button is not disabled', ['7']],
+    ['every grid has one tab stop', []],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
+
+test('each Page key, alone or with Shift, matches exactly one entry for each key step', () => {
+  for (const key of ['PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown']) {
+    const bare = match(`I press ${key}`)
+    assert.equal(bare.pattern, 'I press {key}')
+    assert.deepEqual(valuesOf(bare), [key])
+    const named = match(`I press ${key} on the "1" button`)
+    assert.equal(named.pattern, 'I press {key} on the {string} button')
+    assert.deepEqual(valuesOf(named), [key, '1'])
+    const link = match(`I press ${key} on the "1" link`)
+    assert.equal(link.pattern, 'I press {key} on the {string} {element}')
+    assert.deepEqual(valuesOf(link), [key, '1', 'link'])
+  }
+})

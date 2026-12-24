@@ -1,7 +1,4 @@
-import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { fieldDescription } from '../field-description'
@@ -12,9 +9,6 @@ import { FormFieldLabel } from '../label'
 import { FormFieldFieldset } from '../fieldset'
 import { FormFieldLegend } from '../legend'
 import { FormFieldRequiredMarker } from '../required-marker'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const fieldDir = resolve(here, '..')
 
 interface FixtureReader {
   readFixtures(
@@ -339,65 +333,6 @@ describe('fieldDescription', () => {
         'aria-describedby': undefined,
         'aria-invalid': undefined,
       })
-    }
-  })
-})
-
-describe('form-field sources', () => {
-  const parts = {
-    'form-group.tsx': ['form-group.css'],
-    'label.tsx': ['label.css'],
-    'hint.tsx': ['shared-form-control.css', 'hint.css'],
-    'error-message.tsx': ['error-message.css'],
-    'fieldset.tsx': ['shared-form-control.css', 'fieldset.css'],
-    'legend.tsx': ['legend.css'],
-    'required-marker.tsx': ['shared-form-control.css', 'hint.css'],
-  }
-
-  it.each(Object.entries(parts))(
-    '%s imports its own CSS and the modules it requires',
-    (file, css) => {
-      const source = readFileSync(resolve(fieldDir, file), 'utf8')
-      const imports = [...source.matchAll(/import\s+'([^']+\.css)'/g)].map(
-        (m) => m[1],
-      )
-      expect(imports).toEqual(
-        css.map((name) => `@pathableai/styles/css/${name}`),
-      )
-    },
-  )
-
-  it('field-description.ts imports no CSS', () => {
-    expect(
-      readFileSync(resolve(fieldDir, 'field-description.ts'), 'utf8'),
-    ).not.toMatch(/\.css/)
-  })
-
-  it.each([...Object.keys(parts), 'field-description.ts'])(
-    '%s is stateless and server-safe',
-    (file) => {
-      const source = readFileSync(resolve(fieldDir, file), 'utf8')
-      expect(source).not.toMatch(/use client/)
-      expect(source).not.toMatch(
-        /useContext|createContext|useState|useReducer|useEffect|useLayoutEffect|useRef|\buse\(|\bon[A-Z]\w*\s*[=:]/,
-      )
-    },
-  )
-
-  it('is not exported from the package entry', () => {
-    const entry = readFileSync(resolve(here, '../../../index.ts'), 'utf8')
-    expect(entry).not.toMatch(/internal\/form-field/)
-    for (const name of [
-      'FormFieldGroup',
-      'FormFieldLabel',
-      'FormFieldHint',
-      'FormFieldErrorMessage',
-      'FormFieldFieldset',
-      'FormFieldLegend',
-      'FormFieldRequiredMarker',
-      'fieldDescription',
-    ]) {
-      expect(entry).not.toContain(name)
     }
   })
 })

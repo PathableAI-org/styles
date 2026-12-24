@@ -1,5 +1,4 @@
 import type { OlHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/process-list.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The heading level of each step title; `p` is a title that is not a heading. */

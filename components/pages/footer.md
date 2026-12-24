@@ -220,8 +220,9 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- package: react -->
 
-The component imports its own stylesheet. Only a big footer whose groups
-collapse needs JavaScript in the browser; every other footer needs none.
+The CSS comes from the root stylesheet `@pathableai/react/styles.css`. Only a
+big footer whose groups collapse needs JavaScript in the browser; every other
+footer needs none.
 
 <!-- /package -->
 

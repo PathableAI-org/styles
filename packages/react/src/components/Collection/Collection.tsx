@@ -1,7 +1,4 @@
 import type { HTMLAttributes, ImgHTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/collection.css'
-// A meta item with `tag` carries the `pathable-tag` class on its own `<li>`.
-import '@pathableai/styles/css/tag.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The density axis of the Collection component page. */
