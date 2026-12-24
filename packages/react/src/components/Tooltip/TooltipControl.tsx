@@ -37,11 +37,12 @@ export function TooltipControl({
   position,
   ref,
 }: TooltipControlProps) {
-  const [hovered, setHovered] = useState(false)
+  const [overButton, setOverButton] = useState(false)
+  const [overBody, setOverBody] = useState(false)
   const [focused, setFocused] = useState(false)
   // Escape closes the tooltip until a new hover or focus starts.
   const [dismissed, setDismissed] = useState(false)
-  const open = (hovered || focused) && !dismissed
+  const open = (overButton || overBody || focused) && !dismissed
 
   const button = useRef<HTMLButtonElement>(null)
   // The consumer's ref receives the same button.
@@ -61,8 +62,9 @@ export function TooltipControl({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setDismissed(true)
-      // A hidden body raises no pointer leave.
-      setHovered(false)
+      // A hidden body raises no pointer leave. The button stays on the page
+      // and raises its own, so the pointer still counts as over it.
+      setOverBody(false)
     }
     page.addEventListener('keydown', handleKeyDown)
     return () => {
@@ -102,12 +104,12 @@ export function TooltipControl({
         }}
         onPointerEnter={(event) => {
           onPointerEnter?.(event)
-          setHovered(true)
+          setOverButton(true)
           setDismissed(false)
         }}
         onPointerLeave={(event) => {
           onPointerLeave?.(event)
-          setHovered(false)
+          setOverButton(false)
         }}
       >
         {children}
@@ -123,10 +125,10 @@ export function TooltipControl({
         role="tooltip"
         hidden={!open}
         onPointerEnter={() => {
-          setHovered(true)
+          setOverBody(true)
         }}
         onPointerLeave={() => {
-          setHovered(false)
+          setOverBody(false)
         }}
       >
         {content}

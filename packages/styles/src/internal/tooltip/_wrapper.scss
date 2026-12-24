@@ -13,7 +13,7 @@
 
 // The gap between the trigger and the body: enough for the trigger's focus ring,
 // 6px outside the button, and the 5px USWDS arrow beyond it.
-$gap: 12px;
+$gap: units(1.5);
 
 .pathable-tooltip {
   @extend .usa-tooltip;
@@ -91,7 +91,7 @@ $gap: 12px;
   top: 50%;
   right: calc(100% + #{$gap});
   // The percentage is of the wrapper, so this is the width beside the button.
-  max-width: min(#{units('mobile')}, calc(100vw - 100% - 2rem));
+  max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
   translate: 0 -50%;
 
   &::before {
@@ -105,7 +105,7 @@ $gap: 12px;
   top: 50%;
   left: calc(100% + #{$gap});
   // The percentage is of the wrapper, so this is the width beside the button.
-  max-width: min(#{units('mobile')}, calc(100vw - 100% - 2rem));
+  max-width: min(#{units('mobile')}, calc(100vw - 100% - #{units(4)}));
   translate: 0 -50%;
 
   &::before {

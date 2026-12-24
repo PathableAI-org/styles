@@ -174,6 +174,28 @@ describe('Tooltip behaviour', () => {
     expect(isOpen()).toBe(true)
   })
 
+  it('still counts the pointer on the button after Escape', () => {
+    render(example)
+    fireEvent.pointerEnter(button())
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(isOpen()).toBe(false)
+    act(() => button().focus())
+    expect(isOpen()).toBe(true)
+    act(() => button().blur())
+    expect(isOpen()).toBe(true)
+  })
+
+  it('forgets the pointer on the tooltip after Escape', () => {
+    render(example)
+    fireEvent.pointerEnter(button())
+    fireEvent.pointerOut(button(), { relatedTarget: body() })
+    fireEvent.pointerOver(body(), { relatedTarget: button() })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    act(() => button().focus())
+    act(() => button().blur())
+    expect(isOpen()).toBe(false)
+  })
+
   it('calls the consumer’s focus and pointer handlers', () => {
     const handlers = {
       onFocus: vi.fn(),
