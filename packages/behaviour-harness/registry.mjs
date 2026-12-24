@@ -25,9 +25,9 @@ export const parameterTypes = [
   {
     name: 'key',
     regexp:
-      /Enter|Space|Shift\+Tab|Tab|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End/,
+      /Enter|Space|Shift\+Tab|Tab|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|Shift\+PageUp|Shift\+PageDown|PageUp|PageDown/,
     meaning:
-      'A key on the keyboard: Enter, Space, Escape, Tab, Tab with Shift held (Shift+Tab), an arrow key (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), Home or End.',
+      'A key on the keyboard: Enter, Space, Escape, Tab, Tab with Shift held (Shift+Tab), an arrow key (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), Home, End, PageUp or PageDown, or PageUp or PageDown with Shift held (Shift+PageUp, Shift+PageDown).',
   },
   {
     name: 'container',
@@ -57,6 +57,12 @@ export const parameterTypes = [
     regexp: /link|field|heading/,
     meaning:
       'What a step names by its accessible name: a link (role `link`), a field (the one `input` or `textarea` element whose accessible name is exactly the given text and which is not hidden from the accessibility tree as a role query decides it: `display: none`, `visibility: hidden` or `collapse`, `aria-hidden="true"` on it or an ancestor, a closed `details` around it and `display: contents` with nothing shown hide it, and a `hidden` attribute that CSS such as `display: block` overrides does not) or a heading (role `heading`). It does not take `button`, so the existing button steps stay unambiguous.',
+  },
+  {
+    name: 'outside',
+    regexp: /panel|dialog/,
+    meaning:
+      'What a step presses outside of: a panel (named by the button that controls it) or a dialog (named by its accessible name).',
   },
 ]
 
@@ -362,5 +368,207 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'The one element with role `list`, not hidden from the accessibility tree, whose accessible name is exactly the first text: the text contents of its child list items, top to bottom, whitespace collapsed and trimmed (visually hidden text included), joined with ", ", are exactly the second text. Fails when no such list or several exist.',
+  },
+  {
+    pattern: 'I press {key} on the {string} {element}',
+    kind: 'action',
+    meaning:
+      'The user moves focus to the one link, field or heading whose accessible name is exactly the text, then presses the key. As for the button form, that element counts as the one that had focus for `focus is not lost`. Fails when none or several exist, or the element cannot take focus.',
+  },
+  {
+    pattern: 'I hover over the {string} button',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one button, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the button is not visible.',
+  },
+  {
+    pattern: 'I hover over the {string} link',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one link, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the link is not visible.',
+  },
+  {
+    pattern: 'I hover over the {string} tooltip',
+    kind: 'action',
+    meaning:
+      'The user moves the pointer to the centre of the one element with the role tooltip, not hidden from the accessibility tree, whose accessible name is exactly the text, and leaves it there. Fails when none or several have the name, or the tooltip is not visible.',
+  },
+  {
+    pattern: 'I move the pointer away',
+    kind: 'action',
+    meaning:
+      "The user moves the pointer to the top-left corner of the viewport, (0, 0), and leaves it there. Fails when an element with the role button, link or tooltip is at that point. A Given step also leaves the pointer there, so that it hovers over nothing of an earlier step's.",
+  },
+  {
+    pattern: 'I press outside the {string} {outside}',
+    kind: 'action',
+    meaning:
+      "For a panel, the user presses, with a pointer, the whole CSS pixel point of the viewport nearest its top-left corner that is outside both the box of the button whose accessible name is exactly the text and the box of the element that button names in `aria-controls`; it fails when there is no such point, or the button or panel is missing or duplicated. For a dialog, the user presses, with a pointer, the point one CSS pixel in from the viewport's left and top edges; it fails when no one visible dialog has exactly the name, or the point is inside its box.",
+  },
+  {
+    pattern: 'I follow the {string} link',
+    kind: 'action',
+    meaning:
+      'The user presses the link whose accessible name is exactly the text with a pointer. Fails when no such link or several are on the page.',
+  },
+  {
+    pattern: 'the {string} link is current',
+    kind: 'assertion',
+    meaning:
+      'The link whose accessible name is exactly the text has an `aria-current` attribute whose value is neither empty nor `false`.',
+  },
+  {
+    pattern: 'the {string} link is not current',
+    kind: 'assertion',
+    meaning:
+      'The link whose accessible name is exactly the text has no `aria-current` attribute, or its value is empty or `false`.',
+  },
+  {
+    pattern: "the page's fragment is {string}",
+    kind: 'assertion',
+    meaning:
+      "The fragment of the page's current URL, with its `#`, as the URL holds it (percent-encoded), is exactly the text. A URL with no fragment has the empty text.",
+  },
+  {
+    pattern: 'I scroll to the {string} heading',
+    kind: 'action',
+    meaning:
+      "The page scrolls, instantly, so that the top of the heading whose accessible name is exactly the text is at the top of the viewport, or as near as the page's height allows, keeping any scroll margin or scroll padding. The step then waits two animation frames, so that scroll and intersection observers have run.",
+  },
+  {
+    pattern: 'at most one link in the {string} navigation is current',
+    kind: 'assertion',
+    meaning:
+      'Inside the one element with the role navigation whose accessible name is exactly the text, at most one link, hidden ones included, has an `aria-current` value that is neither empty nor `false`. Fails when no such navigation or several exist.',
+  },
+  {
+    pattern:
+      'every link in the {string} navigation points to an element on the page',
+    kind: 'assertion',
+    meaning:
+      'Every link, hidden ones included, inside the one element with the role navigation whose accessible name is exactly the text has an `href` that is a fragment (`#id`), and exactly one element in the document has that id. Fails when no such navigation or several exist.',
+  },
+  {
+    pattern: 'the page outside the {string} dialog is inert',
+    kind: 'assertion',
+    meaning:
+      "The dialog found as in `is open` either matches `:modal`, or every element in the document's body, other than a script, style, template or noscript element, that is neither inside the dialog nor one of its ancestors has the `inert` attribute or an ancestor with it.",
+  },
+  {
+    pattern: 'while the {string} dialog is open, focus is inside it',
+    kind: 'assertion',
+    meaning:
+      'When an element with the role dialog and exactly the name is visible, the focused element is that dialog or inside it; it fails when several are visible. When none is visible, it holds.',
+  },
+  {
+    pattern:
+      'the {string} panel is visible exactly when its button is expanded',
+    kind: 'assertion',
+    meaning:
+      'The element that the button with exactly the accessible name names in `aria-controls` is visible when that button has aria-expanded="true", and not visible otherwise (a button with no aria-expanded counts as not expanded).',
+  },
+  {
+    pattern:
+      'the {string} panel has hidden exactly when its button is collapsed',
+    kind: 'assertion',
+    meaning:
+      'The element that the button with exactly the accessible name names in `aria-controls` has the `hidden` attribute when that button\'s aria-expanded is not "true" (or it has none), and does not have it when it is "true".',
+  },
+  {
+    pattern: 'the {string} combobox is expanded',
+    kind: 'assertion',
+    meaning:
+      'The one element with the role combobox, not hidden from the accessibility tree, whose accessible name is exactly the text has `aria-expanded="true"`. Fails when none or several exist.',
+  },
+  {
+    pattern: 'the {string} combobox is collapsed',
+    kind: 'assertion',
+    meaning:
+      'The combobox found as in `is expanded` has `aria-expanded="false"`.',
+  },
+  {
+    pattern: 'the active option of the {string} combobox is {string}',
+    kind: 'assertion',
+    meaning:
+      'The `aria-activedescendant` of the combobox, found as in `is expanded`, names exactly one id, exactly one element has that id, and it is a shown option (role `option`, visible and not hidden from the accessibility tree) whose accessible name is exactly the second text.',
+  },
+  {
+    pattern: 'the {string} combobox has no active option',
+    kind: 'assertion',
+    meaning:
+      'The combobox, found as in `is expanded`, has no `aria-activedescendant`, or an empty one.',
+  },
+  {
+    pattern: 'the options of the {string} listbox read {string}',
+    kind: 'assertion',
+    meaning:
+      'The one element with the role listbox, not hidden from the accessibility tree, whose accessible name is exactly the first text: the text contents of its options that are not hidden from the accessibility tree, in order, with whitespace collapsed and trimmed, joined with ", ", are exactly the second text. Fails when no such listbox or several exist.',
+  },
+  {
+    pattern: 'I press the {string} option',
+    kind: 'action',
+    meaning:
+      'The user presses, with a pointer, the one shown option (role `option`, visible and not hidden from the accessibility tree) whose accessible name is exactly the text. Fails when none or several are shown.',
+  },
+  {
+    pattern:
+      'the {string} combobox is expanded exactly when the {string} listbox is open',
+    kind: 'assertion',
+    meaning:
+      'The combobox, found as in `is expanded`, has `aria-expanded="true"` exactly when the listbox is open, as `the {string} {popup} is open` decides. The listbox may be absent while the combobox is collapsed; it fails when several listboxes with that name are not hidden from the accessibility tree.',
+  },
+  {
+    pattern: 'only the active option of the {string} combobox is selected',
+    kind: 'assertion',
+    meaning:
+      'The options with `aria-selected="true"`, hidden ones included, in the listbox the combobox (found as in `is expanded`) names in `aria-controls` are exactly the element its `aria-activedescendant` names, or none when it has none. A collapsed combobox with no active option may have no such listbox in the page.',
+  },
+  {
+    pattern: 'the cell of the {string} button is selected',
+    kind: 'assertion',
+    meaning:
+      'The nearest element with the role gridcell around the one button whose accessible name is exactly the text has `aria-selected="true"`.',
+  },
+  {
+    pattern: 'the cell of the {string} button is not selected',
+    kind: 'assertion',
+    meaning:
+      'The gridcell found as in `is selected` has `aria-selected="false"`.',
+  },
+  {
+    pattern: 'every grid has at most one selected cell',
+    kind: 'assertion',
+    meaning:
+      'No element with the role grid that is not hidden from the accessibility tree has two cells (role gridcell) with `aria-selected="true"`. Holds with no grid.',
+  },
+  {
+    pattern: 'the {string} button is current',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text has an `aria-current` attribute whose value is neither empty nor `false`.',
+  },
+  {
+    pattern: 'the {string} button is not current',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text has no `aria-current` attribute, or its value is empty or `false`.',
+  },
+  {
+    pattern: 'the {string} button is disabled',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text is disabled (it matches `:disabled`, by its own `disabled` attribute or a disabled fieldset around it) or has `aria-disabled="true"`.',
+  },
+  {
+    pattern: 'the {string} button is not disabled',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text neither matches `:disabled` nor has `aria-disabled="true"`.',
+  },
+  {
+    pattern: 'every grid has one tab stop',
+    kind: 'assertion',
+    meaning:
+      'Each element with the role grid that is not hidden from the accessibility tree has exactly one tabbable element inside it, as `the {string} {container} has one tab stop` counts. Holds with no grid.',
   },
 ]

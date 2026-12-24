@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  addedKeys,
   countSequences,
   drawConfiguration,
   mulberry32,
   pressableButtonNames,
   randomRunCount,
   sequences,
+  tooltipOwners,
+  walkGrowing,
+  walkKeys,
+  walkNeeds,
 } from './walk-plan.mjs'
+import { createRunner } from './runner.mjs'
 
 const choices = { examples: ['A', 'B'], maxPanels: 5 }
 
@@ -219,5 +225,154 @@ describe('randomRunCount', () => {
   it('is none for a target that is not configurable', () => {
     assert.equal(randomRunCount({ configurable: false }, { runs: 5 }), 0)
     assert.equal(randomRunCount({}, { runs: 5 }), 0)
+  })
+})
+
+describe('walkNeeds', () => {
+  const { match } = createRunner()
+  const needs = (steps, background = []) =>
+    walkNeeds(
+      [
+        {
+          background: background.map((text) => ({ text })),
+          steps: steps.map((text) => ({ text })),
+        },
+      ],
+      match,
+    )
+
+  it('needs nothing for steps with no Escape, hover or narrow example', () => {
+    assert.deepEqual(
+      needs([
+        'the "A" example',
+        'I press Enter',
+        'I hover over the "Saves" tooltip',
+        'I press the "Escape" button',
+      ]),
+      { escape: false, hover: false, narrow: new Set() },
+    )
+  })
+
+  it('needs Escape for any key step that presses it', () => {
+    for (const step of [
+      'I press Escape',
+      'I press Escape on the "A" button',
+      'I press Escape on the "A" link',
+    ]) {
+      assert.equal(needs([step]).escape, true, step)
+    }
+  })
+
+  it('needs hovers for a button or link hover', () => {
+    assert.equal(needs(['I hover over the "A" button']).hover, true)
+    assert.equal(needs(['I hover over the "A" link']).hover, true)
+  })
+
+  it('names each narrow example, Background included', () => {
+    assert.deepEqual(
+      needs(
+        ['the "B" example at a narrow viewport'],
+        ['the "A" example at a narrow viewport'],
+      ).narrow,
+      new Set(['A', 'B']),
+    )
+  })
+})
+
+describe('walkGrowing', () => {
+  const grow = async (play) => {
+    const tried = []
+    const failure = await walkGrowing(['a'], 3, async (sequence) => {
+      tried.push(sequence.join(''))
+      return play(sequence.join(''))
+    })
+    return { tried, failure }
+  }
+
+  it('takes each next action from the state reached, shortest first', async () => {
+    const alphabets = { a: ['a', 'b'], aa: ['c'], ab: [] }
+    const { tried, failure } = await grow((key) => ({
+      alphabet: alphabets[key],
+    }))
+    assert.equal(failure, null)
+    assert.deepEqual(tried, ['a', 'aa', 'ab', 'aac'])
+  })
+
+  it('stops at the first failure', async () => {
+    const { tried, failure } = await grow((key) =>
+      key === 'aa' ? { failure: 'bad' } : { alphabet: ['a', 'b'] },
+    )
+    assert.equal(failure, 'bad')
+    assert.deepEqual(tried, ['a', 'aa'])
+  })
+})
+
+describe('dialog openers and tooltip owners', () => {
+  const node = (id, role, extra) => ({
+    backendDOMNodeId: id,
+    role: { value: role },
+    name: { value: `n${id}` },
+    ...extra,
+  })
+
+  it('presses a button that controls a dialog, with no state of its own', () => {
+    const nodes = [node(1, 'button'), node(2, 'button'), node(3, 'link')]
+    assert.deepEqual(pressableButtonNames(nodes, [], [2, 3]), ['n2'])
+  })
+
+  it('hovers over each shown button or link a tooltip describes', () => {
+    const nodes = [
+      node(1, 'button'),
+      node(2, 'link'),
+      node(3, 'textbox'),
+      node(4, 'button', { ignored: true }),
+      node(5, 'button'),
+    ]
+    assert.deepEqual(tooltipOwners(nodes, [1, 2, 3, 4]), [
+      { role: 'button', name: 'n1' },
+      { role: 'link', name: 'n2' },
+    ])
+  })
+})
+
+describe('walkKeys', () => {
+  const tags = (...names) => names.map((name) => ({ name }))
+
+  it('reads the keys of the @walk-keys tag in order', () => {
+    assert.deepEqual(
+      walkKeys(tags('@target:a', '@walk-keys:ArrowRight,ArrowDown')),
+      ['ArrowRight', 'ArrowDown'],
+    )
+  })
+
+  it('joins the keys of every tag in written order without repeats', () => {
+    assert.deepEqual(
+      walkKeys(tags('@walk-keys:End,Home,End', '@walk-keys:ArrowUp,Home')),
+      ['End', 'Home', 'ArrowUp'],
+    )
+  })
+
+  it('adds no key to a feature without the tag', () => {
+    assert.deepEqual(walkKeys(tags('@target:a', '@walk-keysish')), [])
+  })
+})
+
+describe('addedKeys', () => {
+  it('adds a declared Escape once when a step presses Escape too', () => {
+    assert.deepEqual(addedKeys({ escape: true, keys: ['End', 'Escape'] }), [
+      'Escape',
+      'End',
+    ])
+  })
+
+  it('keeps a declared Escape that no step presses in its written place', () => {
+    assert.deepEqual(addedKeys({ escape: false, keys: ['End', 'Escape'] }), [
+      'End',
+      'Escape',
+    ])
+  })
+
+  it('adds Escape when a step presses it and none is declared', () => {
+    assert.deepEqual(addedKeys({ escape: true, keys: [] }), ['Escape'])
   })
 })

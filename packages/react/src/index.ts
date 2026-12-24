@@ -10,6 +10,7 @@
 // not at the end.
 export { Accordion, AccordionItem } from './components/Accordion/index.js'
 export { Alert } from './components/Alert/index.js'
+export { Banner } from './components/Banner/index.js'
 export { Breadcrumb } from './components/Breadcrumb/index.js'
 export { Button } from './components/Button/index.js'
 export { ButtonGroup } from './components/ButtonGroup/index.js'
