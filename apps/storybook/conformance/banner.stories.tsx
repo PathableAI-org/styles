@@ -46,7 +46,9 @@ export default {
   parameters: { layout: 'fullscreen' },
   decorators: [
     (story: () => Node) => {
-      // A `<main>`, so a story page holding one banner has a landmark.
+      // A `<main>`, so the walks' axe `bypass` rule can decide: the Storybook
+      // page holds links, and the banner alone gives it no heading or main
+      // landmark to skip to. The banner's own region is not one axe counts.
       const main = document.createElement('main')
       main.append(story())
       return main
