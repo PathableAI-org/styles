@@ -520,6 +520,19 @@ accordion, a controlled toggle that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
 
+The `react-banner` and `react-banner-controlled` targets run the banner
+specification against `@pathableai/react`'s `Banner` in the same built
+Storybook. Their examples, `default` and `expanded`, are named after the
+canonical banner fixtures, and neither target is configurable. `react-banner`
+holds the state in the banner (`defaultExpanded`); `react-banner-controlled`
+holds it in a parent (`expanded` and `onExpandedChange`). They load the stories
+`conformance-banner--<state>` and `conformance-banner--controlled-<state>` of
+[`apps/storybook/conformance/banner.stories.tsx`](../../apps/storybook/conformance/banner.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
+controlled banner that falls back to its own state.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
