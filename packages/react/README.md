@@ -167,12 +167,13 @@ the component catalog.
 | `Table`                   | public     | page `components/pages/table.md`, fixtures `fixtures/table/`                                                                                                     | none                          |
 | `Tag`                     | public     | page `components/pages/tag.md`, fixtures `fixtures/tag/`                                                                                                         | none                          |
 | `TextInput`               | public     | page `components/pages/input-prefix-suffix.md`, fixtures `fixtures/input-prefix-suffix/`; page `components/pages/text-input.md`, fixtures `fixtures/text-input/` | none                          |
-| `AlertBox`                | internal   | used by `Alert`, `SiteAlert`                                                                                                                                     | none                          |
+| `Validation`              | public     | page `components/pages/validation.md`, fixtures `fixtures/validation/`                                                                                           | none                          |
+| `AlertBox`                | internal   | used by `Alert`, `SiteAlert`, `Validation`                                                                                                                       | none                          |
 | `FormFieldErrorMessage`   | internal   | used by `FileInput`, `MemorableDate`, `Select`, `TextInput`                                                                                                      | none                          |
 | `FormFieldFieldset`       | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
 | `FormFieldGroup`          | internal   | used by `CharacterCount`, `FileInput`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                     | none                          |
-| `FormFieldHint`           | internal   | used by `CharacterCount`, `FileInput`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                     | none                          |
-| `FormFieldLabel`          | internal   | used by `CharacterCount`, `FileInput`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                     | none                          |
+| `FormFieldHint`           | internal   | used by `CharacterCount`, `FileInput`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`, `Validation`                                                       | none                          |
+| `FormFieldLabel`          | internal   | used by `CharacterCount`, `FileInput`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`, `Validation`                                                       | none                          |
 | `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
 | `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                                                                                                        | none                          |
 
@@ -191,8 +192,9 @@ The `TextInput` component is the pilot.
   exception: client code only in the modules the component's conformance targets
   declare as `clientModules` in `packages/behaviour-harness/targets/`, which the
   server-safe check allows, and its other parts and its content stay
-  server-safe. `Button` without `defaultPressed` or `pressed` renders on the
-  server. `Table` without `sortableColumns` renders on the server. `useId` is allowed.
+  server-safe. `Button` without `defaultPressed` or `pressed`, `TextInput`
+  without `passwordToggle` and `Table` without `sortableColumns` render on the
+  server. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy
   component, its legacy-only stories and its legacy README section in the same
   change. Legacy stories that used it keep working without it.

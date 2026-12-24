@@ -1,11 +1,16 @@
 /**
  * The generated `className` page of the React guidance: the authored prose in
  * components/react/class-name.md plus an index of every `pathable-*` class the
- * styles pages document, with the React components whose rendered examples
- * contain it and the styles page that documents it.
+ * styles pages document, with the React components whose rendered examples or
+ * declared client-only fixtures contain it and the styles page that documents
+ * it.
  */
 
-import { isReactOnly, isStaticPublic } from '../implementations.mjs'
+import {
+  clientOnlyStates,
+  isReactOnly,
+  isStaticPublic,
+} from '../implementations.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
 export const CLASS_NAME_PAGE = 'class-name.md'
@@ -77,13 +82,22 @@ export function groupByFolder(examples) {
  * - `stylesPages`: Map of file name to the rendered styles page text;
  * - `pages`: the source pages ({ file, slug, data });
  * - `rendered`: Map of folder (page slug) to the rendered markup of each of its
- *   examples, as [{ where, html, source? }], `source` being the example's JSX.
+ *   examples, as [{ where, html, source? }], `source` being the example's JSX;
+ * - `fixtures`: Map of page slug to its Map of fixture state to `{ html }`.
+ *   The documented classes of a rendered folder's `react.client-only` states,
+ *   which no example renders, are credited like an example's.
  * Utility patterns come from each `kind: utility` page's `classes`, listed in
  * a second table at `<!-- utility-index -->`.
  * Throws ComponentDocsError for a missing placeholder, a rendered class no
  * styles page documents or a rendering folder with no React export.
  */
-export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
+export function renderClassNamePage({
+  prose,
+  stylesPages,
+  pages,
+  rendered,
+  fixtures = new Map(),
+}) {
   const problems = []
   for (const placeholder of [
     CLASS_INDEX_PLACEHOLDER,
@@ -126,9 +140,14 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
     pages.filter(isReactOnly).map((page) => page.slug),
   )
   const renderedBy = new Map()
+  const credit = (name, exportName, folder) => {
+    if (!renderedBy.has(name)) renderedBy.set(name, new Map())
+    renderedBy.get(name).set(exportName, folder)
+  }
   for (const [folder, examples] of rendered) {
     if (reactOnlyFolders.has(folder)) continue
-    const declared = pages.find((page) => page.slug === folder)?.data?.react
+    const page = pages.find((candidate) => candidate.slug === folder)
+    const declared = page?.data?.react
     const exportName = declared?.export
     const extraOf = (name) =>
       (Array.isArray(declared?.['additional-exports'])
@@ -154,8 +173,22 @@ export function renderClassNamePage({ prose, stylesPages, pages, rendered }) {
           )
           continue
         }
-        if (!renderedBy.has(name)) renderedBy.set(name, new Map())
-        renderedBy.get(name).set(extraOf(name) ?? exportName, folder)
+        credit(name, extraOf(name) ?? exportName, folder)
+      }
+    }
+    // A client-only state has no example: its fixture shows what hydration
+    // adds. A class the page's examples apply through `className` is the
+    // application's there too, so it is not credited from the fixture.
+    if (!exportName) continue
+    const authoredInFolder = new Set(
+      examples.flatMap(({ source }) => [...authoredClasses(source)]),
+    )
+    for (const state of clientOnlyStates(page)) {
+      const html = fixtures.get(folder)?.get(state)?.html ?? ''
+      for (const name of renderedClasses(html)) {
+        if (documentedIn.has(name) && !authoredInFolder.has(name)) {
+          credit(name, extraOf(name) ?? exportName, folder)
+        }
       }
     }
   }

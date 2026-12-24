@@ -1,0 +1,63 @@
+// packages/styles/src/internal/validation/_wrapper.scss
+//
+// Wraps the USWDS validation checklist (usa-checklist) as pathable-validation,
+// for the internal validation implementation. Loaded by ../_validation.scss
+// inside the pathable.components layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on the `--checked` modifier only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as *;
+
+@use 'usa-checklist/src/styles';
+
+// The root holds the alert with the checklist, the label, the hint and the
+// field. USWDS has no element for it.
+.pathable-validation {
+  display: block;
+}
+
+.pathable-validation__checklist {
+  @extend .usa-checklist;
+}
+
+.pathable-validation__item {
+  @extend .usa-checklist__item;
+}
+
+// USWDS makes the mark slot with an inline-block pseudo-element and a negative
+// text indent, so white space at the start of the item's content renders as a
+// space before the first line only. The slot is taken out of the line instead,
+// and pulled left by USWDS's text indent plus the slot's own left margin, so
+// it starts where USWDS draws it. Its top now meets the top of the first line
+// box, a little above the baseline alignment USWDS gives it.
+// USWDS deviation DEV-validation-2.
+.pathable-validation__item {
+  text-indent: 0;
+}
+
+.pathable-validation__item::before {
+  position: absolute;
+  margin-left: -(units(5) + units(0.5));
+}
+
+// A met requirement. The check mark is the graphic of this modifier. USWDS
+// draws it as a background image from `usa-icons-bg`, in a fixed colour; here
+// it is the USWDS check icon as a mask on the same pseudo-element, filled with
+// the ink colour, so the stylesheet needs no image file.
+// USWDS deviation DEV-validation-1.
+.pathable-validation__item--checked::before {
+  background-color: color('ink');
+  mask-image: url('#{$theme-image-path}/usa-icons/check.svg');
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: units(3) units(3);
+}
+
+// Forced colours would replace the mark's background colour with the canvas.
+@media (forced-colors: active) {
+  .pathable-validation__item--checked::before {
+    @include graphic-fill(CanvasText);
+  }
+}
