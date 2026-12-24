@@ -103,10 +103,9 @@ The component also keeps the following, beside the specified behaviour:
   value is shown in the format.
 - A caret in the middle of the value stays after the characters it followed.
 - A separator that is a letter or a digit, as in the mask `+1 ___`, stays in
-  place when the user types it. This differs from the U.S. Web Design System,
-  which doubles it: typing a separator keeps it in place, as the
-  specification's "Typed separators are kept in place, not doubled" scenario
-  states for punctuation.
+  place when the user types it, as the specification's "Typed separators are
+  kept in place, not doubled" scenario states for punctuation. The U.S. Web
+  Design System doubles such a separator instead.
 - Text typed before the page hydrates is formatted once it hydrates.
 - An uncontrolled field follows a reset of its form.
 - It generates `placeholder`, `pattern`, `maxlength`, `inputmode`,
