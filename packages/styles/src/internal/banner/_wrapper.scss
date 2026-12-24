@@ -95,7 +95,10 @@
   min-width: 0;
 }
 
-.pathable-banner__icon.pathable-icon {
+// The icon is sized through its guidance block, not the icon component's class:
+// an internal stylesheet that names another component's class is read as CSS
+// that component needs.
+.pathable-banner__guidance .pathable-banner__icon {
   flex: none;
   height: units(5);
   margin-inline-end: units(1);
