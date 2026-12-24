@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,6 +18,7 @@ import { useControllableState } from '../../internal/controllable-state/controll
 import { isPresent } from '../../internal/form-field/field-description.js'
 import { FormFieldGroup } from '../../internal/form-field/form-group.js'
 import { FormFieldHint } from '../../internal/form-field/hint.js'
+import { FormFieldLabel } from '../../internal/form-field/label.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** What the server-safe `CharacterCount` passes to its client part. */
@@ -126,14 +128,18 @@ export function CharacterCountField({
     onChange: onValueChange,
   })
 
+  const input = useRef<HTMLInputElement>(null)
+  // The consumer's ref receives the same input.
+  useImperativeHandle(ref, () => input.current as HTMLInputElement, [])
+
   // What the reader typed before the page hydrated raised no change event.
   const synced = useRef(false)
   useEffect(() => {
     if (synced.current) return
     synced.current = true
-    const field = document.getElementById(id) as HTMLInputElement | null
+    const field = input.current
     if (field !== null && field.value !== current) setCurrent(field.value)
-  }, [id, current, setCurrent])
+  }, [current, setCurrent])
 
   // A form reset changes an uncontrolled field without a change event. The
   // listener reads the latest state through a ref, so that a render between
@@ -143,11 +149,12 @@ export function CharacterCountField({
     latest.current = { current, setCurrent }
   })
   useEffect(() => {
-    if (controlled) return
+    const field = input.current
+    if (controlled || field === null) return
+    const page = field.ownerDocument
     let timer: ReturnType<typeof setTimeout> | undefined
     const handleReset = (event: Event) => {
-      const field = document.getElementById(id) as HTMLInputElement | null
-      if (field === null || event.target !== field.form) return
+      if (event.target !== field.form) return
       // The event comes before the values are reset.
       timer = setTimeout(() => {
         if (field.value !== latest.current.current) {
@@ -155,12 +162,12 @@ export function CharacterCountField({
         }
       })
     }
-    document.addEventListener('reset', handleReset, true)
+    page.addEventListener('reset', handleReset, true)
     return () => {
-      document.removeEventListener('reset', handleReset, true)
+      page.removeEventListener('reset', handleReset, true)
       clearTimeout(timer)
     }
-  }, [controlled, id])
+  }, [controlled])
 
   const labelId = `${id}-label`
   const hintId = isPresent(hint) ? `${id}-hint` : undefined
@@ -173,16 +180,9 @@ export function CharacterCountField({
   return (
     <>
       <FormFieldGroup error={over}>
-        <label
-          className={mergeClasses(
-            'pathable-label',
-            over ? 'pathable-label--error' : undefined,
-          )}
-          id={labelId}
-          htmlFor={id}
-        >
+        <FormFieldLabel id={labelId} htmlFor={id} error={over}>
           {label}
-        </label>{' '}
+        </FormFieldLabel>{' '}
         {hintId === undefined ? null : (
           <>
             <FormFieldHint id={hintId}>{hint}</FormFieldHint>{' '}
@@ -191,7 +191,7 @@ export function CharacterCountField({
         <input
           {...rest}
           {...(controlled ? { value: current } : { defaultValue })}
-          ref={ref}
+          ref={input}
           className={mergeClasses(
             'pathable-input',
             over ? 'pathable-input--error' : undefined,

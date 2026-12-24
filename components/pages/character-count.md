@@ -109,6 +109,8 @@ The component also keeps the following, beside the specified behaviour:
 
 - It owns the value, from `defaultValue` when uncontrolled, or reports each
   change through `onValueChange` and shows `value` when controlled.
+- An uncontrolled field's count follows a reset of its form.
+- Text typed before the page hydrates is counted once it hydrates.
 - It generates `aria-invalid`, `aria-describedby`, the status region's `role`,
   `aria-live` and `aria-labelledby`, and the IDs derived from the field's `id`,
   and drops any of those attributes passed to it.

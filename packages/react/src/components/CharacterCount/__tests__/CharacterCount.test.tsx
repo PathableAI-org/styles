@@ -1,5 +1,5 @@
 import { act } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -43,10 +43,14 @@ describe('CharacterCount before hydration', () => {
     container.innerHTML = renderToString(element)
     document.body.append(container)
     ;(container.querySelector('input') as HTMLInputElement).value = 'Amara'
-    const root = await act(() => hydrateRoot(container, element))
-    expect(count(container)).toBe('15 characters left')
-    act(() => root.unmount())
-    container.remove()
+    let root: Root | undefined
+    try {
+      root = await act(() => hydrateRoot(container, element))
+      expect(count(container)).toBe('15 characters left')
+    } finally {
+      act(() => root?.unmount())
+      container.remove()
+    }
   })
 })
 

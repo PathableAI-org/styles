@@ -170,7 +170,7 @@ the component catalog.
 | `FormFieldFieldset`       | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
 | `FormFieldGroup`          | internal   | used by `CharacterCount`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                  | none                          |
 | `FormFieldHint`           | internal   | used by `CharacterCount`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                  | none                          |
-| `FormFieldLabel`          | internal   | used by `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                                    | none                          |
+| `FormFieldLabel`          | internal   | used by `CharacterCount`, `MemorableDate`, `RangeSlider`, `Select`, `TextInput`                                                                                  | none                          |
 | `FormFieldLegend`         | internal   | used by `CheckboxGroup`, `MemorableDate`, `RadioGroup`                                                                                                           | none                          |
 | `FormFieldRequiredMarker` | internal   | used by `Form`, `RadioGroup`, `TextInput`                                                                                                                        | none                          |
 
