@@ -117,4 +117,95 @@ describe('TextInputProps types', () => {
       state: 'success'
     }>().not.toExtend<TextInputProps>()
   })
+
+  it('accepts the password toggle on a password field, in either mode', () => {
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      defaultPasswordShown: boolean
+    }>().toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      passwordShown: boolean
+      onPasswordShownChange: (shown: boolean) => void
+    }>().toExtend<TextInputProps>()
+  })
+
+  it('refuses defaultPasswordShown with passwordShown', () => {
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      defaultPasswordShown: boolean
+      passwordShown: boolean
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('refuses the password toggle without type="password"', () => {
+    expectTypeOf<{
+      label: string
+      passwordToggle: true
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'text'
+      passwordToggle: true
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('refuses the password toggle with an affix or on a multiline field', () => {
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      prefix: string
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      suffix: string
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      multiline: true
+      passwordToggle: true
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('refuses the attributes the password toggle sets', () => {
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      spellCheck: boolean
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordToggle: true
+      autoCapitalize: string
+    }>().not.toExtend<TextInputProps>()
+  })
+
+  it('refuses the shown props without passwordToggle', () => {
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      defaultPasswordShown: boolean
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      passwordShown: boolean
+    }>().not.toExtend<TextInputProps>()
+    expectTypeOf<{
+      label: string
+      type: 'password'
+      onPasswordShownChange: (shown: boolean) => void
+    }>().not.toExtend<TextInputProps>()
+  })
 })

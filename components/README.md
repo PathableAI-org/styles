@@ -714,8 +714,9 @@ The React-only text is shared by every React page and lives in
   React build replaces its one `<!-- class-index -->` line with a table of
   every `pathable-*` class the rendered styles pages name, sorted by class:
   the React components whose rendered examples contain it (from the built
-  examples, so changing an example changes the index) or, for a class no
-  example renders, that the application applies it through `className`, and
+  examples, so changing an example changes the index) or whose page's
+  [client-only](#client-only-states) fixtures contain it or, for a class
+  neither contains, that the application applies it through `className`, and
   the styles page that documents it by its path inside the styles package
   (the page static and public in styles whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an

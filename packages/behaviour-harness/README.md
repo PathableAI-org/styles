@@ -547,6 +547,23 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-text-input` and `react-text-input-controlled` targets run the Text
+input specification against the password toggle of `@pathableai/react`'s
+`TextInput` in the same built Storybook. Their one example, `password`, is named
+after the canonical fixture of the server render, and neither target is
+configurable. `react-text-input` holds the shown state in the field;
+`react-text-input-controlled` holds it in a parent (`passwordShown` and
+`onPasswordShownChange`). Each waits for the toggle before it returns, because
+only the client part renders it. They load the stories
+`conformance-text-input--password` and
+`conformance-text-input--controlled-password` of
+[`apps/storybook/conformance/text-input.stories.tsx`](../../apps/storybook/conformance/text-input.stories.tsx),
+which repeat the fixture's JSX and are hidden from the docs. A controlled toggle
+that falls back to its own state looks the same under a parent that stores what
+it reports;
+`packages/react/src/components/TextInput/__tests__/TextInputPasswordToggle.test.tsx`
+covers it.
+
 The `react-character-count` and `react-character-count-controlled` targets run
 the Character count specification against `@pathableai/react`'s
 `CharacterCount`, which holds its own value in the first and takes `value` and
