@@ -89,3 +89,14 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Reason:** The theme's `base-light` is 1.2:1 on white, and the drop zone boundary needs 3:1. `base-dark` is 6.7:1 on white and 5.6:1 on the selected-file preview background.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-9: File input thicker error border
+
+- **Component:** file input
+- **Claim family:** colour-alone
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Keys the thicker error border of the drop zone on `.usa-form-group--error`.
+- **PathAble changes:** It is keyed on the input's `aria-invalid="true"`, which the page's error and invalid file type markup carry.
+- **Reason:** The internal stylesheet must not name the public error group class, which other components render (the React CSS coverage check). A refused file then also gets the thicker border, a cue beyond colour.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

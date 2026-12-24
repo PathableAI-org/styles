@@ -125,10 +125,9 @@ $icons: (
 .pathable-file-input__target:has([aria-invalid='true']) {
   // USWDS deviation DEV-file-input-6.
   border-color: color('error-dark');
-}
-
-.pathable-form-group--error .pathable-file-input__target {
-  border-color: color('error-dark');
+  // USWDS thickens the border on the error group. Here the input's own state
+  // does, which also marks a refused file.
+  // USWDS deviation DEV-file-input-9.
   border-width: 2px;
 }
 
