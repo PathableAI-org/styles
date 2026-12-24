@@ -41,4 +41,52 @@ describe('FooterProps types', () => {
   it('refuses children', () => {
     expectTypeOf<FooterProps>().not.toHaveProperty('children')
   })
+
+  type Group = Big['groups'][number]
+  type BigWith<Extra> = Common &
+    Omit<Big, 'groups'> & { groups: (Group & Extra)[] }
+  type Fixed<Extra> = BigWith<Extra> & { collapsible: false }
+
+  it('accepts the group state props of a collapsing footer', () => {
+    expectTypeOf<BigWith<{ defaultExpanded: true }>>().toExtend<FooterProps>()
+    expectTypeOf<
+      BigWith<{ expanded: true; onExpandedChange: (next: boolean) => void }>
+    >().toExtend<FooterProps>()
+    expectTypeOf<
+      Common & Big & { collapsible: false }
+    >().toExtend<FooterProps>()
+  })
+
+  it('refuses a controlled and an uncontrolled group prop together', () => {
+    expectTypeOf<
+      BigWith<{ defaultExpanded: true; expanded: true }>
+    >().not.toExtend<FooterProps>()
+  })
+
+  it('refuses the generated attributes on a group', () => {
+    expectTypeOf<
+      BigWith<{ 'aria-expanded': true }>
+    >().not.toExtend<FooterProps>()
+    expectTypeOf<
+      BigWith<{ 'aria-controls': string }>
+    >().not.toExtend<FooterProps>()
+    expectTypeOf<BigWith<{ hidden: true }>>().not.toExtend<FooterProps>()
+  })
+
+  it('refuses group state props when the groups do not collapse', () => {
+    expectTypeOf<Fixed<{ defaultExpanded: true }>>().not.toExtend<FooterProps>()
+    expectTypeOf<Fixed<{ expanded: true }>>().not.toExtend<FooterProps>()
+    expectTypeOf<
+      Fixed<{ onExpandedChange: (next: boolean) => void }>
+    >().not.toExtend<FooterProps>()
+  })
+
+  it('refuses collapsible on the default and slim sizes', () => {
+    expectTypeOf<
+      Common & Links & { collapsible: false }
+    >().not.toExtend<FooterProps>()
+    expectTypeOf<
+      Common & Links & { size: 'slim'; collapsible: true }
+    >().not.toExtend<FooterProps>()
+  })
 })
