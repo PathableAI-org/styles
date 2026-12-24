@@ -113,7 +113,7 @@ export function TooltipControl({
         }}
       >
         {children}
-      </button>
+      </button>{' '}
       <span
         className={mergeClasses(
           'pathable-tooltip__body',
