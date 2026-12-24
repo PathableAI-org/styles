@@ -551,7 +551,7 @@ use for it; its row says so.
 | Data visualizations | Omitted: USWDS gives guidance, not component markup                       |
 | Date picker         | Excluded: defining behaviour needs JavaScript                             |
 | Date range picker   | Excluded: defining behaviour needs JavaScript                             |
-| File input          | Excluded: defining behaviour needs JavaScript                             |
+| File input          | Included (`file-input`): interactive in React, internal in styles         |
 | Footer              | Included (`footer`)                                                       |
 | Form                | Included (`form`)                                                         |
 | Header              | Excluded: defining behaviour needs JavaScript                             |

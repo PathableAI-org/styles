@@ -556,6 +556,14 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-file-input` target runs the File input specification against
+`@pathableai/react`'s `FileInput`. No prop holds a reader's files, so it has no
+controlled target. Its examples, `default`, `multiple` and `accepted-types`, are
+the stories `conformance-file-input--default`, `--multiple` and
+`--accepted-types` of
+[`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
+and it is not configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example

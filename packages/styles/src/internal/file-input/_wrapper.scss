@@ -1,0 +1,219 @@
+// packages/styles/src/internal/file-input/_wrapper.scss
+//
+// Wraps usa-file-input as pathable-file-input, for the internal file input
+// implementation. Loaded by ../_file-input.scss inside the pathable.components
+// layer. The label, hint, error message and error group styles come from their
+// own public classes.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden`, `disabled`, `aria-invalid` and the
+// `__target--drag` modifier)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as *;
+
+@use 'usa-file-input/src/styles';
+
+// The USWDS 3.14.0 file type icons (`img/<name>.svg`). USWDS names them by a
+// relative path, which an internal stylesheet cannot, so they are inlined here.
+$icons: (
+  'generic':
+    'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20384%20512%22%20fill%3D%22%2307648d%22%3E%3Cpath%20d%3D%22M224%20136V0H24C10.7%200%200%2010.7%200%2024v464c0%2013.3%2010.7%2024%2024%2024h336c13.3%200%2024-10.7%2024-24V160H248c-13.2%200-24-10.8-24-24zm160-14.1v6.1H256V0h6.1c6.4%200%2012.5%202.5%2017%207l97.9%2098c4.5%204.5%207%2010.6%207%2016.9z%22%2F%3E%3C%2Fsvg%3E',
+  'pdf':
+    'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20384%20512%22%20fill%3D%22%2307648d%22%3E%3Cpath%20d%3D%22M181.9%20256.1c-5-16-4.9-46.9-2-46.9%208.4%200%207.6%2036.9%202%2046.9zm-1.7%2047.2c-7.7%2020.2-17.3%2043.3-28.4%2062.7%2018.3-7%2039-17.2%2062.9-21.9-12.7-9.6-24.9-23.4-34.5-40.8zM86.1%20428.1c0%20.8%2013.2-5.4%2034.9-40.2-6.7%206.3-29.1%2024.5-34.9%2040.2zM248%20160h136v328c0%2013.3-10.7%2024-24%2024H24c-13.3%200-24-10.7-24-24V24C0%2010.7%2010.7%200%2024%200h200v136c0%2013.2%2010.8%2024%2024%2024zm-8%20171.8c-20-12.2-33.3-29-42.7-53.8%204.5-18.5%2011.6-46.6%206.2-64.2-4.7-29.4-42.4-26.5-47.8-6.8-5%2018.3-.4%2044.1%208.1%2077-11.6%2027.6-28.7%2064.6-40.8%2085.8-.1%200-.1.1-.2.1-27.1%2013.9-73.6%2044.5-54.5%2068%205.6%206.9%2016%2010%2021.5%2010%2017.9%200%2035.7-18%2061.1-61.8%2025.8-8.5%2054.1-19.1%2079-23.2%2021.7%2011.8%2047.1%2019.5%2064%2019.5%2029.2%200%2031.2-32%2019.7-43.4-13.9-13.6-54.3-9.7-73.6-7.2zM377%20105L279%207c-4.5-4.5-10.6-7-17-7h-6v128h128v-6.1c0-6.3-2.5-12.4-7-16.9zm-74.1%20255.3c4.1-2.7-2.5-11.9-42.8-9%2037.1%2015.8%2042.8%209%2042.8%209z%22%2F%3E%3C%2Fsvg%3E',
+  'word':
+    'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20384%20512%22%20fill%3D%22%2307648d%22%3E%3Cpath%20d%3D%22M224%20136V0H24C10.7%200%200%2010.7%200%2024v464c0%2013.3%2010.7%2024%2024%2024h336c13.3%200%2024-10.7%2024-24V160H248c-13.2%200-24-10.8-24-24zm57.1%20120H305c7.7%200%2013.4%207.1%2011.7%2014.7l-38%20168c-1.2%205.5-6.1%209.3-11.7%209.3h-38c-5.5%200-10.3-3.8-11.6-9.1-25.8-103.5-20.8-81.2-25.6-110.5h-.5c-1.1%2014.3-2.4%2017.4-25.6%20110.5-1.3%205.3-6.1%209.1-11.6%209.1H117c-5.6%200-10.5-3.9-11.7-9.4l-37.8-168c-1.7-7.5%204-14.6%2011.7-14.6h24.5c5.7%200%2010.7%204%2011.8%209.7%2015.6%2078%2020.1%20109.5%2021%20122.2%201.6-10.2%207.3-32.7%2029.4-122.7%201.3-5.4%206.1-9.1%2011.7-9.1h29.1c5.6%200%2010.4%203.8%2011.7%209.2%2024%20100.4%2028.8%20124%2029.6%20129.4-.2-11.2-2.6-17.8%2021.6-129.2%201-5.6%205.9-9.5%2011.5-9.5zM384%20121.9v6.1H256V0h6.1c6.4%200%2012.5%202.5%2017%207l97.9%2098c4.5%204.5%207%2010.6%207%2016.9z%22%2F%3E%3C%2Fsvg%3E',
+  'excel':
+    'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20384%20512%22%20fill%3D%22%2307648d%22%3E%3Cpath%20d%3D%22M224%20136V0H24C10.7%200%200%2010.7%200%2024v464c0%2013.3%2010.7%2024%2024%2024h336c13.3%200%2024-10.7%2024-24V160H248c-13.2%200-24-10.8-24-24zm60.1%20106.5L224%20336l60.1%2093.5c5.1%208-.6%2018.5-10.1%2018.5h-34.9c-4.4%200-8.5-2.4-10.6-6.3C208.9%20405.5%20192%20373%20192%20373c-6.4%2014.8-10%2020-36.6%2068.8-2.1%203.9-6.1%206.3-10.5%206.3H110c-9.5%200-15.2-10.5-10.1-18.5l60.3-93.5-60.3-93.5c-5.2-8%20.6-18.5%2010.1-18.5h34.8c4.4%200%208.5%202.4%2010.6%206.3%2026.1%2048.8%2020%2033.6%2036.6%2068.5%200%200%206.1-11.7%2036.6-68.5%202.1-3.9%206.2-6.3%2010.6-6.3H274c9.5-.1%2015.2%2010.4%2010.1%2018.4zM384%20121.9v6.1H256V0h6.1c6.4%200%2012.5%202.5%2017%207l97.9%2098c4.5%204.5%207%2010.6%207%2016.9z%22%2F%3E%3C%2Fsvg%3E',
+  'video':
+    'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20384%20512%22%20fill%3D%22%2307648d%22%3E%3Cpath%20d%3D%22M384%20121.941V128H256V0h6.059c6.365%200%2012.47%202.529%2016.971%207.029l97.941%2097.941A24.005%2024.005%200%200%201%20384%20121.941zM224%20136V0H24C10.745%200%200%2010.745%200%2024v464c0%2013.255%2010.745%2024%2024%2024h336c13.255%200%2024-10.745%2024-24V160H248c-13.2%200-24-10.8-24-24zm96%20144.016v111.963c0%2021.445-25.943%2031.998-40.971%2016.971L224%20353.941V392c0%2013.255-10.745%2024-24%2024H88c-13.255%200-24-10.745-24-24V280c0-13.255%2010.745-24%2024-24h112c13.255%200%2024%2010.745%2024%2024v38.059l55.029-55.013c15.011-15.01%2040.971-4.491%2040.971%2016.97z%22%2F%3E%3C%2Fsvg%3E',
+);
+
+.pathable-file-input {
+  @extend .usa-file-input;
+}
+
+.pathable-file-input__target {
+  @extend .usa-file-input__target;
+}
+
+.pathable-file-input__box {
+  @extend .usa-file-input__box;
+}
+
+.pathable-file-input__instructions {
+  @extend .usa-file-input__instructions;
+
+  // The first words shown start the sentence: "Choose from folder" where the
+  // drag text is not displayed.
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+// USWDS's script writes the drag text only for a fine pointer. Here the markup
+// always holds it and the same media query shows it.
+.pathable-file-input__drag-text {
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: inline;
+  }
+}
+
+.pathable-file-input__choose {
+  @extend .usa-file-input__choose;
+}
+
+.pathable-file-input__input {
+  @extend .usa-file-input__input;
+}
+
+.pathable-file-input__preview-heading {
+  @extend .usa-file-input__preview-heading;
+}
+
+.pathable-file-input__preview {
+  @extend .usa-file-input__preview;
+}
+
+// USWDS's rules, written out: `@extend` would also take its loading state,
+// which names an image file.
+.pathable-file-input__preview-image {
+  border: none;
+  display: block;
+  height: units(5);
+  margin-right: units(1);
+  object-fit: contain;
+  width: units(5);
+}
+
+// The type icon, drawn as USWDS draws it.
+@each $type, $icon in $icons {
+  .pathable-file-input__preview-image--#{$type} {
+    background-image: url('#{$icon}');
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: units(3);
+  }
+}
+
+.pathable-file-input__accepted-files-message {
+  @extend .usa-file-input__accepted-files-message;
+
+  // In the PathAble theme the colours USWDS uses for a refused file are green
+  // and lime, which read as success. These are the error colour instead.
+  // USWDS deviation DEV-file-input-6.
+  color: color('error-dark');
+}
+
+// USWDS pulls the message up into the instructions it follows. Here it comes
+// before them, so that margin would draw it over the hint.
+// USWDS deviation DEV-file-input-1.
+.pathable-file-input__accepted-files-message {
+  margin: units(1) units(1) 0;
+}
+
+.pathable-file-input__target:has([aria-invalid='true']) {
+  // USWDS deviation DEV-file-input-6.
+  border-color: color('error-dark');
+}
+
+.pathable-form-group--error .pathable-file-input__target {
+  border-color: color('error-dark');
+  border-width: 2px;
+}
+
+.pathable-file-input__target--drag {
+  // The fill is on the drop zone, behind the box that USWDS fills, so the text
+  // over it has its background on an ancestor.
+  background-color: color('primary-lighter');
+  border-color: color('primary');
+
+  .pathable-file-input__box {
+    background: transparent;
+  }
+
+  .pathable-file-input__preview {
+    opacity: 0.1;
+  }
+}
+
+// USWDS marks a disabled file input with a class its script adds. Here the
+// input's `disabled` attribute holds the state.
+.pathable-file-input__target:has(input:disabled) {
+  .pathable-file-input__instructions,
+  .pathable-file-input__choose {
+    @include set-text-from-bg('disabled-lighter', 'disabled-dark');
+  }
+
+  .pathable-file-input__box {
+    background-color: color('disabled-lighter');
+  }
+
+  .pathable-file-input__input[type] {
+    cursor: not-allowed;
+  }
+
+  &:hover {
+    border-color: color('base-light');
+  }
+
+  @media (forced-colors: active) {
+    border-color: GrayText;
+
+    .pathable-file-input__instructions,
+    .pathable-file-input__choose {
+      color: GrayText;
+    }
+  }
+}
+
+// USWDS sizes these parts with its global border box sizing, which this
+// package does not ship: without it the padded input and preview are wider
+// than the drop zone and the page scrolls sideways.
+// USWDS deviation DEV-file-input-4.
+.pathable-file-input,
+.pathable-file-input * {
+  box-sizing: border-box;
+}
+
+// USWDS paints the drop zone's box white and leaves its text to inherit, which
+// is white inside `pathable-dark-background`.
+// USWDS deviation DEV-file-input-5.
+.pathable-file-input__target {
+  color: var(--pathable-color-text);
+}
+
+// USWDS relies on its global focus outline, which this package does not ship.
+// USWDS deviation DEV-file-input-2.
+.pathable-file-input__input:focus-visible {
+  outline: 2px solid
+    var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+  outline-offset: 2px;
+}
+
+// In forced colours a background image keeps its own colour, which is black
+// and disappears on a dark canvas, and a border colour does not mark the drag.
+// USWDS deviation DEV-file-input-3.
+@media (forced-colors: active) {
+  .pathable-file-input__preview-image {
+    @include graphic-fill(CanvasText);
+
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: units(3);
+  }
+
+  @each $type, $icon in $icons {
+    .pathable-file-input__preview-image--#{$type} {
+      background-image: none;
+      mask-image: url('#{$icon}');
+    }
+  }
+
+  .pathable-file-input__target--drag {
+    border-color: Highlight;
+    border-style: solid;
+  }
+}

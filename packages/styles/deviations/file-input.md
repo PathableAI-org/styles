@@ -1,0 +1,69 @@
+# USWDS deviations: file input
+
+The [register guide](README.md) says how these entries are kept and numbered.
+
+## DEV-file-input-1: File input refused-type message placement
+
+- **Component:** file input
+- **Claim family:** text-spacing
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Pulls the message up by a negative margin into the instructions it follows.
+- **PathAble changes:** The message comes before the instructions and has a small margin above and beside it.
+- **Reason:** In this order the negative margin would draw the message over the hint.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-2: File input focus ring
+
+- **Component:** file input
+- **Claim family:** focus-visible
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Relies on its global focus outline.
+- **PathAble changes:** The focused input has a 2px focus ring around the drop zone.
+- **Reason:** The global styles are not shipped.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-3: File input in forced colours
+
+- **Component:** file input
+- **Claim family:** forced-colours
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Draws the file type icon as a background image and marks a drag by the border colour and a background.
+- **PathAble changes:** The icon is a mask filled with `CanvasText`, and the dragged-over drop zone has a solid `Highlight` border.
+- **Reason:** A background image keeps its own colour on a dark canvas, and forced colours drop both drag marks.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-4: File input border box sizing
+
+- **Component:** file input
+- **Claim family:** reflow
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Relies on its global border box sizing.
+- **PathAble changes:** The file input and its parts set border box sizing.
+- **Reason:** The global styles are not shipped, and the padded parts would widen the page past 320px.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-5: File input text on a dark background
+
+- **Component:** file input
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Paints the drop zone white and leaves its text colour to inherit.
+- **PathAble changes:** The drop zone sets the text colour.
+- **Reason:** Inside `pathable-dark-background` the inherited colour is white on the white drop zone.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-6: File input refused-type colour
+
+- **Component:** file input
+- **Claim family:** colour-alone
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Colours a refused file's message `secondary-dark` and its drop zone border `accent-warm`.
+- **PathAble changes:** Both are `error-dark`.
+- **Reason:** In the PathAble theme those colours are green and lime, which read as success and, for the border, do not show on white.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
