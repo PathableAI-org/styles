@@ -104,8 +104,9 @@ specification `validation.feature` states how the checklist follows the field.
 
 ## Guarantees
 
-Each requirement is an item of a list named by the heading, and the field
-controls that list and is described by its hint.
+The heading and the list of requirements sit in an informational alert box
+above the field. Each requirement is an item of that list, which the heading
+names, and the field controls that list and is described by its hint.
 
 The component also keeps the following, beside the specified behaviour:
 
