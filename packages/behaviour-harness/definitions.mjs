@@ -691,9 +691,12 @@ function uncoveredPoint(elements) {
 /** Whether an element's aria-current value marks it as current. */
 const isCurrent = (value) => value !== null && value !== '' && value !== 'false'
 
-/** The value of the aria-current attribute of the one link named `name`. */
-async function currentValue(page, name) {
-  return (await container(page, 'link', name)).getAttribute('aria-current')
+/**
+ * The value of the aria-current attribute of the one `role`, link or button,
+ * named `name`.
+ */
+async function currentValue(page, role, name) {
+  return (await container(page, role, name)).getAttribute('aria-current')
 }
 
 /** Each link inside the one navigation named `name`, hidden ones included. */
@@ -735,19 +738,28 @@ async function cellSelected(page, name, value) {
   )
 }
 
-/** Each grid not hidden from the accessibility tree, with a name for messages. */
+/**
+ * Each grid not hidden from the accessibility tree, with a name for messages:
+ * the text of the elements its aria-labelledby names, else its aria-label, else
+ * its number, in the order the accessible name computation takes them.
+ */
 async function grids(page) {
   const found = await page.getByRole('grid').all()
   return Promise.all(
     found.map(async (grid, index) => ({
       grid,
-      name: await grid.evaluate(
-        (element, number) =>
-          element.getAttribute('aria-label') ??
-          element.getAttribute('aria-labelledby') ??
-          `number ${number}`,
-        index + 1,
-      ),
+      name: await grid.evaluate((element, number) => {
+        const collapse = (text) => (text ?? '').replace(/\s+/g, ' ').trim()
+        const labelledBy = collapse(element.getAttribute('aria-labelledby'))
+          .split(' ')
+          .map((id) => element.ownerDocument.getElementById(id)?.textContent)
+          .join(' ')
+        return (
+          collapse(labelledBy) ||
+          collapse(element.getAttribute('aria-label')) ||
+          `number ${number}`
+        )
+      }, index + 1),
     })),
   )
 }
@@ -760,11 +772,6 @@ async function isDisabled(page, name) {
       element.matches(':disabled') ||
       element.getAttribute('aria-disabled') === 'true',
   )
-}
-
-/** The value of the aria-current attribute of the one button named `name`. */
-async function currentButtonValue(page, name) {
-  return (await button(page, name)).getAttribute('aria-current')
 }
 
 export const definitions = {
@@ -853,7 +860,7 @@ export const definitions = {
   },
 
   'the {string} link is current': async ({ page }, name) => {
-    const value = await currentValue(page, name)
+    const value = await currentValue(page, 'link', name)
     assert.ok(
       isCurrent(value),
       `expected the link named "${name}" to be current, but it ${value === null ? 'has no aria-current' : `has aria-current="${value}"`}`,
@@ -861,7 +868,7 @@ export const definitions = {
   },
 
   'the {string} link is not current': async ({ page }, name) => {
-    const value = await currentValue(page, name)
+    const value = await currentValue(page, 'link', name)
     assert.ok(
       !isCurrent(value),
       `expected the link named "${name}" not to be current, but it has aria-current="${value}"`,
@@ -1804,7 +1811,7 @@ export const definitions = {
   },
 
   'the {string} button is current': async ({ page }, name) => {
-    const value = await currentButtonValue(page, name)
+    const value = await currentValue(page, 'button', name)
     assert.ok(
       isCurrent(value),
       `expected the button named "${name}" to be current, but it ${value === null ? 'has no aria-current' : `has aria-current="${value}"`}`,
@@ -1812,7 +1819,7 @@ export const definitions = {
   },
 
   'the {string} button is not current': async ({ page }, name) => {
-    const value = await currentButtonValue(page, name)
+    const value = await currentValue(page, 'button', name)
     assert.ok(
       !isCurrent(value),
       `expected the button named "${name}" not to be current, but it has aria-current="${value}"`,

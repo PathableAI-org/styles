@@ -652,10 +652,11 @@ button` (or `link`) for each button or link whose `aria-describedby` names a
   A feature may also add keys with one feature-level `@walk-keys:<key>,<key>`
   tag, such as `@walk-keys:ArrowDown,ArrowUp`, with no spaces. The walk adds
   `I press <key>` for each, in the order written, after the four default keys
-  and Escape. `check` fails a feature with more than one such tag, and a key
-  that the `key` parameter type does not accept, that is Enter, Space, Tab or
-  Shift+Tab, that is Escape (a scenario that presses it adds it) or that is
-  listed twice. A feature without the tag keeps its alphabet.
+  and Escape. The keys of several such tags are joined in the order written; a
+  repeated key, or an Escape that a scenario already adds, is pressed once.
+  `check` fails a key that the `key` parameter type does not accept, or that is
+  Enter, Space, Tab or Shift+Tab. A feature without the tag keeps its
+  alphabet.
 
 - **Unreachable presses.** On a page with a dialog opener, a walk does not try
   a sequence past a press of a button that no user can make: a visible element

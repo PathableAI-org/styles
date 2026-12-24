@@ -23,6 +23,7 @@ import { VIEWPORTS } from './definitions.mjs'
 import { contractForFeature } from './markup-contract.mjs'
 import { dismissFileChoosers } from './runner.mjs'
 import {
+  addedKeys,
   DEFAULT_WALK_KEYS,
   drawConfiguration,
   mulberry32,
@@ -86,8 +87,9 @@ async function referrerIds(page, cdp, attribute, role) {
  * aria-pressed, each button inside a `th` of a `thead` and each button whose
  * aria-controls names a dialog (by accessible name, as the browser computes
  * it), then the key steps. `needs.escape` adds Escape; `needs.keys` then adds a
- * press of each key the feature declares; `needs.hover` adds a hover step for
- * each button or link a tooltip describes, and moving the pointer away.
+ * press of each key the feature declares (see `addedKeys`); `needs.hover` adds
+ * a hover step for each button or link a tooltip describes, and moving the
+ * pointer away.
  *
  * @param {any} page
  * @param {{ escape?: boolean, hover?: boolean, keys?: string[] }} [needs]
@@ -115,8 +117,7 @@ async function readAlphabet(
       alphabet: [
         ...names.map((name) => `I press the "${name}" button`),
         ...KEY_STEPS,
-        ...(escape ? ['I press Escape'] : []),
-        ...keys.map((key) => `I press ${key}`),
+        ...addedKeys({ escape, keys }).map((key) => `I press ${key}`),
         ...hovers,
       ],
       opensDialogs: openerIds.length > 0,

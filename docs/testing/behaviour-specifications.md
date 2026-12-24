@@ -140,7 +140,7 @@ contain focus or ignores Escape.
 
 ### Roving focus and arrow-key grids
 
-A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`
+A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`,
 `End`, `PageUp`, `PageDown`, `Shift+PageUp` and `Shift+PageDown` with the
 existing key steps, name a `group` or a `grid` wherever it
 names a container, and assert where the tab stop is:
@@ -316,8 +316,9 @@ each tooltip's owner and moving the pointer away; and each example it names at a
 narrow viewport is also walked there. A feature whose walks need other keys,
 such as the arrow keys of a listbox, declares them in one feature-level tag,
 `@walk-keys:<key>,<key>`, and the walk presses them after the default keys and
-Escape. The check fails a key the registry does not accept, a key every walk
-already presses, Escape, a key listed twice and a second tag. The
+Escape. The keys of several such tags are joined, and a repeated key, or an
+Escape the walk already presses, is pressed once. The check fails a key the
+registry does not accept and one of the four default keys. The
 [harness README](../../packages/behaviour-harness/README.md#running-a-feature)
 gives the rules. The self-test is
 [`browser/walk-changes.spec.mjs`](../../packages/behaviour-harness/browser/walk-changes.spec.mjs).

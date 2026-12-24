@@ -343,6 +343,17 @@ test('a @walk-keys tag may add keys the walks do not press', () => {
   )
 })
 
+// The walk merges these: see `walkKeys` and `addedKeys`.
+for (const [how, tags] of [
+  ['Escape', '@walk-keys:Escape'],
+  ['a duplicate', '@walk-keys:End,End'],
+  ['a second tag', '@walk-keys:End @walk-keys:Home'],
+]) {
+  test(`a @walk-keys tag with ${how} passes`, () => {
+    assert.deepEqual(walkKeysProblems(tags), [])
+  })
+}
+
 for (const [how, tags, message] of [
   ['an unknown key', '@walk-keys:ArrowDwn', /"ArrowDwn", which is not a key/],
   ['part of a key', '@walk-keys:Arrow', /"Arrow", which is not a key/],
@@ -354,17 +365,6 @@ for (const [how, tags, message] of [
     'Shift+Tab',
     '@walk-keys:Shift+Tab',
     /"Shift\+Tab", which every walk presses/,
-  ],
-  [
-    'Escape',
-    '@walk-keys:Escape',
-    /"Escape", which a walk presses when a scenario does/,
-  ],
-  ['a duplicate', '@walk-keys:End,End', /"End" twice/],
-  [
-    'a second tag',
-    '@walk-keys:End @walk-keys:Home',
-    /more than one @walk-keys tag/,
   ],
 ]) {
   test(`a @walk-keys tag with ${how} fails`, () => {

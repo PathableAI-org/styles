@@ -33,17 +33,29 @@ export const DEFAULT_WALK_KEYS = Object.freeze([
 export const WALK_KEYS_TAG = /^@walk-keys(?::|$)/
 
 /**
- * The keys that a feature's `@walk-keys:<key>,<key>` tags add to its walks, in
- * the order written. `check.mjs` refuses the keys and tags that may not be
- * declared.
+ * The keys that a feature's `@walk-keys:<key>,<key>` tags add to its walks: those
+ * of every tag, in the order written, without repeats. `check.mjs` refuses the
+ * keys that may not be declared.
  *
  * @param {{ name: string }[]} tags The feature-level tags.
  * @returns {string[]}
  */
 export function walkKeys(tags) {
-  return tags
+  const declared = tags
     .filter((tag) => WALK_KEYS_TAG.test(tag.name))
     .flatMap((tag) => tag.name.replace(WALK_KEYS_TAG, '').split(','))
+  return [...new Set(declared)]
+}
+
+/**
+ * The keys a walk presses after the default ones: Escape when a step presses
+ * it, then the declared keys, a declared Escape not added a second time.
+ *
+ * @param {{ escape: boolean, keys: string[] }} needs
+ * @returns {string[]}
+ */
+export function addedKeys({ escape, keys }) {
+  return [...new Set([...(escape ? ['Escape'] : []), ...keys])]
 }
 
 /** The patterns of the steps that press a key. */
