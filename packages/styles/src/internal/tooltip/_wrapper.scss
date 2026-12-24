@@ -1,0 +1,122 @@
+// packages/styles/src/internal/tooltip/_wrapper.scss
+//
+// Wraps usa-tooltip as pathable-tooltip, for the internal tooltip
+// implementation. Loaded by ../_tooltip.scss inside the pathable.components
+// layer. The trigger's button styles come from its own public class.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on classes and `hidden` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+@use 'usa-tooltip/src/styles';
+
+// The gap between the trigger and the body: enough for the trigger's focus ring,
+// 6px outside the button, and the 5px USWDS arrow beyond it.
+$gap: 12px;
+
+.pathable-tooltip {
+  @extend .usa-tooltip;
+}
+
+.pathable-tooltip__trigger {
+  @extend .usa-tooltip__trigger;
+}
+
+// The USWDS button's end margin would widen the wrapper, moving the body off
+// the button and opening a gap the pointer cannot cross.
+// USWDS deviation DEV-tooltip-3.
+.pathable-tooltip > .pathable-tooltip__trigger {
+  margin-right: 0;
+}
+
+// USWDS hides the body until its script adds classes. Here the `hidden`
+// attribute alone says whether it is shown, and the text wraps so that it stays
+// on the page at larger text sizes.
+// USWDS deviation DEV-tooltip-1.
+// USWDS deviation DEV-tooltip-2.
+.pathable-tooltip__body {
+  @extend .usa-tooltip__body;
+
+  display: block;
+  opacity: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(#{units('mobile')}, 80vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pathable-tooltip__body[hidden] {
+  display: none;
+}
+
+// USWDS positions the body with inline styles written by its script. Here the
+// modifier class places it. USWDS deviation DEV-tooltip-3.
+.pathable-tooltip__body:not(
+  .pathable-tooltip__body--bottom,
+  .pathable-tooltip__body--left,
+  .pathable-tooltip__body--right
+) {
+  bottom: calc(100% + #{$gap});
+  left: 50%;
+  translate: -50% 0;
+
+  // The transparent strip that lets the pointer cross to the body. It is set
+  // here because extending usa-tooltip__body--top would also give this selector
+  // USWDS's `display: none`, which would outweigh the rule above.
+  &::before {
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: $gap;
+  }
+}
+
+.pathable-tooltip__body--bottom {
+  @extend .usa-tooltip__body--bottom;
+
+  top: calc(100% + #{$gap});
+  left: 50%;
+  translate: -50% 0;
+
+  &::before {
+    height: $gap;
+  }
+}
+
+.pathable-tooltip__body--left {
+  @extend .usa-tooltip__body--left;
+
+  top: 50%;
+  right: calc(100% + #{$gap});
+  // The percentage is of the wrapper, so this is the width beside the button.
+  max-width: min(#{units('mobile')}, calc(100vw - 100% - 2rem));
+  translate: 0 -50%;
+
+  &::before {
+    width: $gap;
+  }
+}
+
+.pathable-tooltip__body--right {
+  @extend .usa-tooltip__body--right;
+
+  top: 50%;
+  left: calc(100% + #{$gap});
+  // The percentage is of the wrapper, so this is the width beside the button.
+  max-width: min(#{units('mobile')}, calc(100vw - 100% - 2rem));
+  translate: 0 -50%;
+
+  &::before {
+    width: $gap;
+  }
+}
+
+// In forced colours the body's background is the page's own, so the body would
+// have no edge. USWDS deviation DEV-tooltip-4.
+@media (forced-colors: active) {
+  .pathable-tooltip__body {
+    outline: 1px solid CanvasText;
+  }
+}
