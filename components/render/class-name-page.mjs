@@ -176,12 +176,17 @@ export function renderClassNamePage({
         credit(name, extraOf(name) ?? exportName, folder)
       }
     }
-    // A client-only state has no example: its fixture shows what hydration adds.
+    // A client-only state has no example: its fixture shows what hydration
+    // adds. A class the page's examples apply through `className` is the
+    // application's there too, so it is not credited from the fixture.
     if (!exportName) continue
+    const authoredInFolder = new Set(
+      examples.flatMap(({ source }) => [...authoredClasses(source)]),
+    )
     for (const state of clientOnlyStates(page)) {
       const html = fixtures.get(folder)?.get(state)?.html ?? ''
       for (const name of renderedClasses(html)) {
-        if (documentedIn.has(name)) {
+        if (documentedIn.has(name) && !authoredInFolder.has(name)) {
           credit(name, extraOf(name) ?? exportName, folder)
         }
       }
