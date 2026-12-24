@@ -1,0 +1,41 @@
+<!-- description: The field after the page hydrates: the native limit is lifted so the user can type past it, the limit message is kept for screen readers only, and a visible count and a status region say how many characters are allowed. Only the client part reaches this state. -->
+<div class="pathable-character-count">
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      id="character-count-counting-name-label"
+      for="character-count-counting-name"
+    >
+      Preferred name
+    </label>
+    <span class="pathable-hint" id="character-count-counting-name-hint">
+      The name the care team uses when they speak to the participant.
+    </span>
+    <input
+      class="pathable-input pathable-character-count__field"
+      id="character-count-counting-name"
+      name="preferredName"
+      type="text"
+      aria-describedby="character-count-counting-name-info character-count-counting-name-hint"
+    />
+  </div>
+  <span
+    class="pathable-character-count__message pathable-sr-only"
+    id="character-count-counting-name-info"
+  >
+    You can enter up to 20 characters
+  </span>
+  <div
+    class="pathable-character-count__status pathable-hint"
+    aria-hidden="true"
+  >
+    20 characters allowed
+  </div>
+  <div
+    class="pathable-character-count__sr-status pathable-sr-only"
+    role="status"
+    aria-labelledby="character-count-counting-name-label"
+  >
+    20 characters allowed
+  </div>
+</div>

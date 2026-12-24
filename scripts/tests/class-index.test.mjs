@@ -133,6 +133,77 @@ describe('class index', () => {
     )
   })
 
+  it("credits a client-only state's class to the export, not to className", () => {
+    const clientOnly = [
+      {
+        ...pages[0],
+        data: {
+          ...pages[0].data,
+          react: { export: 'Button', 'client-only': ['open'] },
+        },
+      },
+    ]
+    const out = renderClassNamePage({
+      prose,
+      stylesPages,
+      pages: clientOnly,
+      rendered: example('<a class="pathable-button"></a>'),
+      fixtures: new Map([
+        [
+          'button',
+          new Map([['open', { html: '<a class="pathable-button--big"></a>' }]]),
+        ],
+      ]),
+    })
+    assert.match(out, /`pathable-button--big` \| \[`Button`\]/u)
+  })
+
+  it("does not credit a client-only state's class the examples apply through className", () => {
+    const clientOnly = [
+      {
+        ...pages[0],
+        data: {
+          ...pages[0].data,
+          react: { export: 'Button', 'client-only': ['open'] },
+        },
+      },
+    ]
+    const out = renderClassNamePage({
+      prose,
+      stylesPages,
+      pages: clientOnly,
+      rendered: new Map([
+        [
+          'button',
+          [
+            {
+              where: 'button/default.jsx',
+              html: '<div class="pathable-button--big"><a class="pathable-button"></a></div>',
+              source: '<div className="pathable-button--big"><Button /></div>',
+            },
+          ],
+        ],
+      ]),
+      fixtures: new Map([
+        [
+          'button',
+          new Map([
+            [
+              'open',
+              {
+                html: '<div class="pathable-button--big"><a class="pathable-button"></a></div>',
+              },
+            ],
+          ]),
+        ],
+      ]),
+    })
+    assert.match(
+      out,
+      /`pathable-button--big` \| The application applies it through `className`/u,
+    )
+  })
+
   it('reads class names from text and attributes', () => {
     assert.deepEqual(
       [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],

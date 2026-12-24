@@ -100,3 +100,14 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Reason:** From desktop the big footer's link groups are a quarter of an eight-column nav wide, and at 200% text words such as "assessment", "preparation" and "Accessibility" did not fit, so they ran across the gutter and were drawn over the next column's links at 1024 to 1100 px (<https://github.com/PathableAI-org/styles/issues/1303>).
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-footer-1: Footer group disclosure button
+
+- **Component:** footer
+- **Claim family:** name-role-state
+- **Override:** packages/styles/src/pathable-component-wrappers/pathable-footer.scss
+- **USWDS does:** On narrow screens replaces each big footer group heading with a button, and hides the list with a CSS sibling rule on the button's `aria-expanded`.
+- **PathAble changes:** The button (`pathable-footer__primary-link-button`) sits inside the heading, which stays, and takes the heading's text. It adds no rule that hides the list, which is left to the list's `hidden` attribute. The chevron has no negative left margin, which would draw it over the inset focus ring. The button's focus ring takes the section's focus colour, and in forced colours its chevron is filled `ButtonText` with `forced-color-adjust: none`.
+- **Reason:** The groups stay headings for a person who moves by heading, and each list keeps its name from its heading. The section is a light grey surface where Bright Blue Brooks is under 3:1.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-footer/src/styles/_usa-footer.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

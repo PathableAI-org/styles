@@ -161,7 +161,8 @@ function entryPointPages({ pages, covered }) {
  * - `renderedExamples`: for the react target, adds `../class-name.md`:
  *   `{ rendered }` (Map of folder to `[{ where, html, source }]`) or
  *   `{ problems }` for what the caller could not render. The react target
- *   needs each static page's `cssFiles` then.
+ *   needs each static page's `cssFiles` then. The page also credits the
+ *   classes of each covered page's client-only fixtures, read from `sources`.
  */
 export function renderTarget(target, inputs) {
   if (target === 'storybook' && typeof inputs.storybookBlocks !== 'string') {
@@ -226,5 +227,11 @@ function renderReactClassNamePage(inputs) {
     stylesPages: styles,
     pages: inputs.pages,
     rendered,
+    fixtures: new Map(
+      [...(inputs.sources ?? [])].map(([slug, { fixtures }]) => [
+        slug,
+        fixtures,
+      ]),
+    ),
   })
 }

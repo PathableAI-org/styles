@@ -1,0 +1,18 @@
+// Internal CSS for the interactive character count page
+// (components/pages/character-count.md). Compiled to
+// dist/internal/character-count.css; not part of any public entry point, so
+// styles.css, components.css and the CSS file manifest hold no character count
+// rule. Like every compiled file, it declares the layer order and puts its
+// rules in a layer. The rules are in character-count/_wrapper.scss, which takes
+// the USWDS character count through `@extend`, so a `@use` of the USWDS module
+// there stays inside this layer when the wrapper is loaded with
+// `meta.load-css`.
+@use 'sass:meta';
+
+// Configure USWDS before loading any USWDS source, as every entry point does.
+@forward '../uswds-theme';
+@forward '../layers';
+
+@layer pathable.components {
+  @include meta.load-css('character-count/wrapper');
+}

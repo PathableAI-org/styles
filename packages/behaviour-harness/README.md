@@ -520,6 +520,20 @@ accordion, a controlled toggle that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
 
+The `react-table` and `react-table-controlled` targets run the Table
+specification against `@pathableai/react`'s sortable `Table` in the same built
+Storybook. Their examples, `sortable` and `sortable-sorted`, are named after
+the canonical sortable fixtures, and neither target is configurable.
+`react-table` holds the state in the table (`defaultSort`);
+`react-table-controlled` holds it in a parent (`sort` and `onSortChange`).
+They load the stories `conformance-table--<state>` and
+`conformance-table--controlled-<state>` of
+[`apps/storybook/conformance/table.stories.tsx`](../../apps/storybook/conformance/table.stories.tsx),
+which repeat the fixtures' JSX and are hidden from the docs. As for the
+accordion, a controlled table that falls back to its own state looks the same
+under a parent that stores what it reports;
+`packages/react/src/components/Table/__tests__/Table.test.tsx` covers it.
+
 The `react-banner` and `react-banner-controlled` targets run the banner
 specification against `@pathableai/react`'s `Banner` in the same built
 Storybook. Their examples, `default` and `expanded`, are named after the
@@ -547,6 +561,32 @@ which take the fixtures' elements from the generated stories and are hidden
 from the docs.
 `packages/react/src/components/InPageNavigation/__tests__/InPageNavigation.test.tsx`
 covers a controlled navigation that falls back to its own state.
+
+The `react-text-input` and `react-text-input-controlled` targets run the Text
+input specification against the password toggle of `@pathableai/react`'s
+`TextInput` in the same built Storybook. Their one example, `password`, is named
+after the canonical fixture of the server render, and neither target is
+configurable. `react-text-input` holds the shown state in the field;
+`react-text-input-controlled` holds it in a parent (`passwordShown` and
+`onPasswordShownChange`). Each waits for the toggle before it returns, because
+only the client part renders it. They load the stories
+`conformance-text-input--password` and
+`conformance-text-input--controlled-password` of
+[`apps/storybook/conformance/text-input.stories.tsx`](../../apps/storybook/conformance/text-input.stories.tsx),
+which repeat the fixture's JSX and are hidden from the docs. A controlled toggle
+that falls back to its own state looks the same under a parent that stores what
+it reports;
+`packages/react/src/components/TextInput/__tests__/TextInputPasswordToggle.test.tsx`
+covers it.
+
+The `react-character-count` and `react-character-count-controlled` targets run
+the Character count specification against `@pathableai/react`'s
+`CharacterCount`, which holds its own value in the first and takes `value` and
+`onValueChange` from a parent in the second. Their one example, `default`, is
+the story `conformance-character-count--default` or
+`conformance-character-count--controlled-default` of
+[`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
+and neither target is configurable.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
