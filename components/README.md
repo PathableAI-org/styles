@@ -583,7 +583,7 @@ use for it; its row says so.
 | Time picker         | Excluded: defining behaviour needs JavaScript                             |
 | Tooltip             | Excluded: defining behaviour needs JavaScript                             |
 | Typography          | Foundation, not a component: tokens and the prose and list pages cover it |
-| Validation          | Excluded: defining behaviour needs JavaScript                             |
+| Validation          | Included (`validation`): interactive in React, internal in styles         |
 
 ## Examples from fixtures
 
