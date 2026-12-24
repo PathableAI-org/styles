@@ -36,10 +36,10 @@ function story(id) {
 }
 
 /**
- * A React target: the `closed` and `forced-action-closed` examples as stories of
- * the built Storybook, the generated stories for the uncontrolled one and
- * conformance stories (`apps/storybook/conformance/modal.stories.tsx`) for the
- * controlled one. It takes no walk configuration.
+ * A React target: the `closed` and `forced-action-closed` examples as
+ * conformance stories of the built Storybook
+ * (`apps/storybook/conformance/modal.stories.tsx`), whose `<main>` gives the
+ * walks' axe `bypass` rule a landmark. It takes no walk configuration.
  */
 function reactModalTarget(name, prefix) {
   return defineTarget({
@@ -56,12 +56,9 @@ function reactModalTarget(name, prefix) {
 
 /**
  * The `react-modal` target: `@pathableai/react`'s `Modal` holding its own
- * state, as the generated stories mount it.
+ * state, as the canonical React examples write it.
  */
-export const reactModal = reactModalTarget(
-  'react-modal',
-  'component-examples-modal--',
-)
+export const reactModal = reactModalTarget('react-modal', 'conformance-modal--')
 
 /**
  * The `react-modal-controlled` target: the same modals with their state held in

@@ -578,9 +578,10 @@ specification against `@pathableai/react`'s `Modal`, which holds its own state
 in the first and takes `open` and `onOpenChange` from a parent in the second.
 Their examples, `closed` and `forced-action-closed`, are named after the
 canonical closed fixtures, and neither target is configurable. `react-modal`
-loads the generated stories `component-examples-modal--<state>`, and
-`react-modal-controlled` loads `conformance-modal--controlled-<state>` of
-[`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx).
+loads `conformance-modal--<state>` and `react-modal-controlled` loads
+`conformance-modal--controlled-<state>`, both of
+[`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx),
+whose `<main>` gives the walks' axe `bypass` rule a landmark.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared

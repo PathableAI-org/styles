@@ -1,10 +1,11 @@
-// The modal's conformance stories: what the behaviour harness's
-// `react-modal-controlled` target loads
+// The modal's conformance stories: what the behaviour harness's `react-modal`
+// and `react-modal-controlled` targets load
 // (packages/behaviour-harness/README.md). They are hidden from the docs and the
 // sidebar.
 //
-// Each wraps a closed example's element, from the generated stories file, in a
-// parent that holds `open`, so `packages/react/src` holds no test-only branch.
+// Each mounts a closed example's element, from the generated stories file, as
+// it is or in a parent that holds `open`, so `packages/react/src` holds no
+// test-only branch.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -50,6 +51,16 @@ export default {
       return gutter
     },
   ],
+}
+
+export const Closed = {
+  name: 'closed',
+  render: () => mount('closed', examples.closed),
+}
+
+export const ForcedActionClosed = {
+  name: 'forced action closed',
+  render: () => mount('forced-action-closed', examples['forced-action-closed']),
 }
 
 export const ControlledClosed = {
