@@ -176,9 +176,11 @@ export function ValidationField({
           ))}
         </ul>
       </AlertBox>
-      <FormFieldLabel htmlFor={id}>{label}</FormFieldLabel>
+      <FormFieldLabel htmlFor={id}>{label}</FormFieldLabel>{' '}
       {hintId === undefined ? null : (
-        <FormFieldHint id={hintId}>{hint}</FormFieldHint>
+        <>
+          <FormFieldHint id={hintId}>{hint}</FormFieldHint>{' '}
+        </>
       )}
       <input
         ref={input}
