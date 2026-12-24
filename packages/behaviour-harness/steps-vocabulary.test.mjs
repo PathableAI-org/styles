@@ -310,3 +310,48 @@ test('each navigation, pointer and dialog step matches exactly one entry', () =>
     assert.deepEqual(valuesOf(found), args)
   }
 })
+
+test('each combobox, option and grid step matches exactly one entry', () => {
+  for (const [pattern, args] of [
+    ['the {string} combobox is expanded', ['Pathway']],
+    ['the {string} combobox is collapsed', ['Pathway']],
+    ['the active option of the {string} combobox is {string}', ['P', 'IT']],
+    ['the {string} combobox has no active option', ['Pathway']],
+    ['the options of the {string} listbox read {string}', ['P', 'IT, Care']],
+    ['I press the {string} option', ['IT']],
+    [
+      'the {string} combobox is expanded exactly when the {string} listbox is open',
+      ['Pathway', 'Pathway'],
+    ],
+    ['only the active option of the {string} combobox is selected', ['P']],
+    ['the cell of the {string} button is selected', ['15']],
+    ['the cell of the {string} button is not selected', ['15']],
+    ['every grid has at most one selected cell', []],
+    ['the {string} button is current', ['22']],
+    ['the {string} button is not current', ['22']],
+    ['the {string} button is disabled', ['7']],
+    ['the {string} button is not disabled', ['7']],
+    ['every grid has one tab stop', []],
+  ]) {
+    let index = 0
+    const found = match(
+      pattern.replace(/\{string\}/g, () => `"${args[index++]}"`),
+    )
+    assert.equal(found.pattern, pattern)
+    assert.deepEqual(valuesOf(found), args)
+  }
+})
+
+test('each Page key, alone or with Shift, matches exactly one entry for each key step', () => {
+  for (const key of ['PageUp', 'PageDown', 'Shift+PageUp', 'Shift+PageDown']) {
+    const bare = match(`I press ${key}`)
+    assert.equal(bare.pattern, 'I press {key}')
+    assert.deepEqual(valuesOf(bare), [key])
+    const named = match(`I press ${key} on the "1" button`)
+    assert.equal(named.pattern, 'I press {key} on the {string} button')
+    assert.deepEqual(valuesOf(named), [key, '1'])
+    const link = match(`I press ${key} on the "1" link`)
+    assert.equal(link.pattern, 'I press {key} on the {string} {element}')
+    assert.deepEqual(valuesOf(link), [key, '1', 'link'])
+  }
+})

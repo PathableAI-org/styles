@@ -702,6 +702,71 @@ async function navigationLinks(page, name) {
   return found.getByRole('link', { includeHidden: true })
 }
 
+/** The one combobox named `name`. */
+const combobox = (page, name) => container(page, 'combobox', name)
+
+/** Asserts that the combobox named `name` has that aria-expanded value. */
+async function comboboxExpanded(page, name, value) {
+  const found = await combobox(page, name)
+  const state = await found.getAttribute('aria-expanded')
+  assert.equal(
+    state,
+    value,
+    `expected the combobox named "${name}" to have aria-expanded="${value}", but it ${state === null ? 'has no aria-expanded' : `has aria-expanded="${state}"`}`,
+  )
+}
+
+/** Asserts that the cell around the button has that aria-selected value. */
+async function cellSelected(page, name, value) {
+  const control = await button(page, name)
+  // Ancestors come in document order, so the last gridcell is the nearest.
+  const cells = control
+    .locator('xpath=ancestor::*')
+    .and(page.getByRole('gridcell', { includeHidden: true }))
+  assert.ok(
+    (await cells.count()) > 0,
+    `the button named "${name}" is in no gridcell`,
+  )
+  const state = await cells.last().getAttribute('aria-selected')
+  assert.equal(
+    state,
+    value,
+    `expected the cell of the button named "${name}" to have aria-selected="${value}", but it ${state === null ? 'has no aria-selected' : `has aria-selected="${state}"`}`,
+  )
+}
+
+/** Each grid not hidden from the accessibility tree, with a name for messages. */
+async function grids(page) {
+  const found = await page.getByRole('grid').all()
+  return Promise.all(
+    found.map(async (grid, index) => ({
+      grid,
+      name: await grid.evaluate(
+        (element, number) =>
+          element.getAttribute('aria-label') ??
+          element.getAttribute('aria-labelledby') ??
+          `number ${number}`,
+        index + 1,
+      ),
+    })),
+  )
+}
+
+/** Whether the button named `name` is disabled, natively or by ARIA. */
+async function isDisabled(page, name) {
+  const control = await button(page, name)
+  return control.evaluate(
+    (element) =>
+      element.matches(':disabled') ||
+      element.getAttribute('aria-disabled') === 'true',
+  )
+}
+
+/** The value of the aria-current attribute of the one button named `name`. */
+async function currentButtonValue(page, name) {
+  return (await button(page, name)).getAttribute('aria-current')
+}
+
 export const definitions = {
   'I press {key} on the {string} {element}': async (world, key, name, kind) => {
     const { page } = world
@@ -1573,5 +1638,204 @@ export const definitions = {
       focused,
       `focus was on an element before the action "${lastAction.text}" and is on none now`,
     )
+  },
+
+  'the {string} combobox is expanded': async ({ page }, name) => {
+    await comboboxExpanded(page, name, 'true')
+  },
+
+  'the {string} combobox is collapsed': async ({ page }, name) => {
+    await comboboxExpanded(page, name, 'false')
+  },
+
+  'the active option of the {string} combobox is {string}': async (
+    { page },
+    name,
+    optionName,
+  ) => {
+    const found = await combobox(page, name)
+    const subject = `the combobox named "${name}"`
+    const ids = await idReferences(found, 'aria-activedescendant')
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one id in aria-activedescendant, found ${ids.length}`,
+    )
+    const active = page.locator(`id=${ids[0]}`)
+    const count = await active.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", the active option of ${subject}, found ${count}`,
+    )
+    const option = page
+      .getByRole('option', { name: optionName, exact: true })
+      .and(active)
+      .filter({ visible: true })
+    assert.equal(
+      await option.count(),
+      1,
+      `expected the active option of ${subject} to be a shown option named "${optionName}", but it is "${collapsed(await active.textContent())}" (id "${ids[0]}"), ${(await active.isVisible()) ? 'shown' : 'not shown'}`,
+    )
+  },
+
+  'the {string} combobox has no active option': async ({ page }, name) => {
+    const found = await combobox(page, name)
+    const id = await found.getAttribute('aria-activedescendant')
+    assert.ok(
+      id === null || id === '',
+      `expected the combobox named "${name}" to have no active option, but aria-activedescendant is "${id}"`,
+    )
+  },
+
+  'the options of the {string} listbox read {string}': async (
+    { page },
+    name,
+    text,
+  ) => {
+    const listbox = await container(page, 'listbox', name)
+    const texts = await listbox.getByRole('option').allTextContents()
+    const read = texts.map(collapsed).join(', ')
+    assert.equal(
+      read,
+      text,
+      `expected the options of the "${name}" listbox to read "${text}", but they read "${read}"`,
+    )
+  },
+
+  'I press the {string} option': async ({ page }, name) => {
+    const found = page
+      .getByRole('option', { name, exact: true })
+      .filter({ visible: true })
+    const count = await found.count()
+    assert.equal(
+      count,
+      1,
+      `expected exactly one shown option named "${name}", found ${count}`,
+    )
+    await found.click()
+  },
+
+  'the {string} combobox is expanded exactly when the {string} listbox is open':
+    async ({ page }, name, listboxName) => {
+      const found = await combobox(page, name)
+      const state = await found.getAttribute('aria-expanded')
+      const listbox = page.getByRole('listbox', {
+        name: listboxName,
+        exact: true,
+      })
+      const count = await listbox.count()
+      assert.ok(
+        count <= 1,
+        `expected at most one listbox named "${listboxName}", found ${count}`,
+      )
+      const open = count === 1 && (await listbox.isVisible())
+      assert.equal(
+        open,
+        state === 'true',
+        `the listbox named "${listboxName}" is ${open ? 'open' : 'not open'} while the combobox named "${name}" has aria-expanded="${state}"`,
+      )
+    },
+
+  'only the active option of the {string} combobox is selected': async (
+    { page },
+    name,
+  ) => {
+    const found = await combobox(page, name)
+    const subject = `the combobox named "${name}"`
+    const active = (await found.getAttribute('aria-activedescendant')) || null
+    const ids = await idReferences(found, 'aria-controls')
+    const controlled = ids.length === 1 ? page.locator(`id=${ids[0]}`) : null
+    const count = controlled ? await controlled.count() : 0
+    const absent = ids.length <= 1 && count === 0
+    if (
+      absent &&
+      active === null &&
+      (await found.getAttribute('aria-expanded')) !== 'true'
+    ) {
+      return
+    }
+    assert.equal(
+      ids.length,
+      1,
+      `expected ${subject} to name exactly one listbox in aria-controls, found ${ids.length}`,
+    )
+    assert.equal(
+      count,
+      1,
+      `expected exactly one element with id "${ids[0]}", which ${subject} controls, found ${count}`,
+    )
+    assert.equal(
+      await controlled
+        .and(page.getByRole('listbox', { includeHidden: true }))
+        .count(),
+      1,
+      `expected the element with id "${ids[0]}", which ${subject} controls, to be a listbox`,
+    )
+    const selected = await controlled
+      .getByRole('option', { selected: true, includeHidden: true })
+      .evaluateAll((elements) => elements.map((element) => element.id))
+    assert.deepEqual(
+      selected,
+      active === null ? [] : [active],
+      `expected ${active === null ? 'no option' : `only the active option (id "${active}")`} of ${subject} to be selected, but the selected options have the ids ${JSON.stringify(selected)}`,
+    )
+  },
+
+  'the cell of the {string} button is selected': async ({ page }, name) => {
+    await cellSelected(page, name, 'true')
+  },
+
+  'the cell of the {string} button is not selected': async ({ page }, name) => {
+    await cellSelected(page, name, 'false')
+  },
+
+  'every grid has at most one selected cell': async ({ page }) => {
+    for (const { grid, name } of await grids(page)) {
+      const count = await grid
+        .locator('[aria-selected="true"]')
+        .and(page.getByRole('gridcell', { includeHidden: true }))
+        .count()
+      assert.ok(
+        count <= 1,
+        `expected at most one selected cell in each grid, but the grid "${name}" has ${count}`,
+      )
+    }
+  },
+
+  'the {string} button is current': async ({ page }, name) => {
+    const value = await currentButtonValue(page, name)
+    assert.ok(
+      isCurrent(value),
+      `expected the button named "${name}" to be current, but it ${value === null ? 'has no aria-current' : `has aria-current="${value}"`}`,
+    )
+  },
+
+  'the {string} button is not current': async ({ page }, name) => {
+    const value = await currentButtonValue(page, name)
+    assert.ok(
+      !isCurrent(value),
+      `expected the button named "${name}" not to be current, but it has aria-current="${value}"`,
+    )
+  },
+
+  'the {string} button is disabled': async ({ page }, name) => {
+    assert.ok(
+      await isDisabled(page, name),
+      `expected the button named "${name}" to be disabled`,
+    )
+  },
+
+  'the {string} button is not disabled': async ({ page }, name) => {
+    assert.ok(
+      !(await isDisabled(page, name)),
+      `expected the button named "${name}" not to be disabled`,
+    )
+  },
+
+  'every grid has one tab stop': async ({ page }) => {
+    for (const { grid, name } of await grids(page)) {
+      await tabStop(grid, 'grid', name)
+    }
   },
 }

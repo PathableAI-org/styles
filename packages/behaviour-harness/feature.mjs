@@ -10,6 +10,7 @@ import { targetTags } from './target.mjs'
 import { registry } from './registry.mjs'
 import { patternKinds } from './steps.mjs'
 import { targets as declaredTargets } from './targets.mjs'
+import { walkKeys } from './walk-plan.mjs'
 
 const kinds = patternKinds(registry)
 
@@ -85,6 +86,7 @@ export function loadFeature(text, file, targets = declaredTargets) {
     targets: named.map((name) =>
       targets.find((target) => target.name === name),
     ),
+    walkKeys: walkKeys(feature.tags),
     scenarios,
     invariants,
   }

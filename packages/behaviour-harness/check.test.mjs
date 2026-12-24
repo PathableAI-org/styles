@@ -326,3 +326,51 @@ test('a plain scenario may name its example at a narrow viewport', () => {
   const text = feature(['Given the "Basic" example at a narrow viewport'])
   assert.deepEqual(checkFeature(text, 'a.feature', options), [])
 })
+
+const walkKeysProblems = (tags) =>
+  checkFeature(
+    feature(['Given the "Basic" example'], {
+      tag: `@target:synthetic\n${tags}`,
+    }),
+    'a.feature',
+    options,
+  )
+
+test('a @walk-keys tag may add keys the walks do not press', () => {
+  assert.deepEqual(
+    walkKeysProblems('@walk-keys:ArrowDown,Shift+PageUp,Home'),
+    [],
+  )
+})
+
+for (const [how, tags, message] of [
+  ['an unknown key', '@walk-keys:ArrowDwn', /"ArrowDwn", which is not a key/],
+  ['part of a key', '@walk-keys:Arrow', /"Arrow", which is not a key/],
+  ['no key', '@walk-keys', /"", which is not a key/],
+  ['Enter', '@walk-keys:Enter', /"Enter", which every walk presses/],
+  ['Space', '@walk-keys:Space', /"Space", which every walk presses/],
+  ['Tab', '@walk-keys:Tab', /"Tab", which every walk presses/],
+  [
+    'Shift+Tab',
+    '@walk-keys:Shift+Tab',
+    /"Shift\+Tab", which every walk presses/,
+  ],
+  [
+    'Escape',
+    '@walk-keys:Escape',
+    /"Escape", which a walk presses when a scenario does/,
+  ],
+  ['a duplicate', '@walk-keys:End,End', /"End" twice/],
+  [
+    'a second tag',
+    '@walk-keys:End @walk-keys:Home',
+    /more than one @walk-keys tag/,
+  ],
+]) {
+  test(`a @walk-keys tag with ${how} fails`, () => {
+    const problems = walkKeysProblems(tags)
+    assert.equal(problems.length, 1)
+    assert.match(problems[0].message, message)
+    assert.equal(problems[0].line, 2)
+  })
+}

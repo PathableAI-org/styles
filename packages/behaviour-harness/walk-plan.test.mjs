@@ -9,6 +9,7 @@ import {
   sequences,
   tooltipOwners,
   walkGrowing,
+  walkKeys,
   walkNeeds,
 } from './walk-plan.mjs'
 import { createRunner } from './runner.mjs'
@@ -330,5 +331,20 @@ describe('dialog openers and tooltip owners', () => {
       { role: 'button', name: 'n1' },
       { role: 'link', name: 'n2' },
     ])
+  })
+})
+
+describe('walkKeys', () => {
+  const tags = (...names) => names.map((name) => ({ name }))
+
+  it('reads the keys of the @walk-keys tag in order', () => {
+    assert.deepEqual(
+      walkKeys(tags('@target:a', '@walk-keys:ArrowRight,ArrowDown')),
+      ['ArrowRight', 'ArrowDown'],
+    )
+  })
+
+  it('adds no key to a feature without the tag', () => {
+    assert.deepEqual(walkKeys(tags('@target:a', '@walk-keysish')), [])
   })
 })

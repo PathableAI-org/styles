@@ -21,6 +21,31 @@ export function mulberry32(seed) {
   }
 }
 
+/** The keys every walk presses. */
+export const DEFAULT_WALK_KEYS = Object.freeze([
+  'Enter',
+  'Space',
+  'Tab',
+  'Shift+Tab',
+])
+
+/** The name of a `@walk-keys:<key>,<key>` tag, or of a bare `@walk-keys`. */
+export const WALK_KEYS_TAG = /^@walk-keys(?::|$)/
+
+/**
+ * The keys that a feature's `@walk-keys:<key>,<key>` tags add to its walks, in
+ * the order written. `check.mjs` refuses the keys and tags that may not be
+ * declared.
+ *
+ * @param {{ name: string }[]} tags The feature-level tags.
+ * @returns {string[]}
+ */
+export function walkKeys(tags) {
+  return tags
+    .filter((tag) => WALK_KEYS_TAG.test(tag.name))
+    .flatMap((tag) => tag.name.replace(WALK_KEYS_TAG, '').split(','))
+}
+
 /** The patterns of the steps that press a key. */
 const KEY_PATTERNS = new Set([
   'I press {key}',

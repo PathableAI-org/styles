@@ -30,6 +30,7 @@ import {
   targetTags,
 } from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
+import { DEFAULT_WALK_KEYS, walkKeys, WALK_KEYS_TAG } from './walk-plan.mjs'
 
 /** The kinds of step: naming an example, acting, or asserting. */
 export const STEP_KINDS = ['given', 'action', 'assertion']
@@ -82,6 +83,53 @@ export function checkRegistry(
 }
 
 /**
+ * Checks the `@walk-keys:<key>,<key>` tag: at most one, and each key one the
+ * `key` parameter type accepts, not already in the walks' alphabet (Escape
+ * joins it when a scenario presses it) and listed once.
+ *
+ * @returns {import('@pathableai/behaviour-specification').Problem[]}
+ */
+function checkWalkKeys(feature, file, parameterTypes) {
+  const tags = feature.tags.filter((tag) => WALK_KEYS_TAG.test(tag.name))
+  if (tags.length === 0) return []
+  const problem = (message, tag = tags[0]) => ({
+    file,
+    line: tag.location.line,
+    message,
+  })
+  const problems = tags
+    .slice(1)
+    .map((tag) => problem('the feature has more than one @walk-keys tag', tag))
+  const { regexp } = parameterTypes.find((type) => type.name === 'key')
+  const accepted = new RegExp(`^(?:${regexp.source})$`)
+  const seen = new Set()
+  for (const tag of tags) {
+    for (const key of walkKeys([tag])) {
+      if (!accepted.test(key)) {
+        problems.push(
+          problem(`@walk-keys names "${key}", which is not a key`, tag),
+        )
+      } else if (DEFAULT_WALK_KEYS.includes(key)) {
+        problems.push(
+          problem(`@walk-keys names "${key}", which every walk presses`, tag),
+        )
+      } else if (key === 'Escape') {
+        problems.push(
+          problem(
+            '@walk-keys names "Escape", which a walk presses when a scenario does',
+            tag,
+          ),
+        )
+      } else if (seen.has(key)) {
+        problems.push(problem(`@walk-keys names "${key}" twice`, tag))
+      }
+      seen.add(key)
+    }
+  }
+  return problems
+}
+
+/**
  * Lints one feature's text, checks its steps and its target contract.
  *
  * @returns {import('@pathableai/behaviour-specification').Problem[]}
@@ -109,6 +157,7 @@ export function checkFeature(
     ...problems,
     ...checkInvariantSteps(feature, file, registry, parameterTypes),
     ...checkTargetContract(feature, file, examples, targets),
+    ...checkWalkKeys(feature, file, parameterTypes),
   ]
 }
 

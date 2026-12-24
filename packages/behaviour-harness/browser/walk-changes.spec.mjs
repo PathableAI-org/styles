@@ -6,9 +6,10 @@ import { defineTarget } from '../target.mjs'
 import { walkFeature } from '../walk.mjs'
 import { withFault } from './plant-fault.mjs'
 
-// Self-tests of what a feature's scenarios add to its walks: Escape, dialog
-// openers, hovers and a narrow walk. Each walk passes on a working test-owned
-// target and fails on a fault that only that addition reaches.
+// Self-tests of what a feature adds to its walks: Escape, dialog openers,
+// hovers and a narrow walk from its scenarios, and keys from its `@walk-keys`
+// tag. Each walk passes on a working test-owned target and fails on a fault that
+// only that addition reaches.
 
 /** A target with one example, named "Page", that `build` draws. */
 const target = (build) =>
@@ -25,11 +26,11 @@ const target = (build) =>
   })
 
 /** The walk failures of a feature with these scenario and invariant steps. */
-const walk = (page, each, steps, invariants, length = 2) =>
+const walk = (page, each, steps, invariants, length = 2, tags = '') =>
   walkFeature(
     page,
     loadFeature(
-      `@target:reference
+      `@target:reference ${tags}
 Feature: Walk
 
   Scenario: Needs
@@ -259,4 +260,40 @@ test('W4: an example named at a narrow viewport is walked there, with its alphab
   expect(failures[0]).toContain('1. I press the "Menu" button')
   expect(failures[0]).toContain('2. I press the "Care" button')
   expect(await walk(page, broken, ['the "Page" example'], PANELS)).toEqual([])
+})
+
+function listbox() {
+  document.body.innerHTML = `<main>
+    <ul role="listbox" aria-label="Pathway" tabindex="0">
+      <li role="option" aria-selected="false">Healthcare</li>
+      <li role="option" aria-selected="false">Logistics</li>
+    </ul>
+  </main>`
+}
+
+// Planted: ArrowDown removes an option, and nothing else does.
+function arrowDownBreaks() {
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown') {
+      document.querySelector('[role="option"]:last-child').remove()
+    }
+  })
+}
+
+const BOTH = [
+  'the options of the "Pathway" listbox read "Healthcare, Logistics"',
+]
+
+test('W6: a walk presses a key that the feature declares in @walk-keys', async ({
+  page,
+}) => {
+  const steps = ['I press Tab']
+  const tag = '@walk-keys:ArrowDown'
+  const working = target(listbox)
+  const broken = withFault(working, arrowDownBreaks)
+  expect(await walk(page, working, steps, BOTH, 2, tag)).toEqual([])
+  const failures = await walk(page, broken, steps, BOTH, 2, tag)
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('1. I press ArrowDown')
+  expect(await walk(page, broken, steps, BOTH)).toEqual([])
 })

@@ -141,11 +141,14 @@ contain focus or ignores Escape.
 ### Roving focus and arrow-key grids
 
 A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`
-and `End` with the existing key steps, name a `group` or a `grid` wherever it
+`End`, `PageUp`, `PageDown`, `Shift+PageUp` and `Shift+PageDown` with the
+existing key steps, name a `group` or a `grid` wherever it
 names a container, and assert where the tab stop is:
 `the "<name>" grid has one tab stop` and
-`the tab stop of the "<name>" grid is the "<name>" button`. The walk does not
-press the arrow keys, Home or End, so a plain scenario must press them. The
+`the tab stop of the "<name>" grid is the "<name>" button`. The walk presses
+these keys only for a feature that declares them in
+[`@walk-keys`](#what-a-feature-adds-to-its-walks); without it, only a plain
+scenario presses them. The
 self-test in
 [`browser/roving-focus.spec.mjs`](../../packages/behaviour-harness/browser/roving-focus.spec.mjs)
 shows that the steps pass on a working grid and fail when it ignores the arrow
@@ -281,12 +284,40 @@ A scenario can use `I hover over the "<name>" button` (or `link` or `tooltip`),
 gives when each passes. The self-test is
 [`browser/pointer.spec.mjs`](../../packages/behaviour-harness/browser/pointer.spec.mjs).
 
+### Comboboxes and listboxes
+
+A scenario can assert `the "<name>" combobox is expanded` or `... is collapsed`,
+`the active option of the "<name>" combobox is "<option>"`,
+`the "<name>" combobox has no active option` and
+`the options of the "<name>" listbox read "<texts>"`, and press an option with
+`I press the "<name>" option`. An `@invariant` scenario can require
+`the "<name>" combobox is expanded exactly when the "<name>" listbox is open`
+and `only the active option of the "<name>" combobox is selected`. The
+[harness README](../../packages/behaviour-harness/README.md#comboboxes-and-listboxes)
+gives when each passes. The self-test is
+[`browser/combobox.spec.mjs`](../../packages/behaviour-harness/browser/combobox.spec.mjs).
+
+### Grid cells, current and disabled buttons
+
+A scenario can assert `the cell of the "<name>" button is selected` or
+`... is not selected`, `the "<name>" button is current` or `... is not current`
+and `the "<name>" button is disabled` or `... is not disabled`. An `@invariant`
+scenario can require `every grid has at most one selected cell` and
+`every grid has one tab stop`. The
+[harness README](../../packages/behaviour-harness/README.md#grid-cells-current-and-disabled-buttons)
+gives when each passes. The self-test, which also covers the Page keys, is
+[`browser/grid-cells.spec.mjs`](../../packages/behaviour-harness/browser/grid-cells.spec.mjs).
+
 ### What a feature adds to its walks
 
 A walk presses dialog openers. A feature whose scenarios press Escape also
 walks Escape; one that hovers over a button or a link also walks hovering over
 each tooltip's owner and moving the pointer away; and each example it names at a
-narrow viewport is also walked there. The
+narrow viewport is also walked there. A feature whose walks need other keys,
+such as the arrow keys of a listbox, declares them in one feature-level tag,
+`@walk-keys:<key>,<key>`, and the walk presses them after the default keys and
+Escape. The check fails a key the registry does not accept, a key every walk
+already presses, Escape, a key listed twice and a second tag. The
 [harness README](../../packages/behaviour-harness/README.md#running-a-feature)
 gives the rules. The self-test is
 [`browser/walk-changes.spec.mjs`](../../packages/behaviour-harness/browser/walk-changes.spec.mjs).
@@ -305,6 +336,12 @@ gives the details. The self-test in
 [`browser/viewport.spec.mjs`](../../packages/behaviour-harness/browser/viewport.spec.mjs)
 shows that the steps pass on a working target and fail when the behaviour they
 check is broken.
+
+### Date targets
+
+The target of a date component fixes today in its own example renderers, with
+Playwright's `page.clock.setFixedTime` before it renders the page, so that a
+specification can name dates. No step sets the clock.
 
 ## Showing that a scenario can fail
 
