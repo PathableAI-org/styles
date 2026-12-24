@@ -11,6 +11,7 @@
 @use 'uswds-core' as *;
 
 @use 'usa-footer/src/styles';
+@use 'pathable-forced-colors-mixins' as *;
 
 .pathable-footer {
   @extend .usa-footer;
@@ -127,6 +128,47 @@
     @include u-padding-x(0);
     padding-bottom: units(4);
     padding-top: units(1.5);
+  }
+}
+
+// The disclosure button of a collapsing big footer group, inside the group's
+// heading. USWDS replaces the heading with a button; PathAble keeps the heading,
+// so the button takes its text from the heading. The extend brings USWDS's
+// chevron (down when expanded, right when `aria-expanded="false"`), its full
+// width and its inset focus ring. Hiding the list is the `hidden` attribute's.
+// USWDS deviation DEV-footer-1
+.pathable-footer__primary-link-button {
+  @extend .usa-footer__primary-link--button;
+
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  display: flex;
+  font: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+
+  // USWDS pulls the chevron left of the button, over the inset focus ring.
+  &::before {
+    flex-shrink: 0;
+    margin-left: 0;
+  }
+
+  &:not([disabled]):focus {
+    outline-color: var(
+      --pathable-surface-focus-ring,
+      var(--pathable-color-focus-ring)
+    );
+  }
+
+  // USWDS's ButtonText fill is forced back to Canvas without this.
+  @media (forced-colors: active) {
+    &::before {
+      @include graphic-fill(ButtonText);
+    }
   }
 }
 
