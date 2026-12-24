@@ -431,3 +431,32 @@ test('suffixExampleIds suffixes the own IDs a state prop names, as a string or a
   assert.ok(out.includes("expanded={['one-a', 'other']}"), out)
   assert.ok(out.includes('id="one-a"'), out)
 })
+
+test('suffixExampleIds suffixes an own id in an object id property', () => {
+  const out = suffixExampleIds(
+    `<Nav sections={[{ id: 'x-apply', label: 'How to apply' }]}>
+  <h2 id="x-apply">How to apply</h2>
+</Nav>`,
+    'a',
+  )
+  assert.ok(out.includes("{ id: 'x-apply-a', label: 'How to apply' }"), out)
+  assert.ok(out.includes('<h2 id="x-apply-a">'), out)
+})
+
+test('suffixExampleIds keeps an object id property naming no own id', () => {
+  const out = suffixExampleIds(
+    `<Nav sections={[{ id: 'missing' }]}><h2 id="mine">T</h2></Nav>`,
+    'a',
+  )
+  assert.ok(out.includes("{ id: 'missing' }"), out)
+  assert.ok(out.includes('id="mine-a"'), out)
+})
+
+test('suffixExampleIds keeps a non-id property equal to an own id', () => {
+  const out = suffixExampleIds(
+    `<Nav sections={[{ label: 'apply' }]}><h2 id="apply">T</h2></Nav>`,
+    'a',
+  )
+  assert.ok(out.includes("{ label: 'apply' }"), out)
+  assert.ok(out.includes('id="apply-a"'), out)
+})

@@ -547,6 +547,21 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-in-page-navigation` and `react-in-page-navigation-controlled`
+targets run the in-page navigation specification against `@pathableai/react`'s
+`InPageNavigation` in the same built Storybook. Their examples, `default` and
+`nested`, are named after the canonical in-page navigation fixtures, and neither
+target is configurable. `react-in-page-navigation` holds the state in the
+component; `react-in-page-navigation-controlled` holds it in a parent (`current`
+and `onCurrentChange`). They load the stories
+`conformance-in-page-navigation--<state>` and
+`conformance-in-page-navigation--controlled-<state>` of
+[`apps/storybook/conformance/in-page-navigation.stories.tsx`](../../apps/storybook/conformance/in-page-navigation.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/InPageNavigation/__tests__/InPageNavigation.test.tsx`
+covers a controlled navigation that falls back to its own state.
+
 The `react-text-input` and `react-text-input-controlled` targets run the Text
 input specification against the password toggle of `@pathableai/react`'s
 `TextInput` in the same built Storybook. Their one example, `password`, is named
