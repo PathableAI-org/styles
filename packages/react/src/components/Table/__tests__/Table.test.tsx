@@ -272,18 +272,21 @@ describe('Table sortable columns', () => {
           <th scope="row">Aa</th>
         </tr>
       )
-      const table = () => (
-        <Table sortableColumns={[0]}>
+      const table = (sorted: boolean) => (
+        <Table
+          sortableColumns={[0]}
+          sort={sorted ? { column: 0, direction: 'ascending' } : null}
+        >
           {head}
           <tbody>
             <Row />
           </tbody>
         </Table>
       )
-      const { rerender } = render(table())
-      press('Name')
-      press('Name')
-      rerender(table())
+      const { rerender } = render(table(true))
+      rerender(table(true))
+      rerender(table(false))
+      rerender(table(true))
       expect(consoleError).toHaveBeenCalledTimes(1)
     } finally {
       consoleError.mockRestore()
