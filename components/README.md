@@ -561,7 +561,7 @@ use for it; its row says so.
 | In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
 | Input mask          | Excluded: defining behaviour needs JavaScript                             |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
-| Language selector   | Excluded: defining behaviour needs JavaScript                             |
+| Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
 | Link                | Included (`link`)                                                         |
 | List                | Included (`list`)                                                         |
 | Memorable date      | Included (`memorable-date`)                                               |

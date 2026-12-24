@@ -1,0 +1,143 @@
+// packages/styles/src/internal/language-selector/_wrapper.scss
+//
+// Wraps usa-language-selector as pathable-language-selector, for the internal
+// language selector implementation. Loaded by ../_language-selector.scss inside
+// the pathable.components layer. The button and the two-language link take the
+// USWDS button, as USWDS draws its selector.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `aria-expanded` and `hidden` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as forced;
+@use '../../pathable-component-wrappers/pathable-interaction-state-mixins' as
+  states;
+
+@use 'usa-button/src/styles' as button;
+@use 'usa-language-selector/src/styles' as language;
+
+.pathable-language-selector {
+  @extend .usa-language-container;
+}
+
+.pathable-language-selector__button,
+.pathable-language-selector__link {
+  @extend .usa-button;
+  @extend .usa-language__link;
+}
+
+.pathable-language-selector__submenu {
+  @extend .usa-language__submenu;
+}
+
+.pathable-language-selector__submenu-item {
+  @extend .usa-language__submenu-item;
+}
+
+// USWDS places the list below its button through the list item around them,
+// which this markup does not have. The list hangs below the selector, at its
+// end, and is no wider than the selector.
+// USWDS deviation DEV-language-selector-1.
+.pathable-language-selector {
+  position: relative;
+}
+
+.pathable-language-selector__submenu {
+  font-family: var(--pathable-font-body);
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+// USWDS hides the closed list with `aria-hidden`, which its script sets. The
+// closed list here has `hidden`; this keeps it hidden if a rule sets
+// `display` on it.
+// USWDS deviation DEV-language-selector-2.
+.pathable-language-selector__submenu[hidden] {
+  display: none;
+}
+
+// USWDS relies on global styles that this package does not ship: a border-box
+// size, so the full-width link below the mobile-lg width stays in its
+// container, and the pointer and font of its normalize.
+// USWDS deviation DEV-language-selector-3.
+.pathable-language-selector__button,
+.pathable-language-selector__link {
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+// USWDS shows whether the list is open by the list alone. The button also
+// carries a chevron: down while the list is closed, up while it is open.
+// USWDS deviation DEV-language-selector-4.
+.pathable-language-selector__button::after {
+  @include add-color-icon(
+    (
+      'name': 'expand_more',
+      'svg-height': 24,
+      'svg-width': 24,
+      'height': 3,
+      'color': 'white',
+    )
+  );
+  content: '';
+  display: inline-block;
+  margin-inline-start: units(1);
+  vertical-align: middle;
+}
+
+.pathable-language-selector__button[aria-expanded='true']::after {
+  @include add-color-icon(
+    (
+      'name': 'expand_less',
+      'svg-height': 24,
+      'svg-width': 24,
+      'height': 3,
+      'color': 'white',
+    )
+  );
+}
+
+@media (forced-colors: active) {
+  .pathable-language-selector__button::after,
+  .pathable-language-selector__button[aria-expanded]::after {
+    @include forced.graphic-fill(ButtonText);
+  }
+
+  // The list is told from the page by its background, which forced colours
+  // replace.
+  .pathable-language-selector__submenu {
+    border: 1px solid CanvasText;
+  }
+}
+
+// USWDS colours focus outlines through its global element rule, which this
+// package does not include. The button and the link take the shared PathAble
+// ring. A link in the list draws its ring inside itself, on the list's dark
+// background.
+// USWDS deviation DEV-language-selector-5.
+.pathable-language-selector__button,
+.pathable-language-selector__link {
+  @include states.state-focus;
+}
+
+// The open list would cover the bottom of the button's ring, which sits 2px
+// outside the button and is 2px wide, so the list starts below the ring.
+// USWDS deviation DEV-language-selector-5.
+.pathable-language-selector__submenu {
+  margin-block-start: units(1);
+}
+
+.pathable-language-selector__submenu
+  .pathable-language-selector__submenu-item
+  a {
+  &:focus-visible {
+    outline: 2px solid color('accent-cool');
+    outline-offset: -2px;
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+}
