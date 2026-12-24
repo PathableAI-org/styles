@@ -29,11 +29,11 @@ export type ModalDialogProps = {
   /** The opener's classes, from its variant. */
   openerClassName: string
   /** The dialog's classes. */
-  className: string
+  className: string | undefined
   /** Whether the modal is forced-action: no close button, no Escape, no press outside. */
   forceAction: boolean
-  /** The footer buttons, in order. */
-  actions: readonly ModalDialogAction[]
+  /** The footer buttons, in order; at least one. */
+  actions: readonly [ModalDialogAction, ...ModalDialogAction[]]
   /** The heading and the text, rendered on the server and passed through. */
   children: ReactNode
   /** The close button's icon, rendered on the server; `null` for a forced-action modal. */
@@ -118,7 +118,8 @@ export function ModalDialog({
   )
 
   // Shows or closes the dialog to match the state. Closing it moves focus back
-  // to the opener when focus was inside the dialog or has fallen to the body.
+  // to the opener: while the dialog is open the rest of the page is inert, so
+  // focus can only be inside the dialog or fallen to the body.
   useEffect(() => {
     wanted.current = current
     const element = dialog.current
@@ -126,13 +127,8 @@ export function ModalDialog({
     if (current && !element.open) {
       element.showModal()
     } else if (!current && element.open) {
-      const active = element.ownerDocument.activeElement
-      const focusInside =
-        active === null ||
-        active === element.ownerDocument.body ||
-        element.contains(active)
       element.close()
-      if (focusInside) opener.current?.focus()
+      opener.current?.focus()
     }
   }, [current])
 
@@ -155,21 +151,18 @@ export function ModalDialog({
         return
       }
       if (event.key !== 'Tab') return
+      // The footer always holds at least one button, so the order is never
+      // empty.
       const order = tabbables(element)
       const first = order[0]
       const last = order[order.length - 1]
-      if (first === undefined || last === undefined) {
-        event.preventDefault()
-        return
-      }
       const active = element.ownerDocument.activeElement
-      if (event.shiftKey && (active === first || active === element)) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault()
-        first.focus()
-      }
+      const wrapTo = event.shiftKey
+        ? active === first && last
+        : active === last && first
+      if (!wrapTo) return
+      event.preventDefault()
+      wrapTo.focus()
     }
 
     // A close request that reaches the dialog without a keydown on it, such
@@ -193,9 +186,16 @@ export function ModalDialog({
       close()
     }
 
-    // A press on the backdrop targets the dialog itself, outside its box.
+    // A press on the backdrop targets the dialog itself, outside its box. The
+    // press must also start there: a drag that starts inside the dialog, such
+    // as a text selection, and ends over the backdrop is not a press outside.
+    // The box check leaves out a press on the dialog's own scrollbar.
+    let startedOnDialog = false
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      startedOnDialog = event.target === element
+    }
     const onClick = (event: globalThis.MouseEvent) => {
-      if (event.target !== element || forceAction) return
+      if (event.target !== element || !startedOnDialog || forceAction) return
       const box = element.getBoundingClientRect()
       const inside =
         event.clientX >= box.left &&
@@ -208,8 +208,10 @@ export function ModalDialog({
     element.addEventListener('keydown', onKeyDown)
     element.addEventListener('cancel', onCancel)
     element.addEventListener('close', onClose)
+    element.addEventListener('pointerdown', onPointerDown)
     element.addEventListener('click', onClick)
     return () => {
+      element.removeEventListener('pointerdown', onPointerDown)
       element.removeEventListener('keydown', onKeyDown)
       element.removeEventListener('cancel', onCancel)
       element.removeEventListener('close', onClose)

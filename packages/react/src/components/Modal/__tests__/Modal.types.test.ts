@@ -7,7 +7,7 @@ type Base = {
   heading: string
   headingLevel: 2
   description: string
-  actions: readonly { label: string }[]
+  actions: readonly [{ label: string }, ...{ label: string }[]]
 }
 
 describe('ModalProps types', () => {
@@ -17,6 +17,12 @@ describe('ModalProps types', () => {
     expectTypeOf<
       Base & { open: boolean; onOpenChange: (open: boolean) => void }
     >().toExtend<ModalProps>()
+  })
+
+  it('refuses an empty actions', () => {
+    expectTypeOf<
+      Omit<Base, 'actions'> & { actions: readonly [] }
+    >().not.toExtend<ModalProps>()
   })
 
   it('refuses open with defaultOpen', () => {

@@ -3,7 +3,7 @@
 // Wraps usa-modal as pathable-modal, for the internal modal implementation.
 // Loaded by ../_modal.scss inside the pathable.components layer.
 // USWDS dependencies: uswds-fonts
-// JS-driven: No (the styles key on the `open` attribute and `:modal` only)
+// JS-driven: No (the styles key on the `open` attribute only)
 // Requires .usa-* on DOM: No
 
 @use 'uswds-core' as *;
@@ -76,8 +76,11 @@
   background-color: color('black-transparent-70');
 }
 
+// The rules for an open dialog, here and for DEV-130, key on `[open]` and not
+// `:modal`: a static `<dialog open>`, as in the fixtures the accessibility
+// claims check, has no script to make it modal and is laid out the same way.
 // USWDS deviation DEV-128.
-.pathable-modal:modal {
+.pathable-modal[open] {
   position: fixed;
   inset: 0;
   margin: auto;
@@ -89,8 +92,9 @@
 // little room for a word. The side padding is capped by the viewport width, so
 // it is unchanged at default text size from 320px; a word still wider than the
 // dialog breaks, and the content stays inside it.
+// Keys on `[open]` for the reason given at DEV-128.
 // USWDS deviation DEV-130.
-.pathable-modal:modal {
+.pathable-modal[open] {
   width: calc(100% - 2 * min(#{units(3)}, 7.5vw));
 }
 

@@ -10,7 +10,7 @@ import {
 } from '../../internal/generated-attributes/generated-attributes.js'
 import type { ButtonVariant } from '../Button/Button.js'
 import { Icon } from '../Icon/index.js'
-import { ModalDialog } from './ModalDialog.js'
+import { ModalDialog, type ModalDialogAction } from './ModalDialog.js'
 
 /** One footer button of the modal. */
 export type ModalAction = {
@@ -65,7 +65,6 @@ const GENERATED = [
   'aria-label',
   'data-force-action',
   'hidden',
-  'open',
   'children',
   'dangerouslySetInnerHTML',
 ] as const
@@ -91,8 +90,8 @@ export type ModalProps = Omit<
     headingLevel: ModalHeadingLevel
     /** The text under the heading, which describes the dialog. */
     description: ReactNode
-    /** The footer buttons, in order. Each one closes the modal. Put the least destructive first: focus moves to it when the modal opens. */
-    actions: readonly ModalAction[]
+    /** The footer buttons, in order. Each one closes the modal. Put the least destructive first: focus moves to it when the modal opens. At least one is required, so that a forced-action modal can always be closed. */
+    actions: readonly [ModalAction, ...ModalAction[]]
     /** The size. `large` is wider, for content that needs the width. */
     size?: ModalSize
     /** A forced-action modal has no close button and closes only from a footer button. */
@@ -112,6 +111,15 @@ function buttonClasses(variant: ButtonVariant | undefined): string {
   return variant === undefined || variant === 'default'
     ? 'pathable-button'
     : `pathable-button pathable-button--${variant}`
+}
+
+/** The footer button `action` as the dialog part takes it. */
+function dialogAction(action: ModalAction): ModalDialogAction {
+  return {
+    label: action.label,
+    className: buttonClasses(action.variant),
+    onClick: action.onClick,
+  }
 }
 
 /**
@@ -148,6 +156,7 @@ export function Modal(props: ModalProps) {
     rest,
     GENERATED,
   ) as HTMLAttributes<HTMLDialogElement>
+  const [firstAction, ...otherActions] = actions
   const Heading = `h${String(headingLevel)}` as `h${ModalHeadingLevel}`
   const forced = forceAction === true
 
@@ -156,19 +165,13 @@ export function Modal(props: ModalProps) {
       id={id}
       openerLabel={openerLabel}
       openerClassName={buttonClasses(openerVariant)}
-      className={
-        mergeClasses(
-          'pathable-modal',
-          size === 'large' ? 'pathable-modal--lg' : undefined,
-          className,
-        ) ?? 'pathable-modal'
-      }
+      className={mergeClasses(
+        'pathable-modal',
+        size === 'large' ? 'pathable-modal--lg' : undefined,
+        className,
+      )}
       forceAction={forced}
-      actions={actions.map((action) => ({
-        label: action.label,
-        className: buttonClasses(action.variant),
-        onClick: action.onClick,
-      }))}
+      actions={[dialogAction(firstAction), ...otherActions.map(dialogAction)]}
       closeIcon={
         forced ? null : (
           <Icon name="close" {...(sprite === undefined ? {} : { sprite })} />

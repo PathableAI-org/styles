@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -13,12 +19,9 @@ const props = {
   actions: [{ label: 'Submit assessment' }, { label: 'Keep editing' }],
 } as const
 
-const dialog = () => document.querySelector('dialog') as HTMLDialogElement
-const button = (name: string) =>
-  [...document.querySelectorAll('button')].find(
-    (element) =>
-      (element.getAttribute('aria-label') ?? element.textContent) === name,
-  ) as HTMLButtonElement
+// Hidden elements count: a closed dialog is in the page without `open`.
+const dialog = () => screen.getByRole('dialog', { hidden: true })
+const button = (name: string) => screen.getByRole('button', { name })
 const opener = () => button('Finish assessment')
 const open = () => {
   fireEvent.click(opener())
@@ -30,7 +33,42 @@ const escape = () => {
 // A press on the backdrop targets the dialog at a point outside its box; the
 // box jsdom reports is empty at the origin.
 const pressOutside = () => {
+  fireEvent.pointerDown(dialog())
   fireEvent.click(dialog(), { clientX: 1, clientY: 1 })
+}
+// Gives the dialog a box from (100, 100) to (300, 300).
+const boxDialog = () => {
+  vi.spyOn(dialog(), 'getBoundingClientRect').mockReturnValue({
+    left: 100,
+    top: 100,
+    right: 300,
+    bottom: 300,
+  } as DOMRect)
+}
+const press = (at: number, from: Element = dialog()) => {
+  fireEvent.pointerDown(from)
+  fireEvent.click(dialog(), { clientX: at, clientY: at })
+}
+// A close request, as the browser sends one: an event the page may cancel.
+const requestClose = () => {
+  const event = new Event('cancel', { cancelable: true })
+  fireEvent(dialog(), event)
+  return event
+}
+// The browser closes the dialog itself: it is no longer open, then `close`.
+const browserCloses = () => {
+  dialog().removeAttribute('open')
+  fireEvent(dialog(), new Event('close'))
+}
+// Opens an uncontrolled modal and returns the spy for the changes after that.
+const renderOpen = (forceAction = false) => {
+  const onOpenChange = vi.fn()
+  render(
+    <Modal {...props} forceAction={forceAction} onOpenChange={onOpenChange} />,
+  )
+  open()
+  onOpenChange.mockClear()
+  return onOpenChange
 }
 
 // jsdom has no modal dialog methods.
@@ -49,10 +87,13 @@ describe('Modal', () => {
   it('renders the closed dialog on the server, without open', () => {
     const container = document.createElement('div')
     container.innerHTML = renderToString(<Modal {...props} defaultOpen />)
-    const element = container.querySelector('dialog') as HTMLDialogElement
+    const server = within(container)
+    const element = server.getByRole('dialog', { hidden: true })
     expect(element.hasAttribute('open')).toBe(false)
     expect(
-      container.querySelector('button')?.getAttribute('aria-controls'),
+      server
+        .getByRole('button', { name: 'Finish assessment' })
+        .getAttribute('aria-controls'),
     ).toBe(element.id)
   })
 
@@ -83,7 +124,9 @@ describe('Modal', () => {
     escape()
     pressOutside()
     expect(dialog().hasAttribute('open')).toBe(true)
-    expect(button('Close this window')).toBeUndefined()
+    expect(
+      screen.queryByRole('button', { name: 'Close this window' }),
+    ).toBeNull()
     fireEvent.click(button('Keep editing'))
     expect(dialog().hasAttribute('open')).toBe(false)
   })
@@ -114,6 +157,79 @@ describe('Modal', () => {
   it('stays as open says when the parent keeps it', () => {
     render(<Modal {...props} open onOpenChange={() => {}} />)
     escape()
+    expect(dialog().hasAttribute('open')).toBe(true)
+  })
+
+  it('cancels a close request, closes and returns focus to the opener', () => {
+    const onOpenChange = renderOpen()
+    expect(requestClose().defaultPrevented).toBe(true)
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(dialog().hasAttribute('open')).toBe(false)
+    expect(document.activeElement).toBe(opener())
+  })
+
+  it('cancels a close request and stays open when forced-action', () => {
+    const onOpenChange = renderOpen(true)
+    expect(requestClose().defaultPrevented).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(dialog().hasAttribute('open')).toBe(true)
+  })
+
+  it('opens again when the browser closes a forced-action modal', () => {
+    const onOpenChange = renderOpen(true)
+    const showModal = vi.spyOn(dialog() as HTMLDialogElement, 'showModal')
+    browserCloses()
+    expect(showModal).toHaveBeenCalledTimes(1)
+    expect(dialog().hasAttribute('open')).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('reports closed and returns focus when the browser closes it', () => {
+    const onOpenChange = renderOpen()
+    browserCloses()
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(dialog().hasAttribute('open')).toBe(false)
+    expect(document.activeElement).toBe(opener())
+  })
+
+  it('reports one change when its own closing fires close', () => {
+    const onOpenChange = renderOpen()
+    const closed = vi.fn()
+    dialog().addEventListener('close', closed)
+    escape()
+    expect(closed).toHaveBeenCalledTimes(1)
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+  })
+
+  it('closes on a press that starts and ends outside its box', () => {
+    const onOpenChange = renderOpen()
+    boxDialog()
+    press(50)
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(dialog().hasAttribute('open')).toBe(false)
+  })
+
+  it('stays open on a press inside its box, as on its scrollbar', () => {
+    const onOpenChange = renderOpen()
+    boxDialog()
+    press(200)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(dialog().hasAttribute('open')).toBe(true)
+  })
+
+  it('stays open on a drag from its text to the backdrop', () => {
+    const onOpenChange = renderOpen()
+    boxDialog()
+    press(50, screen.getByText(props.description))
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(dialog().hasAttribute('open')).toBe(true)
+  })
+
+  it('stays open on a press outside its box when forced-action', () => {
+    const onOpenChange = renderOpen(true)
+    boxDialog()
+    press(50)
+    expect(onOpenChange).not.toHaveBeenCalled()
     expect(dialog().hasAttribute('open')).toBe(true)
   })
 
