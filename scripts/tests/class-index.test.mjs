@@ -133,6 +133,31 @@ describe('class index', () => {
     )
   })
 
+  it("credits a client-only state's class to the export, not to className", () => {
+    const clientOnly = [
+      {
+        ...pages[0],
+        data: {
+          ...pages[0].data,
+          react: { export: 'Button', 'client-only': ['open'] },
+        },
+      },
+    ]
+    const out = renderClassNamePage({
+      prose,
+      stylesPages,
+      pages: clientOnly,
+      rendered: example('<a class="pathable-button"></a>'),
+      fixtures: new Map([
+        [
+          'button',
+          new Map([['open', { html: '<a class="pathable-button--big"></a>' }]]),
+        ],
+      ]),
+    })
+    assert.match(out, /`pathable-button--big` \| \[`Button`\]/u)
+  })
+
   it('reads class names from text and attributes', () => {
     assert.deepEqual(
       [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],
