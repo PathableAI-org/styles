@@ -198,12 +198,13 @@ $sort-button-overhang: max(0px, (1.5rem - 1lh) / 2);
 }
 
 // The header text wraps inside the button, never between the button and the
-// arrow after it.
+// arrow after it, and the button leaves the arrow room inside the cell.
 .pathable-table thead th[aria-sort]:has(.pathable-table__header-button) {
   white-space: nowrap;
 }
 
 .pathable-table thead th[aria-sort] .pathable-table__header-button {
+  max-width: calc(100% - #{$sort-arrow-space});
   min-width: max(1.5rem, calc(100% - #{$sort-arrow-space}));
   padding-inline-end: 0;
 
