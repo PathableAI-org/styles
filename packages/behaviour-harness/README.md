@@ -31,9 +31,9 @@ included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
 ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
 optional first `the {example} example` step: a walk runs its steps after every
-action, so an action there would change the state it observes. A walk renders
-each example in the default viewport only, so an invariant may not name its
-example at a narrow viewport. It may not sit under a `Background` with steps,
+action, so an action there would change the state it observes. An invariant
+holds at every width its example is walked, so it may not name its example at a
+narrow viewport. It may not sit under a `Background` with steps,
 which a walk does not run.
 
 ## The step registry
@@ -59,8 +59,9 @@ the existing key steps. The assertion `focus is inside the "<name>"
 focused element is the one element with that role and exactly that accessible
 name, or is inside it. It fails when no such element or several exist, when
 the body has focus, and when focus is outside it, and its message names what
-has focus instead. The walk does not press
-Escape. [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
+has focus instead. The walk presses
+Escape only for a feature whose scenarios do (see
+[Running a feature](#running-a-feature)). [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
 their self-test: it passes on a test-owned dialog and fails when the dialog
 does not contain Tab or ignores Escape.
 
@@ -279,9 +280,8 @@ Five assertions observe popups and their owners:
 
 The owner must not be hidden from the accessibility tree; the step fails when
 none or several have the name. An element is hidden from the accessibility tree
-as for the live-region steps. No step hovers over an element or clicks outside
-a popup, and the walk does not check these steps unless a feature uses them in
-an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
+as for the live-region steps. The walk does not check these steps unless a
+feature uses them in an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
 their self-test: it passes on test-owned popups and fails when an
 `aria-controls` or `aria-describedby` reference is missing or wrong, an id is
 duplicated, the popup has another role or name, never opens, opens outside the
@@ -301,13 +301,54 @@ renders, so a component that reads the width as it initialises sees it:
 
 What differs at the narrow width is asserted as DOM or ARIA state with the
 other assertions, such as `the "<name>" panel is collapsed`. Each render sets
-its own size, so a narrow scenario does not affect a later one. Walks render
-only in the default viewport. No step resizes a rendered page or sets another
+its own size, so a narrow scenario does not affect a later one. An example a
+scenario names at a narrow viewport is also walked there (see
+[Running a feature](#running-a-feature)). No step resizes a rendered page or sets another
 width. [`browser/viewport.spec.mjs`](browser/viewport.spec.mjs) is the
 self-test: it passes on a test-owned group of links that starts collapsed below
 480 pixels, and fails when the group ignores the width or is always collapsed,
 and when its links are shown while it is collapsed or hidden while it is
 expanded.
+
+### Links, the fragment and scrolling
+
+- `I press {key} on the "<name>" {element}` moves focus to the link, field or
+  heading and presses the key; it fails when the element cannot take focus.
+  The element counts as the one that had focus for `focus is not lost`.
+- `I follow the "<name>" link` presses the link with a pointer.
+- `the "<name>" link is current` passes when the link has an `aria-current`
+  value that is neither empty nor `false`, and `... is not current` otherwise.
+- `the page's fragment is "<text>"` compares the URL's fragment, with its `#`,
+  as the URL holds it.
+- `I scroll to the "<name>" heading` scrolls the heading's top to the top of the
+  viewport, keeping scroll margin and padding, and waits two animation frames.
+- `at most one link in the "<name>" navigation is current` and
+  `every link in the "<name>" navigation points to an element on the page` are
+  invariant steps over every link of that navigation, hidden ones included.
+
+[`browser/navigation.spec.mjs`](browser/navigation.spec.mjs) is their
+self-test.
+
+### Hover, pressing outside, dialogs and one panel
+
+- `I hover over the "<name>" button` (or `link` or `tooltip`) moves the pointer
+  to the element's centre and leaves it there. `I move the pointer away` moves
+  it to (0, 0) and fails when a button, link or tooltip is there. Every render
+  starts with the pointer at (0, 0).
+- `I press outside the "<name>" panel` presses the point of the viewport nearest
+  its top-left corner that neither the named button nor the panel it controls
+  covers. `I press outside the "<name>" dialog` presses at (1, 1), which must be
+  outside the visible dialog.
+- `the page outside the "<name>" dialog is inert` passes for a modal dialog, or
+  when every other element of the body, apart from the dialog's ancestors and
+  `script`, `style`, `template` and `noscript`, is inert.
+- `while the "<name>" dialog is open, focus is inside it` is an invariant step
+  that holds while no such dialog is visible.
+- `the "<name>" panel is visible exactly when its button is expanded` and
+  `the "<name>" panel has hidden exactly when its button is collapsed` are the
+  one-button forms of the `every panel ...` steps.
+
+[`browser/pointer.spec.mjs`](browser/pointer.spec.mjs) is their self-test.
 
 ## Targets
 
@@ -531,11 +572,31 @@ Steps run through the registry's definitions, with the world
   initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
   for each button with `aria-expanded` or `aria-pressed` and each button inside
-  a header cell (`th`) of a table head (`thead`), plus `I press Enter`, `I press Space`, `I press Tab` and
-  `I press Shift+Tab`.
+  a header cell (`th`) of a table head (`thead`) and each button whose
+  `aria-controls` names an element with the role `dialog`, plus `I press Enter`,
+  `I press Space`, `I press Tab` and `I press Shift+Tab`. A feature adds more
+  only when its scenarios, Background included, need them:
+  - `I press Escape`, when a step presses Escape;
+  - when a step hovers over a button or a link: `I hover over the "<name>"
+button` (or `link`) for each button or link whose `aria-describedby` names a
+    tooltip, and `I move the pointer away`.
+- **Unreachable presses.** On a page with a dialog opener, a walk does not try
+  a sequence past a press of a button that no user can make: a visible element
+  with the role `dialog` is open that does not contain the button, and the
+  button is then inert (itself or an ancestor) or behind an open modal dialog.
+  With no visible dialog open, the press runs as any press does, and fails if
+  it cannot be made: on such a page, a shown button that cannot be clicked
+  within 5 seconds fails the walk.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.
+- **Narrow walk.** An example a scenario names `at a narrow viewport` is also
+  walked at 320 pixels, up to the same length, with every applicable invariant.
+  Each next action comes from the alphabet of the page the sequence reached, so
+  a button that was hidden at first joins once shown, when the alphabet's rules
+  take it. In `react.spec.mjs` each narrow walk is its own test, so `--shard`
+  can split a target. [`browser/walk-changes.spec.mjs`](browser/walk-changes.spec.mjs)
+  is the self-test of what a feature adds to its walks.
 - **Random runs.** Only a configurable target gets them. A seeded generator
   (mulberry32) draws only the configuration (example, panel count, initially
   open panels) and each run walks that configuration up to the run length. A
