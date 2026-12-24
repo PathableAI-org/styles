@@ -547,8 +547,8 @@ only the client part renders it. They load the stories
 which repeat the fixture's JSX and are hidden from the docs. A controlled toggle
 that falls back to its own state looks the same under a parent that stores what
 it reports;
-`packages/react/src/components/TextInput/__tests__/TextInput.test.tsx` covers
-it.
+`packages/react/src/components/TextInput/__tests__/TextInputPasswordToggle.test.tsx`
+covers it.
 
 The `react-character-count` and `react-character-count-controlled` targets run
 the Character count specification against `@pathableai/react`'s
