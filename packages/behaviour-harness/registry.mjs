@@ -25,9 +25,9 @@ export const parameterTypes = [
   {
     name: 'key',
     regexp:
-      /Enter|Space|Shift\+Tab|Tab|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End/,
+      /Enter|Space|Shift\+Tab|Tab|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|Shift\+PageUp|Shift\+PageDown|PageUp|PageDown/,
     meaning:
-      'A key on the keyboard: Enter, Space, Escape, Tab, Tab with Shift held (Shift+Tab), an arrow key (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), Home or End.',
+      'A key on the keyboard: Enter, Space, Escape, Tab, Tab with Shift held (Shift+Tab), an arrow key (ArrowUp, ArrowDown, ArrowLeft, ArrowRight), Home, End, PageUp or PageDown, or PageUp or PageDown with Shift held (Shift+PageUp, Shift+PageDown).',
   },
   {
     name: 'container',
@@ -473,5 +473,102 @@ export const registry = [
     kind: 'assertion',
     meaning:
       'The element that the button with exactly the accessible name names in `aria-controls` has the `hidden` attribute when that button\'s aria-expanded is not "true" (or it has none), and does not have it when it is "true".',
+  },
+  {
+    pattern: 'the {string} combobox is expanded',
+    kind: 'assertion',
+    meaning:
+      'The one element with the role combobox, not hidden from the accessibility tree, whose accessible name is exactly the text has `aria-expanded="true"`. Fails when none or several exist.',
+  },
+  {
+    pattern: 'the {string} combobox is collapsed',
+    kind: 'assertion',
+    meaning:
+      'The combobox found as in `is expanded` has `aria-expanded="false"`.',
+  },
+  {
+    pattern: 'the active option of the {string} combobox is {string}',
+    kind: 'assertion',
+    meaning:
+      'The `aria-activedescendant` of the combobox, found as in `is expanded`, names exactly one id, exactly one element has that id, and it is a shown option (role `option`, visible and not hidden from the accessibility tree) whose accessible name is exactly the second text.',
+  },
+  {
+    pattern: 'the {string} combobox has no active option',
+    kind: 'assertion',
+    meaning:
+      'The combobox, found as in `is expanded`, has no `aria-activedescendant`, or an empty one.',
+  },
+  {
+    pattern: 'the options of the {string} listbox read {string}',
+    kind: 'assertion',
+    meaning:
+      'The one element with the role listbox, not hidden from the accessibility tree, whose accessible name is exactly the first text: the text contents of its options that are not hidden from the accessibility tree, in order, with whitespace collapsed and trimmed, joined with ", ", are exactly the second text. Fails when no such listbox or several exist.',
+  },
+  {
+    pattern: 'I press the {string} option',
+    kind: 'action',
+    meaning:
+      'The user presses, with a pointer, the one shown option (role `option`, visible and not hidden from the accessibility tree) whose accessible name is exactly the text. Fails when none or several are shown.',
+  },
+  {
+    pattern:
+      'the {string} combobox is expanded exactly when the {string} listbox is open',
+    kind: 'assertion',
+    meaning:
+      'The combobox, found as in `is expanded`, has `aria-expanded="true"` exactly when the listbox is open, as `the {string} {popup} is open` decides. The listbox may be absent while the combobox is collapsed; it fails when several listboxes with that name are not hidden from the accessibility tree.',
+  },
+  {
+    pattern: 'only the active option of the {string} combobox is selected',
+    kind: 'assertion',
+    meaning:
+      'The options with `aria-selected="true"`, hidden ones included, in the listbox the combobox (found as in `is expanded`) names in `aria-controls` are exactly the element its `aria-activedescendant` names, or none when it has none. A collapsed combobox with no active option may have no such listbox in the page.',
+  },
+  {
+    pattern: 'the cell of the {string} button is selected',
+    kind: 'assertion',
+    meaning:
+      'The nearest element with the role gridcell around the one button whose accessible name is exactly the text has `aria-selected="true"`.',
+  },
+  {
+    pattern: 'the cell of the {string} button is not selected',
+    kind: 'assertion',
+    meaning:
+      'The gridcell found as in `is selected` has `aria-selected="false"`.',
+  },
+  {
+    pattern: 'every grid has at most one selected cell',
+    kind: 'assertion',
+    meaning:
+      'No element with the role grid that is not hidden from the accessibility tree has two cells (role gridcell) with `aria-selected="true"`. Holds with no grid.',
+  },
+  {
+    pattern: 'the {string} button is current',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text has an `aria-current` attribute whose value is neither empty nor `false`.',
+  },
+  {
+    pattern: 'the {string} button is not current',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text has no `aria-current` attribute, or its value is empty or `false`.',
+  },
+  {
+    pattern: 'the {string} button is disabled',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text is disabled (it matches `:disabled`, by its own `disabled` attribute or a disabled fieldset around it) or has `aria-disabled="true"`.',
+  },
+  {
+    pattern: 'the {string} button is not disabled',
+    kind: 'assertion',
+    meaning:
+      'The button whose accessible name is exactly the text neither matches `:disabled` nor has `aria-disabled="true"`.',
+  },
+  {
+    pattern: 'every grid has one tab stop',
+    kind: 'assertion',
+    meaning:
+      'Each element with the role grid that is not hidden from the accessibility tree has exactly one tabbable element inside it, as `the {string} {container} has one tab stop` counts. Holds with no grid.',
   },
 ]

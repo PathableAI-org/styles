@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  addedKeys,
   countSequences,
   drawConfiguration,
   mulberry32,
@@ -9,6 +10,7 @@ import {
   sequences,
   tooltipOwners,
   walkGrowing,
+  walkKeys,
   walkNeeds,
 } from './walk-plan.mjs'
 import { createRunner } from './runner.mjs'
@@ -330,5 +332,47 @@ describe('dialog openers and tooltip owners', () => {
       { role: 'button', name: 'n1' },
       { role: 'link', name: 'n2' },
     ])
+  })
+})
+
+describe('walkKeys', () => {
+  const tags = (...names) => names.map((name) => ({ name }))
+
+  it('reads the keys of the @walk-keys tag in order', () => {
+    assert.deepEqual(
+      walkKeys(tags('@target:a', '@walk-keys:ArrowRight,ArrowDown')),
+      ['ArrowRight', 'ArrowDown'],
+    )
+  })
+
+  it('joins the keys of every tag in written order without repeats', () => {
+    assert.deepEqual(
+      walkKeys(tags('@walk-keys:End,Home,End', '@walk-keys:ArrowUp,Home')),
+      ['End', 'Home', 'ArrowUp'],
+    )
+  })
+
+  it('adds no key to a feature without the tag', () => {
+    assert.deepEqual(walkKeys(tags('@target:a', '@walk-keysish')), [])
+  })
+})
+
+describe('addedKeys', () => {
+  it('adds a declared Escape once when a step presses Escape too', () => {
+    assert.deepEqual(addedKeys({ escape: true, keys: ['End', 'Escape'] }), [
+      'Escape',
+      'End',
+    ])
+  })
+
+  it('keeps a declared Escape that no step presses in its written place', () => {
+    assert.deepEqual(addedKeys({ escape: false, keys: ['End', 'Escape'] }), [
+      'End',
+      'Escape',
+    ])
+  })
+
+  it('adds Escape when a step presses it and none is declared', () => {
+    assert.deepEqual(addedKeys({ escape: true, keys: [] }), ['Escape'])
   })
 })

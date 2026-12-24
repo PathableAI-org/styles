@@ -14,14 +14,17 @@
  * order among those of that length.
  *
  * A feature's scenarios add to the alphabet and to the walks only what they
- * need (`walkNeeds` in walk-plan.mjs). An example they name at a narrow
- * viewport is also walked there, with the alphabet recomputed after each step.
+ * need (`walkNeeds` in walk-plan.mjs), and its `@walk-keys` tag adds keys. An
+ * example they name at a narrow viewport is also walked there, with the
+ * alphabet recomputed after each step.
  */
 
 import { VIEWPORTS } from './definitions.mjs'
 import { contractForFeature } from './markup-contract.mjs'
 import { dismissFileChoosers } from './runner.mjs'
 import {
+  addedKeys,
+  DEFAULT_WALK_KEYS,
   drawConfiguration,
   mulberry32,
   pressableButtonNames,
@@ -33,12 +36,7 @@ import {
 } from './walk-plan.mjs'
 
 /** The key steps every walk may use, besides one press per button below. */
-const KEY_STEPS = [
-  'I press Enter',
-  'I press Space',
-  'I press Tab',
-  'I press Shift+Tab',
-]
+const KEY_STEPS = DEFAULT_WALK_KEYS.map((key) => `I press ${key}`)
 
 /** How long a walk waits for a button to be reachable, in milliseconds. */
 const PRESS_LIMIT = 5000
@@ -88,14 +86,18 @@ async function referrerIds(page, cdp, attribute, role) {
  * The alphabet is a press step for each button with aria-expanded or
  * aria-pressed, each button inside a `th` of a `thead` and each button whose
  * aria-controls names a dialog (by accessible name, as the browser computes
- * it), then the key steps. `needs.escape` adds Escape; `needs.hover` adds a
- * hover step for each button or link a tooltip describes, and moving the
+ * it), then the key steps. `needs.escape` adds Escape; `needs.keys` then adds a
+ * press of each key the feature declares (see `addedKeys`); `needs.hover` adds
+ * a hover step for each button or link a tooltip describes, and moving the
  * pointer away.
  *
  * @param {any} page
- * @param {{ escape?: boolean, hover?: boolean }} [needs]
+ * @param {{ escape?: boolean, hover?: boolean, keys?: string[] }} [needs]
  */
-async function readAlphabet(page, { escape = false, hover = false } = {}) {
+async function readAlphabet(
+  page,
+  { escape = false, hover = false, keys = [] } = {},
+) {
   const cdp = await page.context().newCDPSession(page)
   try {
     const { nodes } = await cdp.send('Accessibility.getFullAXTree')
@@ -115,7 +117,7 @@ async function readAlphabet(page, { escape = false, hover = false } = {}) {
       alphabet: [
         ...names.map((name) => `I press the "${name}" button`),
         ...KEY_STEPS,
-        ...(escape ? ['I press Escape'] : []),
+        ...addedKeys({ escape, keys }).map((key) => `I press ${key}`),
         ...hovers,
       ],
       opensDialogs: openerIds.length > 0,
@@ -354,7 +356,10 @@ export async function walkFeature(
   widths = ['default', 'narrow'],
 ) {
   const failures = []
-  const needs = walkNeeds(model.scenarios, runner.match)
+  const needs = {
+    ...walkNeeds(model.scenarios, runner.match),
+    keys: model.walkKeys,
+  }
   for (const target of model.targets) {
     const examples = Object.keys(target.examples)
     const shared = {

@@ -78,8 +78,9 @@ rendered, not disabled and focusable with a tab index of 0 or more, as for
 requires that element to be the one button inside the container with
 exactly that accessible name.
 Both fail when no such container or several exist, and name the number of
-containers or the tabbable elements found. The walk does not press the arrow
-keys, Home or End. [`browser/roving-focus.spec.mjs`](browser/roving-focus.spec.mjs)
+containers or the tabbable elements found. The walk presses the arrow keys,
+Home or End only for a feature that declares them in `@walk-keys` (see
+[Running a feature](#running-a-feature)). [`browser/roving-focus.spec.mjs`](browser/roving-focus.spec.mjs)
 is their self-test: it passes on a test-owned grid and fails when the grid
 ignores the arrow keys, its tab stop does not follow focus, or every button
 is a tab stop.
@@ -350,6 +351,80 @@ self-test.
 
 [`browser/pointer.spec.mjs`](browser/pointer.spec.mjs) is their self-test.
 
+### Comboboxes and listboxes
+
+A combobox or a listbox is the one element with that role and exactly that
+accessible name that is not hidden from the accessibility tree, as for the
+popup steps. An option is an element with the role `option`, and it is shown
+when it is visible and not hidden from the accessibility tree. A step that
+names a combobox, a listbox or an option fails when none or several exist, and
+its message says what it found.
+
+- `the "<name>" combobox is expanded` passes when the combobox has
+  `aria-expanded="true"`, and `the "<name>" combobox is collapsed` when it has
+  `aria-expanded="false"`.
+- `the active option of the "<name>" combobox is "<option>"` passes when the
+  combobox's `aria-activedescendant` names exactly one id, exactly one element
+  has that id, and it is a shown option with exactly that accessible name.
+- `the "<name>" combobox has no active option` passes with no
+  `aria-activedescendant`, or an empty one.
+- `the options of the "<name>" listbox read "<texts>"` passes when the text
+  contents of the listbox's options that are not hidden from the accessibility
+  tree, in order, each collapsed and trimmed, joined with a comma and a space,
+  are exactly the given text.
+- `I press the "<name>" option` presses, with a pointer, the one shown option
+  with exactly that accessible name.
+
+Two assertions suit `@invariant` scenarios:
+
+- `the "<name>" combobox is expanded exactly when the "<name>" listbox is open`
+  passes when `aria-expanded="true"` and an open listbox go together, where
+  open is as `the "<name>" listbox is open` decides. The listbox may be absent
+  while the combobox is collapsed.
+- `only the active option of the "<name>" combobox is selected` passes when the
+  options with `aria-selected="true"`, hidden ones included, in the listbox the
+  combobox names in `aria-controls` are exactly its active option, or none when
+  it has none. A collapsed combobox with no active option may have no such
+  listbox in the page.
+
+[`browser/combobox.spec.mjs`](browser/combobox.spec.mjs) is their self-test: it
+passes on a test-owned combobox and fails on each planted fault.
+
+### Grid cells, current and disabled buttons
+
+These steps find a button as the other button steps do, by its exact
+accessible name.
+
+- `the cell of the "<name>" button is selected` passes when the nearest
+  `gridcell` around the button has `aria-selected="true"`, and
+  `... is not selected` when it has `aria-selected="false"`. A button in no
+  `gridcell` fails both.
+- `the "<name>" button is current` passes when the button has an `aria-current`
+  value that is neither empty nor `false`, and `... is not current` otherwise,
+  as for a link.
+- `the "<name>" button is disabled` passes when the button is natively disabled
+  (by its `disabled` attribute or a disabled `fieldset` around it) or has
+  `aria-disabled="true"`, and `... is not disabled` when neither holds.
+
+Two invariant steps cover every grid that is not hidden from the accessibility
+tree, and hold when there is none:
+
+- `every grid has at most one selected cell` fails when a grid has two cells
+  with `aria-selected="true"`.
+- `every grid has one tab stop` fails unless each grid has exactly one tabbable
+  element, counted as `the "<name>" grid has one tab stop` counts.
+
+[`browser/grid-cells.spec.mjs`](browser/grid-cells.spec.mjs) is their
+self-test, and that of the Page keys below: it passes on a test-owned grid and
+fails on each planted fault.
+
+### Page keys
+
+The `key` parameter type also accepts `PageUp`, `PageDown`, `Shift+PageUp` and
+`Shift+PageDown`, so the existing key steps press them, as a calendar grid
+needs to move by month or year. The walk presses them only for a feature that
+declares them in `@walk-keys`.
+
 ## Targets
 
 A conformance target is
@@ -370,8 +445,14 @@ has examples that also take a walk configuration, `{ panels, open }`; without
 it, as by default, its examples take no options and the walk draws no random
 configuration. `defineTarget` throws when `configurable` is not a boolean.
 `maxOpen` names the examples that start with at most that many panels open,
-such as a single-open accordion; only a configurable target may name any. The
-reference target
+such as a single-open accordion; only a configurable target may name any.
+
+A date component's target fixes today in its own example renderers, with
+Playwright's `page.clock.setFixedTime` before it renders the page, so that the
+dates a scenario names do not change with the day it runs. No step or harness
+code sets the clock.
+
+The reference target
 ([`reference/accordion.mjs`](reference/accordion.mjs)) is a reference toggle
 script with the built accordion CSS; it ships in no package. Its examples are
 named after the canonical accordion fixtures (`default`, `all-collapsed`,
@@ -567,6 +648,16 @@ Steps run through the registry's definitions, with the world
   - when a step hovers over a button or a link: `I hover over the "<name>"
 button` (or `link`) for each button or link whose `aria-describedby` names a
     tooltip, and `I move the pointer away`.
+
+  A feature may also add keys with one feature-level `@walk-keys:<key>,<key>`
+  tag, such as `@walk-keys:ArrowDown,ArrowUp`, with no spaces. The walk adds
+  `I press <key>` for each, in the order written, after the four default keys
+  and Escape. The keys of several such tags are joined in the order written; a
+  repeated key, or an Escape that a scenario already adds, is pressed once.
+  `check` fails a key that the `key` parameter type does not accept, or that is
+  Enter, Space, Tab or Shift+Tab. A feature without the tag keeps its
+  alphabet.
+
 - **Unreachable presses.** On a page with a dialog opener, a walk does not try
   a sequence past a press of a button that no user can make: a visible element
   with the role `dialog` is open that does not contain the button, and the
@@ -583,7 +674,7 @@ button` (or `link`) for each button or link whose `aria-describedby` names a
   a button that was hidden at first joins once shown, when the alphabet's rules
   take it. In `react.spec.mjs` each narrow walk is its own test, so `--shard`
   can split a target. [`browser/walk-changes.spec.mjs`](browser/walk-changes.spec.mjs)
-  is the self-test of what a feature adds to its walks.
+  is the self-test of what a feature adds to its walks, `@walk-keys` included.
 - **Random runs.** Only a configurable target gets them. A seeded generator
   (mulberry32) draws only the configuration (example, panel count, initially
   open panels) and each run walks that configuration up to the run length. A
