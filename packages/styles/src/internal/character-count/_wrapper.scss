@@ -1,0 +1,39 @@
+// packages/styles/src/internal/character-count/_wrapper.scss
+//
+// Wraps usa-character-count as pathable-character-count, for the internal
+// character count implementation. Loaded by ../_character-count.scss inside the
+// pathable.components layer. The group, label, field and hint styles come from
+// their own public classes.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on classes only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+@use 'usa-character-count/src/styles';
+
+// USWDS has no rule for its root, field, message and screen reader status
+// classes: its script finds elements by them. They are all block boxes where
+// the markup puts them, so saying so changes nothing and gives each class a
+// selector.
+.pathable-character-count,
+.pathable-character-count__field,
+.pathable-character-count__message,
+.pathable-character-count__sr-status {
+  display: block;
+}
+
+.pathable-character-count__status {
+  @extend .usa-character-count__status;
+}
+
+.pathable-character-count__status--invalid {
+  @extend .usa-character-count__status--invalid;
+}
+
+// USWDS colours the over-limit count with its dark error colour, which cannot
+// be read on a dark container. There it takes the container's text colour.
+// USWDS deviation DEV-character-count-1.
+.pathable-character-count__status.pathable-character-count__status--invalid {
+  color: var(--pathable-on-dark-text, #{color('error-dark')});
+}

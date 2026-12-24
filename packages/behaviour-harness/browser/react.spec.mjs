@@ -7,6 +7,7 @@ import { createRunner } from '../runner.mjs'
 import { createAxeChecker } from '../a11y.mjs'
 import { runFeature, runScenarios } from '../run.mjs'
 import { walkFeature } from '../walk.mjs'
+import { walkNeeds } from '../walk-plan.mjs'
 import { defineTarget } from '../target.mjs'
 import { react, reactControlled } from '../targets/accordion.mjs'
 import { walkBounds } from '../walk-config.mjs'
@@ -89,6 +90,27 @@ for (const { slug, model } of specifications) {
             governingOf(model, only(target, example)),
             { ...walkBounds(), runs: 0 },
             services,
+            ['default'],
+          ),
+        ).toEqual([])
+      })
+    }
+
+    // A narrow walk is its own test, so that `--shard` can split a target.
+    const { narrow } = walkNeeds(model.scenarios, createRunner().match)
+    for (const example of narrow) {
+      test(`${prefix}the narrow walk on the "${example}" example${of} passes on the ${target.name} target with default bounds`, async ({
+        page,
+      }) => {
+        test.setTimeout(1_800_000)
+        const services = { runner: createRunner(), axe: createAxeChecker() }
+        expect(
+          await walkFeature(
+            page,
+            governingOf(model, only(target, example)),
+            { ...walkBounds(), runs: 0 },
+            services,
+            ['narrow'],
           ),
         ).toEqual([])
       })
@@ -109,6 +131,7 @@ for (const { slug, model } of specifications) {
           governingOf(model, target),
           { ...walkBounds(), length: 0 },
           services,
+          ['default'],
         ),
       ).toEqual([])
     })

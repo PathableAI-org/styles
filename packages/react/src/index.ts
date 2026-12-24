@@ -10,10 +10,12 @@
 // not at the end.
 export { Accordion, AccordionItem } from './components/Accordion/index.js'
 export { Alert } from './components/Alert/index.js'
+export { Banner } from './components/Banner/index.js'
 export { Breadcrumb } from './components/Breadcrumb/index.js'
 export { Button } from './components/Button/index.js'
 export { ButtonGroup } from './components/ButtonGroup/index.js'
 export { Card, CardGroup } from './components/Card/index.js'
+export { CharacterCount } from './components/CharacterCount/index.js'
 export { Checkbox, CheckboxGroup } from './components/Checkbox/index.js'
 export { Collection } from './components/Collection/index.js'
 export { Footer } from './components/Footer/index.js'

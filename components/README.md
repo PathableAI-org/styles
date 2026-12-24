@@ -539,12 +539,12 @@ use for it; its row says so.
 | ------------------- | ------------------------------------------------------------------------- |
 | Accordion           | Included (`accordion`): interactive in React, internal in styles          |
 | Alert               | Included (`alert`)                                                        |
-| Banner              | Excluded: defining behaviour needs JavaScript                             |
+| Banner              | Included (`banner`): interactive in React, internal in styles             |
 | Breadcrumb          | Included (`breadcrumb`)                                                   |
 | Button              | Included (`button`)                                                       |
 | Button group        | Included (`button-group`)                                                 |
 | Card                | Included (`card`)                                                         |
-| Character count     | Excluded: defining behaviour needs JavaScript                             |
+| Character count     | Included (`character-count`): interactive in React, internal in styles    |
 | Checkbox            | Included (`checkbox`)                                                     |
 | Collection          | Included (`collection`)                                                   |
 | Combo box           | Excluded: defining behaviour needs JavaScript                             |
