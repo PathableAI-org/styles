@@ -19,7 +19,7 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Claim family:** reflow
 - **Override:** packages/styles/src/internal/validation/_wrapper.scss
 - **USWDS does:** Makes the mark slot of a checklist item from an inline-block `::before` and a negative `text-indent`, so white space at the start of the item's content renders as a space that indents the first line only.
-- **PathAble changes:** The item has no text indent, and its `::before` is absolutely positioned with a left margin that puts it where USWDS draws it, so the leading white space is at the start of the line and does not render.
+- **PathAble changes:** The item has no text indent, and its `::before` is absolutely positioned with a left margin that puts it at the same horizontal place as USWDS, so the leading white space is at the start of the line and does not render. Vertically the slot's top meets the top of the item's first line box, where USWDS sits it on the text baseline, so the mark is about 2 px higher at the default text size, and a little more with enlarged text.
 - **Reason:** Items must start at the same indent however their markup is formatted, and the first line of a wrapped item must align with the lines below it, also with enlarged text. USWDS settings cannot change how the slot is built.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/uswds-core/src/styles/mixins/general/add-checkbox-placeholder.scss` in USWDS 3.14.0, which `usa-checklist` includes. No issue is filed; a person decides whether to file one.

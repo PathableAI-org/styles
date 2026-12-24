@@ -29,8 +29,9 @@
 // USWDS makes the mark slot with an inline-block pseudo-element and a negative
 // text indent, so white space at the start of the item's content renders as a
 // space before the first line only. The slot is taken out of the line instead,
-// and pulled into the same place: its width, its right margin and its own
-// left margin, to the left of the item's text.
+// and pulled left by USWDS's text indent plus the slot's own left margin, so
+// it starts where USWDS draws it. Its top now meets the top of the first line
+// box, a little above the baseline alignment USWDS gives it.
 // USWDS deviation DEV-validation-2.
 .pathable-validation__item {
   text-indent: 0;
