@@ -160,6 +160,14 @@ describe('Modal', () => {
     expect(dialog().hasAttribute('open')).toBe(true)
   })
 
+  it('opens again when the browser closes it and the parent keeps it open', () => {
+    const onOpenChange = vi.fn()
+    render(<Modal {...props} open onOpenChange={onOpenChange} />)
+    browserCloses()
+    expect(onOpenChange.mock.calls).toEqual([[false]])
+    expect(dialog().hasAttribute('open')).toBe(true)
+  })
+
   it('cancels a close request, closes and returns focus to the opener', () => {
     const onOpenChange = renderOpen()
     expect(requestClose().defaultPrevented).toBe(true)

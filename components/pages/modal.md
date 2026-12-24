@@ -26,7 +26,7 @@ react:
     - name: description
       description: 'The text under the heading, which describes the dialog.'
     - name: actions
-      description: 'The footer buttons, in order, each a `label`, an optional `variant` and an optional `onClick`, which only a client component can pass. Each button closes the modal.'
+      description: 'The footer buttons, in order, each a `label`, an optional `variant` and an optional `onClick`, which only a client component can pass. At least one is required, so that a forced-action modal can always be closed; the type is a non-empty tuple, so a list built at run time needs a first element written out. Each button closes the modal.'
     - name: size
       description: '`default` or `large`, which is wider, for content that needs the width.'
     - name: forceAction

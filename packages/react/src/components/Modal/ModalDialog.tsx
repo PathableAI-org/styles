@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   type HTMLAttributes,
   type ReactNode,
   type Ref,
@@ -108,6 +109,9 @@ export function ModalDialog({
   const opener = useRef<HTMLButtonElement | null>(null)
   // The state the dialog should show, read by the native `close` listener.
   const wanted = useRef(current)
+  // Counts the times the browser closed the dialog itself, so that the effect
+  // below shows it again when the application keeps it open.
+  const [nativeCloses, setNativeCloses] = useState(0)
 
   const attachDialog = useCallback(
     (element: HTMLDialogElement | null) => {
@@ -130,7 +134,7 @@ export function ModalDialog({
       element.close()
       opener.current?.focus()
     }
-  }, [current])
+  }, [current, nativeCloses])
 
   // The dialog's own listeners, attached natively: the keys, the close
   // request, the browser closing it and a press on the backdrop.
@@ -175,7 +179,8 @@ export function ModalDialog({
 
     // The browser closed the dialog itself, which it may do on a repeated
     // close request it does not let the page cancel. A forced-action modal
-    // opens again; any other modal reports that it closed.
+    // opens again; any other modal reports that it closed, and opens again if
+    // the application keeps it open.
     const onClose = () => {
       if (!wanted.current) return
       if (forceAction) {
@@ -184,6 +189,7 @@ export function ModalDialog({
       }
       opener.current?.focus()
       close()
+      setNativeCloses((count) => count + 1)
     }
 
     // A press on the backdrop targets the dialog itself, outside its box. The
