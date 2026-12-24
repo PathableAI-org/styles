@@ -3,16 +3,12 @@
 // Wraps usa-modal as pathable-modal, for the internal modal implementation.
 // Loaded by ../_modal.scss inside the pathable.components layer.
 // USWDS dependencies: uswds-fonts
-// JS-driven: No (the styles key on `hidden` and `data-force-action` only)
+// JS-driven: No (the styles key on the `open` attribute and `:modal` only)
 // Requires .usa-* on DOM: No
 
 @use 'uswds-core' as *;
 
 @use 'usa-modal/src/styles';
-
-.pathable-modal-overlay {
-  @extend .usa-modal-overlay;
-}
 
 .pathable-modal {
   @extend .usa-modal;
@@ -58,39 +54,35 @@
   color: var(--pathable-color-text);
 }
 
-// USWDS wraps the overlay in `.usa-modal-wrapper`, which its script shows and
-// hides. Here the overlay is the outermost element, shown unless it has
-// `hidden`, so it takes the wrapper's stacking order.
+// The dialog element is the modal's outermost element. A closed dialog is
+// hidden by the browser's own rule, which the `display` from USWDS would
+// override, so it is hidden again here. The browser's own dialog border and
+// padding are removed.
 // USWDS deviation DEV-123.
-.pathable-modal-overlay {
-  z-index: z-index('top');
-}
-
-// The wrapper also stops a click on a forced-action overlay from reaching the
-// page behind it. USWDS turns the overlay's pointer events off, which without
-// the wrapper would let the click through, so they stay on.
-// USWDS deviation DEV-123.
-.pathable-modal-overlay[data-force-action='true'] {
-  pointer-events: auto;
-}
-
-// USWDS centres the dialog as an inline block beside a full-height strut,
-// which a full-width dialog wraps below, off the screen. A flex column centres
-// it with automatic margins, which never push its start out of the scroll area.
-// USWDS deviation DEV-128.
-.pathable-modal-overlay {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  &::before {
-    display: none;
-  }
-}
-
 .pathable-modal {
-  flex-shrink: 0;
-  margin-block: auto;
+  border: 0;
+  padding: 0;
+}
+
+.pathable-modal:not([open]) {
+  display: none;
+}
+
+// An open modal dialog is in the top layer: the scrim is its backdrop, it is
+// centred by automatic margins and it scrolls within the viewport when it is
+// taller than it.
+// USWDS deviation DEV-123.
+.pathable-modal::backdrop {
+  background-color: color('black-transparent-70');
+}
+
+// USWDS deviation DEV-128.
+.pathable-modal:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: calc(100% - #{units(5)});
+  overflow: hidden auto;
 }
 
 // At large text sizes USWDS's rem padding leaves a narrow screen's dialog too
@@ -98,8 +90,8 @@
 // it is unchanged at default text size from 320px; a word still wider than the
 // dialog breaks, and the content stays inside it.
 // USWDS deviation DEV-130.
-.pathable-modal-overlay {
-  padding-inline: min(#{units(3)}, 7.5vw);
+.pathable-modal:modal {
+  width: calc(100% - 2 * min(#{units(3)}, 7.5vw));
 }
 
 .pathable-modal__main {
@@ -125,14 +117,9 @@
   margin: units(-3) units(1) 0 auto;
 }
 
-.pathable-modal-overlay[hidden] {
-  display: none;
-}
-
 // USWDS sizes these boxes with its global border-box rule, which this package
 // does not ship.
 // USWDS deviation DEV-124.
-.pathable-modal-overlay,
 .pathable-modal,
 .pathable-modal__content,
 .pathable-modal__main,

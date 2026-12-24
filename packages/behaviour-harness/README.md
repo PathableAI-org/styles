@@ -573,6 +573,15 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-modal` and `react-modal-controlled` targets run the Modal
+specification against `@pathableai/react`'s `Modal`, which holds its own state
+in the first and takes `open` and `onOpenChange` from a parent in the second.
+Their examples, `closed` and `forced-action-closed`, are named after the
+canonical closed fixtures, and neither target is configurable. `react-modal`
+loads the generated stories `component-examples-modal--<state>`, and
+`react-modal-controlled` loads `conformance-modal--controlled-<state>` of
+[`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx).
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
