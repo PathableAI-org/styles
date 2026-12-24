@@ -1,0 +1,101 @@
+// packages/styles/src/internal/in-page-navigation/_wrapper.scss
+//
+// Wraps usa-in-page-nav as pathable-in-page-navigation, for the internal
+// in-page navigation implementation.
+// Loaded by ../_in-page-navigation.scss inside the pathable.components layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `aria-current` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as forced;
+
+@use 'usa-in-page-navigation/src/styles';
+
+.pathable-in-page-navigation {
+  @extend .usa-in-page-nav-container;
+}
+
+// USWDS has an aside around the nav; here the nav is both.
+.pathable-in-page-navigation__nav {
+  @extend .usa-in-page-nav;
+  @extend .usa-in-page-nav__nav;
+}
+
+.pathable-in-page-navigation__heading {
+  @extend .usa-in-page-nav__heading;
+}
+
+.pathable-in-page-navigation__list {
+  @extend .usa-in-page-nav__list;
+}
+
+.pathable-in-page-navigation__item {
+  @extend .usa-in-page-nav__item;
+}
+
+.pathable-in-page-navigation__item--primary {
+  @extend .usa-in-page-nav__item--primary;
+}
+
+// USWDS sizes the page's `main` element beside the navigation; the content
+// here is its own element. It may shrink, and long words break, so neither
+// column pushes the page sideways.
+// USWDS deviation DEV-in-page-navigation-5.
+.pathable-in-page-navigation__content {
+  flex: 1 1 0;
+  max-width: units('desktop');
+  min-width: 0;
+}
+
+.pathable-in-page-navigation__nav {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+// USWDS indents no subsection link; here each sits one level in.
+// USWDS deviation DEV-in-page-navigation-4.
+.pathable-in-page-navigation__item:not(
+    .pathable-in-page-navigation__item--primary
+  )
+  .pathable-in-page-navigation__link {
+  padding-inline-start: units(4);
+}
+
+// USWDS marks the current link with a class its script adds; here its
+// `aria-current` says so.
+// USWDS deviation DEV-in-page-navigation-1.
+.pathable-in-page-navigation__list
+  a.pathable-in-page-navigation__link[aria-current]:any-link {
+  color: color('ink');
+  font-weight: inherit;
+  position: static;
+
+  // The bar is a border, not a background colour, so forced colours keep it in
+  // a system colour.
+  // USWDS deviation DEV-in-page-navigation-2.
+  &::after {
+    border-left: units(0.5) solid color('ink');
+    bottom: units(-1px);
+    content: '';
+    display: block;
+    left: 0;
+    position: absolute;
+    top: 0;
+    width: 0;
+    z-index: z(100);
+  }
+}
+
+// USWDS relies on its global focus outline, which this package does not ship.
+// The ring is Tech Teal, at least 3:1 on the navigation's white background.
+// USWDS deviation DEV-in-page-navigation-3.
+.pathable-in-page-navigation__list
+  a.pathable-in-page-navigation__link:focus-visible {
+  outline: 2px solid color('accent-cool-dark');
+  outline-offset: 0;
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}
