@@ -30,7 +30,7 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Claim family:** focus-visible
 - **Override:** packages/styles/src/internal/in-page-navigation/_wrapper.scss
 - **USWDS does:** Relies on its global focus outline.
-- **PathAble changes:** A link focused with the keyboard has a 2px solid Tech Teal outline with no offset (`Highlight` in forced colours).
+- **PathAble changes:** A focused link draws the standard focus outline itself, in the surface ring colour (Bright Blue Brooks on the navigation's own white background, which resets a ring colour set around it; `Highlight` in forced colours).
 - **Reason:** The global styles are not shipped, so the link would have only the browser's own outline, which is not guaranteed to reach 3:1.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-in-page-navigation/src/styles/_usa-in-page-navigation.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
@@ -52,7 +52,7 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Claim family:** reflow
 - **Override:** packages/styles/src/internal/in-page-navigation/_wrapper.scss
 - **USWDS does:** Sizes the page's `main` element beside the navigation at full width, and lets neither column shrink below its content.
-- **PathAble changes:** The content column is the `__content` element, which takes the remaining width and may shrink; the navigation may shrink too and breaks long words.
-- **Reason:** The component holds the content itself, and a long word must not push the page sideways.
+- **PathAble changes:** The content column is the `__content` element, which takes the remaining width and may shrink; the navigation may shrink too and breaks long words. The navigation keeps its USWDS maximum width, further capped at 33% of the row (its padding is outside both limits).
+- **Reason:** The component holds the content itself, and a long word must not push the page sideways. The USWDS width is in rem, so with text at 200% on a tablet viewport it would leave the content too narrow to read.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-in-page-navigation/src/styles/_usa-in-page-navigation.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

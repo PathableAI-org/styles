@@ -26,9 +26,10 @@ export type InPageNavigationNavProps = {
 }
 
 /**
- * The scroll position, in pixels, below which a heading counts as at the top
- * of the viewport: scrolling to a heading can leave it a fraction of a pixel
- * below the top.
+ * The distance, in pixels, within which a heading below the top of the
+ * viewport still counts as at the top (scrolling to a heading can leave it a
+ * fraction of a pixel below), and within which a followed section counts as
+ * not having moved.
  */
 const TOP_TOLERANCE = 1
 
@@ -62,8 +63,12 @@ function sectionAtTop(
  *   a modifier key or another button is left to the browser.
  * - Scrolling makes the link of the section at the top current
  *   (`sectionAtTop`). After following a link, its link stays current until
- *   the page scrolls away from where following it left it, so a last section
- *   that cannot reach the top keeps its link current.
+ *   scrolling, of the window or of any container, moves its section from where
+ *   following left it, so a last section that cannot reach the top keeps its
+ *   link current.
+ * - On mount, an uncontrolled navigation with no `defaultCurrent` makes the
+ *   link of the section at the top current, so a page loaded at a fragment or
+ *   with a restored scroll position marks the right link.
  *
  * It owns which link is current (uncontrolled, from `defaultCurrent`, else
  * the first section) or reports each change to the application that owns it
@@ -88,29 +93,45 @@ export function InPageNavigationNav({
     },
   })
 
-  // The latest value and sections, read by the scroll listener, which is
-  // added once. Updated after each render, never during one.
-  const latest = useRef({ value, setValue, sections })
+  // The latest value and sections, read by the effect below, which runs
+  // once. Updated after each render, never during one.
+  const syncOnMount = current === undefined && defaultCurrent === undefined
+  const latest = useRef({ value, setValue, sections, syncOnMount })
   useEffect(() => {
-    latest.current = { value, setValue, sections }
+    latest.current = { value, setValue, sections, syncOnMount }
   })
 
-  // The scroll position that following a link left, while scrolling has not
-  // yet moved away from it; `undefined` otherwise.
-  const followedAt = useRef<number | undefined>(undefined)
+  // The followed section's element and where following left its top, while
+  // scrolling has not yet moved it; `undefined` otherwise.
+  const followed = useRef<{ element: Element; top: number } | undefined>(
+    undefined,
+  )
 
   useEffect(() => {
-    const onScroll = () => {
-      if (followedAt.current !== undefined) {
-        if (Math.abs(window.scrollY - followedAt.current) < TOP_TOLERANCE) {
-          return
-        }
-        followedAt.current = undefined
-      }
+    const update = () => {
       const { value: now, setValue: set, sections: all } = latest.current
       const next = sectionAtTop(all)
-      if (next !== undefined && next !== now) set(next)
+      if (next === undefined || next === now) return
+      // Recorded before the next render, so a repeated run of this effect
+      // (Strict Mode) reports the change once.
+      if (latest.current.syncOnMount) latest.current.value = next
+      set(next)
     }
+    const onScroll = () => {
+      if (followed.current !== undefined) {
+        const { element, top } = followed.current
+        // An element no longer on the page will never move.
+        if (
+          element.isConnected &&
+          Math.abs(element.getBoundingClientRect().top - top) <= TOP_TOLERANCE
+        ) {
+          return
+        }
+        followed.current = undefined
+      }
+      update()
+    }
+    if (latest.current.syncOnMount) update()
     // Capture, so scrolling in any scroll container of the page counts.
     window.addEventListener('scroll', onScroll, {
       capture: true,
@@ -143,7 +164,10 @@ export function InPageNavigationNav({
       target.setAttribute('tabindex', '-1')
     }
     target.focus({ preventScroll: true })
-    followedAt.current = window.scrollY
+    followed.current = {
+      element: target,
+      top: target.getBoundingClientRect().top,
+    }
     setValue(id)
   }
 

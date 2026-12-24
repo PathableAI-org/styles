@@ -20,7 +20,7 @@ react:
     - name: headingId
       description: The `id` of the heading, unique on the page and used as given. Missing or empty, the component generates one.
     - name: defaultCurrent
-      description: The `id` of the section whose link is current at first, when the navigation holds its own state. The default is the first section. Not with `current`.
+      description: The `id` of the section whose link is current at first, when the navigation holds its own state. Without it, the first section's link is current until the component mounts, then that of the section at the top of the viewport. Not with `current`.
     - name: current
       description: The `id` of the section whose link is current now, when your application holds the state. Not with `defaultCurrent`.
     - name: onCurrentChange
@@ -105,6 +105,9 @@ The component also keeps the following, beside the specified behaviour:
 - It owns which link is current, from `defaultCurrent` (else the first section)
   when uncontrolled, or reports each change through `onCurrentChange` and shows
   `current` when controlled.
+- When uncontrolled with no `defaultCurrent`, it makes current on mount the
+  link of the section that scrolling would, so a page loaded at a fragment or
+  with a restored scroll position marks that section.
 - It generates `aria-current` and `aria-labelledby`, and drops either one
   passed to it.
 - Following a link sets the page's fragment, scrolls the section to the top of

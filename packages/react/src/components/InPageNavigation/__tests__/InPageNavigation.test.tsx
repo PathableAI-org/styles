@@ -1,9 +1,24 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { InPageNavigation } from '../InPageNavigation'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+// jsdom has no layout: each section's distance from the top of the viewport.
+let tops: Record<string, number> = {}
+const stubLayout = (initial: Record<string, number>) => {
+  tops = initial
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      return new DOMRect(0, tops[this.id] ?? 0, 0, 0)
+    },
+  )
+}
+const atPageStart = { one: 0, two: 500, 'two-a': 900 }
 
 const sections = [
   { id: 'one', label: 'One' },
@@ -107,13 +122,19 @@ describe('InPageNavigation rendering', () => {
 })
 
 describe('InPageNavigation following a link', () => {
+  beforeEach(() => {
+    stubLayout({ ...atPageStart })
+  })
+
   // jsdom does not implement scrollIntoView.
   const stubScroll = () => {
-    Element.prototype.scrollIntoView = vi.fn()
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    return scrollIntoView
   }
 
   it('makes it current, reports it and moves to its section', () => {
-    stubScroll()
+    const scrollIntoView = stubScroll()
     const onCurrentChange = vi.fn()
     render(
       <InPageNavigation sections={sections} onCurrentChange={onCurrentChange}>
@@ -127,6 +148,11 @@ describe('InPageNavigation following a link', () => {
     expect(document.activeElement).toBe(target)
     expect(target.getAttribute('tabindex')).toBe('-1')
     expect(window.location.hash).toBe('#two-a')
+    expect(scrollIntoView.mock.contexts).toEqual([target])
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: 'start',
+      behavior: 'instant',
+    })
   })
 
   it('leaves a modified click to the browser', () => {
@@ -160,5 +186,89 @@ describe('InPageNavigation following a link', () => {
     expect(currentNames()).toEqual(['One'])
     rerender(element('two'))
     expect(currentNames()).toEqual(['Two'])
+  })
+})
+
+describe('InPageNavigation scrolling', () => {
+  // jsdom does not implement scrollIntoView.
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  const renderPage = (
+    props: {
+      defaultCurrent?: string
+      onCurrentChange?: (current: string) => void
+    } = {},
+  ) =>
+    render(
+      <InPageNavigation sections={sections} {...props}>
+        {content}
+      </InPageNavigation>,
+    )
+
+  it('makes current the last section at or above the top', () => {
+    stubLayout({ ...atPageStart })
+    renderPage()
+    tops = { one: -900, two: -400, 'two-a': 1 }
+    fireEvent.scroll(window)
+    expect(currentNames()).toEqual(['Two A'])
+    tops = { one: -500, two: 0, 'two-a': 400 }
+    fireEvent.scroll(window)
+    expect(currentNames()).toEqual(['Two'])
+  })
+
+  it('keeps a followed link current until its section moves', () => {
+    stubLayout({ ...atPageStart })
+    renderPage()
+    // A last section that cannot reach the top stays below it.
+    tops = { one: -700, two: -200, 'two-a': 300 }
+    fireEvent.click(link('Two A'))
+    fireEvent.scroll(window)
+    expect(currentNames()).toEqual(['Two A'])
+    tops = { one: -700, two: -200, 'two-a': 300.5 }
+    fireEvent.scroll(window)
+    expect(currentNames()).toEqual(['Two A'])
+    tops = { one: -600, two: -100, 'two-a': 400 }
+    fireEvent.scroll(window)
+    expect(currentNames()).toEqual(['Two'])
+  })
+
+  it('recalculates when a container scrolls and the window does not', () => {
+    stubLayout({ ...atPageStart })
+    const { container } = renderPage()
+    tops = { one: -500, two: 0, 'two-a': 400 }
+    fireEvent.click(link('Two'))
+    const scroller = container.querySelector(
+      '.pathable-in-page-navigation__content',
+    ) as Element
+    tops = { one: -900, two: -400, 'two-a': 0 }
+    fireEvent.scroll(scroller)
+    expect(window.scrollY).toBe(0)
+    expect(currentNames()).toEqual(['Two A'])
+  })
+
+  it('marks the section at the top on mount', () => {
+    stubLayout({ one: -500, two: 0, 'two-a': 400 })
+    const onCurrentChange = vi.fn()
+    renderPage({ onCurrentChange })
+    expect(currentNames()).toEqual(['Two'])
+    expect(onCurrentChange.mock.calls).toEqual([['two']])
+  })
+
+  it('reports nothing on mount when the first section is at the top', () => {
+    stubLayout({ ...atPageStart })
+    const onCurrentChange = vi.fn()
+    renderPage({ onCurrentChange })
+    expect(currentNames()).toEqual(['One'])
+    expect(onCurrentChange).not.toHaveBeenCalled()
+  })
+
+  it('keeps an explicit defaultCurrent on mount', () => {
+    stubLayout({ one: -500, two: 0, 'two-a': 400 })
+    const onCurrentChange = vi.fn()
+    renderPage({ defaultCurrent: 'one', onCurrentChange })
+    expect(currentNames()).toEqual(['One'])
+    expect(onCurrentChange).not.toHaveBeenCalled()
   })
 })
