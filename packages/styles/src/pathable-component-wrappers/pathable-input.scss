@@ -53,10 +53,10 @@
 // The show password toggle: the link-styled button of usa-show-password, set
 // under the field and at its start, so it stays by the field at any input
 // width. The padding keeps its target at least 24px high and holds the pressed
-// ring clear of the text, and the ring and focus ring stay inside the field's
-// column, so a container that clips its overflow does not cut them. The top
-// margin leaves 8px clear between the field's focus
-// outline (2px at a 2px offset) and the pressed ring. Its colours take the
+// ring clear of the text. The pressed ring stays inside the toggle's box; the
+// focus ring reaches 4px past the field's left edge, as the field's own focus
+// ring does. The top margin leaves 8px clear between the field's focus outline
+// (2px at a 2px offset) and the pressed ring. Its colours take the
 // reverse link colours on a dark surface, as .pathable-link does (DEV-120).
 // USWDS deviation DEV-text-input-1.
 .pathable-text-input__toggle {

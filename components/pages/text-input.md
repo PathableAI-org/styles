@@ -587,6 +587,10 @@ The React toggle also keeps the following:
   `spellcheck="false"` on the field, and `autocapitalize="off"` while the
   password is shown. Add the button only once the script that runs it has
   loaded.
+- Where a field with the toggle sits. The toggle takes the link colours, so,
+  like a `pathable-link`, it keeps its text and pressed-ring contrast only on a
+  white or `bg-base` background or inside `pathable-dark-background`. Put the
+  field there, or on a `bg-white` panel inside another coloured background.
 - The disabled and `aria-disabled` state. `disabled` removes the input from
   the tab order and stops changes; `aria-disabled="true"` only changes how it
   looks and is announced, so the application must stop the value changing
@@ -629,7 +633,26 @@ The React toggle also keeps the following:
 - Choosing a `width` that suits the expected value.
 - The password toggle's state. `passwordToggle` adds a "Show password" button
   after a `type="password"` field. Give each field its own toggle.
+- Where a field with the toggle sits. The toggle takes the link colours, so,
+  like a `pathable-link`, it keeps its text and pressed-ring contrast only on a
+  white or `bg-base` background or inside `pathable-dark-background`. Put the
+  field there, or on a `bg-white` panel inside another coloured background.
 - A client component to hold the state of a controlled toggle (`passwordShown`
   with `onPasswordShownChange`).
+- The disabled and `aria-disabled` state. `disabled` removes the field from
+  the tab order and stops changes; `aria-disabled="true"` only changes how it
+  looks and is announced, so the application must stop the value changing
+  itself: typing, pasting and the submitted value.
+- Explaining why a field is disabled in nearby visible text: the disabled and
+  `aria-disabled` state is shown by colour alone.
+- At least 1.25 rem of space to the left of a TextInput with `state="error"`
+  and no `prefix` or `suffix`, from a viewport 64 em wide upward (20 px and
+  1024 px at a 16 px root font size). TextInput wraps an error field in a
+  `pathable-form-group--error` group only without a prefix or suffix; with
+  one, the field has no form group and needs no gutter. The group there moves
+  1.25 rem to the left so that its dark red bar hangs outside the field's left
+  edge, as in USWDS, and a container with less left
+  padding or margin clips the bar. Set the gutter in rem, not px, so it grows
+  with the reader's font size.
 
 <!-- /package -->
