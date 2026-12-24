@@ -4,7 +4,6 @@ import type {
   ReactNode,
   Ref,
 } from 'react'
-import '@pathableai/styles/css/button.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
 import {

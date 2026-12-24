@@ -11,9 +11,9 @@
  * each public component (a PascalCase value export of src/index.ts; one
  * defined outside src/components/ has no component page) and each internal
  * component part (a PascalCase value export of a src/internal/ module reached
- * from a public component, or one that no public component reaches but whose
- * module imports @pathableai/styles CSS, listed as not yet used by a public
- * component; a part built ahead of its component), with the
+ * from a public component, or one in a `.tsx` module that no public component
+ * reaches, listed as not yet used by a public component; a part built ahead of
+ * its component), with the
  * component pages and fixture folders it realises (more than one when pages
  * are realised through its props, slugs sorted) or the public components that
  * use it, and the @pathableai/styles CSS files its own module imports. The
@@ -265,8 +265,8 @@ export const collectInventory = async (root) => {
   }
   const reached = new Set([...parts.keys()].map((key) => key.split('#')[0]))
   for (const file of internalModules(internalDir)) {
+    if (reached.has(file) || !file.endsWith('.tsx')) continue
     const css = cssImports(file)
-    if (reached.has(file) || css.length === 0) continue
     for (const part of ownValueExports(file)) {
       if (!/^[A-Z][A-Za-z0-9]*$/.test(part)) continue
       rows.push({

@@ -255,7 +255,8 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- package: react -->
 
-The component imports its own stylesheet; no JavaScript is needed.
+The CSS comes from the root stylesheet `@pathableai/react/styles.css`; no
+JavaScript is needed.
 
 <!-- /package -->
 

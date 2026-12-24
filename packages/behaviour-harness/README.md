@@ -31,9 +31,9 @@ included, must match exactly one registry pattern; keywords are ignored. A step
 that matches none is an undefined step, and one that matches several is
 ambiguous. An `@invariant` scenario may use only `assertion` steps, after an
 optional first `the {example} example` step: a walk runs its steps after every
-action, so an action there would change the state it observes. A walk renders
-each example in the default viewport only, so an invariant may not name its
-example at a narrow viewport. It may not sit under a `Background` with steps,
+action, so an action there would change the state it observes. An invariant
+holds at every width its example is walked, so it may not name its example at a
+narrow viewport. It may not sit under a `Background` with steps,
 which a walk does not run.
 
 ## The step registry
@@ -59,8 +59,9 @@ the existing key steps. The assertion `focus is inside the "<name>"
 focused element is the one element with that role and exactly that accessible
 name, or is inside it. It fails when no such element or several exist, when
 the body has focus, and when focus is outside it, and its message names what
-has focus instead. The walk does not press
-Escape. [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
+has focus instead. The walk presses
+Escape only for a feature whose scenarios do (see
+[Running a feature](#running-a-feature)). [`browser/escape-focus.spec.mjs`](browser/escape-focus.spec.mjs) is
 their self-test: it passes on a test-owned dialog and fails when the dialog
 does not contain Tab or ignores Escape.
 
@@ -77,8 +78,9 @@ rendered, not disabled and focusable with a tab index of 0 or more, as for
 requires that element to be the one button inside the container with
 exactly that accessible name.
 Both fail when no such container or several exist, and name the number of
-containers or the tabbable elements found. The walk does not press the arrow
-keys, Home or End. [`browser/roving-focus.spec.mjs`](browser/roving-focus.spec.mjs)
+containers or the tabbable elements found. The walk presses the arrow keys,
+Home or End only for a feature that declares them in `@walk-keys` (see
+[Running a feature](#running-a-feature)). [`browser/roving-focus.spec.mjs`](browser/roving-focus.spec.mjs)
 is their self-test: it passes on a test-owned grid and fails when the grid
 ignores the arrow keys, its tab stop does not follow focus, or every button
 is a tab stop.
@@ -160,6 +162,97 @@ self-test: it passes on test-owned live regions and fails when the text is not
 written or goes elsewhere, the politeness changes, the region is hidden or
 duplicated, or it loses its live-region role.
 
+`the "<name>" live region comes to say "<text>"` is the waiting form of
+`says`: it passes as soon as the region says that text at any moment within 2
+seconds, and fails with the region's last text when the time runs out. The
+bound is part of the step's meaning, so no specification states a timing. A
+change made by CSS alone, with no DOM change, is looked for only every 50 ms, so
+one that lasts less than that, such as a region shown for a shorter time, can be
+missed. `live-region.spec.mjs` shows that it passes on a text written late or
+shown only for a moment, and on a region that CSS alone shows for a while, and
+fails on a text written after the time runs out.
+
+### Text fields
+
+A field is the one `input` or `textarea` element whose accessible name is
+exactly the given text and which is not hidden from the accessibility tree as a
+role query decides it. `display: none`, `visibility: hidden` or `collapse`,
+`aria-hidden="true"` on it or an ancestor, a closed `details` around it and
+`display: contents` with nothing shown hide it; a `hidden` attribute that CSS
+such as `display: block` overrides does not. It is not found by role, because a
+password input has none. Every step that names a field fails when none or
+several have the name, and says which.
+
+- `I type "<text>" into the "<name>" field` moves focus to the field, puts the
+  caret at the end of its value and types the text one key at a time, so each
+  character fires `keydown`, `input` and `keyup`.
+- `I clear the "<name>" field` moves focus to the field, selects its whole
+  value and deletes it with the keyboard.
+- `the "<name>" field has the value "<text>"` reads the `value` property.
+- `the "<name>" field is masked` passes for an `input` of type `password`, and
+  `... is not masked` for an `input` of any other type.
+- `the "<name>" button controls the "<name>" field` passes when the button names
+  exactly one id in `aria-controls`, one element has that id and it is the
+  field.
+- `the "<name>" field is masked exactly when the "<name>" button is not pressed`,
+  for an `@invariant` scenario, fails when the mask and `aria-pressed` disagree
+  or `aria-pressed` is neither `true` nor `false`.
+- `the "<name>" field is invalid` passes with `aria-invalid="true"`, and
+  `... is not invalid` with no `aria-invalid` or `aria-invalid="false"`.
+
+The walk neither types nor clears, so only scenarios reach those states. Typing
+and clearing act after focus has moved to the field, so `focus is not lost`
+counts the field as the element that had focus.
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs) is their self-test, and
+that of the three sections that follow: it passes on a test-owned page and
+fails on each planted fault.
+
+### Focus on a link, field or heading
+
+`focus is on the "<name>" link` (or `field` or `heading`) passes when the
+focused element is the one of that kind with that accessible name. It fails
+when none or several exist, or when focus is elsewhere, naming what has it. The
+`element` parameter type does not accept `button`, which has its own step. Its
+self-test is [`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### Visible text
+
+`the text "<text>" is visible` passes when exactly one element that is shown
+and not visually hidden has that text, with whitespace collapsed and trimmed,
+and none of its element children has it. Shown means a non-empty box and not
+`visibility: hidden`; visually hidden means clipped to at most 1 by 1 pixel,
+as `pathable-sr-only` does. `aria-hidden` does not matter. Its self-test is
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### Lists
+
+`the items of the "<name>" list read "<texts>"` finds the one element with the
+role `list` and that accessible name, not hidden from the accessibility tree,
+and passes when the texts of its child list items, visually hidden text
+included, collapsed, trimmed and joined with a comma and a space, are exactly
+the given text. Its self-test is
+[`browser/fields.spec.mjs`](browser/fields.spec.mjs).
+
+### File inputs
+
+- `I choose the file "<name>" in the "<name>" field` (or `files`, with names
+  joined by a comma and a space) replaces the field's files and fires `input`
+  and `change`. Each file holds a few bytes, and its type follows its extension
+  (`.pdf`, `.docx`, `.jpg`, `.png` or `.txt`). Like a drop, it does not apply
+  `accept`. It fails when the field is not a file input or is disabled.
+- `the "<name>" field holds the file "<names>"` (or `files`) passes when the
+  names of the field's files, in order, joined with a comma and a space, are
+  the given text.
+- `the "<name>" field holds no files` passes when the file input holds none.
+
+The walk does not choose files. Enter or Space on a focused file input opens the
+browser's file chooser, so the scenario runner and the walk handle Playwright's
+`filechooser` event on every page they drive and choose nothing, which keeps the
+browser from showing a chooser. This is a precaution: a run in headless Chromium
+does not hang without it.
+[`browser/file-input.spec.mjs`](browser/file-input.spec.mjs) is the self-test of
+these steps, and checks that every page a run drives has the handler.
+
 ### Popups and portals
 
 A popup is an element with the role `dialog`, `listbox`, `menu` or `tooltip`
@@ -188,9 +281,8 @@ Five assertions observe popups and their owners:
 
 The owner must not be hidden from the accessibility tree; the step fails when
 none or several have the name. An element is hidden from the accessibility tree
-as for the live-region steps. No step hovers over an element or clicks outside
-a popup, and the walk does not check these steps unless a feature uses them in
-an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
+as for the live-region steps. The walk does not check these steps unless a
+feature uses them in an `@invariant` scenario. [`browser/popup.spec.mjs`](browser/popup.spec.mjs) is
 their self-test: it passes on test-owned popups and fails when an
 `aria-controls` or `aria-describedby` reference is missing or wrong, an id is
 duplicated, the popup has another role or name, never opens, opens outside the
@@ -210,13 +302,128 @@ renders, so a component that reads the width as it initialises sees it:
 
 What differs at the narrow width is asserted as DOM or ARIA state with the
 other assertions, such as `the "<name>" panel is collapsed`. Each render sets
-its own size, so a narrow scenario does not affect a later one. Walks render
-only in the default viewport. No step resizes a rendered page or sets another
+its own size, so a narrow scenario does not affect a later one. An example a
+scenario names at a narrow viewport is also walked there (see
+[Running a feature](#running-a-feature)). No step resizes a rendered page or sets another
 width. [`browser/viewport.spec.mjs`](browser/viewport.spec.mjs) is the
 self-test: it passes on a test-owned group of links that starts collapsed below
 480 pixels, and fails when the group ignores the width or is always collapsed,
 and when its links are shown while it is collapsed or hidden while it is
 expanded.
+
+### Links, the fragment and scrolling
+
+- `I press {key} on the "<name>" {element}` moves focus to the link, field or
+  heading and presses the key; it fails when the element cannot take focus.
+  The element counts as the one that had focus for `focus is not lost`.
+- `I follow the "<name>" link` presses the link with a pointer.
+- `the "<name>" link is current` passes when the link has an `aria-current`
+  value that is neither empty nor `false`, and `... is not current` otherwise.
+- `the page's fragment is "<text>"` compares the URL's fragment, with its `#`,
+  as the URL holds it.
+- `I scroll to the "<name>" heading` scrolls the heading's top to the top of the
+  viewport, keeping scroll margin and padding, and waits two animation frames.
+- `at most one link in the "<name>" navigation is current` and
+  `every link in the "<name>" navigation points to an element on the page` are
+  invariant steps over every link of that navigation, hidden ones included.
+
+[`browser/navigation.spec.mjs`](browser/navigation.spec.mjs) is their
+self-test.
+
+### Hover, pressing outside, dialogs and one panel
+
+- `I hover over the "<name>" button` (or `link` or `tooltip`) moves the pointer
+  to the element's centre and leaves it there. `I move the pointer away` moves
+  it to (0, 0) and fails when a button, link or tooltip is there. Every render
+  starts with the pointer at (0, 0).
+- `I press outside the "<name>" panel` presses the point of the viewport nearest
+  its top-left corner that neither the named button nor the panel it controls
+  covers. `I press outside the "<name>" dialog` presses at (1, 1), which must be
+  outside the visible dialog.
+- `the page outside the "<name>" dialog is inert` passes for a modal dialog, or
+  when every other element of the body, apart from the dialog's ancestors and
+  `script`, `style`, `template` and `noscript`, is inert.
+- `while the "<name>" dialog is open, focus is inside it` is an invariant step
+  that holds while no such dialog is visible.
+- `the "<name>" panel is visible exactly when its button is expanded` and
+  `the "<name>" panel has hidden exactly when its button is collapsed` are the
+  one-button forms of the `every panel ...` steps.
+
+[`browser/pointer.spec.mjs`](browser/pointer.spec.mjs) is their self-test.
+
+### Comboboxes and listboxes
+
+A combobox or a listbox is the one element with that role and exactly that
+accessible name that is not hidden from the accessibility tree, as for the
+popup steps. An option is an element with the role `option`, and it is shown
+when it is visible and not hidden from the accessibility tree. A step that
+names a combobox, a listbox or an option fails when none or several exist, and
+its message says what it found.
+
+- `the "<name>" combobox is expanded` passes when the combobox has
+  `aria-expanded="true"`, and `the "<name>" combobox is collapsed` when it has
+  `aria-expanded="false"`.
+- `the active option of the "<name>" combobox is "<option>"` passes when the
+  combobox's `aria-activedescendant` names exactly one id, exactly one element
+  has that id, and it is a shown option with exactly that accessible name.
+- `the "<name>" combobox has no active option` passes with no
+  `aria-activedescendant`, or an empty one.
+- `the options of the "<name>" listbox read "<texts>"` passes when the text
+  contents of the listbox's options that are not hidden from the accessibility
+  tree, in order, each collapsed and trimmed, joined with a comma and a space,
+  are exactly the given text.
+- `I press the "<name>" option` presses, with a pointer, the one shown option
+  with exactly that accessible name.
+
+Two assertions suit `@invariant` scenarios:
+
+- `the "<name>" combobox is expanded exactly when the "<name>" listbox is open`
+  passes when `aria-expanded="true"` and an open listbox go together, where
+  open is as `the "<name>" listbox is open` decides. The listbox may be absent
+  while the combobox is collapsed.
+- `only the active option of the "<name>" combobox is selected` passes when the
+  options with `aria-selected="true"`, hidden ones included, in the listbox the
+  combobox names in `aria-controls` are exactly its active option, or none when
+  it has none. A collapsed combobox with no active option may have no such
+  listbox in the page.
+
+[`browser/combobox.spec.mjs`](browser/combobox.spec.mjs) is their self-test: it
+passes on a test-owned combobox and fails on each planted fault.
+
+### Grid cells, current and disabled buttons
+
+These steps find a button as the other button steps do, by its exact
+accessible name.
+
+- `the cell of the "<name>" button is selected` passes when the nearest
+  `gridcell` around the button has `aria-selected="true"`, and
+  `... is not selected` when it has `aria-selected="false"`. A button in no
+  `gridcell` fails both.
+- `the "<name>" button is current` passes when the button has an `aria-current`
+  value that is neither empty nor `false`, and `... is not current` otherwise,
+  as for a link.
+- `the "<name>" button is disabled` passes when the button is natively disabled
+  (by its `disabled` attribute or a disabled `fieldset` around it) or has
+  `aria-disabled="true"`, and `... is not disabled` when neither holds.
+
+Two invariant steps cover every grid that is not hidden from the accessibility
+tree, and hold when there is none:
+
+- `every grid has at most one selected cell` fails when a grid has two cells
+  with `aria-selected="true"`.
+- `every grid has one tab stop` fails unless each grid has exactly one tabbable
+  element, counted as `the "<name>" grid has one tab stop` counts.
+
+[`browser/grid-cells.spec.mjs`](browser/grid-cells.spec.mjs) is their
+self-test, and that of the Page keys below: it passes on a test-owned grid and
+fails on each planted fault.
+
+### Page keys
+
+The `key` parameter type also accepts `PageUp`, `PageDown`, `Shift+PageUp` and
+`Shift+PageDown`, so the existing key steps press them, as a calendar grid
+needs to move by month or year. The walk presses them only for a feature that
+declares them in `@walk-keys`.
 
 ## Targets
 
@@ -238,8 +445,14 @@ has examples that also take a walk configuration, `{ panels, open }`; without
 it, as by default, its examples take no options and the walk draws no random
 configuration. `defineTarget` throws when `configurable` is not a boolean.
 `maxOpen` names the examples that start with at most that many panels open,
-such as a single-open accordion; only a configurable target may name any. The
-reference target
+such as a single-open accordion; only a configurable target may name any.
+
+A date component's target fixes today in its own example renderers, with
+Playwright's `page.clock.setFixedTime` before it renders the page, so that the
+dates a scenario names do not change with the day it runs. No step or harness
+code sets the clock.
+
+The reference target
 ([`reference/accordion.mjs`](reference/accordion.mjs)) is a reference toggle
 script with the built accordion CSS; it ships in no package. Its examples are
 named after the canonical accordion fixtures (`default`, `all-collapsed`,
@@ -320,6 +533,19 @@ which repeat the fixtures' JSX and are hidden from the docs. As for the
 accordion, a controlled table that falls back to its own state looks the same
 under a parent that stores what it reports;
 `packages/react/src/components/Table/__tests__/Table.test.tsx` covers it.
+
+The `react-banner` and `react-banner-controlled` targets run the banner
+specification against `@pathableai/react`'s `Banner` in the same built
+Storybook. Their examples, `default` and `expanded`, are named after the
+canonical banner fixtures, and neither target is configurable. `react-banner`
+holds the state in the banner (`defaultExpanded`); `react-banner-controlled`
+holds it in a parent (`expanded` and `onExpandedChange`). They load the stories
+`conformance-banner--<state>` and `conformance-banner--controlled-<state>` of
+[`apps/storybook/conformance/banner.stories.tsx`](../../apps/storybook/conformance/banner.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
+controlled banner that falls back to its own state.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
@@ -441,11 +667,41 @@ Steps run through the registry's definitions, with the world
   initial state and after every step of every sequence.
 - **Action alphabet.** From the rendered page: `I press the "<name>" button`
   for each button with `aria-expanded` or `aria-pressed` and each button inside
-  a header cell (`th`) of a table head (`thead`), plus `I press Enter`, `I press Space`, `I press Tab` and
-  `I press Shift+Tab`.
+  a header cell (`th`) of a table head (`thead`) and each button whose
+  `aria-controls` names an element with the role `dialog`, plus `I press Enter`,
+  `I press Space`, `I press Tab` and `I press Shift+Tab`. A feature adds more
+  only when its scenarios, Background included, need them:
+  - `I press Escape`, when a step presses Escape;
+  - when a step hovers over a button or a link: `I hover over the "<name>"
+button` (or `link`) for each button or link whose `aria-describedby` names a
+    tooltip, and `I move the pointer away`.
+
+  A feature may also add keys with one feature-level `@walk-keys:<key>,<key>`
+  tag, such as `@walk-keys:ArrowDown,ArrowUp`, with no spaces. The walk adds
+  `I press <key>` for each, in the order written, after the four default keys
+  and Escape. The keys of several such tags are joined in the order written; a
+  repeated key, or an Escape that a scenario already adds, is pressed once.
+  `check` fails a key that the `key` parameter type does not accept, or that is
+  Enter, Space, Tab or Shift+Tab. A feature without the tag keeps its
+  alphabet.
+
+- **Unreachable presses.** On a page with a dialog opener, a walk does not try
+  a sequence past a press of a button that no user can make: a visible element
+  with the role `dialog` is open that does not contain the button, and the
+  button is then inert (itself or an ancestor) or behind an open modal dialog.
+  With no visible dialog open, the press runs as any press does, and fails if
+  it cannot be made: on such a page, a shown button that cannot be clicked
+  within 5 seconds fails the walk.
 - **Exhaustive walk.** Every sequence up to the length bound on each example's
   default rendering, shortest first, each from a fresh render. It stops at the
   first failure, so the sequence reported is the shortest.
+- **Narrow walk.** An example a scenario names `at a narrow viewport` is also
+  walked at 320 pixels, up to the same length, with every applicable invariant.
+  Each next action comes from the alphabet of the page the sequence reached, so
+  a button that was hidden at first joins once shown, when the alphabet's rules
+  take it. In `react.spec.mjs` each narrow walk is its own test, so `--shard`
+  can split a target. [`browser/walk-changes.spec.mjs`](browser/walk-changes.spec.mjs)
+  is the self-test of what a feature adds to its walks, `@walk-keys` included.
 - **Random runs.** Only a configurable target gets them. A seeded generator
   (mulberry32) draws only the configuration (example, panel count, initially
   open panels) and each run walks that configuration up to the run length. A

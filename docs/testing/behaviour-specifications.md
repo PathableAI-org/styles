@@ -140,12 +140,15 @@ contain focus or ignores Escape.
 
 ### Roving focus and arrow-key grids
 
-A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`
-and `End` with the existing key steps, name a `group` or a `grid` wherever it
+A scenario can press `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`,
+`End`, `PageUp`, `PageDown`, `Shift+PageUp` and `Shift+PageDown` with the
+existing key steps, name a `group` or a `grid` wherever it
 names a container, and assert where the tab stop is:
 `the "<name>" grid has one tab stop` and
-`the tab stop of the "<name>" grid is the "<name>" button`. The walk does not
-press the arrow keys, Home or End, so a plain scenario must press them. The
+`the tab stop of the "<name>" grid is the "<name>" button`. The walk presses
+these keys only for a feature that declares them in
+[`@walk-keys`](#what-a-feature-adds-to-its-walks); without it, only a plain
+scenario presses them. The
 self-test in
 [`browser/roving-focus.spec.mjs`](../../packages/behaviour-harness/browser/roving-focus.spec.mjs)
 shows that the steps pass on a working grid and fail when it ignores the arrow
@@ -187,6 +190,55 @@ gives its politeness and when the steps fail. The self-test in
 shows that the steps pass on working live regions and fail when the behaviour
 they check is broken.
 
+`the "<name>" live region comes to say "<text>"` waits up to 2 seconds for the
+region to say the text, for a component that updates it after a pause. A change
+made by CSS alone, with no DOM change, is looked for only every 50 ms, so one
+that lasts less than that can be missed. The same self-test covers the step.
+
+### Text fields
+
+A scenario can type into and clear a field, named by its accessible name, with
+`I type "<text>" into the "<name>" field` and `I clear the "<name>" field`, and
+assert its state with `the "<name>" field has the value "<text>"`,
+`... is masked` or `... is not masked`, `... is invalid` or
+`... is not invalid`, and `the "<name>" button controls the "<name>" field`. An
+`@invariant` scenario can require
+`the "<name>" field is masked exactly when the "<name>" button is not pressed`.
+The walk neither types nor clears. A field
+is not hidden from the accessibility tree as a role query decides it:
+`display: none`, `visibility: hidden` or `collapse`, `aria-hidden="true"` on it
+or an ancestor, a closed `details` around it and `display: contents` with
+nothing shown hide it, and a `hidden` attribute that CSS overrides does not. The
+[harness README](../../packages/behaviour-harness/README.md#text-fields) defines
+a field and each step. The self-test in
+[`browser/fields.spec.mjs`](../../packages/behaviour-harness/browser/fields.spec.mjs)
+shows that the steps pass on working fields and fail when the behaviour they
+check is broken.
+
+### Focus, visible text and lists
+
+`focus is on the "<name>" link` (or `field` or `heading`) asserts where focus
+is, `the text "<text>" is visible` that one shown, not visually hidden element
+has the text, and `the items of the "<name>" list read "<texts>"` what a named
+list holds. The
+[harness README](../../packages/behaviour-harness/README.md#focus-on-a-link-field-or-heading)
+gives when each passes. Their self-test is
+[`browser/fields.spec.mjs`](../../packages/behaviour-harness/browser/fields.spec.mjs).
+
+### File inputs
+
+A scenario can choose files with `I choose the file "<name>" in the "<name>"
+field` and assert `the "<name>" field holds the file "<name>"` or
+`... holds no files`. The walk chooses no files. The scenario runner and the
+walk handle the file chooser that Enter or Space opens on a file input, and
+choose nothing, which keeps the browser from showing it. This is a precaution: a
+run in headless Chromium does not hang without the handler. The
+[harness README](../../packages/behaviour-harness/README.md#file-inputs) gives
+the details. The self-test in
+[`browser/file-input.spec.mjs`](../../packages/behaviour-harness/browser/file-input.spec.mjs)
+shows that the steps work and fail when the behaviour they check is broken, and
+checks that every page a run drives has the handler.
+
 ### Popups and portals
 
 A scenario can assert how a popup relates to the control that owns it and
@@ -204,20 +256,93 @@ gives when each passes. The self-test in
 shows that the steps pass on working popups and fail when the behaviour they
 check is broken.
 
+### Links, the fragment and scrolling
+
+A scenario can press a key on a named link, field or heading
+(`I press Enter on the "<name>" link`), follow a link
+(`I follow the "<name>" link`), scroll to a heading
+(`I scroll to the "<name>" heading`) and assert
+`the "<name>" link is current` or `... is not current` and
+`the page's fragment is "<text>"`. An `@invariant` scenario can require
+`at most one link in the "<name>" navigation is current` and
+`every link in the "<name>" navigation points to an element on the page`. The
+walk neither follows links nor scrolls. The
+[harness README](../../packages/behaviour-harness/README.md#links-the-fragment-and-scrolling)
+gives when each passes. The self-test is
+[`browser/navigation.spec.mjs`](../../packages/behaviour-harness/browser/navigation.spec.mjs).
+
+### Hover, pressing outside, dialogs and one panel
+
+A scenario can use `I hover over the "<name>" button` (or `link` or `tooltip`),
+`I move the pointer away` and `I press outside the "<name>" panel` (or
+`dialog`), and assert `the page outside the "<name>" dialog is inert`. An
+`@invariant` scenario can require
+`while the "<name>" dialog is open, focus is inside it`,
+`the "<name>" panel is visible exactly when its button is expanded` and
+`the "<name>" panel has hidden exactly when its button is collapsed`. The
+[harness README](../../packages/behaviour-harness/README.md#hover-pressing-outside-dialogs-and-one-panel)
+gives when each passes. The self-test is
+[`browser/pointer.spec.mjs`](../../packages/behaviour-harness/browser/pointer.spec.mjs).
+
+### Comboboxes and listboxes
+
+A scenario can assert `the "<name>" combobox is expanded` or `... is collapsed`,
+`the active option of the "<name>" combobox is "<option>"`,
+`the "<name>" combobox has no active option` and
+`the options of the "<name>" listbox read "<texts>"`, and press an option with
+`I press the "<name>" option`. An `@invariant` scenario can require
+`the "<name>" combobox is expanded exactly when the "<name>" listbox is open`
+and `only the active option of the "<name>" combobox is selected`. The
+[harness README](../../packages/behaviour-harness/README.md#comboboxes-and-listboxes)
+gives when each passes. The self-test is
+[`browser/combobox.spec.mjs`](../../packages/behaviour-harness/browser/combobox.spec.mjs).
+
+### Grid cells, current and disabled buttons
+
+A scenario can assert `the cell of the "<name>" button is selected` or
+`... is not selected`, `the "<name>" button is current` or `... is not current`
+and `the "<name>" button is disabled` or `... is not disabled`. An `@invariant`
+scenario can require `every grid has at most one selected cell` and
+`every grid has one tab stop`. The
+[harness README](../../packages/behaviour-harness/README.md#grid-cells-current-and-disabled-buttons)
+gives when each passes. The self-test, which also covers the Page keys, is
+[`browser/grid-cells.spec.mjs`](../../packages/behaviour-harness/browser/grid-cells.spec.mjs).
+
+### What a feature adds to its walks
+
+A walk presses dialog openers. A feature whose scenarios press Escape also
+walks Escape; one that hovers over a button or a link also walks hovering over
+each tooltip's owner and moving the pointer away; and each example it names at a
+narrow viewport is also walked there. A feature whose walks need other keys,
+such as the arrow keys of a listbox, declares them in one feature-level tag,
+`@walk-keys:<key>,<key>`, and the walk presses them after the default keys and
+Escape. The keys of several such tags are joined, and a repeated key, or an
+Escape the walk already presses, is pressed once. The check fails a key the
+registry does not accept and one of the four default keys. The
+[harness README](../../packages/behaviour-harness/README.md#running-a-feature)
+gives the rules. The self-test is
+[`browser/walk-changes.spec.mjs`](../../packages/behaviour-harness/browser/walk-changes.spec.mjs).
+
 ### Narrow viewports
 
 A scenario can render an example at a narrow width with
 `Given the "<name>" example at a narrow viewport`: 320 CSS pixels wide by 720
 high. `Given the "<name>" example` renders at the default, 1280 by 720. Each
 sets the viewport before the example renders. The scenario then asserts what
-differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. Walks
-render only at the default width, so an `@invariant` scenario may not use the
-narrow step. The
+differs as DOM or ARIA state, such as `the "<name>" panel is collapsed`. An
+`@invariant` scenario may not use the narrow step; its invariants also run in
+the narrow walk of an example a scenario names at a narrow viewport. The
 [harness README](../../packages/behaviour-harness/README.md#narrow-viewports)
 gives the details. The self-test in
 [`browser/viewport.spec.mjs`](../../packages/behaviour-harness/browser/viewport.spec.mjs)
 shows that the steps pass on a working target and fail when the behaviour they
 check is broken.
+
+### Date targets
+
+The target of a date component fixes today in its own example renderers, with
+Playwright's `page.clock.setFixedTime` before it renders the page, so that a
+specification can name dates. No step sets the clock.
 
 ## Showing that a scenario can fail
 

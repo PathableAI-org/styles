@@ -317,7 +317,7 @@ test('an @invariant scenario that names its example at a narrow viewport fails',
   assert.equal(problems.length, 1)
   assert.match(
     problems[0].message,
-    /a walk renders each example in the default viewport only, so an invariant may name its example only with `the \{example\} example`/,
+    /an invariant holds at every width its example is walked, so it may name its example only with `the \{example\} example`/,
   )
   assert.equal(problems[0].line, 5)
 })
@@ -326,3 +326,51 @@ test('a plain scenario may name its example at a narrow viewport', () => {
   const text = feature(['Given the "Basic" example at a narrow viewport'])
   assert.deepEqual(checkFeature(text, 'a.feature', options), [])
 })
+
+const walkKeysProblems = (tags) =>
+  checkFeature(
+    feature(['Given the "Basic" example'], {
+      tag: `@target:synthetic\n${tags}`,
+    }),
+    'a.feature',
+    options,
+  )
+
+test('a @walk-keys tag may add keys the walks do not press', () => {
+  assert.deepEqual(
+    walkKeysProblems('@walk-keys:ArrowDown,Shift+PageUp,Home'),
+    [],
+  )
+})
+
+// The walk merges these: see `walkKeys` and `addedKeys`.
+for (const [how, tags] of [
+  ['Escape', '@walk-keys:Escape'],
+  ['a duplicate', '@walk-keys:End,End'],
+  ['a second tag', '@walk-keys:End @walk-keys:Home'],
+]) {
+  test(`a @walk-keys tag with ${how} passes`, () => {
+    assert.deepEqual(walkKeysProblems(tags), [])
+  })
+}
+
+for (const [how, tags, message] of [
+  ['an unknown key', '@walk-keys:ArrowDwn', /"ArrowDwn", which is not a key/],
+  ['part of a key', '@walk-keys:Arrow', /"Arrow", which is not a key/],
+  ['no key', '@walk-keys', /"", which is not a key/],
+  ['Enter', '@walk-keys:Enter', /"Enter", which every walk presses/],
+  ['Space', '@walk-keys:Space', /"Space", which every walk presses/],
+  ['Tab', '@walk-keys:Tab', /"Tab", which every walk presses/],
+  [
+    'Shift+Tab',
+    '@walk-keys:Shift+Tab',
+    /"Shift\+Tab", which every walk presses/,
+  ],
+]) {
+  test(`a @walk-keys tag with ${how} fails`, () => {
+    const problems = walkKeysProblems(tags)
+    assert.equal(problems.length, 1)
+    assert.match(problems[0].message, message)
+    assert.equal(problems[0].line, 2)
+  })
+}

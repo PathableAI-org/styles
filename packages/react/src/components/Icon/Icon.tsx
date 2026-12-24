@@ -1,6 +1,5 @@
 import { useId } from 'react'
 import type { Ref, SVGAttributes } from 'react'
-import '@pathableai/styles/css/icon.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The size axis of the Icon component page. */

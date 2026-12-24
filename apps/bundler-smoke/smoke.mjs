@@ -2,7 +2,7 @@
  * Bundler smoke check: installs the packed @pathableai/react and
  * @pathableai/styles tarballs into a temporary application, builds two entry
  * points with Vite and webpack in production mode, and inspects the emitted
- * CSS. See docs/testing/bundler-smoke.md.
+ * CSS: which module files ship, how often and in what order. See docs/testing/bundler-smoke.md.
  */
 import { execFileSync } from 'node:child_process'
 import {
@@ -26,20 +26,6 @@ import webpack from 'webpack'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-export const textInputFiles = [
-  'base.css',
-  'utilities.css',
-  'shared-form-control.css',
-  'shared-form-control-box.css',
-  'shared-input.css',
-  'input.css',
-  'input-prefix-suffix.css',
-  'textarea.css',
-  'label.css',
-  'hint.css',
-  'error-message.css',
-  'form-group.css',
-]
 const nonComponentFiles = new Set(['base.css', 'utilities.css'])
 const bundlers = ['vite', 'webpack']
 const variants = ['text-input', 'empty']
@@ -103,9 +89,9 @@ function normalise(text) {
   return text.replace(/\s+/gu, ' ').trim()
 }
 
-/** Rule keys of a stylesheet: at-rule context chain plus the selector. */
+/** Rule keys of a stylesheet, in order: at-rule context chain plus selector. */
 function ruleKeys(css) {
-  const keys = new Set()
+  const keys = []
   postcss.parse(css).walkRules((rule) => {
     const chain = []
     for (
@@ -115,12 +101,22 @@ function ruleKeys(css) {
     ) {
       chain.unshift(`@${parent.name} ${normalise(parent.params)}`)
     }
-    keys.add([...chain, normalise(rule.selector)].join(' | '))
+    keys.push([...chain, normalise(rule.selector)].join(' | '))
   })
   return keys
 }
 
-/** Maps each manifest module file to the rule keys only that file has. */
+/** How many times each key occurs. */
+function countKeys(keys) {
+  const counts = new Map()
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1)
+  return counts
+}
+
+/**
+ * Maps each manifest module file, in manifest order, to the rule keys only that
+ * file has, each with how often the file has it.
+ */
 async function uniqueKeysByFile(app) {
   const cssDir = join(app, 'node_modules/@pathableai/styles/dist/css')
   const manifest = JSON.parse(
@@ -128,20 +124,29 @@ async function uniqueKeysByFile(app) {
   )
   const all = new Map()
   for (const { file } of manifest.modules) {
-    all.set(file, ruleKeys(await readFile(join(cssDir, file), 'utf8')))
-  }
-  const unique = new Map()
-  for (const [file, keys] of all) {
-    const others = new Set()
-    for (const [other, otherKeys] of all) {
-      if (other !== file) for (const key of otherKeys) others.add(key)
-    }
-    unique.set(
+    all.set(
       file,
-      [...keys].filter((key) => !others.has(key)),
+      countKeys(ruleKeys(await readFile(join(cssDir, file), 'utf8'))),
     )
   }
+  const unique = new Map()
+  for (const [file, counts] of all) {
+    const others = new Set()
+    for (const [other, otherCounts] of all) {
+      if (other !== file) for (const key of otherCounts.keys()) others.add(key)
+    }
+    unique.set(file, new Map([...counts].filter(([key]) => !others.has(key))))
+  }
   return unique
+}
+
+/**
+ * The order the root stylesheet ships files in: base, the component modules in
+ * manifest order, then utilities.
+ */
+function shippingOrder(files) {
+  const components = files.filter((file) => !nonComponentFiles.has(file))
+  return ['base.css', ...components, 'utilities.css']
 }
 
 async function readCss(directory) {
@@ -220,11 +225,40 @@ function buildWebpack(app, variant, outDir) {
   })
 }
 
-function presence(css, unique) {
-  const keys = ruleKeys(css)
-  const found = unique.filter((key) => keys.has(key)).length
-  if (found === unique.length) return 'present'
-  return found === 0 ? 'absent' : 'partial'
+/**
+ * How a file, given by its unique keys, appears among the emitted rule keys:
+ * `absent`, `partial`, `once` or `repeated`, with the positions of its first
+ * and last rule.
+ */
+function presence(emitted, unique) {
+  const counts = countKeys(emitted)
+  const found = [...unique.keys()].filter((key) => counts.has(key)).length
+  if (found === 0) return { state: 'absent' }
+  if (found !== unique.size) return { state: 'partial' }
+  const positions = emitted.flatMap((key, index) =>
+    unique.has(key) ? [index] : [],
+  )
+  const once = [...unique].every(([key, count]) => counts.get(key) === count)
+  return {
+    state: once ? 'once' : 'repeated',
+    first: positions[0],
+    last: positions.at(-1),
+  }
+}
+
+/** The failures of an order: each file must follow the one before it whole. */
+function orderFailures(label, order, found) {
+  const failures = []
+  const shipped = order.filter((file) => found.get(file)?.state === 'once')
+  for (let index = 1; index < shipped.length; index += 1) {
+    const [before, after] = [shipped[index - 1], shipped[index]]
+    if (found.get(before).last > found.get(after).first) {
+      failures.push(
+        `${label}: ${after} does not follow ${before} in the emitted CSS`,
+      )
+    }
+  }
+  return failures
 }
 
 /**
@@ -237,12 +271,13 @@ export async function checkTarballs(tarballs) {
   try {
     const realApp = await realpath(app)
     const unique = await uniqueKeysByFile(app)
-    for (const file of [...textInputFiles]) {
+    const order = shippingOrder([...unique.keys()])
+    for (const file of order) {
       if (!unique.has(file)) {
         failures.push(
           `Expected module file ${file} is not in the styles manifest`,
         )
-      } else if (unique.get(file).length === 0) {
+      } else if (unique.get(file).size === 0) {
         failures.push(`${file} cannot be identified: it has no rule of its own`)
       }
     }
@@ -266,30 +301,29 @@ export async function checkTarballs(tarballs) {
           )
           continue
         }
-        const css = await readCss(outDir)
+        const emitted = ruleKeys(await readCss(outDir))
+        const found = new Map()
         const present = []
         for (const [file, keys] of unique) {
-          const state = presence(css, keys)
-          if (state === 'partial') {
+          const result = presence(emitted, keys)
+          found.set(file, result)
+          if (result.state === 'partial') {
             failures.push(
               `${label}: ${file} is only partly present in the emitted CSS`,
             )
-          } else if (state === 'present') {
+          } else if (result.state !== 'absent') {
             present.push(file)
           }
         }
         if (variant === 'text-input') {
-          const expected = new Set(textInputFiles)
-          for (const file of textInputFiles) {
-            if (!present.includes(file))
+          for (const file of order) {
+            if (!present.includes(file)) {
               failures.push(`${label}: ${file} is missing from the emitted CSS`)
+            } else if (found.get(file).state === 'repeated') {
+              failures.push(`${label}: ${file} ships more than once`)
+            }
           }
-          for (const file of present) {
-            if (!expected.has(file))
-              failures.push(
-                `${label}: ${file} ships but Text input does not use it`,
-              )
-          }
+          failures.push(...orderFailures(label, order, found))
           const owned = ids.filter((id) =>
             /[\\/]@pathableai[\\/](react|styles)[\\/]/u.test(id),
           )

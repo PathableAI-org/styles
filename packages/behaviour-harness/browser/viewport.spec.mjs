@@ -167,7 +167,7 @@ test('each scenario renders in its own viewport, set before the render', async (
   expect(sizes).toEqual(['320x720', '1280x720'])
 })
 
-test('walks after a narrow scenario render in the default viewport', async ({
+test('after a narrow scenario, the default walks render in the default viewport and the narrow walk at the narrow width', async ({
   page,
 }) => {
   const sizes = []
@@ -175,9 +175,15 @@ test('walks after a narrow scenario render in the default viewport', async ({
     bounds: { length: 1, seed: 1, runs: 0, runLength: 1, maxPanels: 1 },
     contract,
   })
-  expect(failures).toEqual([])
+  // The invariant holds at the default width and, because the scenario names
+  // the example at a narrow viewport, is also checked there, where it fails.
+  expect(failures).toHaveLength(1)
+  expect(failures[0]).toContain('(narrow walk up to 1 step(s)')
+  expect(failures[0]).toContain(
+    'the invariant "Links are expanded at the default viewport" failed',
+  )
+  // The scenario's render, then the default walk's, then the narrow walk's.
   const [scenario, ...walks] = sizes
   expect(scenario).toBe('320x720')
-  expect(walks.length).toBeGreaterThan(0)
-  expect(new Set(walks)).toEqual(new Set(['1280x720']))
+  expect(walks.join(' ')).toMatch(/^(1280x720 )+320x720( 320x720)*$/)
 })

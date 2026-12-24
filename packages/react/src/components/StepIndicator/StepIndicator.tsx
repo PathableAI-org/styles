@@ -1,6 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/step-indicator.css'
-import '@pathableai/styles/css/sr-only.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The counters axis of the Step indicator component page. */

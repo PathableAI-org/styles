@@ -68,8 +68,17 @@ function makeModuleDir() {
   return moduleDir
 }
 
-/** A fake built `@pathableai/react`: `files` maps dist paths to source. */
-function makePackage(moduleDir, files) {
+/** A root stylesheet importing `files` of the styles package, in order. */
+const rootSheet = (files) =>
+  files.map((file) => `@import '@pathableai/styles/css/${file}';\n`).join('')
+
+const rootFiles = ['base.css', 'button.css', 'card.css', 'utilities.css']
+
+/**
+ * A fake built `@pathableai/react`: `files` maps dist paths to source, and
+ * `stylesheet` is the text of its root stylesheet.
+ */
+function makePackage(moduleDir, files, stylesheet = rootSheet(rootFiles)) {
   const pkg = join(moduleDir, 'node_modules', '@pathableai', 'react')
   mkdirSync(join(pkg, 'dist'), { recursive: true })
   writeFileSync(
@@ -80,6 +89,7 @@ function makePackage(moduleDir, files) {
       exports: { '.': { import: './dist/index.js' } },
     }),
   )
+  writeFileSync(join(pkg, 'styles.css'), stylesheet)
   for (const [name, source] of Object.entries(files)) {
     writeFileSync(join(pkg, 'dist', name), source)
   }
@@ -96,9 +106,9 @@ export function ${name}() {
 `
 
 /** Builds a fake package from `files`, then checks one example against it. */
-async function run(files, example, extra = {}) {
+async function run(files, example, { stylesheet, ...extra } = {}) {
   const moduleDir = makeModuleDir()
-  makePackage(moduleDir, files)
+  makePackage(moduleDir, files, stylesheet)
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
   writeFileSync(join(root, 'thing', 'state.jsx'), example)
@@ -109,61 +119,18 @@ async function run(files, example, extra = {}) {
 const useExample = (name) => `import { ${name} } from '@pathableai/react'
 <${name} />`
 
-test('a component that imports the file its class needs passes', async () => {
-  const result = await run(
-    { 'index.js': component('Button', 'pathable-button', ['button.css']) },
-    useExample('Button'),
-  )
-  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
-})
+const only = (file) =>
+  `imports ${file}; component CSS comes only from the root stylesheet`
 
-test('a file needed through requires counts as needed', async () => {
+test('a component that imports no CSS passes', async () => {
   const result = await run(
-    {
-      'index.js': component('Card', 'pathable-card', [
-        'card.css',
-        'button.css',
-      ]),
-    },
-    useExample('Card'),
-  )
-  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
-})
-
-test('CSS imported by another component module counts', async () => {
-  const result = await run(
-    {
-      'index.js': `export { Card } from './card.js'\n`,
-      'button.js': css('button.css'),
-      'card.js': `import './button.js'\n${component('Card', 'pathable-card', ['card.css'])}`,
-    },
-    useExample('Card'),
-  )
-  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
-})
-
-test('a component that omits a needed file fails naming both', async () => {
-  const { errors } = await run(
     { 'index.js': component('Button', 'pathable-button') },
     useExample('Button'),
   )
-  assert.equal(errors.length, 1)
-  assert.match(
-    errors[0],
-    /^thing\/state\.jsx: Button: button\.css is needed by pathable-button but no component the example uses imports it/u,
-  )
+  assert.deepEqual(result, { checked: 1, errors: [], examples: 1 })
 })
 
-test('a file needed only through requires is reported when omitted', async () => {
-  const { errors } = await run(
-    { 'index.js': component('Card', 'pathable-card', ['card.css']) },
-    useExample('Card'),
-  )
-  assert.equal(errors.length, 1)
-  assert.match(errors[0], /Card: button\.css is needed by/u)
-})
-
-test('a component importing an unneeded file fails naming both', async () => {
+test('a component importing per-component CSS fails, needed or not', async () => {
   const { errors } = await run(
     {
       'index.js': component('Button', 'pathable-button', [
@@ -174,17 +141,79 @@ test('a component importing an unneeded file fails naming both', async () => {
     useExample('Button'),
   )
   assert.deepEqual(errors, [
-    'Button: imports card.css, which none of its examples need',
+    `Button: ${only('button.css')}`,
+    `Button: ${only('card.css')}`,
+  ])
+})
+
+test('CSS imported by another module a component reaches fails', async () => {
+  const { errors } = await run(
+    {
+      'index.js': `export { Card } from './card.js'\n`,
+      'button.js': css('button.css'),
+      'card.js': `import './button.js'\n${component('Card', 'pathable-card')}`,
+    },
+    useExample('Card'),
+  )
+  assert.deepEqual(errors, [`Card: ${only('button.css')}`])
+})
+
+const stylesheetErrors = async (files) =>
+  (
+    await run(
+      { 'index.js': component('Card', 'pathable-card') },
+      useExample('Card'),
+      { stylesheet: rootSheet(files) },
+    )
+  ).errors
+
+test('a root stylesheet missing a module fails, naming what needs it', async () => {
+  const errors = await stylesheetErrors([
+    'base.css',
+    'card.css',
+    'utilities.css',
+  ])
+  assert.deepEqual(errors, [
+    'styles.css: does not import @pathableai/styles/css/button.css',
+    'thing/state.jsx: Card: button.css is needed by a module the example uses requires it but the root stylesheet does not import it',
+  ])
+})
+
+test('a root stylesheet out of manifest order fails', async () => {
+  const errors = await stylesheetErrors([
+    'base.css',
+    'card.css',
+    'button.css',
+    'utilities.css',
+  ])
+  assert.deepEqual(errors, [
+    'styles.css: imports @pathableai/styles/css/card.css where the styles manifest order puts @pathableai/styles/css/button.css',
+  ])
+})
+
+test('a root stylesheet with utilities before the components fails', async () => {
+  const errors = await stylesheetErrors([
+    'base.css',
+    'utilities.css',
+    'button.css',
+    'card.css',
+  ])
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /^styles\.css: imports .*utilities\.css where/u)
+})
+
+test('a root stylesheet importing a module twice or another file fails', async () => {
+  const errors = await stylesheetErrors([...rootFiles, 'card.css', 'x.css'])
+  assert.deepEqual(errors, [
+    'styles.css: imports @pathableai/styles/css/card.css more than once',
+    'styles.css: imports @pathableai/styles/css/x.css, which is not base, utilities or a component module of the styles manifest',
   ])
 })
 
 test('a component importing base CSS fails naming both', async () => {
   const { errors } = await run(
     {
-      'index.js': component('Button', 'pathable-button', [
-        'button.css',
-        'base.css',
-      ]),
+      'index.js': component('Button', 'pathable-button', ['base.css']),
     },
     useExample('Button'),
   )
@@ -196,42 +225,13 @@ test('a component importing base CSS fails naming both', async () => {
 test('a component importing utility CSS fails naming both', async () => {
   const { errors } = await run(
     {
-      'index.js': component('Button', 'pathable-button', [
-        'button.css',
-        'utilities.css',
-      ]),
+      'index.js': component('Button', 'pathable-button', ['utilities.css']),
     },
     useExample('Button'),
   )
   assert.deepEqual(errors, [
     'Button: imports utilities.css; base and utility CSS come only from the root stylesheet',
   ])
-})
-
-test('a file only one of several examples of a component needs passes', async () => {
-  const moduleDir = makeModuleDir()
-  makePackage(moduleDir, {
-    'index.js': `import { createElement } from 'react'
-${css('button.css')}${css('card.css')}
-export function Box({ card }) {
-  return createElement('p', { className: card ? 'pathable-card' : 'pathable-button' }, 'x')
-}
-`,
-  })
-  const root = join(scratch, `root-${(counter += 1)}`)
-  mkdirSync(join(root, 'thing'), { recursive: true })
-  writeFileSync(
-    join(root, 'thing', 'plain.jsx'),
-    `import { Box } from '@pathableai/react'\n<Box />`,
-  )
-  writeFileSync(
-    join(root, 'thing', 'card.jsx'),
-    `import { Box } from '@pathableai/react'\n<Box card />`,
-  )
-  writeFileSync(join(root, 'thing', 'plain.html'), '<p>x</p>')
-  writeFileSync(join(root, 'thing', 'card.html'), '<p>x</p>')
-  const result = await checkReactCss(['thing'], { root, moduleDir, manifest })
-  assert.deepEqual(result, { checked: 2, errors: [], examples: 2 })
 })
 
 test('with no examples the check passes and renders nothing', async () => {
@@ -262,7 +262,7 @@ test('the CLI says so when there is nothing to check', () => {
 test('an example whose component throws is skipped, not a rejection', async () => {
   const moduleDir = makeModuleDir()
   makePackage(moduleDir, {
-    'index.js': `${component('Button', 'pathable-button', ['button.css'])}export function Boom() { throw new Error('boom') }\n`,
+    'index.js': `${component('Button', 'pathable-button')}export function Boom() { throw new Error('boom') }\n`,
   })
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
@@ -298,8 +298,11 @@ const internalClasses = new Map([
 const internalComponent = (name, className, imports = []) =>
   `import '@pathableai/styles/dist/internal/widget.css'\n${component(name, className, imports)}`
 
-/** Writes the internal stylesheet into the fake styles package of a run. */
-async function runInternal(files, example) {
+/**
+ * Writes the internal stylesheet into the fake styles package of a run, then
+ * checks the examples against it, one for each of `examples`.
+ */
+async function runInternal(files, ...examples) {
   const moduleDir = makeModuleDir()
   const internalDir = join(
     moduleDir,
@@ -328,8 +331,10 @@ async function runInternal(files, example) {
   makePackage(moduleDir, files)
   const root = join(scratch, `root-${(counter += 1)}`)
   mkdirSync(join(root, 'thing'), { recursive: true })
-  writeFileSync(join(root, 'thing', 'state.jsx'), example)
-  writeFileSync(join(root, 'thing', 'state.html'), '<p>x</p>')
+  for (const [index, example] of examples.entries()) {
+    writeFileSync(join(root, 'thing', `state-${index}.jsx`), example)
+    writeFileSync(join(root, 'thing', `state-${index}.html`), '<p>x</p>')
+  }
   return checkReactCss(['thing'], {
     root,
     moduleDir,
@@ -366,4 +371,24 @@ test('a component importing an internal stylesheet nobody needs still fails', as
   assert.deepEqual(errors, [
     'Widget: imports internal/widget.css, which none of its examples need',
   ])
+})
+
+test('an internal stylesheet needed by only one example of a component passes', async () => {
+  const files = {
+    'index.js': `import '@pathableai/styles/dist/internal/widget.css'
+import { createElement } from 'react'
+export function Box({ widget }) {
+  return createElement('p', { className: widget ? 'pathable-widget' : 'other' }, 'x')
+}
+`,
+  }
+  const widget = `import { Box } from '@pathableai/react'\n<Box widget />`
+  const plain = useExample('Box')
+  for (const examples of [
+    [widget, plain],
+    [plain, widget],
+  ]) {
+    const result = await runInternal(files, ...examples)
+    assert.deepEqual(result, { checked: 2, errors: [], examples: 2 })
+  }
 })

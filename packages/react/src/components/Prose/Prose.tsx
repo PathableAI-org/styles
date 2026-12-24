@@ -1,9 +1,5 @@
 import { createElement } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/prose.css'
-// The examples apply the styles-only `pathable-intro` class to an
-// introduction paragraph inside the container; it has no React component.
-import '@pathableai/styles/css/intro.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The elements the container can render as. */

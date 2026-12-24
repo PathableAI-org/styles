@@ -1,8 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/tag.css'
-// The group example renders the styles-only `pathable-paragraph` container,
-// which has no React component.
-import '@pathableai/styles/css/paragraph.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The size axis of the Tag component page. */

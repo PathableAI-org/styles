@@ -101,7 +101,8 @@ Load the stylesheet once in the application; no JavaScript is needed:
 
 <!-- package: react -->
 
-The component imports its own stylesheet, and the one for `pathable-intro`; no JavaScript is needed.
+The CSS, including that for `pathable-intro`, comes from the root stylesheet
+`@pathableai/react/styles.css`; no JavaScript is needed.
 
 <!-- /package -->
 
@@ -154,7 +155,8 @@ spacing are relative to the container's font size.
 - Write plain elements as direct children: `<h1>` to `<h6>`, `<p>`, `<ul>`,
   `<ol>` and `<table>`. They take the container's rules without a class.
 - An introduction paragraph can carry `pathable-intro`: write
-  `<p className="pathable-intro">`. `Prose` imports the CSS for it.
+  `<p className="pathable-intro">`. Its CSS comes from
+  the root stylesheet `@pathableai/react/styles.css`.
 - `Prose` renders one element around its children. Choose it with `as`:
   `article`, `section` or `div`, which is the default. Native attributes and
   `className` pass through; `className` is added after the component class.

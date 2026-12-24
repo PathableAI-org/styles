@@ -1,5 +1,4 @@
 import type { ReactNode, Ref, TableHTMLAttributes } from 'react'
-import '@pathableai/styles/css/table.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
 import {

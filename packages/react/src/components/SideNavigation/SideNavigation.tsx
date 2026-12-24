@@ -1,8 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/sidenav.css'
-// A parent section of the current page carries `pathable-current`, which the
-// `pagination` module defines; the CSS coverage check needs it.
-import '@pathableai/styles/css/pagination.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 type ItemBase = {

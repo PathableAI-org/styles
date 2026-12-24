@@ -12,7 +12,7 @@
     "test": "node --test \"checks/*.test.mjs\""
   },
   "devDependencies": {
-    "html-validate": "11.29.0",
+    "html-validate": "11.30.0",
     "typescript": "^5.9.3"
   }
 }

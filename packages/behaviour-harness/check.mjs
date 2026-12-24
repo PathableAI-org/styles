@@ -30,6 +30,7 @@ import {
   targetTags,
 } from './target.mjs'
 import { targets as realTargets } from './targets.mjs'
+import { DEFAULT_WALK_KEYS, walkKeys, WALK_KEYS_TAG } from './walk-plan.mjs'
 
 /** The kinds of step: naming an example, acting, or asserting. */
 export const STEP_KINDS = ['given', 'action', 'assertion']
@@ -82,6 +83,32 @@ export function checkRegistry(
 }
 
 /**
+ * Checks the `@walk-keys:<key>,<key>` tags: each key one the `key` parameter
+ * type accepts and not one every walk already presses.
+ *
+ * @returns {import('@pathableai/behaviour-specification').Problem[]}
+ */
+function checkWalkKeys(feature, file, parameterTypes) {
+  const tags = feature.tags.filter((tag) => WALK_KEYS_TAG.test(tag.name))
+  if (tags.length === 0) return []
+  const { regexp } = parameterTypes.find((type) => type.name === 'key')
+  const accepted = new RegExp(`^(?:${regexp.source})$`)
+  const problems = []
+  for (const tag of tags) {
+    const problem = (message) =>
+      problems.push({ file, line: tag.location.line, message })
+    for (const key of walkKeys([tag])) {
+      if (!accepted.test(key)) {
+        problem(`@walk-keys names "${key}", which is not a key`)
+      } else if (DEFAULT_WALK_KEYS.includes(key)) {
+        problem(`@walk-keys names "${key}", which every walk presses`)
+      }
+    }
+  }
+  return problems
+}
+
+/**
  * Lints one feature's text, checks its steps and its target contract.
  *
  * @returns {import('@pathableai/behaviour-specification').Problem[]}
@@ -109,6 +136,7 @@ export function checkFeature(
     ...problems,
     ...checkInvariantSteps(feature, file, registry, parameterTypes),
     ...checkTargetContract(feature, file, examples, targets),
+    ...checkWalkKeys(feature, file, parameterTypes),
   ]
 }
 

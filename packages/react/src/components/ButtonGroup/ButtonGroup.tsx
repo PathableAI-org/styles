@@ -1,6 +1,5 @@
 import { Children, isValidElement } from 'react'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/button-group.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The style axis of the Button group component page. */

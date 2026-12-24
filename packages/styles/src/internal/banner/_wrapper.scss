@@ -1,0 +1,205 @@
+// packages/styles/src/internal/banner/_wrapper.scss
+//
+// Wraps usa-banner as pathable-banner, for the internal banner implementation.
+// Loaded by ../_banner.scss inside the pathable.components layer.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `aria-expanded` and `hidden` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as forced;
+
+@use 'usa-banner/src/styles';
+
+.pathable-banner {
+  @extend .usa-banner;
+}
+
+.pathable-banner__header {
+  @extend .usa-banner__header;
+}
+
+.pathable-banner__inner {
+  @extend .usa-banner__inner;
+}
+
+.pathable-banner__header-text {
+  @extend .usa-banner__header-text;
+}
+
+.pathable-banner__header-action {
+  @extend .usa-banner__header-action;
+}
+
+.pathable-banner__button {
+  @extend .usa-banner__button;
+}
+
+.pathable-banner__button-text {
+  @extend .usa-banner__button-text;
+}
+
+.pathable-banner__content {
+  @extend .usa-banner__content;
+}
+
+.pathable-banner__guidance {
+  @extend .usa-banner__guidance;
+}
+
+.pathable-banner__icon {
+  @extend .usa-banner__icon;
+}
+
+// USWDS lays out the header text and the two guidance blocks with its grid and
+// media block classes, and the flag, which the banner does not show. The text
+// group takes the space beside the button, the guidance blocks sit side by side
+// from the tablet breakpoint, and each icon sits beside its text.
+// USWDS deviation DEV-banner-1.
+// Below the tablet breakpoint the first line is a whole 1rem high, so the
+// action's chevron starts on a whole pixel, as the close mark does.
+.pathable-banner__header-text-group {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  .pathable-banner__header-text {
+    @include at-media-max('tablet') {
+      line-height: units(2);
+    }
+  }
+
+  @include at-media('tablet') {
+    flex: 0 1 auto;
+  }
+}
+
+.pathable-banner__content {
+  overflow-wrap: break-word;
+
+  @include at-media('tablet') {
+    display: flex;
+    gap: units(4);
+  }
+}
+
+.pathable-banner__guidance {
+  @include at-media('tablet') {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.pathable-banner__guidance-text {
+  flex: 1 1 0;
+  margin: 0;
+  min-width: 0;
+}
+
+// The icon is sized through its guidance block, not the icon component's class:
+// an internal stylesheet that names another component's class is read as CSS
+// that component needs.
+.pathable-banner__guidance .pathable-banner__icon {
+  flex: none;
+  height: units(5);
+  margin-inline-end: units(1);
+}
+
+// Below the tablet breakpoint USWDS lays the button over the whole header and
+// its text, so what is behind the text cannot be determined. The text group is
+// painted above the button and lets the pointer through to it, so the button
+// still toggles from anywhere on the header. The group has no background, so
+// the button's focus ring stays visible.
+// USWDS deviation DEV-banner-5.
+.pathable-banner__header-text-group {
+  @include at-media-max('tablet') {
+    pointer-events: none;
+    position: relative;
+    z-index: 1;
+  }
+}
+
+// A collapsed panel is hidden. The user agent already hides `hidden`; this
+// keeps it hidden against the panel's own `display`.
+.pathable-banner__content[hidden] {
+  display: none;
+}
+
+// USWDS marks an expanded header with a class its script adds; here the
+// button's `aria-expanded` says so. Below the tablet breakpoint the expanded
+// header leaves room for the close mark and does not repeat the action.
+// USWDS deviation DEV-banner-2.
+.pathable-banner__header:has(.pathable-banner__button[aria-expanded='true']) {
+  @include at-media-max('tablet') {
+    padding-inline-end: units($size-touch-target) + units(1);
+
+    .pathable-banner__inner {
+      margin-inline-start: 0;
+    }
+
+    .pathable-banner__header-action {
+      display: none;
+    }
+  }
+}
+
+// USWDS relies on its global focus outline and button font, which this package
+// does not ship. The ring is Tech Teal, at least 3:1 on the banner's pale
+// background, where Bright Blue Brooks is not. Below the tablet breakpoint the
+// button covers the whole header, so the ring is drawn inside it.
+// USWDS deviation DEV-banner-3.
+.pathable-banner__button {
+  cursor: pointer;
+  font-family: inherit;
+
+  &:focus-visible {
+    outline: 2px solid color('accent-cool-dark');
+    outline-offset: 2px;
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// The marks that show the state. Below the tablet breakpoint USWDS draws the
+// close mark in a system blue that is not in the brand palette, so it takes the
+// button text's Tech Teal. In forced colours USWDS gives the close mark no
+// colour and lets the chevron's hover colour win over `ButtonText`, so the
+// marks disappear; each takes `ButtonText` at rest and on hover.
+// USWDS deviation DEV-banner-4.
+.pathable-banner__button[aria-expanded='true'] {
+  @include at-media-max('tablet') {
+    &::after {
+      background-color: color('accent-cool-dark');
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .pathable-banner__header-action::after,
+  .pathable-banner__header-action:hover::after,
+  .pathable-banner__button[aria-expanded]::after,
+  .pathable-banner__button[aria-expanded]:hover::after {
+    @include forced.graphic-fill(ButtonText);
+  }
+}
+
+.pathable-banner__button:enabled:focus-visible {
+  @include at-media-max('tablet') {
+    outline-offset: -2px;
+  }
+}
+
+// The close mark's square is pinned to the edge of the header, over the
+// button's inset focus ring. It is set in by the ring's width.
+// USWDS deviation DEV-banner-3.
+.pathable-banner__button[aria-expanded='true'] {
+  @include at-media-max('tablet') {
+    &::before {
+      bottom: 2px;
+      height: auto;
+      right: 2px;
+      top: 2px;
+    }
+  }
+}

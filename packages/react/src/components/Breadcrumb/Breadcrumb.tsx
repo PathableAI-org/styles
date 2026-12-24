@@ -1,8 +1,4 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import '@pathableai/styles/css/breadcrumb.css'
-// The current item carries `pathable-current`, which the `pagination` module
-// defines; the CSS coverage check needs it.
-import '@pathableai/styles/css/pagination.css'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 
 /** The overflow axis of the Breadcrumb component page. */
