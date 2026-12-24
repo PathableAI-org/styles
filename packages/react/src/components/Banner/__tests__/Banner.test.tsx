@@ -59,6 +59,14 @@ describe('Banner rendering', () => {
     expect(root.textContent).not.toContain('Extra')
   })
 
+  it('uses the sprite prop for both guidance icons', () => {
+    const { container } = render(<Banner sprite="/s.svg" />)
+    const hrefs = Array.from(container.querySelectorAll('use'), (use) =>
+      use.getAttribute('href'),
+    )
+    expect(hrefs).toEqual(['/s.svg#verified', '/s.svg#lock'])
+  })
+
   it('forwards other attributes and adds className after its own', () => {
     const { container } = render(
       <Banner id="top" className="margin-bottom-2" />,

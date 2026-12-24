@@ -406,7 +406,8 @@ holds the state in the banner (`defaultExpanded`); `react-banner-controlled`
 holds it in a parent (`expanded` and `onExpandedChange`). They load the stories
 `conformance-banner--<state>` and `conformance-banner--controlled-<state>` of
 [`apps/storybook/conformance/banner.stories.tsx`](../../apps/storybook/conformance/banner.stories.tsx),
-which repeat the fixtures' JSX and are hidden from the docs.
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 

@@ -3,15 +3,14 @@
 // (packages/behaviour-harness/README.md). They are hidden from the docs and
 // the sidebar.
 //
-// The banner's generated stories render the HTML fixtures, so these mount real
-// `@pathableai/react` Banners, and `packages/react/src` holds no test-only
-// branch. Each element repeats the JSX of the fixture it is named after
-// (`fixtures/banner/default.jsx` and `expanded.jsx`).
+// These mount real `@pathableai/react` Banners, so `packages/react/src` holds
+// no test-only branch. The fixture elements come from the generated stories
+// file, so no fixture is repeated here.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { Banner } from '@pathableai/react'
+import { examples } from '../generated/banner.stories'
 
 // One React root per story: mounting a story again unmounts its previous root.
 const roots = new Map<string, Root>()
@@ -26,33 +25,49 @@ const mount = (key: string, element: React.ReactElement) => {
   return container
 }
 
-// A banner whose state a parent holds, through `expanded` and
-// `onExpandedChange`.
-function Controlled({ initial }: { initial: boolean }) {
-  const [expanded, setExpanded] = useState(initial)
-  return <Banner expanded={expanded} onExpandedChange={setExpanded} />
+// A canonical fixture's banner with its state held in a parent: the fixture's
+// `defaultExpanded` is the first value of `expanded`.
+function ControlledFixture({ element }: { element: React.ReactElement }) {
+  const props = element.props as { defaultExpanded?: boolean }
+  const [expanded, setExpanded] = useState(props.defaultExpanded ?? false)
+  return React.cloneElement(element, {
+    defaultExpanded: undefined,
+    expanded,
+    onExpandedChange: setExpanded,
+  } as object)
 }
+
+const controlledFixture = (state: string) => () =>
+  mount(`controlled-${state}`, <ControlledFixture element={examples[state]} />)
 
 export default {
   title: 'Conformance/banner',
   tags: ['!autodocs', '!dev'],
   parameters: { layout: 'fullscreen' },
+  decorators: [
+    (story: () => Node) => {
+      // A `<main>`, so a story page holding one banner has a landmark.
+      const main = document.createElement('main')
+      main.append(story())
+      return main
+    },
+  ],
 }
 
 export const Default = {
   name: 'default',
-  render: () => mount('default', <Banner />),
+  render: () => mount('default', examples['default']),
 }
 export const Expanded = {
   name: 'expanded',
-  render: () => mount('expanded', <Banner defaultExpanded />),
+  render: () => mount('expanded', examples['expanded']),
 }
 
 export const ControlledDefault = {
   name: 'controlled default',
-  render: () => mount('controlled-default', <Controlled initial={false} />),
+  render: controlledFixture('default'),
 }
 export const ControlledExpanded = {
   name: 'controlled expanded',
-  render: () => mount('controlled-expanded', <Controlled initial />),
+  render: controlledFixture('expanded'),
 }

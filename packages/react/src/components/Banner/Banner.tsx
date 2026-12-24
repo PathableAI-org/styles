@@ -68,8 +68,8 @@ const GENERATED = [
 ] as const
 
 /**
- * The banner's wording. It is placeholder wording, kept in one place: the
- * fixtures and this component show the same text.
+ * Strings of PathAble's chosen banner wording; the rest is inline in the
+ * markup below. All of it must match the banner fixtures.
  */
 const TEXT = {
   label: 'Official PathAble website',
