@@ -1,0 +1,35 @@
+<!-- description: An access code field with its requirements, as the server renders it and as it reads without JavaScript: a plain list of the requirements above the field. -->
+<div class="pathable-validation">
+  <div class="pathable-alert pathable-alert--info">
+    <div class="pathable-alert__body">
+      <h3 class="pathable-alert__heading" id="validation-default-heading">
+        Access code requirements
+      </h3>
+      <ul
+        class="pathable-validation__checklist"
+        id="validation-default-checklist"
+        role="list"
+        aria-labelledby="validation-default-heading"
+      >
+        <li class="pathable-validation__item">
+          Use at least one uppercase letter
+        </li>
+        <li class="pathable-validation__item">Use at least one number</li>
+      </ul>
+    </div>
+  </div>
+  <label class="pathable-label" for="validation-default-code">
+    Access code
+  </label>
+  <span class="pathable-hint" id="validation-default-hint">
+    The participant enters this code to open their portal.
+  </span>
+  <input
+    class="pathable-input"
+    id="validation-default-code"
+    name="accessCode"
+    type="text"
+    aria-describedby="validation-default-hint"
+    aria-controls="validation-default-checklist"
+  />
+</div>
