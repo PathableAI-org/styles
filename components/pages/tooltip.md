@@ -110,4 +110,8 @@ The component also keeps the following, beside the specified behaviour:
 - The button's content and the tooltip's text.
 - Room on the page for the tooltip on the side `position` names, in browsers
   without CSS anchor positioning.
+- No element around the tooltip that contains fixed-position elements, such
+  as one with a `transform`, `filter`, `contain` or `container-type`, in
+  browsers with CSS anchor positioning. Such an element confines the tooltip,
+  and one no larger than the button leaves the tooltip over the button.
 - What pressing the button does.
