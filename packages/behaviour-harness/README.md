@@ -533,6 +533,15 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-character-count` and `react-character-count-controlled` targets run
+the Character count specification against `@pathableai/react`'s
+`CharacterCount`, which holds its own value in the first and takes `value` and
+`onValueChange` from a parent in the second. Their one example, `default`, is
+the story `conformance-character-count--default` or
+`conformance-character-count--controlled-default` of
+[`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
+and neither target is configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
