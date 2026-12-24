@@ -24,7 +24,7 @@ export type LanguageSelectorLanguage = {
    * after `name` in the list. The single link of a two-language site does
    * not show it.
    */
-  englishName?: string
+  translatedName?: string
 }
 
 /** The state props: uncontrolled with `defaultExpanded`, or controlled with `expanded`. */
@@ -87,9 +87,9 @@ function LanguageName({ language }: { language: LanguageSelectorLanguage }) {
   return (
     <>
       <strong lang={language.lang}>{language.name}</strong>
-      {language.englishName === undefined || language.englishName === ''
+      {language.translatedName === undefined || language.translatedName === ''
         ? null
-        : ` ${language.englishName}`}
+        : ` ${language.translatedName}`}
     </>
   )
 }

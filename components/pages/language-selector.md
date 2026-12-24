@@ -14,7 +14,7 @@ react:
   export: LanguageSelector
   props:
     - name: languages
-      description: The other languages the site is in, each with `href`, `lang`, `name` and an optional `englishName`. One entry renders a single link; two or more render a button and a list. Required.
+      description: The other languages the site is in, each with `href`, `lang`, `name` and an optional `translatedName`. One entry renders a single link; two or more render a button and a list. Required.
     - name: label
       description: The button's text. The default is `Languages`.
     - name: listId

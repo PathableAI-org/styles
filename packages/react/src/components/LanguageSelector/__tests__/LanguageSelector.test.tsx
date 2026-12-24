@@ -5,8 +5,13 @@ import { LanguageSelector } from '../LanguageSelector'
 afterEach(cleanup)
 
 const languages = [
-  { href: '/es/', lang: 'es', name: 'Español', englishName: 'Spanish' },
-  { href: '/vi/', lang: 'vi', name: 'Tiếng Việt', englishName: 'Vietnamese' },
+  { href: '/es/', lang: 'es', name: 'Español', translatedName: 'Spanish' },
+  {
+    href: '/vi/',
+    lang: 'vi',
+    name: 'Tiếng Việt',
+    translatedName: 'Vietnamese',
+  },
 ]
 
 const button = () => screen.getByRole('button', { name: 'Languages' })
@@ -99,6 +104,17 @@ describe('LanguageSelector closing', () => {
     fireEvent.pointerDown(document.body)
     expect(expanded()).toBe(false)
   })
+
+  it('stays open when a press inside leaves focus on nothing', () => {
+    render(<LanguageSelector languages={languages} defaultExpanded />)
+    act(() => button().focus())
+    fireEvent.pointerDown(link())
+    fireEvent.focusOut(button(), { relatedTarget: null })
+    expect(expanded()).toBe(true)
+    fireEvent.pointerUp(document)
+    fireEvent.focusOut(button(), { relatedTarget: null })
+    expect(expanded()).toBe(false)
+  })
 })
 
 describe('LanguageSelector rendering', () => {
@@ -112,6 +128,19 @@ describe('LanguageSelector rendering', () => {
     expect(only.getAttribute('href')).toBe('/es/')
     expect(only.getAttribute('hreflang')).toBe('es')
     expect(only.getAttribute('lang')).toBe('es')
+  })
+
+  it('uses a given list id and label', () => {
+    render(
+      <LanguageSelector
+        languages={languages}
+        listId="site-languages"
+        label="Idiomas"
+      />,
+    )
+    const given = screen.getByRole('button', { name: 'Idiomas' })
+    expect(given.getAttribute('aria-controls')).toBe('site-languages')
+    expect(document.getElementById('site-languages')?.tagName).toBe('UL')
   })
 
   it('strips generated attributes and children passed at runtime', () => {

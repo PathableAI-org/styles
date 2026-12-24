@@ -134,7 +134,9 @@
   a {
   &:focus-visible {
     outline: 2px solid color('accent-cool');
-    outline-offset: -2px;
+    // One pixel in from the item's light separator, so the ring meets only
+    // the list's dark background.
+    outline-offset: -3px;
 
     @media (forced-colors: active) {
       outline-color: Highlight;
