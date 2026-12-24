@@ -126,21 +126,6 @@ export function FileInputField({
   const held = useRef<FileList | null>(null)
   const focused = useRef(false)
 
-  // A change of the error makes a new status region too. A screen reader may
-  // not announce the text a region is inserted with, so the new one is empty
-  // until the next task.
-  const [region, setRegion] = useState({ hasError, filled: true })
-  if (region.hasError !== hasError) setRegion({ hasError, filled: false })
-  useEffect(() => {
-    if (region.filled) return
-    const timer = setTimeout(() => {
-      setRegion({ ...region, filled: true })
-    })
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [region])
-
   // The consumer's ref receives the same input, and follows a new one.
   const attach = useCallback(
     (node: HTMLInputElement) => {
@@ -249,7 +234,7 @@ export function FileInputField({
             role="status"
             aria-labelledby={labelId}
           >
-            {region.filled ? statusMessage(selection, multiple) : ''}
+            {statusMessage(selection, multiple)}
           </div>
         )}
         <div

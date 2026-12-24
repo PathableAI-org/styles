@@ -67,3 +67,25 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Reason:** In the PathAble theme those colours are green and lime, which read as success and, for the border, do not show on white.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-7: File input body font
+
+- **Component:** file input
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Leaves the component's font to its body typography.
+- **PathAble changes:** The file input sets the PathAble body font, `var(--pathable-font-body)`, which its parts inherit.
+- **Reason:** The global styles are not shipped, so the text renders in the browser's default serif instead of the brand body font.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-file-input-8: File input drop zone border colour
+
+- **Component:** file input
+- **Claim family:** non-text-contrast
+- **Override:** packages/styles/src/internal/file-input/_wrapper.scss
+- **USWDS does:** Draws the drop zone's dashed border in the theme's `base-light` colour, and in `base` on hover.
+- **PathAble changes:** The border takes `base-dark`, and `base-darker` on hover. A disabled drop zone keeps `base-dark` on hover.
+- **Reason:** The theme's `base-light` is 1.2:1 on white, and the drop zone boundary needs 3:1. `base-dark` is 6.7:1 on white and 5.6:1 on the selected-file preview background.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-file-input/src/styles/_usa-file-input.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

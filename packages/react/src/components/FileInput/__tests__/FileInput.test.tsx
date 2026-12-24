@@ -284,7 +284,7 @@ describe('FileInput when the error changes', () => {
     expect(status().textContent).toBe('You have selected the file: june.pdf')
   }
 
-  it('keeps the file, ref and focus when onChange clears the error', async () => {
+  it('keeps the file, ref and focus when onChange clears the error', () => {
     const pick = holdFiles()
     const ref = createRef<HTMLInputElement>()
     function Field() {
@@ -303,39 +303,8 @@ describe('FileInput when the error changes', () => {
     act(() => before.focus())
     pick(before, file('june.pdf'))
     expect(field()).not.toBe(before)
-    // The new status region takes its text on the next task.
-    await act(() => new Promise((done) => setTimeout(done)))
     expectKept(ref)
     expect(document.activeElement).toBe(field())
-  })
-
-  it('gives the new status region its text after inserting it empty', () => {
-    vi.useFakeTimers()
-    try {
-      const pick = holdFiles()
-      function Field() {
-        const [error, setError] = useState('Upload a pay stub.')
-        return (
-          <FileInput
-            label="Proof of income"
-            error={error}
-            onChange={() => setError('')}
-          />
-        )
-      }
-      render(<Field />)
-      const before = status()
-      expect(before.textContent).toBe('No file selected.')
-      pick(field(), file('june.pdf'))
-      const region = status()
-      expect(region).not.toBe(before)
-      expect(region.textContent).toBe('')
-      act(() => vi.runAllTimers())
-      expect(status()).toBe(region)
-      expect(region.textContent).toBe('You have selected the file: june.pdf')
-    } finally {
-      vi.useRealTimers()
-    }
   })
 
   it('keeps the files when a prevented reset changes the error', () => {
@@ -394,7 +363,6 @@ describe('FileInput when the error changes', () => {
       const { container, rerender } = render(form())
       pick(field(), file('june.pdf'))
       rerender(form('Too old.'))
-      act(() => vi.runAllTimers())
       expectKept(ref)
       act(() => (container.querySelector('form') as HTMLFormElement).reset())
       field().value = ''
