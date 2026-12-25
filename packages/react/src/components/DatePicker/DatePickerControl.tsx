@@ -12,7 +12,10 @@ import {
 // The date picker's classes are internal to `@pathableai/styles`: they are in
 // no CSS module or bundle, so the component imports their stylesheet itself.
 import '@pathableai/styles/dist/internal/date-picker.css'
-import { useControllableState } from '../../internal/controllable-state/controllable-state.js'
+import {
+  isDevelopment,
+  useControllableState,
+} from '../../internal/controllable-state/controllable-state.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 import {
   addMonths,
@@ -50,6 +53,27 @@ type Calendar = {
   cursor: Date
   pick: number
   today: Date
+}
+
+/** What is wrong with the date limits the application passed, or `null`. */
+function limitsProblem(
+  minDate: string | undefined,
+  maxDate: string | undefined,
+): string | null {
+  const min = parseIsoDate(minDate)
+  const max = parseIsoDate(maxDate)
+  const problems = Object.entries({ minDate, maxDate })
+    .filter(([, value]) => value !== undefined && parseIsoDate(value) === null)
+    .map(
+      ([prop, value]) =>
+        `\`${prop}\` is not a valid YYYY-MM-DD date: "${String(value)}".`,
+    )
+  if (min !== null && max !== null && min > max) {
+    problems.push(
+      `\`minDate\` "${String(minDate)}" is later than \`maxDate\` "${String(maxDate)}".`,
+    )
+  }
+  return problems.length === 0 ? null : `DatePicker: ${problems.join(' ')}`
 }
 
 /**
@@ -90,6 +114,19 @@ export function DatePickerControl({
 
   const { className, onBlur, onChange, disabled, ...rest } = attributes
   const open = calendar !== null && disabled !== true
+  // Disabling closes the calendar for good: enabling does not bring it back.
+  if (disabled === true && calendar !== null) {
+    setCalendar(null)
+    setStatus('')
+  }
+
+  const problem = limitsProblem(minDate, maxDate)
+  const warned = useRef(false)
+  useEffect(() => {
+    if (problem === null || warned.current || !isDevelopment()) return
+    warned.current = true
+    console.error(problem)
+  }, [problem])
 
   const min = parseIsoDate(minDate) ?? FIRST_DATE
   const max = parseIsoDate(maxDate) ?? LAST_DATE

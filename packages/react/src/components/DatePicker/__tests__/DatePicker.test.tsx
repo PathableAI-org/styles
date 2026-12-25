@@ -35,6 +35,44 @@ const leave = (value: string) => {
   })
 }
 
+/** Opens the month or year list of a field that holds 15 June 2026. */
+const openList = (
+  list: 'month' | 'year',
+  limits: Pick<DatePickerProps, 'minDate' | 'maxDate'> = {},
+) => {
+  render(
+    <DatePicker
+      label="Appointment date"
+      defaultValue="06/15/2026"
+      {...limits}
+    />,
+  )
+  open()
+  fireEvent.click(
+    day(list === 'month' ? 'June. Select month' : '2026. Select year'),
+  )
+}
+const listButtons = (grid: string) => [
+  ...screen.getByRole('grid', { name: grid }).querySelectorAll('button'),
+]
+const tabStop = (grid: string) => {
+  const stops = listButtons(grid).filter((button) => button.tabIndex === 0)
+  expect(stops).toHaveLength(1)
+  return stops[0] as HTMLButtonElement
+}
+const enabled = (grid: string) =>
+  listButtons(grid)
+    .filter((button) => !button.disabled)
+    .map((button) => button.textContent)
+/** Presses each key in turn; the tab stop and focus follow. */
+const expectStops = (grid: string, steps: [key: string, stop: string][]) => {
+  for (const [key, stop] of steps) {
+    fireEvent.keyDown(document.activeElement as Element, { key })
+    expect(tabStop(grid).textContent, key).toBe(stop)
+    expect(document.activeElement, key).toBe(tabStop(grid))
+  }
+}
+
 // The elements' names, attributes and text, without layout white space.
 const structure = (node: ParentNode): unknown[] =>
   [...node.childNodes].flatMap((child): unknown[] => {
@@ -190,6 +228,218 @@ describe('DatePicker', () => {
     fireEvent.click(day('Navigate forward one year'))
     expect(day('20 July 2026 Monday').tabIndex).toBe(0)
     expect(day('21 July 2026 Tuesday').disabled).toBe(true)
+  })
+
+  it('keeps the calendar closed after being disabled and enabled again', () => {
+    const element = (disabled: boolean) => (
+      <DatePicker label="Appointment date" disabled={disabled} />
+    )
+    const { rerender } = render(element(false))
+    open()
+    rerender(element(true))
+    rerender(element(false))
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    [{ minDate: '06/08/2026' }, ['minDate', '06/08/2026']],
+    [{ maxDate: '2026-02-30' }, ['maxDate', '2026-02-30']],
+    [
+      { minDate: '2026-07-20', maxDate: '2026-06-08' },
+      ['minDate', '2026-07-20', 'maxDate', '2026-06-08'],
+    ],
+  ])('reports the date limits %o once in development', (limits, named) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const element = <DatePicker label="Appointment date" {...limits} />
+      const { rerender } = render(element)
+      rerender(<DatePicker label="Appointment date" {...limits} />)
+      expect(error).toHaveBeenCalledOnce()
+      for (const part of named) {
+        expect(error.mock.calls[0]?.[0]).toContain(part)
+      }
+    } finally {
+      error.mockRestore()
+    }
+  })
+
+  it('pages the year list by 12 years and keeps focus', () => {
+    openList('year', { minDate: '2000-01-01', maxDate: '2050-12-31' })
+    const back = day('Navigate back 12 years')
+    const forward = day('Navigate forward 12 years')
+    act(() => {
+      forward.focus()
+    })
+    fireEvent.click(forward)
+    expect(tabStop('Years 2028 to 2039').textContent).toBe('2038')
+    expect(document.activeElement).toBe(forward)
+    act(() => {
+      back.focus()
+    })
+    fireEvent.click(back)
+    expect(tabStop('Years 2016 to 2027').textContent).toBe('2026')
+    expect(document.activeElement).toBe(back)
+    fireEvent.click(back)
+    expect(tabStop('Years 2004 to 2015').textContent).toBe('2014')
+  })
+
+  it.each([
+    ['back', '2015-01-01', 'Years 2004 to 2015', '2015'],
+    ['forward', '2028-12-31', 'Years 2028 to 2039', '2028'],
+  ])(
+    'clamps the year list paged %s and focuses its year',
+    (direction, limit, grid, year) => {
+      openList(
+        'year',
+        direction === 'back' ? { minDate: limit } : { maxDate: limit },
+      )
+      const button = day(`Navigate ${direction} 12 years`)
+      act(() => {
+        button.focus()
+      })
+      fireEvent.click(button)
+      expect(button.disabled).toBe(true)
+      expect(tabStop(grid).textContent).toBe(year)
+      expect(document.activeElement).toBe(tabStop(grid))
+    },
+  )
+
+  it.each([
+    ['2016-01-01', '2027-12-31', true],
+    ['2015-12-31', '2028-01-01', false],
+  ])(
+    'bounds the 12-year buttons for the range %s to %s',
+    (minDate, maxDate, disabled) => {
+      openList('year', { minDate, maxDate })
+      expect(day('Navigate back 12 years').disabled).toBe(disabled)
+      expect(day('Navigate forward 12 years').disabled).toBe(disabled)
+    },
+  )
+
+  it('disables the months outside the range and keeps the tab stop in it', () => {
+    openList('month', { minDate: '2026-03-10', maxDate: '2026-09-20' })
+    expect(enabled('Months')).toEqual([
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+    ])
+    expectStops('Months', [
+      ['PageUp', 'March'],
+      ['ArrowLeft', 'March'],
+      ['ArrowUp', 'March'],
+      ['PageDown', 'September'],
+      ['ArrowRight', 'September'],
+      ['ArrowDown', 'September'],
+      ['End', 'September'],
+    ])
+  })
+
+  it('disables the years outside the range and keeps the tab stop in it', () => {
+    openList('year', { minDate: '2025-06-01', maxDate: '2027-06-30' })
+    expect(enabled('Years 2016 to 2027')).toEqual(['2025', '2026', '2027'])
+    expectStops('Years 2016 to 2027', [
+      ['PageUp', '2025'],
+      ['ArrowLeft', '2025'],
+      ['ArrowUp', '2025'],
+      ['PageDown', '2027'],
+      ['ArrowRight', '2027'],
+      ['ArrowDown', '2027'],
+      ['End', '2027'],
+    ])
+  })
+
+  it('moves through the month list with its keys', () => {
+    openList('month')
+    expectStops('Months', [
+      ['ArrowLeft', 'May'],
+      ['ArrowUp', 'February'],
+      ['ArrowDown', 'May'],
+      ['Home', 'April'],
+      ['End', 'June'],
+      ['PageUp', 'January'],
+      ['PageDown', 'December'],
+    ])
+  })
+
+  it('moves through the year list with its keys', () => {
+    openList('year')
+    expectStops('Years 2016 to 2027', [
+      ['ArrowLeft', '2025'],
+      ['ArrowUp', '2022'],
+      ['ArrowDown', '2025'],
+    ])
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' })
+    expectStops('Years 2028 to 2039', [
+      ['ArrowRight', '2029'],
+      ['Home', '2028'],
+      ['End', '2030'],
+    ])
+    fireEvent.keyDown(document.activeElement as Element, { key: 'PageUp' })
+    expectStops('Years 2016 to 2027', [['ArrowLeft', '2017']])
+    fireEvent.keyDown(document.activeElement as Element, { key: 'PageDown' })
+    expect(tabStop('Years 2028 to 2039').textContent).toBe('2029')
+  })
+
+  it('keeps the date keys inside the range', () => {
+    render(
+      <DatePicker
+        label="Appointment date"
+        defaultValue="06/17/2026"
+        minDate="2026-06-08"
+        maxDate="2026-07-20"
+      />,
+    )
+    open()
+    const press = (key: string, shiftKey: boolean, name: string) => {
+      fireEvent.keyDown(document.activeElement as Element, { key, shiftKey })
+      expect(document.activeElement).toBe(day(name))
+      expect(day(name).tabIndex).toBe(0)
+    }
+    press('PageUp', false, '8 June 2026 Monday')
+    press('ArrowLeft', false, '8 June 2026 Monday')
+    press('ArrowUp', false, '8 June 2026 Monday')
+    press('Home', false, '8 June 2026 Monday')
+    press('PageUp', true, '8 June 2026 Monday')
+    press('PageDown', true, '20 July 2026 Monday')
+    press('ArrowRight', false, '20 July 2026 Monday')
+    press('ArrowDown', false, '20 July 2026 Monday')
+    press('End', false, '20 July 2026 Monday')
+    press('PageDown', false, '20 July 2026 Monday')
+  })
+
+  it('disables the header step buttons at both ends of the range', () => {
+    render(
+      <DatePicker
+        label="Appointment date"
+        defaultValue="06/17/2026"
+        minDate="2026-06-08"
+        maxDate="2026-07-20"
+      />,
+    )
+    open()
+    const disabled = () =>
+      [
+        'back one year',
+        'back one month',
+        'forward one month',
+        'forward one year',
+      ].map((name) => day(`Navigate ${name}`).disabled)
+    expect(disabled()).toEqual([true, true, false, false])
+    fireEvent.click(day('Navigate forward one month'))
+    expect(disabled()).toEqual([false, false, true, true])
+  })
+
+  it('does not open the calendar of a disabled field', () => {
+    render(<DatePicker label="Appointment date" disabled />)
+    open()
+    expect((toggle() as HTMLButtonElement).disabled).toBe(true)
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('returns to the first value when its form resets', () => {

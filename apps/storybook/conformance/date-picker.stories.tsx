@@ -3,7 +3,7 @@
 // (packages/behaviour-harness/README.md). They are hidden from the docs and
 // the sidebar.
 //
-// They mount real `@pathableai/react` date pickeres, and `packages/react/src`
+// They mount real `@pathableai/react` date pickers, and `packages/react/src`
 // holds no test-only branch. The example elements come from the generated
 // stories file, so they are not repeated here.
 
