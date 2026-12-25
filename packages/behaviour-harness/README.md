@@ -573,6 +573,15 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-input-mask` and `react-input-mask-controlled` targets run the Input
+mask specification against `@pathableai/react`'s `InputMask`, which holds its
+own value in the first and takes `value` and `onValueChange` from a parent in
+the second. Their examples, `default` and `alphanumeric`, are the stories
+`conformance-input-mask--<example>` or
+`conformance-input-mask--controlled-<example>` of
+[`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
+and neither target is configurable.
+
 The `react-modal` and `react-modal-controlled` targets run the Modal
 specification against `@pathableai/react`'s `Modal`, which holds its own state
 in the first and takes `open` and `onOpenChange` from a parent in the second.
