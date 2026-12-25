@@ -547,6 +547,22 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-language-selector` and `react-language-selector-controlled` targets
+run the language selector specification against `@pathableai/react`'s
+`LanguageSelector` in the same built Storybook. Their examples, `default` and
+`open`, are named after the canonical language selector fixtures, and neither
+target is configurable; the `two-languages` fixture is a single link with no
+behaviour, so no target loads it. `react-language-selector` holds the state in
+the selector (`defaultExpanded`); `react-language-selector-controlled` holds it
+in a parent (`expanded` and `onExpandedChange`). They load the stories
+`conformance-language-selector--<state>` and
+`conformance-language-selector--controlled-<state>` of
+[`apps/storybook/conformance/language-selector.stories.tsx`](../../apps/storybook/conformance/language-selector.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/LanguageSelector/__tests__/LanguageSelector.test.tsx`
+covers a controlled selector that keeps the state its parent gives it.
+
 The `react-text-input` and `react-text-input-controlled` targets run the Text
 input specification against the password toggle of `@pathableai/react`'s
 `TextInput` in the same built Storybook. Their one example, `password`, is named
@@ -573,6 +589,14 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-file-input` target runs the File input specification against
+`@pathableai/react`'s `FileInput`. No prop holds a reader's files, so it has no
+controlled target. Its examples, `default`, `multiple` and `accepted-types`, are
+the stories `conformance-file-input--default`, `--multiple` and
+`--accepted-types` of
+[`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
+and it is not configurable.
+
 The `react-input-mask` and `react-input-mask-controlled` targets run the Input
 mask specification against `@pathableai/react`'s `InputMask`, which holds its
 own value in the first and takes `value` and `onValueChange` from a parent in
@@ -581,6 +605,24 @@ the second. Their examples, `default` and `alphanumeric`, are the stories
 `conformance-input-mask--controlled-<example>` of
 [`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
 and neither target is configurable.
+
+The `react-tooltip` target runs the Tooltip specification against
+`@pathableai/react`'s `Tooltip`. Its one example, `default`, is the story
+`conformance-tooltip--default` of
+[`apps/storybook/conformance/tooltip.stories.tsx`](../../apps/storybook/conformance/tooltip.stories.tsx).
+It is not configurable, and it has no `-controlled` target, because no prop
+holds the open state.
+
+The `react-combo-box` and `react-combo-box-controlled` targets run the Combo
+box specification against `@pathableai/react`'s `ComboBox`, which holds its
+chosen option in the first and takes `value` and `onValueChange` from a parent
+in the second. Their examples, `default` and `selected`, are the stories
+`conformance-combo-box--<example>` or
+`conformance-combo-box--controlled-<example>` of
+[`apps/storybook/conformance/combo-box.stories.tsx`](../../apps/storybook/conformance/combo-box.stories.tsx),
+and neither target is configurable. A controlled field that falls back to its
+own state looks the same under a parent that stores what it reports;
+`packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
 
 The `react-modal` and `react-modal-controlled` targets run the Modal
 specification against `@pathableai/react`'s `Modal`, which holds its own state

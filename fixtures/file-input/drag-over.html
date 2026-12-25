@@ -1,0 +1,33 @@
+<!-- description: The single-file input while the reader drags a file over its drop zone, which the drag modifier highlights. Only the client part reaches this state. -->
+<label
+  class="pathable-label"
+  id="file-input-drag-over-label"
+  for="file-input-drag-over-input"
+  >Proof of income</label
+>
+<span class="pathable-hint" id="file-input-drag-over-hint">
+  Upload a recent pay stub or benefit letter.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-drag-over-label"
+  >
+    No file selected.
+  </div>
+  <div class="pathable-file-input__target pathable-file-input__target--drag">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-drag-over-input"
+      type="file"
+      name="proofOfIncome"
+      aria-describedby="file-input-drag-over-hint"
+    />
+  </div>
+</div>
