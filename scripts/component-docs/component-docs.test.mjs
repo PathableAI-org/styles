@@ -2411,6 +2411,27 @@ describe('component docs: React-only pages', () => {
     )
   })
 
+  it('escapes Markdown emphasis characters in a step text', () => {
+    const rendered = renderBehaviour('widget', {
+      scenarios: [
+        {
+          name: 'A `code` * name',
+          steps: [
+            { keyword: 'Then', text: 'the text "___-___-____" is visible' },
+            { keyword: 'And', text: 'focus is not lost' },
+          ],
+        },
+      ],
+    })
+    assert.ok(
+      rendered.includes(
+        String.raw`  - Then the text "\_\_\_-\_\_\_-\_\_\_\_" is visible`,
+      ),
+    )
+    assert.ok(rendered.includes('- **A \\`code\\` \\* name**'))
+    assert.ok(rendered.includes('  - And focus is not lost\n'))
+  })
+
   it('writes the Deviations subsection only when there is a deviation', () => {
     assert.ok(
       !renderBehaviour('widget', { ...behaviour, deviations: [] }).includes(

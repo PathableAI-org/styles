@@ -1,0 +1,19 @@
+<!-- description: A phone number field with an input mask, as the server renders it and as it reads without JavaScript: the field's placeholder shows the format and its pattern describes it. -->
+<label class="pathable-label" for="input-mask-default-phone">
+  Phone number
+</label>
+<span class="pathable-hint" id="input-mask-default-phone-hint">
+  For example, 555-012-3456
+</span>
+<span class="pathable-input-mask">
+  <input
+    class="pathable-input pathable-input-mask__field"
+    id="input-mask-default-phone"
+    name="phone"
+    type="tel"
+    inputmode="numeric"
+    placeholder="___-___-____"
+    pattern="\d{3}-\d{3}-\d{4}"
+    aria-describedby="input-mask-default-phone-hint"
+  />
+</span>

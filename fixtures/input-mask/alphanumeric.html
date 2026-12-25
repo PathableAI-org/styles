@@ -1,0 +1,19 @@
+<!-- description: A case number field with a mask of two letters and five digits, as the server renders it and as it reads without JavaScript. -->
+<label class="pathable-label" for="input-mask-alphanumeric-case-number">
+  Case number
+</label>
+<span class="pathable-hint" id="input-mask-alphanumeric-case-number-hint">
+  Two letters and five numbers, for example, CW-20418
+</span>
+<span class="pathable-input-mask">
+  <input
+    class="pathable-input pathable-input-mask__field"
+    id="input-mask-alphanumeric-case-number"
+    name="caseNumber"
+    type="text"
+    inputmode="text"
+    placeholder="__-_____"
+    pattern="[A-Za-z]{2}-\d{5}"
+    aria-describedby="input-mask-alphanumeric-case-number-hint"
+  />
+</span>
