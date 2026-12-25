@@ -5,13 +5,13 @@ import { useMemo } from 'react'
 // no CSS module or bundle, so the component imports their stylesheet itself.
 import '@pathableai/styles/dist/internal/time-picker.css'
 import {
-  ComboBoxField,
-  type ListFieldProps,
+  FilteredListField,
+  type FilteredListFieldProps,
 } from '../../internal/filtered-list-field/filtered-list-field.js'
 import { matchingTimes, timeKey, timeOptions } from './times.js'
 
 /** What the server-safe `TimePicker` passes to its client part. */
-export type TimePickerControlProps = ListFieldProps & {
+export type TimePickerControlProps = FilteredListFieldProps & {
   minTime: string | undefined
   maxTime: string | undefined
   step: number | undefined
@@ -29,7 +29,7 @@ export function TimePickerControl({
     [minTime, maxTime, step],
   )
   return (
-    <ComboBoxField
+    <FilteredListField
       {...props}
       component="TimePicker"
       block="pathable-time-picker"

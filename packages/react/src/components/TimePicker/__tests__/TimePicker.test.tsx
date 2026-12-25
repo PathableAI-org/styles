@@ -33,6 +33,48 @@ describe('TimePicker', () => {
     expect(list.at(-1)).toBe('11:30pm')
   })
 
+  it.each(['', '9am', '09:00:00'])(
+    'lists from the default for a minTime or maxTime of "%s"',
+    (time) => {
+      const fromMin = serverOptions({
+        label: 'Appointment time',
+        minTime: time,
+        maxTime: '01:00',
+      })
+      expect(fromMin).toEqual(['12:00am', '12:30am', '1:00am'])
+      const toMax = serverOptions({
+        label: 'Appointment time',
+        minTime: '22:30',
+        maxTime: time,
+      })
+      expect(toMax).toEqual(['10:30pm', '11:00pm', '11:30pm'])
+    },
+  )
+
+  it.each(['24:00', '99:00'])('ends a maxTime of %s at 23:59', (maxTime) => {
+    expect(
+      serverOptions({
+        label: 'Appointment time',
+        minTime: '23:00',
+        maxTime,
+      }),
+    ).toEqual(['11:00pm', '11:30pm'])
+  })
+
+  it.each([
+    [0, ['9:00am', '9:30am', '10:00am']],
+    [-15, ['9:00am', '9:01am', '9:02am']],
+  ])('lists from a step of %d as times.ts does', (step, first) => {
+    const list = serverOptions({
+      label: 'Appointment time',
+      minTime: '09:00',
+      maxTime: '10:00',
+      step,
+    })
+    expect(list.slice(0, 3)).toEqual(first)
+    expect(list).toHaveLength(step === 0 ? 3 : 61)
+  })
+
   it('lists the times from minTime to maxTime at step', () => {
     expect(
       serverOptions({
@@ -77,6 +119,16 @@ describe('TimePicker', () => {
     ['11A', ['11:00am']],
     ['9p', ['No results found']],
     ['00', ['No results found']],
+    ['0', ['No results found']],
+    ['09', ['9:00am']],
+    ['09:00am', ['9:00am']],
+    ['09:00AM', ['9:00am']],
+    ['04p', ['4:00pm']],
+    ['01', ['1:00pm']],
+    ['010', ['No results found']],
+    ['10', ['10:00am']],
+    ['11', ['11:00am']],
+    ['12', ['12:00pm']],
   ])('matches %s from the start of each time', (typed, expected) => {
     render(
       <TimePicker
@@ -88,6 +140,12 @@ describe('TimePicker', () => {
     )
     type(typed)
     expect(options()).toEqual(expected)
+  })
+
+  it('takes every time of the hour for a leading zero with "p"', () => {
+    render(<TimePicker label="Appointment time" />)
+    type('04p')
+    expect(options()).toEqual(['4:00pm', '4:30pm'])
   })
 
   it('reports the chosen time, and follows value when controlled', () => {

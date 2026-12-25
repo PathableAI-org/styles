@@ -4,12 +4,12 @@
 // CSS module or bundle, so the component imports their stylesheet itself.
 import '@pathableai/styles/dist/internal/combo-box.css'
 import {
-  ComboBoxField,
-  type ListFieldProps,
+  FilteredListField,
+  type FilteredListFieldProps,
 } from '../../internal/filtered-list-field/filtered-list-field.js'
 
 /** What the server-safe `ComboBox` passes to its client part. */
-export type ComboBoxControlProps = ListFieldProps & {
+export type ComboBoxControlProps = FilteredListFieldProps & {
   options: readonly string[]
 }
 
@@ -25,7 +25,7 @@ function containing(
 /** Internal client part of `ComboBox`, never exported from the package. */
 export function ComboBoxControl(props: ComboBoxControlProps) {
   return (
-    <ComboBoxField
+    <FilteredListField
       {...props}
       component="ComboBox"
       block="pathable-combo-box"

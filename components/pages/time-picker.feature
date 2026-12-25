@@ -26,12 +26,20 @@ Feature: Time picker
     same reasons: focus stays in the field with aria-activedescendant, the
     status region is named ("Appointment time results"), the list does not
     wrap, Alt+ArrowDown is not specified, and Tab chooses the active option.
+  - Typed text filters the list, as in the combo box. USWDS turns filtering
+    off for the time picker: every time stays listed and the first time that
+    matches the typed text becomes active. Here the time picker keeps the
+    combo box's behaviour, so the two fields behave alike.
   - An option matches when its text starts with the typed text, ignoring
-    case, or, for typed text that is an hour followed by "a" or "p", when it
-    is a time in that hour before or after noon. USWDS matches the typed
-    hour, minutes and "am" or "pm" by a pattern over the option's value; the
-    rule here gives the same results for the shapes people type ("1",
-    "1:", "4p", "10:00") and can be stated in one sentence.
+    case and one leading zero of the hour, or, for typed text that is an hour
+    followed by "a" or "p", when it is a time in that hour before or after
+    noon. USWDS matches the typed hour, minutes and "am" or "pm" by a
+    pattern, which can give different times: typing "1" matches only
+    1:00pm there. The rule here can be stated in one sentence, and it
+    matches the hint's form ("09:00am" finds 9:00am).
+  - The field's value is the time's text, such as "1:00pm", where USWDS
+    submits a 24-hour value such as "13:00". The combo box's value is the
+    option's text, and the time picker builds on it.
   - The time picker has its own classes, where USWDS adds its class to a
     combo box element and reuses the combo box classes. A class belongs to
     one component's stylesheet in this design system.

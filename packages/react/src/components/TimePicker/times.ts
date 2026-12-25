@@ -40,20 +40,25 @@ export function timeKey(option: string): string {
 }
 
 /**
- * The times that start with `query`, in any case. An hour followed by "a" or
- * "p" also takes the times in that hour before or after noon.
+ * The times that start with `query`, in any case and with or without one
+ * leading zero of the hour. An hour followed by "a" or "p" also takes the times
+ * in that hour before or after noon.
  */
 export function matchingTimes(
   options: readonly string[],
   query: string,
 ): readonly string[] {
   const wanted = query.toLowerCase()
-  const short = /^(1[0-2]|[1-9])([ap])$/.exec(wanted)
+  const short = /^(1[0-2]|0?[1-9])([ap])$/.exec(wanted)
   return options.filter(
     (option) =>
       option.startsWith(wanted) ||
+      // A "0" alone is not yet an hour.
+      (wanted !== '0' &&
+        option.indexOf(':') === 1 &&
+        `0${option}`.startsWith(wanted)) ||
       (short !== null &&
-        option.startsWith(`${String(short[1])}:`) &&
+        option.startsWith(`${String(Number(short[1]))}:`) &&
         option.endsWith(`${String(short[2])}m`)),
   )
 }

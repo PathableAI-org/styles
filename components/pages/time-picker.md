@@ -252,12 +252,15 @@ field reaches four states that only the client part produces:
 The component also keeps the following, beside the specified behaviour:
 
 - It lists the times from `minTime` to `maxTime`, `step` minutes apart, written
-  such as "1:00pm". The value of the field is that text.
+  such as "1:00pm". The value of the field is that text, not the 24-hour value,
+  such as "13:00", that USWDS submits.
 - It owns the chosen time, from `defaultValue` when uncontrolled, or reports
   each change through `onValueChange` and shows `value` when controlled.
-- Typing filters the list to the times that start with the typed text, in any
-  case; an hour followed by "a" or "p" lists the times in that hour before or
-  after noon.
+- Typing filters the list to the times that start with the typed text,
+  ignoring case and one leading zero of the hour, so "09" lists "9:00am"; an
+  hour followed by "a" or "p" lists the times in that hour before or after
+  noon. The filtering is the combo box's: USWDS turns it off for its time
+  picker, keeping every time listed and making the first match active.
 - Leaving the field with text that is a listed time's text, in any case, chooses
   that time.
 - Enter with the list closed and typed text in the field settles that text the

@@ -13,7 +13,7 @@ import { useControllableState } from '../controllable-state/controllable-state.j
 import { mergeClasses } from '../resolvers/mergeClasses.js'
 
 /** What a control built on this field passes through from its server part. */
-export type ListFieldProps = {
+export type FilteredListFieldProps = {
   /** The input's other attributes, without the generated ones. */
   attributes: InputHTMLAttributes<HTMLInputElement>
   id: string
@@ -24,7 +24,7 @@ export type ListFieldProps = {
   ref?: Ref<HTMLInputElement> | undefined
 }
 
-type ComboBoxFieldProps = ListFieldProps & {
+type FieldProps = FilteredListFieldProps & {
   /** The component's name, for the controlled state's warnings. */
   component: string
   /** The class block of the component's own stylesheet. */
@@ -52,7 +52,7 @@ const keepFocus = (event: MouseEvent) => {
  * field, its buttons, the list and the status message, which all change with
  * what is typed, chosen and open. Only their `'use client'` controls render it.
  */
-export function ComboBoxField({
+export function FilteredListField({
   component,
   block,
   filter,
@@ -65,7 +65,7 @@ export function ComboBoxField({
   defaultValue,
   onValueChange,
   ref,
-}: ComboBoxFieldProps) {
+}: FieldProps) {
   const [controlled] = useState(() => value !== undefined)
   const [initial] = useState(() => value ?? defaultValue ?? '')
   const [chosen, setChosen] = useControllableState<string>({
