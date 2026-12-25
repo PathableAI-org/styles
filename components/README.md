@@ -549,7 +549,7 @@ use for it; its row says so.
 | Collection          | Included (`collection`)                                                   |
 | Combo box           | Included (`combo-box`): interactive in React, internal in styles          |
 | Data visualizations | Omitted: USWDS gives guidance, not component markup                       |
-| Date picker         | Excluded: defining behaviour needs JavaScript                             |
+| Date picker         | Included (`date-picker`): interactive in React, internal in styles        |
 | Date range picker   | Excluded: defining behaviour needs JavaScript                             |
 | File input          | Included (`file-input`): interactive in React, internal in styles         |
 | Footer              | Included (`footer`)                                                       |

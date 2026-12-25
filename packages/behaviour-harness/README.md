@@ -608,6 +608,19 @@ and neither target is configurable. A controlled field that falls back to its
 own state looks the same under a parent that stores what it reports;
 `packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
 
+The `react-date-picker` and `react-date-picker-controlled` targets run the Date
+picker specification against `@pathableai/react`'s `DatePicker`, which holds
+its field's text in the first and takes `value` and `onValueChange` from a
+parent in the second. Their examples, `default`, `default-date` and
+`restricted-range`, are the stories `conformance-date-picker--<example>` or
+`conformance-date-picker--controlled-<example>` of
+[`apps/storybook/conformance/date-picker.stories.tsx`](../../apps/storybook/conformance/date-picker.stories.tsx),
+and neither target is configurable. Each fixes today to 22 June 2026. A
+controlled field that falls back to its own state looks the same under a parent
+that stores what it reports;
+`packages/react/src/components/DatePicker/__tests__/DatePicker.test.tsx` covers
+it.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
