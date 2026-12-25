@@ -581,6 +581,15 @@ the stories `conformance-file-input--default`, `--multiple` and
 [`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
 and it is not configurable.
 
+The `react-input-mask` and `react-input-mask-controlled` targets run the Input
+mask specification against `@pathableai/react`'s `InputMask`, which holds its
+own value in the first and takes `value` and `onValueChange` from a parent in
+the second. Their examples, `default` and `alphanumeric`, are the stories
+`conformance-input-mask--<example>` or
+`conformance-input-mask--controlled-<example>` of
+[`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
+and neither target is configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example

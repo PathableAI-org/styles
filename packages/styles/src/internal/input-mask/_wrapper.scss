@@ -1,0 +1,59 @@
+// packages/styles/src/internal/input-mask/_wrapper.scss
+//
+// Wraps usa-input-mask as pathable-input-mask, for the internal input mask
+// implementation. Loaded by ../_input-mask.scss inside the pathable.components
+// layer. The label, field and hint styles come from their own public classes.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on classes only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+
+// The input mask module alone: its index also loads usa-input, whose styles the
+// field's public class already carries.
+@use 'usa-input-mask/src/styles/usa-input-mask';
+
+.pathable-input-mask {
+  @extend .usa-input-mask;
+}
+
+// The drawn format takes the field's typography, so that it lines up with the
+// typed value on a page that sets none of its own. Its transparent border and
+// padding are the field's, so it starts at the field's edge: USWDS moves it 2px
+// to the right of the typed value. Without the border in forced colours, the
+// padding makes up its width.
+// USWDS deviation DEV-input-mask-2.
+.pathable-input-mask__content {
+  @extend %block-input-general;
+  @extend .usa-input-mask--content;
+  left: 0;
+  letter-spacing: normal;
+  word-spacing: normal;
+
+  @media (forced-colors: active) {
+    padding: calc(#{units(1)} + 1px);
+  }
+}
+
+// USWDS makes the field transparent, which leaves its dark text unreadable on a
+// dark container. The drawn format is positioned over the field, so it shows
+// with the field filled.
+// USWDS deviation DEV-input-mask-1.
+.pathable-input-mask__field {
+  @extend .usa-masked;
+}
+
+.pathable-input-mask__field.pathable-input-mask__field:not(:disabled) {
+  background-color: color('white');
+}
+
+// The typed part keeps its width under the value, so the rest of the format
+// follows it.
+.pathable-input-mask__typed {
+  visibility: hidden;
+
+  @media (forced-colors: active) {
+    color: ButtonText;
+    visibility: visible;
+  }
+}

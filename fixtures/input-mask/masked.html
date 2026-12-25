@@ -1,0 +1,25 @@
+<!-- description: The phone number field after the page hydrates: the placeholder is replaced by the format drawn over the empty field, hidden from assistive technology, and the field is limited to the format's length. Only the client part reaches this state. -->
+<label class="pathable-label" for="input-mask-masked-phone">
+  Phone number
+</label>
+<span class="pathable-hint" id="input-mask-masked-phone-hint">
+  For example, 555-012-3456
+</span>
+<span class="pathable-input-mask">
+  <span
+    class="pathable-input-mask__content"
+    id="input-mask-masked-phone-mask"
+    aria-hidden="true"
+    >___-___-____</span
+  >
+  <input
+    class="pathable-input pathable-input-mask__field"
+    id="input-mask-masked-phone"
+    name="phone"
+    type="tel"
+    inputmode="numeric"
+    maxlength="12"
+    pattern="\d{3}-\d{3}-\d{4}"
+    aria-describedby="input-mask-masked-phone-hint"
+  />
+</span>

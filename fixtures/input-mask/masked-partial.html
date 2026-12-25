@@ -1,0 +1,26 @@
+<!-- description: The phone number field part-way through typing: the separator is inserted, the typed part of the drawn format is kept invisible under the value and the rest of the format follows it. Only the client part reaches this state. -->
+<label class="pathable-label" for="input-mask-masked-partial-phone">
+  Phone number
+</label>
+<span class="pathable-hint" id="input-mask-masked-partial-phone-hint">
+  For example, 555-012-3456
+</span>
+<span class="pathable-input-mask">
+  <span
+    class="pathable-input-mask__content"
+    id="input-mask-masked-partial-phone-mask"
+    aria-hidden="true"
+    ><span class="pathable-input-mask__typed">555-012</span>-____</span
+  >
+  <input
+    class="pathable-input pathable-input-mask__field"
+    id="input-mask-masked-partial-phone"
+    name="phone"
+    type="tel"
+    inputmode="numeric"
+    maxlength="12"
+    pattern="\d{3}-\d{3}-\d{4}"
+    value="555-012"
+    aria-describedby="input-mask-masked-partial-phone-hint"
+  />
+</span>
