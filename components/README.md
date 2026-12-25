@@ -559,7 +559,7 @@ use for it; its row says so.
 | Icon list           | Included (`icon-list`)                                                    |
 | Identifier          | Excluded for product fit: static, but a federal agency identity pattern   |
 | In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
-| Input mask          | Excluded: defining behaviour needs JavaScript                             |
+| Input mask          | Included (`input-mask`): interactive in React, internal in styles         |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
 | Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
 | Link                | Included (`link`)                                                         |
