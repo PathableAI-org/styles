@@ -1,0 +1,34 @@
+<!-- description: A file input that takes one file of the types its accept attribute names, a PDF or a JPG or PNG photo. -->
+<label
+  class="pathable-label"
+  id="file-input-accepted-types-label"
+  for="file-input-accepted-types-input"
+  >Proof of identity</label
+>
+<span class="pathable-hint" id="file-input-accepted-types-hint">
+  Upload a PDF, or a photo in JPG or PNG format.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-accepted-types-label"
+  >
+    No file selected.
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-accepted-types-input"
+      type="file"
+      name="proofOfIdentity"
+      accept=".pdf,.jpg,.png"
+      aria-describedby="file-input-accepted-types-hint"
+    />
+  </div>
+</div>
