@@ -573,6 +573,15 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-input-mask` and `react-input-mask-controlled` targets run the Input
+mask specification against `@pathableai/react`'s `InputMask`, which holds its
+own value in the first and takes `value` and `onValueChange` from a parent in
+the second. Their examples, `default` and `alphanumeric`, are the stories
+`conformance-input-mask--<example>` or
+`conformance-input-mask--controlled-<example>` of
+[`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
+and neither target is configurable.
+
 The `react-tooltip` target runs the Tooltip specification against
 `@pathableai/react`'s `Tooltip`. Its one example, `default`, is the story
 `conformance-tooltip--default` of
