@@ -166,6 +166,9 @@ The component also keeps the following, beside the specified behaviour:
 - Typing filters the options to those that contain the typed text, in any case.
 - Leaving the field with text that is an option's text, in any case, chooses
   that option.
+- Enter with the list closed and typed text in the field settles that text the
+  same way and does not submit the form; with nothing typed, Enter submits the
+  form as usual.
 - Text typed before the page hydrates is kept.
 - An uncontrolled field follows a reset of its form.
 - It generates the field's `role`, `type`, `autocomplete` and ARIA attributes
