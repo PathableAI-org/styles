@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -252,13 +252,36 @@ describe('DatePicker', () => {
   ])('reports the date limits %o once in development', (limits, named) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      const element = <DatePicker label="Appointment date" {...limits} />
+      // StrictMode runs each effect twice: the report must still be one.
+      const element = (
+        <StrictMode>
+          <DatePicker label="Appointment date" {...limits} />
+        </StrictMode>
+      )
       const { rerender } = render(element)
-      rerender(<DatePicker label="Appointment date" {...limits} />)
+      rerender(
+        <StrictMode>
+          <DatePicker label="Appointment date" {...limits} />
+        </StrictMode>,
+      )
       expect(error).toHaveBeenCalledOnce()
       for (const part of named) {
         expect(error.mock.calls[0]?.[0]).toContain(part)
       }
+    } finally {
+      error.mockRestore()
+    }
+  })
+
+  it('reports a different malformed date limit again', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { rerender } = render(
+        <DatePicker label="Appointment date" maxDate="2026-02-30" />,
+      )
+      rerender(<DatePicker label="Appointment date" maxDate="2026-13-01" />)
+      expect(error).toHaveBeenCalledTimes(2)
+      expect(error.mock.calls[1]?.[0]).toContain('2026-13-01')
     } finally {
       error.mockRestore()
     }

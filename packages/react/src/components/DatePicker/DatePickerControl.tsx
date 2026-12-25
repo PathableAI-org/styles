@@ -121,10 +121,14 @@ export function DatePickerControl({
   }
 
   const problem = limitsProblem(minDate, maxDate)
-  const warned = useRef(false)
+  // Each problem is reported once, StrictMode's second effect run included;
+  // a different problem is reported again.
+  const reported = useRef<string | null>(null)
   useEffect(() => {
-    if (problem === null || warned.current || !isDevelopment()) return
-    warned.current = true
+    if (problem === null || problem === reported.current || !isDevelopment()) {
+      return
+    }
+    reported.current = problem
     console.error(problem)
   }, [problem])
 
