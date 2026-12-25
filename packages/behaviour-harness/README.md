@@ -573,6 +573,14 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-file-input` target runs the File input specification against
+`@pathableai/react`'s `FileInput`. No prop holds a reader's files, so it has no
+controlled target. Its examples, `default`, `multiple` and `accepted-types`, are
+the stories `conformance-file-input--default`, `--multiple` and
+`--accepted-types` of
+[`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
+and it is not configurable.
+
 The `react-input-mask` and `react-input-mask-controlled` targets run the Input
 mask specification against `@pathableai/react`'s `InputMask`, which holds its
 own value in the first and takes `value` and `onValueChange` from a parent in
