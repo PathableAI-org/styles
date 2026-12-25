@@ -1,0 +1,209 @@
+// packages/styles/src/internal/time-picker/_wrapper.scss
+//
+// Wraps usa-time-picker, a usa-combo-box, as pathable-time-picker, for the
+// internal time picker implementation. Loaded by ../_time-picker.scss inside
+// the pathable.components layer. The corrections are the combo box wrapper's,
+// for the same reasons, on the time picker's own classes.
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden`, `disabled` and `aria-selected` only)
+// Requires .usa-* on DOM: No
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as *;
+
+@use 'usa-combo-box/src/styles';
+@use 'usa-time-picker/src/styles' as time-picker;
+
+// A USWDS time picker is a combo box of its own width.
+.pathable-time-picker {
+  @extend .usa-combo-box;
+  @extend .usa-time-picker;
+}
+
+.pathable-time-picker__input {
+  @extend .usa-combo-box__input;
+}
+
+.pathable-time-picker__clear-input {
+  @extend .usa-combo-box__clear-input;
+}
+
+.pathable-time-picker__input-button-separator {
+  @extend .usa-combo-box__input-button-separator;
+}
+
+.pathable-time-picker__toggle-list {
+  @extend .usa-combo-box__toggle-list;
+}
+
+.pathable-time-picker__list {
+  @extend .usa-combo-box__list;
+}
+
+.pathable-time-picker__list-option {
+  @extend .usa-combo-box__list-option;
+}
+
+.pathable-time-picker__list-option--no-results {
+  @extend .usa-combo-box__list-option--no-results;
+}
+
+// USWDS marks the highlighted and the chosen option with classes its script
+// adds. Here `aria-selected` holds the state: the option is filled as USWDS
+// fills a chosen one, with a ring inside it that shows where the arrow keys
+// are. Forced colours drop the fill, so there the ring is `Highlight`.
+// USWDS deviation DEV-time-picker-1.
+.pathable-time-picker__list-option[aria-selected='true'] {
+  background-color: color('primary');
+  border-color: color('primary');
+  color: color('white');
+  outline: 2px solid var(--pathable-color-focus-ring);
+  outline-offset: -4px;
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}
+
+// USWDS relies on its global focus outline, which this package does not ship.
+// It also fades the buttons to 60%, which fades a ring with them, and draws the
+// list against the input, where it would cover the input's ring.
+// USWDS deviation DEV-time-picker-2.
+.pathable-time-picker__input:focus-visible {
+  outline: 2px solid
+    var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+  outline-offset: 2px;
+}
+
+.pathable-time-picker__list {
+  border-top: 1px solid color('base-dark');
+  margin-top: 4px;
+}
+
+.pathable-time-picker__toggle-list,
+.pathable-time-picker__clear-input {
+  opacity: 1;
+
+  &:focus-visible {
+    outline: 2px solid var(--pathable-color-focus-ring);
+    outline-offset: -4px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+
+  @media (forced-colors: active) {
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// The buttons are 44px wide and at least 44px high at every text size, so they
+// leave the value room at large text, and the input is tall enough to hold
+// them. USWDS makes them narrower and shorter than 44px.
+// USWDS deviation DEV-time-picker-3.
+.pathable-time-picker__input {
+  height: auto;
+  min-height: 46px;
+  padding-right: 46px;
+}
+
+.pathable-time-picker__input:has(
+  ~ .pathable-time-picker__clear-input:not([hidden])
+) {
+  padding-right: 91px;
+}
+
+.pathable-time-picker__toggle-list,
+.pathable-time-picker__clear-input {
+  box-sizing: border-box;
+  padding: 0;
+  width: 44px;
+}
+
+.pathable-time-picker__toggle-list {
+  background-size: auto 32px;
+}
+
+.pathable-time-picker__clear-input {
+  background-size: auto 24px;
+  right: 46px;
+}
+
+.pathable-time-picker__input-button-separator {
+  right: 45px;
+}
+
+// USWDS shows the clear button while its script marks the combo box as holding
+// a choice. Here it is shown unless it has `hidden`.
+// USWDS deviation DEV-time-picker-4.
+.pathable-time-picker__clear-input {
+  display: block;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// In forced colours USWDS masks the toggle button itself, which shrinks it to
+// the icon and cuts off its focus ring, and leaves the clear button a fixed
+// black image. Each icon is drawn on a pseudo-element of its button instead.
+// USWDS deviation DEV-time-picker-5.
+@media (forced-colors: active) {
+  .pathable-time-picker .pathable-time-picker__toggle-list,
+  .pathable-time-picker .pathable-time-picker__clear-input {
+    background: none;
+    height: auto;
+    mask-image: none;
+    width: 44px;
+
+    &::before {
+      @include graphic-fill(ButtonText);
+
+      content: '';
+      display: block;
+      height: 100%;
+      mask-position: center;
+      mask-repeat: no-repeat;
+    }
+
+    &:disabled::before {
+      @include graphic-fill(GrayText);
+    }
+  }
+
+  .pathable-time-picker .pathable-time-picker__toggle-list::before {
+    mask-image: url('#{$theme-image-path}/usa-icons/expand_more.svg');
+    mask-size: 32px 32px;
+  }
+
+  .pathable-time-picker .pathable-time-picker__clear-input::before {
+    mask-image: url('#{$theme-image-path}/usa-icons/close.svg');
+    mask-size: 24px 24px;
+  }
+}
+
+// USWDS paints the list white and leaves its text to inherit, which is white
+// inside `pathable-dark-background`.
+// USWDS deviation DEV-time-picker-6.
+.pathable-time-picker__list {
+  color: var(--pathable-color-text);
+}
+
+// USWDS makes the field 10em wide, which leaves the value about 59px beside the
+// two 44px buttons and clips a time such as "12:00pm". The width is the two
+// buttons and room for the longest time, which grows with the text.
+// USWDS deviation DEV-time-picker-7.
+.pathable-time-picker {
+  width: calc(6rem + 91px);
+}
+
+// The list scrolls past its first few times. An option takes the list's own
+// colour as its background, so the text of a time scrolled out of view still
+// has a known colour behind it.
+// USWDS deviation DEV-time-picker-8.
+.pathable-time-picker__list-option {
+  background-color: inherit;
+}

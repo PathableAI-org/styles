@@ -600,6 +600,15 @@ and neither target is configurable. A controlled field that falls back to its
 own state looks the same under a parent that stores what it reports;
 `packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
 
+The `react-time-picker` and `react-time-picker-controlled` targets run the Time
+picker specification against `@pathableai/react`'s `TimePicker`, which holds its
+chosen time in the first and takes `value` and `onValueChange` from a parent in
+the second. Their examples, `default` and `selected`, are the stories
+`conformance-time-picker--<example>` or
+`conformance-time-picker--controlled-<example>` of
+[`apps/storybook/conformance/time-picker.stories.tsx`](../../apps/storybook/conformance/time-picker.stories.tsx),
+and neither target is configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example

@@ -580,7 +580,7 @@ use for it; its row says so.
 | Table               | Included (`table`)                                                        |
 | Tag                 | Included (`tag`)                                                          |
 | Text input          | Included (`text-input`, which also covers the textarea)                   |
-| Time picker         | Excluded: defining behaviour needs JavaScript                             |
+| Time picker         | Included (`time-picker`): interactive in React, internal in styles        |
 | Tooltip             | Included (`tooltip`): interactive in React, internal in styles            |
 | Typography          | Foundation, not a component: tokens and the prose and list pages cover it |
 | Validation          | Included (`validation`): interactive in React, internal in styles         |
