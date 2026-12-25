@@ -547,6 +547,22 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-language-selector` and `react-language-selector-controlled` targets
+run the language selector specification against `@pathableai/react`'s
+`LanguageSelector` in the same built Storybook. Their examples, `default` and
+`open`, are named after the canonical language selector fixtures, and neither
+target is configurable; the `two-languages` fixture is a single link with no
+behaviour, so no target loads it. `react-language-selector` holds the state in
+the selector (`defaultExpanded`); `react-language-selector-controlled` holds it
+in a parent (`expanded` and `onExpandedChange`). They load the stories
+`conformance-language-selector--<state>` and
+`conformance-language-selector--controlled-<state>` of
+[`apps/storybook/conformance/language-selector.stories.tsx`](../../apps/storybook/conformance/language-selector.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/LanguageSelector/__tests__/LanguageSelector.test.tsx`
+covers a controlled selector that keeps the state its parent gives it.
+
 The `react-text-input` and `react-text-input-controlled` targets run the Text
 input specification against the password toggle of `@pathableai/react`'s
 `TextInput` in the same built Storybook. Their one example, `password`, is named
