@@ -590,6 +590,13 @@ the second. Their examples, `default` and `alphanumeric`, are the stories
 [`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
 and neither target is configurable.
 
+The `react-tooltip` target runs the Tooltip specification against
+`@pathableai/react`'s `Tooltip`. Its one example, `default`, is the story
+`conformance-tooltip--default` of
+[`apps/storybook/conformance/tooltip.stories.tsx`](../../apps/storybook/conformance/tooltip.stories.tsx).
+It is not configurable, and it has no `-controlled` target, because no prop
+holds the open state.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
