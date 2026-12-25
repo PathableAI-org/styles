@@ -582,6 +582,15 @@ the second. Their examples, `default` and `alphanumeric`, are the stories
 [`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
 and neither target is configurable.
 
+The `react-header` and `react-header-controlled` targets run the Header
+specification against `@pathableai/react`'s `Header`, which holds its open
+submenu and menu in the first and takes `openSubmenu` and `menuOpen` from a
+parent in the second. Their examples, `basic`, `extended`, `megamenu` and
+`two-submenus`, are the stories `conformance-header--<example>` or
+`conformance-header--controlled-<example>` of
+[`apps/storybook/conformance/header.stories.tsx`](../../apps/storybook/conformance/header.stories.tsx),
+and neither target is configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
