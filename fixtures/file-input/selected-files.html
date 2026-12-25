@@ -1,0 +1,63 @@
+<!-- description: The multiple-file input after the reader chose three files: a PDF, a Word document and a photo. Each preview shows the file's name and an icon for its type. Only the client part reaches this state. -->
+<label
+  class="pathable-label"
+  id="file-input-selected-files-label"
+  for="file-input-selected-files-input"
+  >Supporting documents</label
+>
+<span class="pathable-hint" id="file-input-selected-files-hint">
+  Choose one or more files, such as a lease or a utility bill.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-selected-files-label"
+  >
+    You have selected 3 files: lease-2026.pdf, utility-bill-november.docx,
+    id-card.jpg
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__preview-heading" aria-hidden="true">
+      3 files selected
+      <span class="pathable-file-input__choose">Change files</span>
+    </div>
+    <div class="pathable-file-input__instructions" aria-hidden="true" hidden>
+      <span class="pathable-file-input__drag-text">Drag files here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <div class="pathable-file-input__preview" aria-hidden="true">
+      <img
+        class="pathable-file-input__preview-image pathable-file-input__preview-image--pdf"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt=""
+      />
+      lease-2026.pdf
+    </div>
+    <div class="pathable-file-input__preview" aria-hidden="true">
+      <img
+        class="pathable-file-input__preview-image pathable-file-input__preview-image--word"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt=""
+      />
+      utility-bill-november.docx
+    </div>
+    <div class="pathable-file-input__preview" aria-hidden="true">
+      <img
+        class="pathable-file-input__preview-image pathable-file-input__preview-image--generic"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt=""
+      />
+      id-card.jpg
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-selected-files-input"
+      type="file"
+      name="supportingDocuments"
+      multiple
+      aria-describedby="file-input-selected-files-hint"
+    />
+  </div>
+</div>

@@ -589,6 +589,14 @@ the story `conformance-character-count--default` or
 [`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
 and neither target is configurable.
 
+The `react-file-input` target runs the File input specification against
+`@pathableai/react`'s `FileInput`. No prop holds a reader's files, so it has no
+controlled target. Its examples, `default`, `multiple` and `accepted-types`, are
+the stories `conformance-file-input--default`, `--multiple` and
+`--accepted-types` of
+[`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
+and it is not configurable.
+
 The `react-input-mask` and `react-input-mask-controlled` targets run the Input
 mask specification against `@pathableai/react`'s `InputMask`, which holds its
 own value in the first and takes `value` and `onValueChange` from a parent in
@@ -604,6 +612,17 @@ The `react-tooltip` target runs the Tooltip specification against
 [`apps/storybook/conformance/tooltip.stories.tsx`](../../apps/storybook/conformance/tooltip.stories.tsx).
 It is not configurable, and it has no `-controlled` target, because no prop
 holds the open state.
+
+The `react-combo-box` and `react-combo-box-controlled` targets run the Combo
+box specification against `@pathableai/react`'s `ComboBox`, which holds its
+chosen option in the first and takes `value` and `onValueChange` from a parent
+in the second. Their examples, `default` and `selected`, are the stories
+`conformance-combo-box--<example>` or
+`conformance-combo-box--controlled-<example>` of
+[`apps/storybook/conformance/combo-box.stories.tsx`](../../apps/storybook/conformance/combo-box.stories.tsx),
+and neither target is configurable. A controlled field that falls back to its
+own state looks the same under a parent that stores what it reports;
+`packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
