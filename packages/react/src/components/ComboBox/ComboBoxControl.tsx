@@ -222,7 +222,9 @@ export function ComboBoxControl({
         setActive(shown[index - 1] ?? null)
         break
       case 'Enter':
-        if (!open) return
+        // With nothing open or typed, Enter is the form's. Typed text is
+        // settled first, so a form never submits what is not the choice.
+        if (!open && draftRef.current === null) return
         event.preventDefault()
         if (activeOption === null) settle()
         else choose(activeOption)

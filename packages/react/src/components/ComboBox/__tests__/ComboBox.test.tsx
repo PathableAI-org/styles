@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -24,6 +25,28 @@ const type = (value: string) => {
   fireEvent.change(field(), { target: { value } })
 }
 const press = (key: string) => fireEvent.keyDown(field(), { key })
+const activeOption = () => {
+  const id = field().getAttribute('aria-activedescendant')
+  return id === null ? null : document.getElementById(id)?.textContent
+}
+
+// A field in a form whose list the toggle closed with `typed` still pending.
+const closedWithText = (typed: string) => {
+  const onValueChange = vi.fn()
+  render(
+    <form>
+      <ComboBox
+        label="Learning pathway"
+        options={OPTIONS}
+        onValueChange={onValueChange}
+      />
+    </form>,
+  )
+  type(typed)
+  fireEvent.click(toggle())
+  expect(field().getAttribute('aria-expanded')).toBe('false')
+  return onValueChange
+}
 
 describe('ComboBox', () => {
   it('drops the generated attributes passed despite the types', () => {
@@ -132,12 +155,14 @@ describe('ComboBox', () => {
 
   it('returns to the first value when its form resets', () => {
     vi.useFakeTimers()
+    const onValueChange = vi.fn()
     const { container } = render(
       <form>
         <ComboBox
           label="Learning pathway"
           options={OPTIONS}
           defaultValue="Healthcare"
+          onValueChange={onValueChange}
         />
       </form>,
     )
@@ -148,6 +173,10 @@ describe('ComboBox', () => {
       vi.runAllTimers()
     })
     expect(field().value).toBe('Healthcare')
+    // The native reset alone restores the text, not the component's choice.
+    expect(onValueChange).toHaveBeenLastCalledWith('Healthcare')
+    fireEvent.click(toggle())
+    expect(activeOption()).toBe('Healthcare')
   })
 
   it('shows a disabled chosen value with its buttons disabled', () => {
@@ -162,5 +191,101 @@ describe('ComboBox', () => {
     expect(field().disabled).toBe(true)
     expect((toggle() as HTMLButtonElement).disabled).toBe(true)
     expect((clear() as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('puts back the chosen value on Enter with the list closed on other text', () => {
+    const onValueChange = closedWithText('Lo')
+    // `fireEvent` returns false when the default was prevented.
+    expect(press('Enter')).toBe(false)
+    expect(field().value).toBe('')
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  it('chooses an option typed before Enter with the list closed', () => {
+    const onValueChange = closedWithText('logistics')
+    expect(press('Enter')).toBe(false)
+    expect(field().value).toBe('Logistics')
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('Logistics')
+  })
+
+  it('leaves Enter to the form when the list is closed and nothing is typed', () => {
+    render(<ComboBox label="Learning pathway" options={OPTIONS} />)
+    expect(press('Enter')).toBe(true)
+  })
+
+  it.each([
+    ['it SUPPORT', 'IT support'],
+    ['Lo', 'Healthcare'],
+  ])(
+    'settles %s on Enter with the list open and no active option',
+    (typed, expected) => {
+      render(
+        <ComboBox
+          label="Learning pathway"
+          options={OPTIONS}
+          defaultValue="Healthcare"
+        />,
+      )
+      type(typed)
+      expect(activeOption()).toBeNull()
+      expect(press('Enter')).toBe(false)
+      expect(field().value).toBe(expected)
+      expect(field().getAttribute('aria-expanded')).toBe('false')
+    },
+  )
+
+  it('puts back the chosen value on Escape with the list closed on typed text', () => {
+    closedWithText('Lo')
+    expect(field().value).toBe('Lo')
+    press('Escape')
+    expect(field().value).toBe('')
+  })
+
+  it('does not choose the active option on Shift+Tab', () => {
+    const onValueChange = vi.fn()
+    render(
+      <ComboBox
+        label="Learning pathway"
+        options={OPTIONS}
+        onValueChange={onValueChange}
+      />,
+    )
+    type('Lo')
+    press('ArrowDown')
+    expect(activeOption()).toBe('Logistics')
+    fireEvent.keyDown(field(), { key: 'Tab', shiftKey: true })
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  it.each(['Enter', ' '])('chooses a focused option on "%s"', (key) => {
+    render(<ComboBox label="Learning pathway" options={OPTIONS} />)
+    fireEvent.click(toggle())
+    fireEvent.keyDown(screen.getByRole('option', { name: 'IT support' }), {
+      key,
+    })
+    expect(field().value).toBe('IT support')
+    expect(field().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps what was typed before the page hydrated', async () => {
+    const element = <ComboBox label="Learning pathway" options={OPTIONS} />
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(element)
+    document.body.append(container)
+    ;(container.querySelector('input') as HTMLInputElement).value = 'Lo'
+    let root: Root | undefined
+    try {
+      root = await act(() => hydrateRoot(container, element))
+      expect(field().value).toBe('Lo')
+      expect(field().getAttribute('aria-expanded')).toBe('false')
+      // Kept as typed text: the list opens filtered by it.
+      fireEvent.click(toggle())
+      expect(
+        screen.getAllByRole('option').map((option) => option.textContent),
+      ).toEqual(['Logistics'])
+    } finally {
+      act(() => root?.unmount())
+      container.remove()
+    }
   })
 })
