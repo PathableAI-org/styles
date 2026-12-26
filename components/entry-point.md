@@ -42,7 +42,7 @@ and the root stylesheet loads that copy.
 
 ## Choose a component
 
-1. Pick a component below. Its page says when to use it and when not, gives
+1. Pick a component from the index below. Its page says when to use it and when not, gives
    a React example for each state, and lists its props, variants,
    composition, guarantees and what you own.
 2. Read the page before you write JSX.

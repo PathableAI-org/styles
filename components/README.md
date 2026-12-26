@@ -10,11 +10,11 @@ shared source for human product documentation and version-matched consumer
 agent guidance; neither output maintains its own component semantics or
 snippet. Every published copy is built from them:
 
-| Audience or retained target | Built output                                                                                                                                              | Examples                                                                                                                   | Committed |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                                        | HTML (fixtures)                                                                                                            | No        |
-| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)                      | Live previews with the HTML (fixtures) and, where the folder has React examples, the JSX after it; none on a settings page | No        |
-| React consumer agents       | `packages/react/agent-guidance/pathable-react/SKILL.md` and `references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)                                                                                        | No        |
+| Audience or retained target | Built output                                                                                                                                                                               | Examples                                                                                                                   | Committed |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Styles consumer agents      | `packages/styles/components/<slug>.md`, `index.md` and `SKILL.md`, shipped in `@pathableai/styles`                                                                                         | HTML (fixtures)                                                                                                            | No        |
+| People, on GitHub Pages     | The styles Storybook's **Design tokens**, **Utilities**, **Settings** and **Component pages** sections (`apps/storybook/generated/`)                                                       | Live previews with the HTML (fixtures) and, where the folder has React examples, the JSX after it; none on a settings page | No        |
+| React consumer agents       | `packages/react/agent-guidance/pathable-react/SKILL.md`, `references/component-index.md` and `references/components/<slug>.md`, generated at build time and shipped in `@pathableai/react` | JSX (`fixtures/<slug>/<state>.jsx`)                                                                                        | No        |
 
 The generator is [`scripts/component-docs/`](../scripts/component-docs/). The
 styles `build` writes the installed styles pages, and the Storybook
@@ -56,14 +56,17 @@ an error, and either of them left in the styles output is too:
 - `{{react-versions}}` (inline) becomes the `peerDependencies` of
   `packages/react/package.json`, in key order, each as `` `name` `range` ``,
   joined with commas and a last "and".
-- `{{react-component-pages}}` (a paragraph on its own) becomes one
-  ``- [`Export`](references/components/<slug>.md)`` line for each covered page,
-  sorted by export, or a sentence saying no component has a page. The line is a
-  bare link with no summary, so the entry point stays under 8 KiB for the whole
-  catalog. An export listed for more than one page appears once for each page,
-  with the page name in parentheses inside the link text, as
-  ``- [`TextInput` (Input prefix/suffix)](references/components/input-prefix-suffix.md)``,
-  sorted by export and then page name.
+- `{{react-component-pages}}` (a paragraph on its own) becomes one link to the
+  component index, `references/component-index.md`, so the entry point's size
+  does not depend on how many components are covered.
+
+The React build also writes the component index. It has a title, a link back to
+`SKILL.md` and one ``- [`Export`](components/<slug>.md)`` line for each covered
+page, sorted by export, or a sentence saying no component has a page. The line
+is a bare link with no summary. An export listed for more than one page appears
+once for each page, with the page name in parentheses inside the link text, as
+``- [`TextInput` (Input prefix/suffix)](components/input-prefix-suffix.md)``,
+sorted by export and then page name.
 
 The styles entry point has one token of its own, `{{accessibility-report}}`. It
 must appear exactly once, inside a `<!-- package: styles -->` block, and the
@@ -829,8 +832,8 @@ imports no other workspace.
 The three targets are output formats:
 
 - `styles`: `<file>.md` for each page, `SKILL.md` and `index.md`.
-- `react`: `<slug>.md` for each covered page, `../class-name.md` and
-  `../../SKILL.md`.
+- `react`: `<slug>.md` for each covered page, `../class-name.md`,
+  `../component-index.md` and `../../SKILL.md`.
 - `storybook`: `<slug>.mdx` and `<slug>.stories.ts` (`<slug>.stories.tsx` for a React-only page).
 
 The inputs are data: `pages`, `sources` (a Map of slug to `{ fixtures,
@@ -839,7 +842,7 @@ examples, cssFiles, problems }`), `covered` (slugs), `reactSources`,
 `storybook` target, so the workspace holds no Storybook path; `renderTarget`
 throws without it, and a direct `render` call for that target must pass it),
 `entryPoint` (without it, the styles `SKILL.md` and `index.md` and the react
-`SKILL.md` are not rendered), `versions`, `peerDependencies` and, for the react `className` page,
+`SKILL.md` and component index are not rendered), `versions`, `peerDependencies` and, for the react `className` page,
 `renderedExamples`. The workspace never reads fixtures or writes output: the
 generator in `scripts/component-docs/` gathers the inputs, runs the rules that
 need the fixtures (the React coverage and official-folder rules, whose

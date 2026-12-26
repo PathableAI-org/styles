@@ -64,7 +64,10 @@ const formatVersions = (peerDependencies) => {
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
+const INDEX_PATH = 'references/component-index.md'
+
 // An export listed for more than one page names the page in each line.
+// The links are relative to the component index.
 const formatPages = (componentPages) => {
   if (componentPages.length === 0) {
     return 'No component has a page in this version.'
@@ -84,9 +87,18 @@ const formatPages = (componentPages) => {
         counts.get(exportName) > 1
           ? `\`${exportName}\` (${name})`
           : `\`${exportName}\``
-      return `- [${label}](references/components/${slug}.md)`
+      return `- [${label}](components/${slug}.md)`
     })
     .join('\n')
+}
+
+/**
+ * The React component index, the page SKILL.md links to: one line for each of
+ * `componentPages: [{ slug, export, name }]`, or a sentence saying there is
+ * none.
+ */
+export function renderComponentIndex(componentPages) {
+  return `# Component index\n\n[Back to SKILL.md](../SKILL.md)\n\n${formatPages(componentPages)}\n`
 }
 
 /** The problems with the `{{…}}` tokens of the rendered text for `target`. */
@@ -118,8 +130,8 @@ function tokenProblems(text, target) {
  * package's blocks, under generated front matter. Throws ComponentDocsError
  * for a placeholder that takes an example, for a token problem, or when the
  * target has no entry point. The react target requires
- * `facts = { peerDependencies, componentPages: [{ slug, export }] }`
- * and replaces its two tokens; the styles target requires `facts = { version }`
+ * `facts = { peerDependencies }` and replaces its two tokens, the component
+ * pages one with a link to the component index; the styles target requires `facts = { version }`
  * and replaces `{{accessibility-report}}` with a link to that version's report.
  */
 export function renderEntryPoint(markdown, target, facts) {
@@ -131,12 +143,9 @@ export function renderEntryPoint(markdown, target, facts) {
       `no entry point is defined for target "${target}"; expected ${Object.keys(ENTRY_POINT_FRONT_MATTER).join(', ')}`,
     ])
   }
-  if (
-    target === 'react' &&
-    !(facts?.peerDependencies && facts.componentPages)
-  ) {
+  if (target === 'react' && !facts?.peerDependencies) {
     throw new ComponentDocsError([
-      'the react entry point needs facts: { peerDependencies, componentPages }',
+      'the react entry point needs facts: { peerDependencies }',
     ])
   }
   if (target === 'styles' && !facts?.version) {
@@ -173,7 +182,7 @@ export function renderEntryPoint(markdown, target, facts) {
     target === 'react'
       ? titled
           .replace(VERSIONS_TOKEN, () => formatVersions(facts.peerDependencies))
-          .replace(PAGES_TOKEN, () => formatPages(facts.componentPages))
+          .replace(PAGES_TOKEN, () => `[Component index](${INDEX_PATH})`)
       : titled.replace(
           REPORT_TOKEN,
           () =>

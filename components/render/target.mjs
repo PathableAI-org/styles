@@ -12,7 +12,7 @@ import {
 } from './catalog-index.mjs'
 import { CLASS_NAME_PAGE, renderClassNamePage } from './class-name-page.mjs'
 import { isReactOnly } from '../implementations.mjs'
-import { renderEntryPoint } from './entry-point.mjs'
+import { renderComponentIndex, renderEntryPoint } from './entry-point.mjs'
 import { internalOnly, render, storybookOnly, storybookTitle } from './page.mjs'
 import { ComponentDocsError } from './segments.mjs'
 
@@ -114,7 +114,7 @@ function renderPages(target, inputs, files, problems) {
   }
 }
 
-/** The React entry point's pages: each covered page's export names. */
+/** The React component index's pages: each covered page's export names. */
 function entryPointPages({ pages, covered }) {
   const coverage = new Set(covered)
   return pages
@@ -155,7 +155,8 @@ function entryPointPages({ pages, covered }) {
  * - `storybookBlocks`: the Storybook docs blocks module the pages import;
  * - `entryPoint`: the entry point source's text. With it, the styles target
  *   adds SKILL.md and index.md and the react target adds SKILL.md, as
- *   `../../SKILL.md`; without it neither is rendered;
+ *   `../../SKILL.md`, and the component index, as `../component-index.md`;
+ *   without it none of these is rendered;
  * - `versions`: `{ styles }`, the styles version of the styles entry point;
  * - `peerDependencies`: the React package's peer ranges, for its entry point;
  * - `renderedExamples`: for the react target, adds `../class-name.md`:
@@ -201,8 +202,11 @@ export function renderTarget(target, inputs) {
           '../../SKILL.md',
           renderEntryPoint(inputs.entryPoint, 'react', {
             peerDependencies: inputs.peerDependencies ?? {},
-            componentPages: entryPointPages(inputs),
           }),
+        )
+        files.set(
+          '../component-index.md',
+          renderComponentIndex(entryPointPages(inputs)),
         )
       })
       if (entry.length > 0) throw new ComponentDocsError(entry)
