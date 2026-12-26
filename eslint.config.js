@@ -104,6 +104,23 @@ export default defineConfig([
     },
   },
 
+  // Type-checked rules for the tooling TypeScript. The project service finds
+  // each file's tsconfig.json, which for the root's files refers to
+  // tsconfig.tooling.json.
+  {
+    files: ['packages/tooling/**/*.ts', 'scripts/**/*.ts', 'vitest.config.ts'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
   // Plain JSX files, such as the React examples beside the HTML fixtures, need
   // the JSX syntax switched on; TS/TSX files get it from the TypeScript parser.
   {

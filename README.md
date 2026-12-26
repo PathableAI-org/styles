@@ -31,6 +31,7 @@ Each folder in `pnpm-workspace.yaml` is a workspace with its own
 | `@pathableai/component-docs`          | `scripts/component-docs`           | Its `component-docs` bin and one subpath per shared module ([README](scripts/component-docs/README.md))                                                           |
 | `@pathableai/behaviour-specification` | `packages/behaviour-specification` | The package root: the feature parser and `behaviourOf` ([README](packages/behaviour-specification/README.md))                                                     |
 | `@pathableai/behaviour-harness`       | `packages/behaviour-harness`       | `./axe-rules`, for the fixture check, and `./oracle`, for the root's guardrail paths; root scripts call the rest ([README](packages/behaviour-harness/README.md)) |
+| `@pathableai/tooling`                 | `packages/tooling`                 | `./markdown`, as TypeScript source ([README](packages/tooling/README.md))                                                                                         |
 | `@pathable/root`                      | the repository root                | `./packed-packages`                                                                                                                                               |
 | `@pathable/storybook`                 | `apps/storybook`                   | Its package scripts                                                                                                                                               |
 | `@pathable/bundler-smoke`             | `apps/bundler-smoke`               | Its package scripts                                                                                                                                               |
@@ -96,7 +97,7 @@ Run these from the repository root.
 | `pnpm build`                 | Build every workspace package.                                                                         |
 | `pnpm lint`                  | ESLint, stylelint, markdownlint, the token lint and the Prettier check.                                |
 | `pnpm format`                | Format the repository with Prettier.                                                                   |
-| `pnpm typecheck`             | Type-check `@pathableai/react`.                                                                        |
+| `pnpm typecheck`             | Type-check `@pathableai/react` and the repository's tooling TypeScript.                                |
 | `pnpm test:storybook-styles` | Build, serve and test the styles Storybook.                                                            |
 | `pnpm check:agent-guidance`  | Check the packed `@pathableai/react` and `@pathableai/styles` guidance.                                |
 | `pnpm test:tooling`          | Test repository tooling such as the Claude Code hook, the docs generator and the styles build scripts. |

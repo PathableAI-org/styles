@@ -13,7 +13,10 @@ A `PreToolUse` hook,
 blocks `Edit`, `Write` and `MultiEdit` calls that newly add any of the
 suppression comments listed in
 [No check suppressions](../AGENTS.md#no-check-suppressions). It only looks at
-text being added. If it blocks you, fix the underlying problem or ask a human.
+text being added. The Effect language service honours `@effect-diagnostics`
+anywhere in a file's text, so outside Markdown the hook blocks that directive
+even when no comment opener comes before it. If it blocks you, fix the
+underlying problem or ask a human.
 Its tests run with `pnpm test:tooling`.
 
 ## Check configuration

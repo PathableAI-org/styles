@@ -19,30 +19,44 @@ const DIRECTIVES = [
   '@ts-ignore',
   '@ts-expect-error',
   '@ts-nocheck',
+  '@effect-diagnostics',
 ]
 
 // A directive only takes effect inside a comment, so require a comment
 // opener (`//`, `/*`, `<!--` or `#`) before it on the same line. This keeps
 // prose that merely names a directive, such as `eslint-disable` in a doc,
-// from being flagged.
+// from being flagged. The exception is below.
 const COMMENT_OPENER = String.raw`(?:\/\/|\/\*+|<!--|#)[^\S\r\n]*`
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// The Effect language service honours its directive anywhere in a file's text,
+// so outside Markdown it needs no comment opener.
+const HONOURED_ANYWHERE = new Set(
+  DIRECTIVES.filter((name) => name.startsWith('@effect-')),
+)
+const MARKDOWN_FILE = /\.mdx?$/i
+
 // Prefix match, so `eslint-disable` also covers `eslint-disable-next-line`.
 const PATTERNS = DIRECTIVES.map((name) => ({
   name,
-  regex: new RegExp(`${COMMENT_OPENER}${escapeRegExp(name)}`, 'g'),
+  inComment: new RegExp(`${COMMENT_OPENER}${escapeRegExp(name)}`, 'g'),
+  anywhere: HONOURED_ANYWHERE.has(name)
+    ? new RegExp(escapeRegExp(name), 'g')
+    : null,
 }))
 
 /**
  * Count each directive in a piece of text.
  * @param {string} text
+ * @param {string} [filePath] The file the text belongs to.
  * @returns {Map<string, number>}
  */
-export function countDirectives(text) {
+export function countDirectives(text, filePath = '') {
+  const markdown = MARKDOWN_FILE.test(filePath)
   const counts = new Map()
-  for (const { name, regex } of PATTERNS) {
+  for (const { name, inComment, anywhere } of PATTERNS) {
+    const regex = !markdown && anywhere ? anywhere : inComment
     const matches = (text ?? '').match(regex)
     counts.set(name, matches ? matches.length : 0)
   }
@@ -53,11 +67,12 @@ export function countDirectives(text) {
  * Directives that appear more often in `after` than in `before`.
  * @param {string} before
  * @param {string} after
+ * @param {string} [filePath] The file being changed.
  * @returns {string[]}
  */
-export function addedDirectives(before, after) {
-  const beforeCounts = countDirectives(before)
-  const afterCounts = countDirectives(after)
+export function addedDirectives(before, after, filePath) {
+  const beforeCounts = countDirectives(before, filePath)
+  const afterCounts = countDirectives(after, filePath)
   return DIRECTIVES.filter(
     (name) => afterCounts.get(name) > beforeCounts.get(name),
   )
@@ -104,8 +119,9 @@ export function changesFor(payload, readFile = readExisting) {
  */
 export function evaluate(payload, readFile = readExisting) {
   const found = new Set()
+  const filePath = String(payload?.tool_input?.file_path ?? '')
   for (const { before, after } of changesFor(payload, readFile)) {
-    for (const name of addedDirectives(before, after)) found.add(name)
+    for (const name of addedDirectives(before, after, filePath)) found.add(name)
   }
   const directives = DIRECTIVES.filter((name) => found.has(name))
   return { block: directives.length > 0, directives }
