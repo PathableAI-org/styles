@@ -1,0 +1,82 @@
+<!-- description: The list filtered by the typed text 1, with no option active. -->
+<label
+  class="pathable-label"
+  id="time-picker-filtered-label"
+  for="time-picker-filtered-input"
+  >Appointment time</label
+>
+<span class="pathable-hint" id="time-picker-filtered-hint">hh:mm am or pm</span>
+<div class="pathable-time-picker">
+  <input
+    class="pathable-time-picker__input"
+    id="time-picker-filtered-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="time-picker-filtered-list"
+    aria-describedby="time-picker-filtered-hint"
+    autocomplete="off"
+    value="1"
+  />
+  <button
+    type="button"
+    class="pathable-time-picker__clear-input"
+    aria-label="Clear the select contents"
+  ></button>
+  <span class="pathable-time-picker__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-time-picker__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="true"
+    aria-controls="time-picker-filtered-list"
+  ></button>
+  <ul
+    class="pathable-time-picker__list"
+    id="time-picker-filtered-list"
+    role="listbox"
+    aria-labelledby="time-picker-filtered-label"
+    tabindex="-1"
+  >
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-filtered-option-1000-am"
+      role="option"
+      aria-selected="false"
+    >
+      10:00am
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-filtered-option-1100-am"
+      role="option"
+      aria-selected="false"
+    >
+      11:00am
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-filtered-option-1200-pm"
+      role="option"
+      aria-selected="false"
+    >
+      12:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-filtered-option-100-pm"
+      role="option"
+      aria-selected="false"
+    >
+      1:00pm
+    </li>
+  </ul>
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-label="Appointment time results"
+  >
+    4 results available.
+  </div>
+</div>

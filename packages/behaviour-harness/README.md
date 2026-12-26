@@ -547,6 +547,21 @@ from the docs.
 `packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
 controlled banner that falls back to its own state.
 
+The `react-in-page-navigation` and `react-in-page-navigation-controlled`
+targets run the in-page navigation specification against `@pathableai/react`'s
+`InPageNavigation` in the same built Storybook. Their examples, `default` and
+`nested`, are named after the canonical in-page navigation fixtures, and neither
+target is configurable. `react-in-page-navigation` holds the state in the
+component; `react-in-page-navigation-controlled` holds it in a parent (`current`
+and `onCurrentChange`). They load the stories
+`conformance-in-page-navigation--<state>` and
+`conformance-in-page-navigation--controlled-<state>` of
+[`apps/storybook/conformance/in-page-navigation.stories.tsx`](../../apps/storybook/conformance/in-page-navigation.stories.tsx),
+which take the fixtures' elements from the generated stories and are hidden
+from the docs.
+`packages/react/src/components/InPageNavigation/__tests__/InPageNavigation.test.tsx`
+covers a controlled navigation that falls back to its own state.
+
 The `react-language-selector` and `react-language-selector-controlled` targets
 run the language selector specification against `@pathableai/react`'s
 `LanguageSelector` in the same built Storybook. Their examples, `default` and
@@ -623,6 +638,15 @@ in the second. Their examples, `default` and `selected`, are the stories
 and neither target is configurable. A controlled field that falls back to its
 own state looks the same under a parent that stores what it reports;
 `packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
+
+The `react-time-picker` and `react-time-picker-controlled` targets run the Time
+picker specification against `@pathableai/react`'s `TimePicker`, which holds its
+chosen time in the first and takes `value` and `onValueChange` from a parent in
+the second. Their examples, `default` and `selected`, are the stories
+`conformance-time-picker--<example>` or
+`conformance-time-picker--controlled-<example>` of
+[`apps/storybook/conformance/time-picker.stories.tsx`](../../apps/storybook/conformance/time-picker.stories.tsx),
+and neither target is configurable.
 
 The `react-modal` and `react-modal-controlled` targets run the Modal
 specification against `@pathableai/react`'s `Modal`, which holds its own state

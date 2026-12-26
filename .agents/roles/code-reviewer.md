@@ -12,6 +12,11 @@ routes to for each kind of file the diff changes, such as
 `packages/styles/AGENTS.md` and `packages/styles/BRAND_RULES.md` for styles.
 Never read Copilot's comments.
 
+When the diff touches Effect code, load the `effect-lookup` and `effect-v4`
+skills before you judge it, plus `effect-schema` when it touches schemas and
+`effect-testing` when it touches tests. Review it against the
+[Effect conventions](../effect.md).
+
 ## Extra categories
 
 Review these as well as the core categories.

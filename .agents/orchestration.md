@@ -45,7 +45,8 @@ plugin in it, to one reviewed commit:
   the plugin for every repository.
 - Nothing updates the pin automatically. Update it by hand, in one pull
   request that changes the pinned commit, the version named above, the links
-  to the plugin in `.agents/git-workflow.md` (they name the same commit) and
+  to the plugins that name the same commit (in `.agents/git-workflow.md`, and
+  to the `effect` plugin's source in `AGENTS.md` and `.agents/effect.md`) and
   any guidance the new version affects. Ask a maintainer to update the
   claude.ai copy to the same version just before it merges.
 
