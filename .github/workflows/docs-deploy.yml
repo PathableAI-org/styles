@@ -70,7 +70,7 @@ jobs:
       - name: Component page records cache key
         if: false
         id: records-key
-        run: echo "key=$(node scripts/component-pages-records-key.mjs)" >> "$GITHUB_OUTPUT"
+        run: echo "key=$(node scripts/component-pages-records-key.ts)" >> "$GITHUB_OUTPUT"
 
       - name: Save component page records
         if: false
