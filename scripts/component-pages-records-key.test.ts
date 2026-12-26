@@ -195,7 +195,7 @@ describe('component page records cache key', () => {
     'fails on the argument %s with exit code 1 and prints no output',
     (argument) =>
       Effect.gen(function* () {
-        const error = yield* program.pipe(
+        const error = yield* main.pipe(
           Effect.provide(
             Layer.mergeAll(cliLayer([argument]), Git.layerTest({})),
           ),
@@ -204,7 +204,10 @@ describe('component page records cache key', () => {
         assert.strictEqual(error._tag, 'ShowHelp')
         assert.strictEqual(Runtime.getErrorExitCode(error), 1)
         assert.deepStrictEqual(yield* TestConsole.logLines, [])
-        assert.isNotEmpty(yield* TestConsole.errorLines)
+        const errorLines = yield* TestConsole.errorLines
+        assert.lengthOf(errorLines, 1)
+        assert.include(String(errorLines[0]), argument)
+        assert.notInclude(String(errorLines[0]), '\n')
       }),
   )
 })
