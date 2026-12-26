@@ -28,7 +28,8 @@ Feature: Header
     the "Primary navigation" landmark with no dialog role or aria-modal, as
     in USWDS, so the navigation reads the same at every width.
   - With a submenu open, Escape closes it when focus is among the primary
-    items (on a top-level item, a submenu button or in the submenu), as in
+    items (on a top-level item, a submenu button or in the submenu), and
+    moves focus to the submenu's button only from inside the submenu, as in
     USWDS; elsewhere in the open drawer, Escape closes the drawer. USWDS
     closes both at once with Escape in the drawer, which leaves a keyboard
     user outside the submenu they were in.
@@ -185,7 +186,7 @@ Feature: Header
     And I press Escape on the "Assessments" link
     Then the "Care team" panel is collapsed
     And the "Care team" panel is hidden
-    And focus is on the "Care team" button
+    And focus is on the "Assessments" link
 
   Scenario: A press outside the drawer closes it
     Given the "basic" example at a narrow viewport

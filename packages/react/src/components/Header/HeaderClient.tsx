@@ -225,14 +225,17 @@ export function HeaderClient({
     if (!nav || !header) return
 
     // Escape from among the primary items (a top-level item, a submenu button
-    // or a submenu) closes the open submenu, as USWDS does; from anywhere else
-    // in the header it closes the drawer, and is otherwise left alone, as in
-    // the search field.
+    // or a submenu) closes the open submenu, as USWDS does, and moves focus to
+    // its button only from inside that submenu; from anywhere else in the
+    // header it closes the drawer, and is otherwise left alone, as in the
+    // search field.
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       const target = event.target as Element
       if (openId !== null && target.closest('.pathable-header__primary')) {
-        focusToggle(nav, openId)
+        if (document.getElementById(openId)?.contains(target)) {
+          focusToggle(nav, openId)
+        }
         setOpenKey(null)
       } else if (isMenuOpen && isDrawerWidth(menuButtonRef.current)) {
         setMenuOpen(false)

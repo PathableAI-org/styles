@@ -189,7 +189,7 @@ describe('Header', () => {
     link.focus()
     fireEvent.keyDown(link, { key: 'Escape' })
     expect(expanded('Care team')).toBe('false')
-    expect(document.activeElement).toBe(button('Care team'))
+    expect(document.activeElement).toBe(link)
   })
 
   it('closes the drawer on Escape outside the primary items, over an open submenu', () => {
