@@ -1,0 +1,55 @@
+<!-- description: A closed modal and the button that opens it. The closed dialog stays in the page without the open attribute, and the button names it in aria-controls. -->
+<button type="button" class="pathable-button" aria-controls="modal-closed">
+  Finish assessment
+</button>
+<dialog
+  class="pathable-modal"
+  id="modal-closed"
+  aria-labelledby="modal-closed-heading"
+  aria-describedby="modal-closed-description"
+>
+  <div class="pathable-modal__content">
+    <div class="pathable-modal__main">
+      <h2 class="pathable-modal__heading" id="modal-closed-heading">
+        Submit the intake assessment?
+      </h2>
+      <div class="pathable-prose">
+        <p id="modal-closed-description">
+          After you submit, the care team reviews the assessment and you can no
+          longer edit your answers.
+        </p>
+      </div>
+      <div class="pathable-modal__footer">
+        <ul class="pathable-button-group">
+          <li class="pathable-button-group__item">
+            <button type="button" class="pathable-button">
+              Submit assessment
+            </button>
+          </li>
+          <li class="pathable-button-group__item">
+            <button
+              type="button"
+              class="pathable-button pathable-button--unstyled"
+            >
+              Keep editing
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="pathable-button pathable-modal__close"
+      aria-label="Close this window"
+    >
+      <svg
+        class="pathable-icon"
+        aria-hidden="true"
+        focusable="false"
+        role="img"
+      >
+        <use href="/assets/img/sprite.svg#close"></use>
+      </svg>
+    </button>
+  </div>
+</dialog>

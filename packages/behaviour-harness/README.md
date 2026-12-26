@@ -637,6 +637,16 @@ that stores what it reports;
 `packages/react/src/components/DatePicker/__tests__/DatePicker.test.tsx` covers
 it.
 
+The `react-modal` and `react-modal-controlled` targets run the Modal
+specification against `@pathableai/react`'s `Modal`, which holds its own state
+in the first and takes `open` and `onOpenChange` from a parent in the second.
+Their examples, `closed` and `forced-action-closed`, are named after the
+canonical closed fixtures, and neither target is configurable. `react-modal`
+loads `conformance-modal--<state>` and `react-modal-controlled` loads
+`conformance-modal--controlled-<state>`, both of
+[`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx),
+whose `<main>` gives the walks' axe `bypass` rule a landmark.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example

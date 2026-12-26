@@ -12,7 +12,8 @@
  *   current folder. It must be a folder the target owns: each run deletes
  *   the files there that match the target's pattern and that it does not
  *   produce. The react target also writes the className page class-name.md
- *   one level above it and the entry point SKILL.md two levels above it;
+ *   and the component index component-index.md one level above it and the
+ *   entry point SKILL.md two levels above it;
  * - `--manifest <specifier>`: the CSS manifest as a module specifier, such as
  *   `@pathableai/styles/css/manifest.json`, resolved from the current folder;
  *   the styles and react targets need it;
@@ -21,9 +22,9 @@
  *
  * The current folder is the caller's package folder: its package.json gives
  * the version and peer dependencies, and `@pathableai/react` resolves from it.
- * The react target writes the className page and the entry point SKILL.md in
- * the folders above `--out` (keys that start with "../"), then runs the props
- * check (react-props.mjs).
+ * The react target writes the className page, the component index and the
+ * entry point SKILL.md in the folders above `--out` (keys that start with
+ * "../"), then runs the props check (react-props.mjs).
  *
  * How to write a source page and its placeholders: components/README.md.
  */
@@ -77,8 +78,8 @@ export async function main(argv) {
   const { pattern } = OUTPUTS[target]
   const pages = target === 'react' ? readPages() : undefined
   const coverage = target === 'react' ? coverageOf() : undefined
-  // The react target's file map also holds the className page and the entry
-  // point, beside references/ (keys that start with "../").
+  // The react target's file map also holds the className page, the component
+  // index and the entry point, above --out (keys that start with "../").
   const inputs = await gatherTarget(target, {
     packageDir,
     manifest: values.manifest,

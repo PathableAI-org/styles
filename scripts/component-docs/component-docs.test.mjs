@@ -1485,7 +1485,7 @@ describe('component docs: consumer entry point', () => {
       renderEntryPoint(
         `${source}\n{{react-versions}}\n\n{{react-component-pages}}\n`,
         'react',
-        { peerDependencies: {}, componentPages: [] },
+        { peerDependencies: {} },
       ).includes('---\n\n# PathAble React\n'),
     )
     for (const text of [
@@ -1541,10 +1541,7 @@ describe('component docs: consumer entry point', () => {
   })
 
   describe('the react target', () => {
-    const facts = (peerDependencies, componentPages = []) => ({
-      peerDependencies,
-      componentPages,
-    })
+    const facts = (peerDependencies) => ({ peerDependencies })
     const tokens =
       'Versions: {{react-versions}}.\n\n{{react-component-pages}}\n'
     const reactSource = (text) =>
@@ -1570,10 +1567,30 @@ describe('component docs: consumer entry point', () => {
       assert.ok(front.startsWith('name: pathable-react\n'))
     })
 
+    /** The react target's file map for covered pages given as `{ slug, name, export }`. */
+    const reactFiles = (componentPages) =>
+      renderFiles('react', {
+        pages: componentPages.map(
+          ({ slug, name = slug, export: exportName, summary }) => ({
+            slug,
+            file: `${slug}.md`,
+            markdown: '',
+            data: { name, summary, react: { export: exportName } },
+          }),
+        ),
+        covered: new Set(componentPages.map(({ slug }) => slug)),
+        entryPoint: reactSource(tokens),
+        reactSources: { 'guarantees.md': '', 'styles-page.md': '' },
+        peerDependencies: peers,
+      })
+    const indexOf = (componentPages) =>
+      reactFiles(componentPages).get('../component-index.md')
+    const INDEX_HEAD =
+      '# Component index\n\n[Back to SKILL.md](../SKILL.md)\n\n'
+
     it('names the page on each line of an export listed for more than one page', () => {
-      const out = render(
-        tokens,
-        facts(peers, [
+      assert.equal(
+        indexOf([
           { slug: 'text-input', export: 'TextInput', name: 'Text input' },
           { slug: 'alert', export: 'Alert', name: 'Alert' },
           {
@@ -1582,14 +1599,36 @@ describe('component docs: consumer entry point', () => {
             name: 'Input prefix/suffix',
           },
         ]),
+        INDEX_HEAD +
+          '- [`Alert`](components/alert.md)\n' +
+          '- [`TextInput` (Input prefix/suffix)](components/input-prefix-suffix.md)\n' +
+          '- [`TextInput` (Text input)](components/text-input.md)\n',
       )
+    })
+
+    it('keeps SKILL.md the same however many pages are covered', () => {
+      const many = Array.from({ length: 200 }, (_, n) => ({
+        slug: `widget-${n}`,
+        export: `Widget${n}`,
+      }))
+      const skills = [[], many.slice(0, 1), many].map((componentPages) =>
+        reactFiles(componentPages).get('../../SKILL.md'),
+      )
+      assert.equal(skills[1], skills[0])
+      assert.equal(skills[2], skills[0])
       assert.ok(
-        out.includes(
-          '- [`Alert`](references/components/alert.md)\n' +
-            '- [`TextInput` (Input prefix/suffix)](references/components/input-prefix-suffix.md)\n' +
-            '- [`TextInput` (Text input)](references/components/text-input.md)',
-        ),
+        skills[0].includes('[Component index](references/component-index.md)'),
       )
+      assert.ok(!skills[0].includes('references/components/'))
+    })
+
+    it('lists every covered page in the index, with its export and link', () => {
+      const index = indexOf([
+        { slug: 'button', export: 'Button' },
+        { slug: 'text-input', export: 'TextInput' },
+      ])
+      assert.ok(index.includes('- [`Button`](components/button.md)\n'))
+      assert.ok(index.includes('- [`TextInput`](components/text-input.md)\n'))
     })
 
     it('states the peer ranges, in key order, and follows a change', () => {
@@ -1611,23 +1650,19 @@ describe('component docs: consumer entry point', () => {
     })
 
     it('lists the covered pages sorted by export, or says there is none', () => {
-      const out = render(
-        tokens,
-        facts(peers, [
-          { slug: 'text-input', export: 'TextInput', summary: 'A field.' },
-          { slug: 'button', export: 'Button', summary: 'An action.' },
-        ]),
-      )
+      const index = indexOf([
+        { slug: 'text-input', export: 'TextInput', summary: 'A field.' },
+        { slug: 'button', export: 'Button', summary: 'An action.' },
+      ])
       assert.ok(
-        out.includes(
-          '- [`Button`](references/components/button.md)\n- [`TextInput`](references/components/text-input.md)\n',
+        index.includes(
+          '- [`Button`](components/button.md)\n- [`TextInput`](components/text-input.md)\n',
         ),
       )
-      assert.ok(!out.includes('An action.') && !out.includes('A field.'))
-      assert.ok(
-        render(tokens, facts(peers)).includes(
-          'No component has a page in this version.',
-        ),
+      assert.ok(!index.includes('An action.') && !index.includes('A field.'))
+      assert.equal(
+        indexOf([]),
+        `${INDEX_HEAD}No component has a page in this version.\n`,
       )
     })
 
