@@ -1,0 +1,45 @@
+<!-- description: The single-file input after the reader chose a PDF. The instructions are hidden, the heading names the selection, the preview shows the file's name and type, and the status names the file. Only the client part reaches this state. -->
+<label
+  class="pathable-label"
+  id="file-input-selected-file-label"
+  for="file-input-selected-file-input"
+  >Proof of income</label
+>
+<span class="pathable-hint" id="file-input-selected-file-hint">
+  Upload a recent pay stub or benefit letter.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-selected-file-label"
+  >
+    You have selected the file: pay-stub-june.pdf
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__preview-heading" aria-hidden="true">
+      Selected file
+      <span class="pathable-file-input__choose">Change file</span>
+    </div>
+    <div class="pathable-file-input__instructions" aria-hidden="true" hidden>
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <div class="pathable-file-input__preview" aria-hidden="true">
+      <img
+        class="pathable-file-input__preview-image pathable-file-input__preview-image--pdf"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        alt=""
+      />
+      pay-stub-june.pdf
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-selected-file-input"
+      type="file"
+      name="proofOfIncome"
+      aria-describedby="file-input-selected-file-hint"
+    />
+  </div>
+</div>

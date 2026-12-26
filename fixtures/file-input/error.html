@@ -1,0 +1,36 @@
+<!-- description: A file input with an error the application set, such as a required file that is missing. The group, label and input carry the error state, and the input references the message. -->
+<div class="pathable-form-group pathable-form-group--error">
+  <label
+    class="pathable-label pathable-label--error"
+    id="file-input-error-label"
+    for="file-input-error-input"
+    >Proof of income</label
+  >
+  <span class="pathable-error-message" id="file-input-error-message">
+    Upload a pay stub or benefit letter to continue.
+  </span>
+  <div class="pathable-file-input">
+    <div
+      class="pathable-sr-only"
+      role="status"
+      aria-labelledby="file-input-error-label"
+    >
+      No file selected.
+    </div>
+    <div class="pathable-file-input__target">
+      <div class="pathable-file-input__box"></div>
+      <div class="pathable-file-input__instructions" aria-hidden="true">
+        <span class="pathable-file-input__drag-text">Drag file here or</span>
+        <span class="pathable-file-input__choose">choose from folder</span>
+      </div>
+      <input
+        class="pathable-file-input__input"
+        id="file-input-error-input"
+        type="file"
+        name="proofOfIncome"
+        aria-invalid="true"
+        aria-describedby="file-input-error-message"
+      />
+    </div>
+  </div>
+</div>

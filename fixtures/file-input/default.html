@@ -1,0 +1,33 @@
+<!-- description: A file input that takes one file, before the reader chooses one. The drop zone shows the instructions, and the status, read only by screen readers, says that no file is selected. -->
+<label
+  class="pathable-label"
+  id="file-input-default-label"
+  for="file-input-default-input"
+  >Proof of income</label
+>
+<span class="pathable-hint" id="file-input-default-hint">
+  Upload a recent pay stub or benefit letter.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-default-label"
+  >
+    No file selected.
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-default-input"
+      type="file"
+      name="proofOfIncome"
+      aria-describedby="file-input-default-hint"
+    />
+  </div>
+</div>

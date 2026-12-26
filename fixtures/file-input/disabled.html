@@ -1,0 +1,24 @@
+<!-- description: A disabled file input. It has no status, since the reader cannot choose a file. -->
+<label class="pathable-label" for="file-input-disabled-input"
+  >Proof of income</label
+>
+<span class="pathable-hint" id="file-input-disabled-hint">
+  Your case worker has already received this document.
+</span>
+<div class="pathable-file-input">
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-disabled-input"
+      type="file"
+      name="proofOfIncome"
+      disabled
+      aria-describedby="file-input-disabled-hint"
+    />
+  </div>
+</div>

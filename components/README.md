@@ -547,11 +547,11 @@ use for it; its row says so.
 | Character count     | Included (`character-count`): interactive in React, internal in styles    |
 | Checkbox            | Included (`checkbox`)                                                     |
 | Collection          | Included (`collection`)                                                   |
-| Combo box           | Excluded: defining behaviour needs JavaScript                             |
+| Combo box           | Included (`combo-box`): interactive in React, internal in styles          |
 | Data visualizations | Omitted: USWDS gives guidance, not component markup                       |
 | Date picker         | Excluded: defining behaviour needs JavaScript                             |
 | Date range picker   | Excluded: defining behaviour needs JavaScript                             |
-| File input          | Excluded: defining behaviour needs JavaScript                             |
+| File input          | Included (`file-input`): interactive in React, internal in styles         |
 | Footer              | Included (`footer`)                                                       |
 | Form                | Included (`form`)                                                         |
 | Header              | Excluded: defining behaviour needs JavaScript                             |
@@ -561,7 +561,7 @@ use for it; its row says so.
 | In-page navigation  | Included (`in-page-navigation`): interactive in React, internal in styles |
 | Input mask          | Included (`input-mask`): interactive in React, internal in styles         |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
-| Language selector   | Excluded: defining behaviour needs JavaScript                             |
+| Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
 | Link                | Included (`link`)                                                         |
 | List                | Included (`list`)                                                         |
 | Memorable date      | Included (`memorable-date`)                                               |

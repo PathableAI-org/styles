@@ -13,9 +13,9 @@ describe exactly this version.
 <!-- package: react -->
 
 `@pathableai/react` is React components that render the `pathable-*` classes
-of `@pathableai/styles`. This file is the starting point for an agent that
-builds a server-rendered React application with this installed version; the
-pages it links to describe exactly this version.
+of `@pathableai/styles`. Start here to build a server-rendered React
+application with this installed version; the pages it links to describe
+exactly this version.
 
 ## Supported React versions
 
@@ -31,23 +31,22 @@ import '@pathableai/react/styles.css'
 ```
 
 It loads the base CSS (tokens and font faces), every component's CSS in the
-order of the styles CSS manifest, and the utility CSS. No component imports
-styles component CSS; the one exception is a component with an internal styles
-implementation, which imports its own internal stylesheet. Import no component
-stylesheet yourself; leaving out the root import is an error.
+styles CSS manifest order, and the utility CSS. No component imports styles
+component CSS, except one with an internal styles implementation, which
+imports its own internal stylesheet. Import no component stylesheet yourself;
+leaving out the root import is an error.
 
 Do not add `@pathableai/styles` to the application's dependencies or import
-its stylesheets. `@pathableai/react` depends on the styles version its
-components match, and the root stylesheet loads that copy.
+its stylesheets: `@pathableai/react` depends on the matching styles version,
+and the root stylesheet loads that copy.
 
 ## Choose a component
 
-1. Pick a component from the list below. Each links to its page, which says
-   when to use it and when to use something else, gives a React example for
-   each state, and lists its props, variants, composition, guarantees and what you own.
+1. Pick a component below. Its page says when to use it and when not, gives
+   a React example for each state, and lists its props, variants,
+   composition, guarantees and what you own.
 2. Read the page before you write JSX.
-3. Start from the page's example and change only the content and the
-   documented props.
+3. Start from its example; change only the content and the documented props.
 
 {{react-component-pages}}
 
@@ -60,8 +59,8 @@ Stay inside what the pages document:
   modifiers.
 - For a part that no component renders, and for utility classes, read
   [the className page](references/class-name.md). It indexes every
-  `pathable-*` class, says which component renders it or that you apply it
-  through `className`, and names the styles page that documents it.
+  `pathable-*` class: the component that renders it, or that you apply it
+  through `className`, and the styles page that documents it.
 - Do not use CSS custom properties from the package. They are internal and
   can change in any release.
 
@@ -69,21 +68,21 @@ Stay inside what the pages document:
 
 Every component renders as a React Server Component, and none needs
 design-system JavaScript. A static component needs no client boundary. An
-interactive component, such as `Accordion`, has client code in the parts its
-page names; you still import it from a Server Component, and the content you
-pass to it renders on the server. Either way, do not add `'use client'` because a
-module imports from `@pathableai/react`. Add a client boundary only where your
-own code needs state, effects or event handlers, put that code and the
-components it controls in the same client module, and pass no function from a
-Server Component to a Client Component.
+interactive one, such as `Accordion`, has client code in the parts its page
+names; still import it from a Server Component, and the content you pass
+renders on the server. Do not add `'use client'` because a module imports from
+`@pathableai/react`. Add a client boundary only where your own code needs
+state, effects or event handlers; put that code and the components it controls
+in one client module, and pass no function from a Server Component to a Client
+Component.
 
 ## Read the styles guidance
 
 What a `pathable-*` class means, and the design tokens and utility classes,
-are documented once, in the guidance of `@pathableai/styles`. Read the copy
-that `@pathableai/react` resolves, not one the application may also have
-installed. Its entry point is `components/SKILL.md` inside that package. Run
-this from the application directory to print its path:
+are documented once, in the `@pathableai/styles` guidance. Read the copy
+`@pathableai/react` resolves, not one the application may also have installed:
+its entry point is `components/SKILL.md` in that package. To print its path,
+run this from the application directory:
 
 ```sh
 node -p "require.resolve('@pathableai/styles/components/SKILL.md', { paths: [require.resolve('@pathableai/react/package.json')] })"
@@ -198,12 +197,11 @@ You own:
 <!-- package: react -->
 
 The package owns what each component page lists under **Guarantees**,
-including its **React guarantees**: the markup each component renders, the
-classes on it, the IDs it generates and the label and ARIA references between
-them, and the look those classes give. For an interactive component, such as
-`Accordion`, it also owns the state and attributes its page lists under
-**Guarantees**, which is client code only in the parts the page names. It owns
-nothing else.
+including its **React guarantees**: the markup each component renders, its
+classes, the IDs it generates, the label and ARIA references between them, and
+the look those classes give. For an interactive component, such as
+`Accordion`, it also owns the state and attributes listed there, which is
+client code only in the parts the page names. It owns nothing else.
 
 You own:
 

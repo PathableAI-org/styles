@@ -6,7 +6,37 @@ implementations:
   styles:
     behaviour: static
     visibility: internal
+  react:
+    behaviour: interactive
+    visibility: public
 summary: A text field that filters a list of options and takes one of them.
+react:
+  export: ComboBox
+  props:
+    - name: label
+      description: The visible text of the field's label and the field's accessible name. It also names the status message, as "<label> results". Required.
+    - name: options
+      description: The text of each option, in the order shown, each unique. Required.
+    - name: id
+      description: The field's `id` is `<id>-input`, and the label's, list's and options' IDs derive from `id` too.
+    - name: name
+      description: The name the chosen option is sent with in a form.
+    - name: disabled
+      description: Disables the field and its buttons.
+    - name: defaultValue
+      description: The option chosen at first, when the field holds its own state. Not with `value`.
+    - name: value
+      description: The option chosen now, when your application holds the state, or `''` for none. Not with `defaultValue`.
+    - name: onValueChange
+      description: Called with the chosen option, or `''` when the choice is cleared.
+    - name: className
+      description: Utility classes added after the component classes on the input.
+    - name: ref
+      description: A ref to the input element.
+  client-only:
+    - list-open
+    - selected-list-open
+    - no-results
 accessibility:
   states:
     - id: list-open-input
@@ -103,10 +133,11 @@ accessibility:
 
 # Combo box
 
-A text field that filters a list of options and takes one of them. These styles
-are internal: no consumer applies their classes. How the list opens, filters and
-closes, how the arrow keys move through it and what is announced are specified
-with the React implementation later; the styles provide none of that behaviour.
+A text field that filters a list of options and takes one of them. Use it
+through the `@pathableai/react` `ComboBox`: the package ships the styles with
+the component, so no consumer applies its classes. The behaviour specification
+`combo-box.feature` states how the list opens, filters and closes, how the
+arrow keys move through it and what is announced.
 
 ## When to use
 
@@ -115,19 +146,46 @@ with the React implementation later; the styles provide none of that behaviour.
 
 ## Guarantees
 
-The field has a button that opens the list and, when it has `hidden` removed, a
-button that clears the value, each 44 pixels wide and at least 44 pixels high.
-A list with `hidden` is not shown. The option with `aria-selected="true"` is
-filled and ringed. A list with no match shows a message, and a disabled field
-and its button are dimmed.
+The field has a button that opens the list and, when a value is chosen, a button
+that clears it, each 44 pixels wide and at least 44 pixels high. A closed list
+is not shown. The active option is filled and ringed. A list with no match shows
+a message, and a disabled field and its button are dimmed.
+
+The server renders the field with its list closed. After the page hydrates, the
+field reaches three states that only the client part produces:
+
+- `list-open`: the list is open, with the first option active.
+- `selected-list-open`: the list is open after a choice, with the chosen option
+  active.
+- `no-results`: the typed text matches no option, and the list says so.
+
+The component also keeps the following, beside the specified behaviour:
+
+- It owns the chosen option, from `defaultValue` when uncontrolled, or reports
+  each change through `onValueChange` and shows `value` when controlled.
+- Typing filters the options to those that contain the typed text, in any case.
+- Leaving the field with text that is an option's text, in any case, chooses
+  that option.
+- Enter with the list closed and typed text in the field settles that text the
+  same way and does not submit the form; with nothing typed, Enter submits the
+  form as usual.
+- Text typed before the page hydrates is kept.
+- An uncontrolled field follows a reset of its form.
+- It generates the field's `role`, `type`, `autocomplete` and ARIA attributes
+  and the IDs derived from `id`, and drops those attributes, `hidden`, `list`
+  and `readOnly` when passed to it.
+- Client code is only in the internal part of `ComboBox` that renders the field,
+  its buttons, the list and the status message, because all of them change with
+  what is typed, chosen and open.
+
+<!-- behaviour -->
 
 <!-- accessibility -->
 
 ## The consumer owns
 
-- Opening, filtering and closing the list, choosing and clearing a value, and
-  keeping `aria-expanded`, `aria-activedescendant`, `aria-selected` and `hidden`
-  in step.
-- Moving through the options with the arrow keys, as they are not Tab stops.
-- The label, the option text, the status message and sending the value with a
-  form.
+- The label and the option text.
+- Keeping each option's text unique, and giving `value` as one of the options
+  or `''`.
+- The `id` of the field, unique on the page.
+- Validating the value in the form and on the server.

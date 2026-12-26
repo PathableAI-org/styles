@@ -1,0 +1,34 @@
+<!-- description: A file input that takes several files, before the reader chooses any. -->
+<label
+  class="pathable-label"
+  id="file-input-multiple-label"
+  for="file-input-multiple-input"
+  >Supporting documents</label
+>
+<span class="pathable-hint" id="file-input-multiple-hint">
+  Choose one or more files, such as a lease or a utility bill.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-multiple-label"
+  >
+    No files selected.
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag files here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-multiple-input"
+      type="file"
+      name="supportingDocuments"
+      multiple
+      aria-describedby="file-input-multiple-hint"
+    />
+  </div>
+</div>

@@ -1,0 +1,41 @@
+<!-- description: The input that accepts only PDFs and photos after the reader chose a text file. The file is refused, the field holds no file, the message says why, and the input is marked invalid and references the message. Only the client part reaches this state. -->
+<label
+  class="pathable-label"
+  id="file-input-invalid-file-type-label"
+  for="file-input-invalid-file-type-input"
+  >Proof of identity</label
+>
+<span class="pathable-hint" id="file-input-invalid-file-type-hint">
+  Upload a PDF, or a photo in JPG or PNG format.
+</span>
+<div class="pathable-file-input">
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-labelledby="file-input-invalid-file-type-label"
+  >
+    Error: This is not a valid file type.
+  </div>
+  <div class="pathable-file-input__target">
+    <div class="pathable-file-input__box"></div>
+    <div
+      class="pathable-file-input__accepted-files-message"
+      id="file-input-invalid-file-type-message"
+    >
+      Error: This is not a valid file type.
+    </div>
+    <div class="pathable-file-input__instructions" aria-hidden="true">
+      <span class="pathable-file-input__drag-text">Drag file here or</span>
+      <span class="pathable-file-input__choose">choose from folder</span>
+    </div>
+    <input
+      class="pathable-file-input__input"
+      id="file-input-invalid-file-type-input"
+      type="file"
+      name="proofOfIdentity"
+      accept=".pdf,.jpg,.png"
+      aria-invalid="true"
+      aria-describedby="file-input-invalid-file-type-message file-input-invalid-file-type-hint"
+    />
+  </div>
+</div>
