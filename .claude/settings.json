@@ -10,7 +10,8 @@
     }
   },
   "enabledPlugins": {
-    "pathable-engineering@pathable": true
+    "pathable-engineering@pathable": true,
+    "effect@pathable": true
   },
   "permissions": {
     "allow": [

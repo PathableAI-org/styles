@@ -27,6 +27,13 @@ rule wins.
 - `quick checks` never include a full Storybook suite or a full fixture or
   component-page run.
 
+## Effect code
+
+When your task touches Effect code, always load the `effect-lookup` skill
+before you write any, then `effect-v4`, `effect-schema` or `effect-testing`,
+whichever the work needs. Follow the
+[Effect conventions](../effect.md).
+
 ## Guardrail files
 
 - Change a file under the
