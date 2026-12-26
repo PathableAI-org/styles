@@ -565,7 +565,7 @@ use for it; its row says so.
 | Link                | Included (`link`)                                                         |
 | List                | Included (`list`)                                                         |
 | Memorable date      | Included (`memorable-date`)                                               |
-| Modal               | Excluded: defining behaviour needs JavaScript                             |
+| Modal               | Included (`modal`): interactive in React, internal in styles              |
 | Pagination          | Included (`pagination`)                                                   |
 | Process list        | Included (`process-list`)                                                 |
 | Prose               | Included (`prose`)                                                        |
