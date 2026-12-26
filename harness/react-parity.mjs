@@ -15,7 +15,8 @@
  * every ID, label and ARIA reference must resolve inside its own copy. IDs the
  * example writes itself as string-literal `id` attributes are the consumer's
  * choice: the two copies are compiled with them (and the literal references to
- * them) suffixed `-a` and `-b`; IDs a component renders stay checked.
+ * them, including an `id` property of an object literal in a JSX attribute's
+ * expression) suffixed `-a` and `-b`; IDs a component renders stay checked.
  *
  * React's static render hoists a `<link rel="preload" as="image">` to the
  * start of the markup for every `<img>` with a string `src`. That link is
@@ -74,8 +75,11 @@ function htmlAttributeName(name) {
  * attribute) suffixed `-<suffix>`, and every token equal to one of them in a
  * string-literal ID-reference attribute, and a `#<own id>` fragment in a
  * fragment attribute such as `href`, and in a state prop that names its own
- * IDs (a string literal or a list of string literals). References to other IDs stay as
- * written, so a dangling reference still fails.
+ * IDs (a string literal or a list of string literals). A string-literal value
+ * of an object-literal property named `id`, anywhere inside the expression of a
+ * JSX attribute (such as `sections={[{ id: 'apply' }]}`), is suffixed too when
+ * it equals an own ID. References to other IDs stay as written, so a dangling
+ * reference still fails.
  */
 export function suffixExampleIds(source, suffix) {
   const file = ts.createSourceFile(
@@ -86,6 +90,7 @@ export function suffixExampleIds(source, suffix) {
     ts.ScriptKind.TSX,
   )
   const attributes = []
+  const objectIds = []
   const visit = (node) => {
     if (
       ts.isJsxAttribute(node) &&
@@ -112,6 +117,14 @@ export function suffixExampleIds(source, suffix) {
           })
         }
       }
+    } else if (
+      ts.isPropertyAssignment(node) &&
+      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      node.name.text === 'id' &&
+      ts.isStringLiteral(node.initializer) &&
+      ts.findAncestor(node, ts.isJsxAttribute)
+    ) {
+      objectIds.push(node.initializer)
     }
     ts.forEachChild(node, visit)
   }
@@ -120,6 +133,18 @@ export function suffixExampleIds(source, suffix) {
     attributes.filter((a) => a.name === 'id').map((a) => a.literal.text),
   )
   const edits = []
+  const replace = (literal, value) => {
+    const start = literal.getStart(file)
+    const quote = source[start]
+    edits.push({
+      start,
+      end: literal.getEnd(),
+      text: `${quote}${value}${quote}`,
+    })
+  }
+  for (const literal of objectIds) {
+    if (own.has(literal.text)) replace(literal, `${literal.text}-${suffix}`)
+  }
   for (const { name, literal } of attributes) {
     let value
     if (name === 'id') {
@@ -141,13 +166,7 @@ export function suffixExampleIds(source, suffix) {
     } else {
       continue
     }
-    const start = literal.getStart(file)
-    const quote = source[start]
-    edits.push({
-      start,
-      end: literal.getEnd(),
-      text: `${quote}${value}${quote}`,
-    })
+    replace(literal, value)
   }
   let result = source
   for (const { start, end, text } of edits.sort((x, y) => y.start - x.start)) {
