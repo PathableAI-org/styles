@@ -1,0 +1,44 @@
+<!-- description: A closed date picker whose typed text is not a date, after the field lost focus. The label and input carry the error modifiers, the message follows the hint, and the input references both and is marked invalid. -->
+<label
+  class="pathable-label pathable-label--error"
+  for="date-picker-invalid-input"
+  >Appointment date</label
+>
+<span class="pathable-hint" id="date-picker-invalid-hint">mm/dd/yyyy</span>
+<span class="pathable-error-message" id="date-picker-invalid-error">
+  Enter a valid date.
+</span>
+<div class="pathable-date-picker">
+  <div class="pathable-date-picker__wrapper">
+    <input
+      class="pathable-input pathable-date-picker__external-input pathable-input--error"
+      id="date-picker-invalid-input"
+      type="text"
+      autocomplete="off"
+      aria-describedby="date-picker-invalid-hint date-picker-invalid-error"
+      value="13/45/2026"
+      aria-invalid="true"
+    />
+    <button
+      type="button"
+      class="pathable-date-picker__button"
+      aria-label="Toggle calendar"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="date-picker-invalid-calendar"
+    ></button>
+    <div
+      class="pathable-date-picker__calendar"
+      id="date-picker-invalid-calendar"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose date"
+      hidden
+    ></div>
+    <div
+      class="pathable-sr-only"
+      role="status"
+      aria-label="Calendar status"
+    ></div>
+  </div>
+</div>
