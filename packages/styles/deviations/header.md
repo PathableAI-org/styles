@@ -144,3 +144,14 @@ The [register guide](README.md) says how these entries are kept and numbered.
 - **Reason:** Inside `pathable-dark-background` the header's dark text would sit on the dark container.
 - **USWDS version:** 3.14.0
 - **Upstream:** `packages/usa-header/src/styles/_usa-header.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.
+
+## DEV-header-1: Header hover bar
+
+- **Component:** header
+- **Claim family:** text-contrast
+- **Override:** packages/styles/src/internal/header/_wrapper.scss
+- **USWDS does:** Draws the hover bar of the desktop primary links and buttons as a positioned pseudo-element with a background colour.
+- **PathAble changes:** The pseudo-element has no height or background, and its bottom border draws the bar; it looks the same.
+- **Reason:** With the pseudo-element's background a contrast checker cannot determine the colour behind a hovered item's text, so its contrast goes unchecked.
+- **USWDS version:** 3.14.0
+- **Upstream:** `packages/usa-header/src/styles/_usa-header.scss` in USWDS 3.14.0. No issue is filed; a person decides whether to file one.

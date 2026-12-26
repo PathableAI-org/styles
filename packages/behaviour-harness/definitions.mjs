@@ -73,6 +73,21 @@ async function button(page, name) {
   return found
 }
 
+/**
+ * The one button whose accessible name is exactly `name`, hidden or not: the
+ * panel steps read it, and an open drawer can hide the button that opened it.
+ * A step that acts on a button uses `button`, which refuses a hidden one.
+ */
+async function panelButton(page, name) {
+  const found = await namedElements(page, 'button', name)
+  assert.equal(
+    found.length,
+    1,
+    `expected exactly one button named "${name}", found ${found.length}`,
+  )
+  return found[0]
+}
+
 /** The one element with `role` whose accessible name is exactly `name`. */
 async function container(page, role, name) {
   const found = page.getByRole(role, { name, exact: true })
@@ -229,7 +244,7 @@ async function openPopup(page, role, name) {
 
 /** The one element the button named `name` controls through aria-controls. */
 async function panel(page, name) {
-  const control = await button(page, name)
+  const control = await panelButton(page, name)
   const ids = ((await control.getAttribute('aria-controls')) ?? '')
     .split(/\s+/)
     .filter(Boolean)
@@ -283,7 +298,7 @@ async function controlledPanels(page) {
 }
 
 async function expanded(page, name) {
-  const control = await button(page, name)
+  const control = await panelButton(page, name)
   return control.getAttribute('aria-expanded')
 }
 
@@ -841,7 +856,7 @@ export const definitions = {
       await page.mouse.click(1, 1)
       return
     }
-    const control = await (await button(page, name)).elementHandle()
+    const control = await (await panelButton(page, name)).elementHandle()
     const controlled = await (await panel(page, name)).elementHandle()
     const elements = await page.evaluateHandle(
       (both) => both,

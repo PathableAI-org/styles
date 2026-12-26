@@ -19,17 +19,21 @@ Feature: Header
   - U.S. Web Design System, Header:
     https://designsystem.digital.gov/components/header/
 
+  USWDS closes the drawer and any submenu when a link is followed, and this
+  specification does the same.
+
   Deviations from the references, each with its reason:
   - The open drawer is not a dialog. It keeps focus inside it and closes
     with Escape, as the Authoring Practices' modal dialog does, but it stays
     the "Primary navigation" landmark with no dialog role or aria-modal, as
     in USWDS, so the navigation reads the same at every width.
-  - Escape closes only the innermost open part: an open submenu first, then
-    the drawer. USWDS closes both at once, which leaves a keyboard user
-    outside the submenu they were in.
+  - Escape closes only the innermost open part that holds focus: an open
+    submenu when focus is in it or on its button, otherwise the open
+    drawer. USWDS closes both at once, which leaves a keyboard user outside
+    the submenu they were in.
   - The drawer, the overlay and the page take no class when the drawer
-    opens, as they do in USWDS. The menu button's aria-expanded holds the
-    state, and the styles key on it.
+    opens, unlike USWDS, which adds classes to them. The menu button's
+    aria-expanded holds the state, and the styles key on it.
   - The page behind the open drawer is out of reach by inert, not by
     aria-hidden and a data attribute on each element. That page is outside
     the header, so no step observes it; the "Focus stays inside the open
@@ -37,9 +41,6 @@ Feature: Header
   - No arrow key, Home or End moves between the top-level items or the
     submenu links. The Authoring Practices' disclosure navigation menu makes
     them optional and USWDS has none; Tab and Shift+Tab reach every item.
-  - Following a navigation link is not specified. USWDS closes the drawer and
-    any submenu when a link is pressed; the links leave the page, so no later
-    state remains to observe.
   - Resizing the page from narrow to wide does not appear in a scenario.
     USWDS closes the drawer when its close button stops being shown; no step
     resizes a rendered page.
@@ -118,6 +119,13 @@ Feature: Header
     Then the "Care team" panel is collapsed
     And the "Care team" panel is hidden
 
+  Scenario: Following a link in a submenu closes it
+    Given the "basic" example
+    When I press the "Care team" button
+    And I follow the "Care team roster" link
+    Then the "Care team" panel is collapsed
+    And the "Care team" panel is hidden
+
   Scenario: The menu button opens the drawer and moves focus to its close button
     Given the "basic" example at a narrow viewport
     Then the "Menu" panel is collapsed
@@ -166,13 +174,20 @@ Feature: Header
     And the "Menu" panel is hidden
     And focus is on the "Menu" button
 
+  Scenario: Following a link in the drawer closes it
+    Given the "basic" example at a narrow viewport
+    When I press the "Menu" button
+    And I follow the "Help" link
+    Then the "Menu" panel is collapsed
+    And the "Menu" panel is hidden
+
   @invariant
   Scenario: Every button names an existing panel
     Then every button names an existing panel
 
   @invariant
-  Scenario: The basic header's submenu is visible exactly when it is expanded
-    Given the "basic" example
+  Scenario: The extended header's submenu is visible exactly when it is expanded
+    Given the "extended" example
     Then the "Care team" panel is visible exactly when its button is expanded
     And the "Care team" panel has hidden exactly when its button is collapsed
 

@@ -1,10 +1,11 @@
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Header, type HeaderProps } from '../Header'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
 })
 
 // jsdom applies no stylesheet, so the menu button counts as rendered and the
@@ -87,6 +88,28 @@ describe('Header', () => {
     expect(document.activeElement).toBe(button('Menu'))
   })
 
+  it.each([
+    [
+      'Escape',
+      () => fireEvent.keyDown(button('Close menu'), { key: 'Escape' }),
+    ],
+    ['a press outside', () => fireEvent.click(screen.getByRole('main'))],
+  ])(
+    'returns focus to the menu button after %s closes the menu',
+    (_, close) => {
+      render(
+        <>
+          <Header {...base} />
+          <main>Today</main>
+        </>,
+      )
+      fireEvent.click(button('Menu'))
+      close()
+      expect(expanded('Menu')).toBe('false')
+      expect(document.activeElement).toBe(button('Menu'))
+    },
+  )
+
   it('moves no focus when it loads with the menu open', () => {
     render(<Header {...base} defaultMenuOpen />)
     expect(document.activeElement).toBe(document.body)
@@ -97,6 +120,55 @@ describe('Header', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Care team roster' }))
     expect(expanded('Care team')).toBe('false')
     expect(expanded('Menu')).toBe('false')
+  })
+
+  it.each([
+    ['meta', { metaKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['a non-primary button', { button: 1 }],
+  ])('keeps both open when a link is clicked with %s', (_, init) => {
+    render(<Header {...base} defaultOpenSubmenu="care" defaultMenuOpen />)
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Care team roster' }),
+      init,
+    )
+    expect(expanded('Care team')).toBe('true')
+    expect(expanded('Menu')).toBe('true')
+  })
+
+  it('closes the open menu when the page widens past the drawer', () => {
+    const onMenuOpenChange = vi.fn()
+    render(<Header {...base} onMenuOpenChange={onMenuOpenChange} />)
+    fireEvent.click(button('Menu'))
+    const menu = button('Menu')
+    const computed = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      element === menu
+        ? ({ display: 'none' } as CSSStyleDeclaration)
+        : computed(element),
+    )
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    expect(onMenuOpenChange).toHaveBeenLastCalledWith(false)
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('leaves an Escape in the search field alone with a submenu open', () => {
+    render(
+      <Header
+        {...base}
+        defaultOpenSubmenu="care"
+        search={{ label: 'Search participants', name: 'search' }}
+      />,
+    )
+    const notPrevented = fireEvent.keyDown(screen.getByRole('searchbox'), {
+      key: 'Escape',
+    })
+    expect(notPrevented).toBe(true)
+    expect(expanded('Care team')).toBe('true')
   })
 
   it('drops the generated attributes passed despite the types', () => {

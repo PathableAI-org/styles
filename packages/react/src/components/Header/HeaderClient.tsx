@@ -164,7 +164,9 @@ export function HeaderClient({
   }, [isMenuOpen])
 
   // Opening the drawer moves focus to its close button, and closing it returns
-  // focus to the menu button. Nothing moves focus when the page loads.
+  // focus to the menu button. Nothing moves focus when the page loads. The menu
+  // button is hidden under the open drawer, so it takes focus only here, once
+  // the closed state is in the document.
   useLayoutEffect(() => {
     if (wasMenuOpen.current === isMenuOpen) return
     wasMenuOpen.current = isMenuOpen
@@ -222,10 +224,17 @@ export function HeaderClient({
     const header = nav?.closest<HTMLElement>('.pathable-header')
     if (!nav || !header) return
 
-    // Escape closes the innermost open part: the submenu, then the drawer.
+    // Escape from the open submenu or its button closes the submenu; from
+    // anywhere else in the header it closes the drawer, and is otherwise left
+    // alone, as in the search field.
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (openId !== null) {
+      const target = event.target as Element
+      const inSubmenu =
+        openId !== null &&
+        (target.closest(`[aria-controls="${openId}"]`) !== null ||
+          document.getElementById(openId)?.contains(target) === true)
+      if (inSubmenu) {
         focusToggle(nav, openId)
         setOpenKey(null)
       } else if (isMenuOpen && isDrawerWidth(menuButtonRef.current)) {
@@ -326,7 +335,10 @@ export function HeaderClient({
       {items.map((item, index) => {
         if (item.key === undefined) {
           return (
-            <li key={index} className="pathable-header__primary-item">
+            <li
+              key={`link-${String(index)}`}
+              className="pathable-header__primary-item"
+            >
               <a className="pathable-header__link" href={item.href}>
                 <span>{item.label}</span>
               </a>
@@ -336,7 +348,10 @@ export function HeaderClient({
         const panelId = submenuId(index)
         const open = index === openIndex
         return (
-          <li key={item.key} className="pathable-header__primary-item">
+          <li
+            key={`submenu-${item.key}`}
+            className="pathable-header__primary-item"
+          >
             <button
               type="button"
               className="pathable-header__toggle"
