@@ -75,7 +75,7 @@ export type DatePickerProps = Omit<
     /**
      * The error message shown while the field is flagged: it has lost focus
      * with text that is not a date it allows. Defaults to
-     * "Enter a valid date as mm/dd/yyyy."
+     * "Enter a valid date."
      */
     invalidMessage?: string
     /** Utility classes added after the component classes on the input. */
@@ -118,7 +118,7 @@ export function DatePicker(props: DatePickerProps) {
       minDate={minDate}
       maxDate={maxDate}
       // An empty message would leave the error without text.
-      invalidMessage={invalidMessage || 'Enter a valid date as mm/dd/yyyy.'}
+      invalidMessage={invalidMessage || 'Enter a valid date.'}
       ref={ref}
     />
   )

@@ -215,7 +215,7 @@ describe('DatePicker', () => {
   )
 
   it.each([
-    [undefined, 'Enter a valid date as mm/dd/yyyy.'],
+    [undefined, 'Enter a valid date.'],
     ['Enter the appointment date.', 'Enter the appointment date.'],
   ])(
     'shows a flagged date in error, with invalidMessage %s',

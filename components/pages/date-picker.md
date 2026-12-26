@@ -32,7 +32,7 @@ react:
     - name: maxDate
       description: The last date that can be chosen, as `YYYY-MM-DD`.
     - name: invalidMessage
-      description: The error message shown while the field is flagged as not holding a date it allows. Defaults to "Enter a valid date as mm/dd/yyyy."
+      description: The error message shown while the field is flagged as not holding a date it allows. Defaults to "Enter a valid date."
     - name: className
       description: Utility classes added after the component classes on the input.
     - name: ref
