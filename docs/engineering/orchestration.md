@@ -89,9 +89,10 @@ could not be committed, and every fix round paid it again for a one-word prose
 fix. So a check pass runs in stages: checks that need no build, then the builds
 and package checks, then the browser suites, and last the React behaviour
 walks. The walks run alone because they read the Storybook build and use every
-vCPU, and last because they take the longest: 44 minutes for 94 tests on 4
-workers and 4 vCPUs, against 3 hours on 1 worker (measured 2026-12-26, #1633).
-A failed stage stops the pass, independent checks in a stage run at once, and
+vCPU, and last because they take the longest: 44 minutes on 4 workers and 4
+vCPUs, against 3 hours on 1 worker (measured on the 94 tests of the pull
+request #1613 branch, 2026-12-26; the count grows with each component). A
+failed stage stops the pass, independent checks in a stage run at once, and
 once a full pass is green a fix round runs only the checks routed for the fix
 diff, carrying the rest forward. Stages only sort the checks the routing
 chooses; they never add or drop one. The profile's `checks.stages` lists them,

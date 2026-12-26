@@ -199,10 +199,12 @@ route `checks` and `stages` for the paths changed since that full pass's
 commit, as the shared skill's scoped fix rounds say, and carry the other
 checks' results forward. A tier's check from Evidence by tier runs in a fix
 round only when those paths route it, by its `AGENTS.md` row or, with no
-row, by the condition its item names, as that section says. A fix that touches only Markdown guidance therefore routes only
-`pnpm lint` and re-runs no browser suite. Run a full pass again
-after merging `origin/main` in, or when the branch changes the stages or the
-routing.
+row, by the condition its item names, as that section says. A fix that touches
+only Markdown guidance therefore routes only `pnpm lint` and re-runs no browser
+suite, unless an `AGENTS.md` row lists its path: a Markdown file in
+`packages/behaviour-harness/`, for example, routes the React behaviour walks.
+Run a full pass again after merging `origin/main` in, or when the branch
+changes the stages or the routing.
 
 `tamper` is the tamper flag, sent on every check request, fix rounds
 included, always with the branch's base, and never listed in `checks`. The
