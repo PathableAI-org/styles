@@ -561,7 +561,7 @@ use for it; its row says so.
 | Icon                | Included (`icon`)                                                         |
 | Icon list           | Included (`icon-list`)                                                    |
 | Identifier          | Excluded for product fit: static, but a federal agency identity pattern   |
-| In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
+| In-page navigation  | Included (`in-page-navigation`): interactive in React, internal in styles |
 | Input mask          | Included (`input-mask`): interactive in React, internal in styles         |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
 | Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
