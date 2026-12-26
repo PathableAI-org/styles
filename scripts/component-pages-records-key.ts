@@ -133,17 +133,23 @@ export const program = Command.run(command, { version: KEY_VERSION }).pipe(
   Effect.provide(cli),
 )
 
+/**
+ * The program as run from the command line, before its services: errors that
+ * `effect/cli` has not already reported go to standard error.
+ */
+export const main = program.pipe(
+  Effect.tapCause((cause) =>
+    Runtime.getErrorReported(Cause.squash(cause))
+      ? Effect.logError(cause)
+      : Effect.void,
+  ),
+  Effect.provideService(Logger.LogToStderr, true),
+)
+
 // Not `import.meta.main`: the root's engines allow Node 24.0 and 24.1, which
 // lack it, and there the program would print nothing and exit 0.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  program.pipe(
-    // Errors that `effect/cli` has not already reported go to standard error.
-    Effect.tapCause((cause) =>
-      Runtime.getErrorReported(Cause.squash(cause))
-        ? Effect.logError(cause)
-        : Effect.void,
-    ),
-    Effect.provideService(Logger.LogToStderr, true),
+  main.pipe(
     Effect.provide(Layer.mergeAll(Git.layer, NodeServices.layer)),
     NodeRuntime.runMain({ disableErrorReporting: true }),
   )

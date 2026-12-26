@@ -16,6 +16,7 @@ import { ChildProcessSpawner } from 'effect/process'
 
 import {
   isRecordInput,
+  main,
   program,
   recordsKey,
 } from './component-pages-records-key.ts'
@@ -147,6 +148,46 @@ describe('component page records cache key', () => {
       assert.strictEqual(error._tag, 'GitCommandError')
       assert.include(error.message, 'git ls-files --stage -z')
       assert.deepStrictEqual(yield* TestConsole.logLines, [])
+    }),
+  )
+
+  it.effect('writes a git failure to standard error and no output', () =>
+    Effect.gen(function* () {
+      yield* main.pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            cliLayer([]),
+            Git.layerTest({
+              [stagedArguments]: { exitCode: 128, stderr: 'not a repository' },
+            }),
+          ),
+        ),
+        Effect.flip,
+      )
+      assert.include(
+        (yield* TestConsole.errorLines).join('\n'),
+        'git ls-files --stage -z',
+      )
+      assert.deepStrictEqual(yield* TestConsole.logLines, [])
+    }),
+  )
+
+  it.effect('writes only the key when the program succeeds', () =>
+    Effect.gen(function* () {
+      const staged = entry('1'.repeat(40), 'packages/styles/src/a.scss')
+      yield* main.pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            cliLayer([]),
+            Git.layerTest({ [stagedArguments]: `${staged}\0` }),
+          ),
+        ),
+      )
+      // sha256 of the entry and a newline, computed outside the program.
+      assert.deepStrictEqual(yield* TestConsole.logLines, [
+        'component-pages-records-v1-95eab66d4370eb4962aa394b4bd9b6455033050f25d7606b9cbfc1a4145423fe',
+      ])
+      assert.deepStrictEqual(yield* TestConsole.errorLines, [])
     }),
   )
 
