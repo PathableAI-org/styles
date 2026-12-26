@@ -9,9 +9,9 @@ disallowWorkspaceCycles: true
 # The Effect toolchain moves together, at exact versions.
 catalog:
   '@effect/language-service': 0.87.5
-  '@effect/platform-node': 4.2.1
-  '@effect/vitest': 4.2.1
-  effect: 4.2.1
+  '@effect/platform-node': 4.2.2
+  '@effect/vitest': 4.2.2
+  effect: 4.2.2
   vitest: 5.1.2
 allowBuilds:
   '@parcel/watcher': true
