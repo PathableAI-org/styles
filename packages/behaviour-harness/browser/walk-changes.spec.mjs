@@ -3,7 +3,7 @@ import { createAxeChecker } from '../a11y.mjs'
 import { loadFeature } from '../feature.mjs'
 import { createRunner } from '../runner.mjs'
 import { defineTarget } from '../target.mjs'
-import { walkFeature } from '../walk.mjs'
+import { actionAlphabet, walkFeature } from '../walk.mjs'
 import { withFault } from './plant-fault.mjs'
 
 // Self-tests of what a feature adds to its walks: Escape, dialog openers,
@@ -260,6 +260,35 @@ test('W4: an example named at a narrow viewport is walked there, with its alphab
   expect(failures[0]).toContain('1. I press the "Menu" button')
   expect(failures[0]).toContain('2. I press the "Care" button')
   expect(await walk(page, broken, ['the "Page" example'], PANELS)).toEqual([])
+})
+
+// The disclosure with its button's text uppercased by CSS, as a utility does,
+// by a class rule that is itself !important.
+function uppercaseDisclosure() {
+  document.body.innerHTML = `<style>.caps { text-transform: uppercase !important }</style>
+  <main>
+    <button type="button" class="caps" aria-expanded="false" aria-controls="list">Languages</button>
+    <ul id="list" hidden><li>Deutsch</li></ul>
+  </main>`
+  const button = document.querySelector('button')
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true'
+    button.setAttribute('aria-expanded', String(open))
+    document.querySelector('#list').hidden = !open
+  })
+}
+
+test('a walk names a button that CSS uppercases as the press step finds it', async ({
+  page,
+}) => {
+  const working = target(uppercaseDisclosure)
+  await working.examples.Page(page)
+  const alphabet = await actionAlphabet(page)
+  expect(alphabet).toContain('I press the "Languages" button')
+  const presses = page.getByRole('button', { name: 'Languages', exact: true })
+  await expect(presses).toHaveCount(1)
+  await expect(page.locator('button')).toHaveCSS('text-transform', 'uppercase')
+  expect(await walk(page, working, ['I press Tab'], PANELS)).toEqual([])
 })
 
 function listbox() {
