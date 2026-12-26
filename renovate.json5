@@ -164,5 +164,17 @@
       matchUpdateTypes: ['major'],
       enabled: false,
     },
+    {
+      description: 'The Effect toolchain moves together: the packages share peer ranges. Last, so no earlier group overrides it.',
+      matchManagers: ['npm'],
+      matchPackageNames: [
+        'effect',
+        '@effect/platform-node',
+        '@effect/vitest',
+        '@effect/language-service',
+      ],
+      groupName: 'effect',
+      groupSlug: 'effect',
+    },
   ],
 }

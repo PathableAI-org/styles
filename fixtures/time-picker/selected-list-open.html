@@ -1,0 +1,125 @@
+<!-- description: The list opened again after a choice, with the chosen time active. -->
+<label
+  class="pathable-label"
+  id="time-picker-selected-list-open-label"
+  for="time-picker-selected-list-open-input"
+  >Appointment time</label
+>
+<span class="pathable-hint" id="time-picker-selected-list-open-hint"
+  >hh:mm am or pm</span
+>
+<div class="pathable-time-picker">
+  <input
+    class="pathable-time-picker__input"
+    id="time-picker-selected-list-open-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="time-picker-selected-list-open-list"
+    aria-describedby="time-picker-selected-list-open-hint"
+    autocomplete="off"
+    aria-activedescendant="time-picker-selected-list-open-option-100-pm"
+    value="1:00pm"
+  />
+  <button
+    type="button"
+    class="pathable-time-picker__clear-input"
+    aria-label="Clear the select contents"
+  ></button>
+  <span class="pathable-time-picker__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-time-picker__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="true"
+    aria-controls="time-picker-selected-list-open-list"
+  ></button>
+  <ul
+    class="pathable-time-picker__list"
+    id="time-picker-selected-list-open-list"
+    role="listbox"
+    aria-labelledby="time-picker-selected-list-open-label"
+    tabindex="-1"
+  >
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-900-am"
+      role="option"
+      aria-selected="false"
+    >
+      9:00am
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-1000-am"
+      role="option"
+      aria-selected="false"
+    >
+      10:00am
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-1100-am"
+      role="option"
+      aria-selected="false"
+    >
+      11:00am
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-1200-pm"
+      role="option"
+      aria-selected="false"
+    >
+      12:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-100-pm"
+      role="option"
+      aria-selected="true"
+    >
+      1:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-200-pm"
+      role="option"
+      aria-selected="false"
+    >
+      2:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-300-pm"
+      role="option"
+      aria-selected="false"
+    >
+      3:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-400-pm"
+      role="option"
+      aria-selected="false"
+    >
+      4:00pm
+    </li>
+    <li
+      class="pathable-time-picker__list-option"
+      id="time-picker-selected-list-open-option-500-pm"
+      role="option"
+      aria-selected="false"
+    >
+      5:00pm
+    </li>
+  </ul>
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-label="Appointment time results"
+  >
+    9 results available.
+  </div>
+</div>

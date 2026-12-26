@@ -79,6 +79,7 @@ jobs:
               - 'scripts/**'
               - '*.js'
               - '*.mjs'
+              - '*.ts'
               - '*.cjs'
               - 'eslint.config.js'
               - '**/tsconfig*.json'
@@ -465,6 +466,36 @@ jobs:
         with:
           path: .prettiercache
           key: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
+
+  # The Vitest suites of the repository tooling. CI result does not list this
+  # job, but JS lint already runs the same commands through the root
+  # test:tooling script.
+  tooling-tests:
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    name: Tooling tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Root tooling tests
+        run: pnpm exec vitest run
+      - name: Tooling workspace tests
+        run: pnpm --filter @pathableai/tooling test
+
+  # TypeScript and the Effect language service on the tooling TypeScript. CI
+  # result does not list this job, but JS lint already runs the same commands
+  # through the root typecheck script.
+  tooling-typecheck:
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    name: Tooling typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Tooling typecheck
+        run: pnpm typecheck:tooling
 
   # Renders every React example and compares it with its HTML fixture, and
   # checks that it is server-safe and imports the CSS it needs. It builds both

@@ -561,7 +561,7 @@ use for it; its row says so.
 | Icon                | Included (`icon`)                                                         |
 | Icon list           | Included (`icon-list`)                                                    |
 | Identifier          | Excluded for product fit: static, but a federal agency identity pattern   |
-| In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
+| In-page navigation  | Included (`in-page-navigation`): interactive in React, internal in styles |
 | Input mask          | Included (`input-mask`): interactive in React, internal in styles         |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
 | Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
@@ -583,7 +583,7 @@ use for it; its row says so.
 | Table               | Included (`table`)                                                        |
 | Tag                 | Included (`tag`)                                                          |
 | Text input          | Included (`text-input`, which also covers the textarea)                   |
-| Time picker         | Excluded: defining behaviour needs JavaScript                             |
+| Time picker         | Included (`time-picker`): interactive in React, internal in styles        |
 | Tooltip             | Included (`tooltip`): interactive in React, internal in styles            |
 | Typography          | Foundation, not a component: tokens and the prose and list pages cover it |
 | Validation          | Included (`validation`): interactive in React, internal in styles         |
