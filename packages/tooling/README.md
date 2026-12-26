@@ -46,7 +46,8 @@ authentication `gh` already has.
 
 - `api(path, schema, { method, fields })` runs `gh api` and decodes the JSON it
   prints with an Effect `Schema`. Fields are sent as strings. `gh` sends `GET`,
-  or `POST` when there are fields.
+  or `POST` when there are fields. When `gh` prints nothing, as for 204 No
+  Content, the schema decodes `undefined`, so use `Schema.Void`.
 
 A failure is `GitHubCliProcessError`, `GitHubCliCommandError`,
 `GitHubCliInvalidJson` or `GitHubCliDecodeError`. `GitHubCli.layer` runs the

@@ -1,13 +1,15 @@
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Effect, Layer, Predicate, Ref, Schema, Sink, Stream } from 'effect'
-import { ChildProcessSpawner } from 'effect/process'
+import { Effect, Layer, Ref, Schema } from 'effect'
+import type { ChildProcess } from 'effect/process'
 import { GitHubCli } from './github-cli.ts'
+import { testSpawner } from './process.ts'
 
 const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String })
 
 const responses = {
   'api repos/o/r/issues/1': '{"number":1,"title":"Synthetic","extra":true}',
   'api text': 'not json',
+  'api repos/o/r/labels/x --method DELETE': '',
   'api wrong': '{"number":"one"}',
   'api missing': {
     exitCode: 1,
@@ -25,6 +27,28 @@ describe('GitHubCli', () => {
           number: 1,
           title: 'Synthetic',
         })
+      }),
+    )
+
+    it.effect('decodes an empty response as undefined', () =>
+      Effect.gen(function* () {
+        const github = yield* GitHubCli
+        assert.strictEqual(
+          yield* github.api('repos/o/r/labels/x', Schema.Undefined, {
+            method: 'DELETE',
+          }),
+          undefined,
+        )
+      }),
+    )
+
+    it.effect('fails on an empty response the schema does not accept', () =>
+      Effect.gen(function* () {
+        const github = yield* GitHubCli
+        const error = yield* Effect.flip(
+          github.api('repos/o/r/labels/x', Issue, { method: 'DELETE' }),
+        )
+        assert.strictEqual(error._tag, 'GitHubCliDecodeError')
       }),
     )
 
@@ -58,41 +82,16 @@ describe('GitHubCli', () => {
 
   it.effect('passes the method and fields to gh as literal strings', () =>
     Effect.gen(function* () {
-      const seen = yield* Ref.make<
-        ReadonlyArray<readonly [string, ReadonlyArray<string>]>
-      >([])
-      const spawner = Layer.succeed(
-        ChildProcessSpawner.ChildProcessSpawner,
-        ChildProcessSpawner.make((command) =>
-          Effect.gen(function* () {
-            if (command._tag === 'StandardCommand') {
-              yield* Ref.update(seen, (all) => [
-                ...all,
-                [
-                  command.command,
-                  command.args.filter(Predicate.isString),
-                ] as const,
-              ])
-            }
-            return ChildProcessSpawner.makeHandle({
-              pid: ChildProcessSpawner.ProcessId(1),
-              exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
-              exitStatus: Effect.succeed({
-                _tag: 'Exited',
-                code: ChildProcessSpawner.ExitCode(0),
-              }),
-              isRunning: Effect.succeed(false),
-              kill: () => Effect.void,
-              stdin: Sink.drain,
-              stdout: Stream.make(new TextEncoder().encode('{}')),
-              stderr: Stream.empty,
-              all: Stream.empty,
-              getInputFd: () => Sink.drain,
-              getOutputFd: () => Stream.empty,
-              unref: Effect.succeed(Effect.void),
-            })
-          }),
-        ),
+      const seen = yield* Ref.make<ReadonlyArray<ChildProcess.StandardCommand>>(
+        [],
+      )
+      const spawner = testSpawner(
+        'gh',
+        {
+          'api repos/o/r/issues --method PATCH --raw-field title=@not-a-file --raw-field state=closed':
+            '{}',
+        },
+        (command) => Ref.update(seen, (all) => [...all, command]),
       )
       yield* GitHubCli.use((github) =>
         github.api('repos/o/r/issues', Schema.Struct({}), {
@@ -100,7 +99,11 @@ describe('GitHubCli', () => {
           fields: { title: '@not-a-file', state: 'closed' },
         }),
       ).pipe(Effect.provide(GitHubCli.layerNoDeps.pipe(Layer.provide(spawner))))
-      assert.deepStrictEqual(yield* Ref.get(seen), [
+      const commands = (yield* Ref.get(seen)).map((command) => [
+        command.command,
+        command.args,
+      ])
+      assert.deepStrictEqual(commands, [
         [
           'gh',
           [

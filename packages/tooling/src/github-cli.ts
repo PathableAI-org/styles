@@ -69,7 +69,11 @@ export type GitHubCliTestResponse = TestResponse
 export class GitHubCli extends Context.Service<
   GitHubCli,
   {
-    /** Runs `gh api <path>` and decodes the JSON it prints. */
+    /**
+     * Runs `gh api <path>` and decodes the JSON it prints. When it prints
+     * nothing or only whitespace, as for 204 No Content, the schema decodes
+     * `undefined`.
+     */
     readonly api: <A>(
       path: string,
       schema: Schema.Decoder<A>,
@@ -118,7 +122,8 @@ export class GitHubCli extends Context.Service<
         ]
         const stdout = yield* run(args)
         const json = yield* Effect.try({
-          try: (): unknown => JSON.parse(stdout),
+          try: (): unknown =>
+            stdout.trim() === '' ? undefined : JSON.parse(stdout),
           catch: (cause) => new GitHubCliInvalidJson({ args, cause }),
         })
         return yield* Schema.decodeUnknownEffect(schema)(json).pipe(

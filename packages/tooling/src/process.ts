@@ -33,15 +33,20 @@ export const runToExit = Effect.fnUntraced(function* (
 
 /**
  * Starts no process: answers the arguments of `program`, joined with spaces,
- * from `responses`.
+ * from `responses`. `onSpawn` sees each command first, so a test can record it.
  */
 export const testSpawner = (
   program: string,
   responses: Readonly<Record<string, TestResponse>>,
+  onSpawn: (
+    command: ChildProcess.StandardCommand,
+  ) => Effect.Effect<void> = () => Effect.void,
 ): Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> =>
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make((spawned) => {
+      const seen =
+        spawned._tag === 'StandardCommand' ? onSpawn(spawned) : Effect.void
       const key =
         spawned._tag === 'StandardCommand'
           ? spawned.args.filter(Predicate.isString).join(' ')
@@ -50,7 +55,7 @@ export const testSpawner = (
         ? responses[key]
         : undefined
       if (response === undefined) {
-        return Effect.fail(
+        const missing = Effect.fail(
           PlatformError.systemError({
             _tag: 'NotFound',
             module: 'ChildProcess',
@@ -58,6 +63,7 @@ export const testSpawner = (
             description: `no test response for \`${program} ${key}\``,
           }),
         )
+        return Effect.andThen(seen, missing)
       }
       const result =
         typeof response === 'string'
@@ -66,7 +72,8 @@ export const testSpawner = (
       const code = ChildProcessSpawner.ExitCode(result.exitCode)
       const encode = (value: string) =>
         Stream.succeed(new TextEncoder().encode(value))
-      return Effect.succeed(
+      return Effect.as(
+        seen,
         ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
           exitCode: Effect.succeed(code),

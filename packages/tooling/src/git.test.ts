@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node'
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Effect, FileSystem, Layer, Predicate, Ref, Sink, Stream } from 'effect'
-import { ChildProcessSpawner } from 'effect/process'
+import { Effect, FileSystem, Layer, Ref } from 'effect'
+import type { ChildProcess } from 'effect/process'
 import { Git } from './git.ts'
+import { testSpawner } from './process.ts'
 
 const responses = {
   'rev-parse HEAD': 'abc123\n',
@@ -62,51 +63,49 @@ describe('Git', () => {
 
   it.effect('runs git in the given directory', () =>
     Effect.gen(function* () {
-      const seen = yield* Ref.make<
-        ReadonlyArray<
-          readonly [string, ReadonlyArray<string>, string | undefined]
-        >
-      >([])
-      const spawner = Layer.succeed(
-        ChildProcessSpawner.ChildProcessSpawner,
-        ChildProcessSpawner.make((command) =>
-          Effect.gen(function* () {
-            if (command._tag === 'StandardCommand') {
-              yield* Ref.update(seen, (all) => [
-                ...all,
-                [
-                  command.command,
-                  command.args.filter(Predicate.isString),
-                  command.options.cwd,
-                ] as const,
-              ])
-            }
-            return ChildProcessSpawner.makeHandle({
-              pid: ChildProcessSpawner.ProcessId(1),
-              exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
-              exitStatus: Effect.succeed({
-                _tag: 'Exited',
-                code: ChildProcessSpawner.ExitCode(0),
-              }),
-              isRunning: Effect.succeed(false),
-              kill: () => Effect.void,
-              stdin: Sink.drain,
-              stdout: Stream.empty,
-              stderr: Stream.empty,
-              all: Stream.empty,
-              getInputFd: () => Sink.drain,
-              getOutputFd: () => Stream.empty,
-              unref: Effect.succeed(Effect.void),
-            })
-          }),
-        ),
+      const seen = yield* Ref.make<ReadonlyArray<ChildProcess.StandardCommand>>(
+        [],
+      )
+      const spawner = testSpawner('git', { status: '' }, (command) =>
+        Ref.update(seen, (all) => [...all, command]),
       )
       yield* Git.use((git) => git.run('/somewhere', ['status'])).pipe(
         Effect.provide(Git.layerNoDeps.pipe(Layer.provide(spawner))),
       )
-      assert.deepStrictEqual(yield* Ref.get(seen), [
-        ['git', ['status'], '/somewhere'],
+      assert.deepStrictEqual(
+        (yield* Ref.get(seen)).map((command) => [
+          command.command,
+          command.args,
+          command.options.cwd,
+        ]),
+        [['git', ['status'], '/somewhere']],
+      )
+    }),
+  )
+
+  it.effect('unsets the variables that would choose another repository', () =>
+    Effect.gen(function* () {
+      const seen = yield* Ref.make<ReadonlyArray<ChildProcess.StandardCommand>>(
+        [],
+      )
+      const spawner = testSpawner('git', { status: '' }, (command) =>
+        Ref.update(seen, (all) => [...all, command]),
+      )
+      yield* Git.use((git) => git.run('/somewhere', ['status'])).pipe(
+        Effect.provide(Git.layerNoDeps.pipe(Layer.provide(spawner))),
+      )
+      const [command] = yield* Ref.get(seen)
+      const env = command?.options.env ?? {}
+      // Each name is present and undefined, which removes it from the child.
+      assert.deepStrictEqual(Object.keys(env).sort(), [
+        'GIT_COMMON_DIR',
+        'GIT_DIR',
+        'GIT_INDEX_FILE',
+        'GIT_OBJECT_DIRECTORY',
+        'GIT_WORK_TREE',
       ])
+      assert.isTrue(Object.values(env).every((value) => value === undefined))
+      assert.strictEqual(command?.options.extendEnv, true)
     }),
   )
 
