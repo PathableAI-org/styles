@@ -79,6 +79,7 @@ jobs:
               - 'scripts/**'
               - '*.js'
               - '*.mjs'
+              - '*.ts'
               - '*.cjs'
               - 'eslint.config.js'
               - '**/tsconfig*.json'
@@ -466,8 +467,9 @@ jobs:
           path: .prettiercache
           key: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
 
-  # The Vitest suites of the repository tooling. CI result does not require
-  # this job yet.
+  # The Vitest suites of the repository tooling. CI result does not list this
+  # job, but JS lint already runs the same commands through the root
+  # test:tooling script.
   tooling-tests:
     needs: changes
     if: needs.changes.outputs.js == 'true'
@@ -482,7 +484,8 @@ jobs:
         run: pnpm --filter @pathableai/tooling test
 
   # TypeScript and the Effect language service on the tooling TypeScript. CI
-  # result does not require this job yet.
+  # result does not list this job, but JS lint already runs the same commands
+  # through the root typecheck script.
   tooling-typecheck:
     needs: changes
     if: needs.changes.outputs.js == 'true'

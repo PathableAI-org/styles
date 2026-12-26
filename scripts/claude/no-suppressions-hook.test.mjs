@@ -83,6 +83,47 @@ test('flags newly added Effect diagnostics comments', () => {
   }
 })
 
+test('flags Effect diagnostics directives anywhere outside Markdown', () => {
+  const directive = '@effect-' + 'diagnostics'
+  const cases = [
+    `/**\n * ${directive} *:off\n */`,
+    `/**\n * ${directive}-next-line floatingEffect:off\n */`,
+    `const note = '${directive} *:off'`,
+  ]
+  for (const content of cases) {
+    const result = evaluate(
+      { tool_name: 'Write', tool_input: { file_path: 'a.ts', content } },
+      () => '',
+    )
+    assert.deepEqual(result, { block: true, directives: [directive] }, content)
+  }
+})
+
+test('keeps the comment rule for Effect directives in Markdown', () => {
+  const directive = '@effect-' + 'diagnostics'
+  for (const file_path of ['docs/a.md', 'docs/a.mdx']) {
+    const prose = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path,
+        old_string: 'a',
+        new_string: `Never add \`${directive}\` comments.`,
+      },
+    })
+    assert.equal(prose.block, false, file_path)
+
+    const comment = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path,
+        old_string: 'a',
+        new_string: line('//', directive, '*:off'),
+      },
+    })
+    assert.deepEqual(comment, { block: true, directives: [directive] })
+  }
+})
+
 test('ignores prose that names a directive outside a comment', () => {
   const prose =
     'Never add `eslint-disable`, `@ts-ignore` or `prettier-ignore` comments.'

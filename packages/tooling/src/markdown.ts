@@ -53,7 +53,8 @@ export interface MarkdownDocument<FrontMatter = Record<PropertyKey, unknown>> {
 const parser = unified().use(remarkParse).use(remarkFrontmatter, ['yaml'])
 
 const parse = Effect.fn('Markdown.parse')(function* (text: string) {
-  const normalised = text.replace(/\r\n?/gu, '\n')
+  // The parser drops a byte order mark, which would shift its offsets.
+  const normalised = text.replace(/^\u{FEFF}/u, '').replace(/\r\n?/gu, '\n')
   const node = parser.parse(normalised).children[0]
   const end = node?.position?.end.offset
   if (node?.type !== 'yaml' || end === undefined) {

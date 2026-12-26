@@ -37,6 +37,14 @@ describe('Markdown', () => {
       }),
     )
 
+    it.effect('ignores a leading byte order mark', () =>
+      Effect.gen(function* () {
+        const markdown = yield* Markdown
+        const withMark = yield* markdown.parse(`\u{FEFF}${page}`)
+        assert.deepStrictEqual(withMark, yield* markdown.parse(page))
+      }),
+    )
+
     it.effect.each([
       ['no front matter', '# Button\n', 'FrontMatterMissing'],
       ['unclosed front matter', '---\ntitle: a\n', 'FrontMatterMissing'],
