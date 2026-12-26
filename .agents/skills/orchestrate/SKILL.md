@@ -179,16 +179,18 @@ and `check:types` for Standard React changes).
 that need no build (lint, typecheck, tooling and component pages workspace
 tests), then builds and package checks (with the React unit tests, which
 import the built styles CSS), then the browser suites: the fixture checks
-and the accessibility claims check and tests together, and last the styles
-Storybook tests alone, because they rebuild the styles package. It never adds
-or drops a check. The checker runs every check of a stage even after one
+and the accessibility claims check and tests together, then the styles
+Storybook tests alone, because they rebuild the styles package, and last the
+React behaviour walks alone, because they read the builds, use every vCPU and
+take the longest. It never adds or drops a check. The checker runs every check of a stage even after one
 fails; when any of them fails, it starts no later stage and reports each
 check of every later stage `not run`. For example, a change to
 `packages/styles/src/**/*.scss` routes `pnpm lint` in the first stage;
 `pnpm build` and `pnpm check:agent-guidance` in the second; the fixtures
 `check` and `test` and the claims `check:claims` and `test:claims` in the
-third; and `pnpm test:storybook-styles` in the fourth. A lint failure there
-stops the pass before any browser suite starts.
+third; `pnpm test:storybook-styles` in the fourth; and the React behaviour
+walks in the fifth. A lint failure there stops the pass before any browser
+suite starts.
 
 The first full pass on a branch takes every check routed for the whole task
 diff. Once a full pass has passed every check on a commit, each later pass,
@@ -197,10 +199,12 @@ route `checks` and `stages` for the paths changed since that full pass's
 commit, as the shared skill's scoped fix rounds say, and carry the other
 checks' results forward. A tier's check from Evidence by tier runs in a fix
 round only when those paths route it, by its `AGENTS.md` row or, with no
-row, by the condition its item names, as that section says. A fix that touches only Markdown guidance therefore routes only
-`pnpm lint` and re-runs no browser suite. Run a full pass again
-after merging `origin/main` in, or when the branch changes the stages or the
-routing.
+row, by the condition its item names, as that section says. A fix that touches
+only Markdown guidance therefore routes only `pnpm lint` and re-runs no browser
+suite, unless an `AGENTS.md` row lists its path: a Markdown file in
+`packages/behaviour-harness/`, for example, routes the React behaviour walks.
+Run a full pass again after merging `origin/main` in, or when the branch
+changes the stages or the routing.
 
 `tamper` is the tamper flag, sent on every check request, fix rounds
 included, always with the branch's base, and never listed in `checks`. The

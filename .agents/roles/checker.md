@@ -22,6 +22,10 @@ rule wins.
   build yourself once, at the start of the first stage that holds a check
   needing it and before that stage's checks start. Never run a build at the
   same time as a check that reads its output.
+- The React behaviour walks (`test:browser:react`) need the styles build and
+  then the Storybook build. Run them in the background with a `timeout` of
+  7200000 ms: the default stops a background command after 30 minutes, before
+  they finish.
 - Probe each `acceptance` item on the fixtures or stories it names, for
   example with a Playwright script in your scratchpad against the built
   Storybook or fixture page. Measure; do not judge by eye. Take contrast from
