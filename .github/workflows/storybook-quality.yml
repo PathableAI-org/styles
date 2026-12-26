@@ -103,7 +103,7 @@ jobs:
   # is built or tested from did, so the HTML Storybook jobs, which check them
   # too, do not run. The test runner's records then match those of the last
   # Docs Deploy run on main with the same inputs, which saves them under the
-  # key scripts/component-pages-records-key.mjs prints. On a hit the job
+  # key scripts/component-pages-records-key.ts prints. On a hit the job
   # checks the pages against those records; on a miss (the pull request is
   # behind main on those inputs, or that run has not finished) it builds and
   # tests the HTML Storybook itself.
@@ -120,9 +120,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The key program needs Node and the installed dependencies.
+      - uses: ./.github/actions/setup
+
       - name: Component page records cache key
         id: records-key
-        run: echo "key=$(node scripts/component-pages-records-key.mjs)" >> "$GITHUB_OUTPUT"
+        run: echo "key=$(node scripts/component-pages-records-key.ts)" >> "$GITHUB_OUTPUT"
 
       - name: Restore component page records from main
         id: records
@@ -134,8 +137,9 @@ jobs:
           key: ${{ steps.records-key.outputs.key }}
 
       - uses: ./.github/actions/setup
+        if: steps.records.outputs.cache-hit != 'true'
         with:
-          install_playwright: ${{ steps.records.outputs.cache-hit != 'true' }}
+          install_playwright: 'true'
 
       - name: Build styles
         run: pnpm --filter @pathableai/styles build

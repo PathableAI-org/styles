@@ -27,12 +27,24 @@
  *     imports, except scripts/component-docs/, which writes the generated
  *     fixture stories before every Storybook build.
  *
- * Usage: node scripts/component-pages-records-key.mjs
+ * Usage: node scripts/component-pages-records-key.ts
  */
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { NodeRuntime, NodeServices } from '@effect/platform-node'
+import { Git } from '@pathableai/tooling/git'
+import {
+  Cause,
+  Console,
+  Effect,
+  Layer,
+  Logger,
+  Path,
+  Runtime,
+  Schema,
+} from 'effect'
+import { CliConfig, CliOutput, Command } from 'effect/cli'
 
 /** Bump to invalidate every saved entry, e.g. when the record format changes. */
 export const KEY_VERSION = 'v1'
@@ -52,7 +64,7 @@ const EXCLUDED_DIRECTORIES = [
 const KEPT_DIRECTORIES = ['scripts/component-docs/']
 
 /** Whether a tracked path can change the component page records. */
-export function isRecordInput(path) {
+export function isRecordInput(path: string): boolean {
   if (
     EXCLUDED_DIRECTORIES.some((directory) => path.startsWith(directory)) &&
     !KEPT_DIRECTORIES.some((directory) => path.startsWith(directory))
@@ -69,7 +81,7 @@ export function isRecordInput(path) {
  * The cache key for `git ls-files --stage` entries, each
  * `<mode> <blob> <stage>\t<path>`.
  */
-export function recordsKey(stagedEntries) {
+export function recordsKey(stagedEntries: ReadonlyArray<string>): string {
   const hash = createHash('sha256')
   for (const entry of [...stagedEntries].sort()) {
     const path = entry.slice(entry.indexOf('\t') + 1)
@@ -78,17 +90,61 @@ export function recordsKey(stagedEntries) {
   return `component-pages-records-${KEY_VERSION}-${hash.digest('hex')}`
 }
 
-function stagedEntries(repositoryRoot) {
-  return execFileSync('git', ['ls-files', '--stage', '-z'], {
-    cwd: repositoryRoot,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  })
-    .split('\0')
-    .filter(Boolean)
-}
+const StagedEntries = Schema.Array(
+  Schema.String.check(Schema.isPattern(/^[0-7]{6} [0-9a-f]{40,64} [0-3]\t/u)),
+)
 
+const RecordsKey = Schema.String.check(
+  Schema.isPattern(/^component-pages-records-v\d+-[0-9a-f]{64}$/u),
+)
+
+const command = Command.make('component-pages-records-key', {}, () =>
+  Effect.gen(function* () {
+    const git = yield* Git
+    const path = yield* Path.Path
+    const repositoryRoot = yield* path.fromFileUrl(
+      new URL('..', import.meta.url),
+    )
+    const listed = yield* git.run(repositoryRoot, ['ls-files', '--stage', '-z'])
+    const entries = yield* Schema.decodeEffect(StagedEntries)(
+      listed.split('\0').filter(Boolean),
+    )
+    yield* Console.log(
+      yield* Schema.encodeEffect(RecordsKey)(recordsKey(entries)),
+    )
+  }),
+)
+
+// The command takes no arguments, so it has no built-in flags such as
+// `--help` either: they would print something other than the key. A bad
+// argument is reported on standard error alone, for the same reason.
+const cli = Layer.mergeAll(
+  CliConfig.layer({ builtIns: [] }),
+  CliOutput.layerPresenter({
+    present: (event) =>
+      event._tag === 'InvalidInvocation'
+        ? Console.error(event.errors.map((error) => error.message).join('\n'))
+        : CliOutput.defaultPresenter.present(event),
+  }),
+)
+
+/** The command run on the process arguments, before its services. */
+export const program = Command.run(command, { version: KEY_VERSION }).pipe(
+  Effect.provide(cli),
+)
+
+// Not `import.meta.main`: the root's engines allow Node 24.0 and 24.1, which
+// lack it, and there the program would print nothing and exit 0.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-  console.log(recordsKey(stagedEntries(repositoryRoot)))
+  program.pipe(
+    // Errors that `effect/cli` has not already reported go to standard error.
+    Effect.tapCause((cause) =>
+      Runtime.getErrorReported(Cause.squash(cause))
+        ? Effect.logError(cause)
+        : Effect.void,
+    ),
+    Effect.provideService(Logger.LogToStderr, true),
+    Effect.provide(Layer.mergeAll(Git.layer, NodeServices.layer)),
+    NodeRuntime.runMain({ disableErrorReporting: true }),
+  )
 }
