@@ -375,3 +375,22 @@
     float: none;
   }
 }
+
+// USWDS draws the hover bar of the desktop primary links and buttons as a
+// positioned pseudo-element with a background, which leaves a contrast checker
+// unable to tell what colour is behind the text. A bottom border on a
+// pseudo-element of no height draws the same bar. USWDS deviation DEV-header-1.
+@include at-media($theme-header-min-width) {
+  .pathable-header--basic .pathable-header__link:hover::after,
+  .pathable-header--basic .pathable-header__toggle:hover::after,
+  .pathable-header--extended
+    .pathable-header__primary-item
+    > .pathable-header__link:hover::after,
+  .pathable-header--extended
+    .pathable-header__primary-item
+    > .pathable-header__toggle:hover::after {
+    background-color: transparent;
+    border-bottom: units(0.5) solid color('primary');
+    height: 0;
+  }
+}

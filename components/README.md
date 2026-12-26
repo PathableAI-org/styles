@@ -554,7 +554,7 @@ use for it; its row says so.
 | File input          | Included (`file-input`): interactive in React, internal in styles         |
 | Footer              | Included (`footer`)                                                       |
 | Form                | Included (`form`)                                                         |
-| Header              | Excluded: defining behaviour needs JavaScript                             |
+| Header              | Included (`header`): interactive in React, internal in styles             |
 | Icon                | Included (`icon`)                                                         |
 | Icon list           | Included (`icon-list`)                                                    |
 | Identifier          | Excluded for product fit: static, but a federal agency identity pattern   |
