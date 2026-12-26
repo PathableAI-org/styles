@@ -26,6 +26,11 @@ rule wins.
   then the Storybook build. Run them in the background with a `timeout` of
   7200000 ms: the default stops a background command after 30 minutes, before
   they finish.
+- Run the accessibility claims check (`check:claims:sharded`) in the
+  background with a `timeout` of 7200000 ms too, because it can take close to
+  the default 30 minutes. When it fails, report each failed run it names, with
+  the command it gives for running that one alone. Do not run that command
+  yourself: the lead decides.
 - Probe each `acceptance` item on the fixtures or stories it names, for
   example with a Playwright script in your scratchpad against the built
   Storybook or fixture page. Measure; do not judge by eye. Take contrast from

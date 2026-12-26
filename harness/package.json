@@ -16,6 +16,7 @@
     "check:dark-background": "node dark-background.mjs",
     "check:modules": "node modules-check.mjs",
     "check:claims": "node claims.mjs",
+    "check:claims:sharded": "node claims-sharded.mjs",
     "affected:claims": "node claims-affected.mjs",
     "merge:claims": "node claims-merge.mjs",
     "test:claims": "node --test \"claims*.test.mjs\"",

@@ -88,7 +88,10 @@ pass that ran everything even after lint failed spent that time on a head that
 could not be committed, and every fix round paid it again for a one-word prose
 fix. So a check pass runs in stages: checks that need no build, then the builds
 and package checks, then the browser suites, and last the React behaviour
-walks. The walks run alone because they read the Storybook build and use every
+walks. Among the browser suites the accessibility claims check runs alone,
+because it runs its six shards at once and uses every vCPU
+([Sharded run on one machine](../testing/accessibility-claims.md#sharded-run-on-one-machine)).
+The walks run alone because they read the Storybook build and use every
 vCPU, and last because they take the longest: 44 minutes on 4 workers and 4
 vCPUs, against 3 hours on 1 worker (measured on the 94 tests of the pull
 request #1613 branch, 2026-12-26; the count grows with each component). A

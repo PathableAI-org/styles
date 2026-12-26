@@ -50,9 +50,12 @@ checks:
     - checks:
         - pnpm --filter @pathableai/harness check
         - pnpm --filter @pathableai/harness test
-        - pnpm --filter @pathableai/harness check:claims*
         - pnpm --filter @pathableai/harness test:claims
       together: true
+    # The claims check runs its six shards side by side and uses all 4 vCPUs,
+    # so it runs alone. It reads the styles build.
+    - checks:
+        - pnpm --filter @pathableai/harness check:claims:sharded*
     # The styles Storybook suite rebuilds the styles package, cleaning its
     # dist first, and the Storybook with it, so it runs alone, after the
     # checks above that read dist.
