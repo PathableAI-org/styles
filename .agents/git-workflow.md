@@ -186,7 +186,7 @@ does not by itself mean `major`. Changeset rules are in the `changeset` skill.
 | Standard, Light     | One pull request                                                                                                                                                   |
 
 Every tier runs the local code review and scope review, a comment review when
-TypeScript or JavaScript changes, and a visual review when the classifier
+a `.ts`, `.tsx` or `.mjs` file changes, and a visual review when the classifier
 requires one, until clean, before the first push. High
 work adds the verifier, which may finish after the push and gates the merge
 approval. Merging follows [Merge timing](#merge-timing); High

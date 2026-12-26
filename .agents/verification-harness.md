@@ -28,7 +28,7 @@ every spec claim, accepted gaps in that protection, and the `claim-problem` and
 `requirement-problem` stops. None of these is a spec claim:
 
 - a numbered claim of a delivery;
-- an accessibility claim on a component page;
+- a guarantee or an accessibility claim on a component page;
 - a scenario or invariant in a behaviour specification.
 
 [`docs/testing/README.md`](../docs/testing/README.md) says how the last two are

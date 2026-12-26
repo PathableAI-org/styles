@@ -92,8 +92,10 @@ roles:
 
 # Whoever builds matching files, the lead included, loads the shared comment
 # style first. The comment reviewer below checks the result, on the same paths.
+# They leave out .jsx: those files are React examples shipped to consumers, and
+# fixtures/README.md says what one holds.
 builders:
-  - paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"]
+  - paths: ["**/*.ts", "**/*.tsx", "**/*.mjs"]
     skills: [pathable-engineering:code-comments]
 
 reviewers:
@@ -104,7 +106,7 @@ reviewers:
     skip: 3
   - agent: pathable-engineering:comment-reviewer
     kind: static
-    paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"]
+    paths: ["**/*.ts", "**/*.tsx", "**/*.mjs"]
 
 brief-extras: [acceptance, seam]
 request-extras:
