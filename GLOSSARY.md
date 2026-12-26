@@ -224,6 +224,15 @@ offers other workspaces is its interface; only what a published workspace
 promises consumers is a contract.
 _Avoid_: Internal package, module (for a whole workspace)
 
+**Effect UI**:
+The `effect/ui` module of Effect v4, an experimental module for building user
+interface components with Effect.
+
+**Effect UI package**:
+The PathAble package of static Effect UI components, by whatever name its spec
+gives it. Its Effect code follows the
+[Effect conventions](.agents/effect.md).
+
 ## Audiences
 
 **Consumer**:

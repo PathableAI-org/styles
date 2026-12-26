@@ -47,6 +47,7 @@ pull request shows. See [Drift review](drift-review.md).
 | Tiers, branches, merges, corrections | `.agents/git-workflow.md`                                       |
 | What a role does                     | Plugin role skills and `.agents/roles/`                         |
 | Claims and evidence channels         | `.agents/verification-harness.md`                               |
+| How is Effect code written?          | `.agents/effect.md`                                             |
 | Why any of it is the way it is       | The pages in this folder                                        |
 
 Decisions the maintainer made, and when, are recorded in
