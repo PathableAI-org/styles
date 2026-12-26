@@ -214,6 +214,46 @@ describe('DatePicker', () => {
     },
   )
 
+  it.each([
+    [undefined, 'Enter a valid date as mm/dd/yyyy.'],
+    ['Enter the appointment date.', 'Enter the appointment date.'],
+  ])(
+    'shows a flagged date in error, with invalidMessage %s',
+    (invalidMessage, message) => {
+      render(
+        <>
+          <DatePicker
+            id="visit"
+            label="Appointment date"
+            aria-describedby="help"
+            {...(invalidMessage === undefined ? {} : { invalidMessage })}
+          />
+          <p id="help">Weekdays only.</p>
+        </>,
+      )
+      const label = screen.getByText('Appointment date')
+      const expectNoError = () => {
+        expect(screen.queryByText(message)).toBeNull()
+        expect(field().classList).not.toContain('pathable-input--error')
+        expect(label.classList).not.toContain('pathable-label--error')
+        expect(field().getAttribute('aria-describedby')).toBe('visit-hint help')
+      }
+      expectNoError()
+      leave('13/45/2026')
+      const error = screen.getByText(message)
+      expect(error.id).toBe('visit-error')
+      expect(error.className).toBe('pathable-error-message')
+      expect(error.previousElementSibling?.id).toBe('visit-hint')
+      expect(field().classList).toContain('pathable-input--error')
+      expect(label.classList).toContain('pathable-label--error')
+      expect(field().getAttribute('aria-describedby')).toBe(
+        'visit-hint visit-error help',
+      )
+      leave('06/18/2026')
+      expectNoError()
+    },
+  )
+
   it('disables the month moves past the range and clamps the dates', () => {
     render(
       <DatePicker

@@ -1,8 +1,6 @@
 import { useId } from 'react'
 import type { InputHTMLAttributes, Ref } from 'react'
 import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
-import { FormFieldHint } from '../../internal/form-field/hint.js'
-import { FormFieldLabel } from '../../internal/form-field/label.js'
 import {
   stripGenerated,
   type RefuseGenerated,
@@ -60,8 +58,9 @@ export type DatePickerProps = Omit<
     /** The visible label and the field's accessible name. */
     label: string
     /**
-     * The field's ID is `<id>-input`, and the hint's and the calendar's IDs
-     * are derived from `id` too. Defaults to a generated ID.
+     * The field's ID is `<id>-input`, and the IDs of the hint, the error
+     * message and the calendar are derived from `id` too. Defaults to a
+     * generated ID.
      */
     id?: string
     children?: never
@@ -73,6 +72,12 @@ export type DatePickerProps = Omit<
     minDate?: string
     /** The last date that can be chosen, as `YYYY-MM-DD`. */
     maxDate?: string
+    /**
+     * The error message shown while the field is flagged: it has lost focus
+     * with text that is not a date it allows. Defaults to
+     * "Enter a valid date as mm/dd/yyyy."
+     */
+    invalidMessage?: string
     /** Utility classes added after the component classes on the input. */
     className?: string
     /** A ref to the input element. */
@@ -94,32 +99,27 @@ export function DatePicker(props: DatePickerProps) {
     onValueChange,
     minDate,
     maxDate,
+    invalidMessage,
     ref,
-    'aria-describedby': describedBy,
     ...rest
   } = props
 
   // An empty id would leave the references pointing at nothing.
   const baseId = id || generatedId
-  const hintId = `${baseId}-hint`
 
   return (
-    <>
-      <FormFieldLabel htmlFor={`${baseId}-input`}>{label}</FormFieldLabel>{' '}
-      <FormFieldHint id={hintId}>mm/dd/yyyy</FormFieldHint>{' '}
-      <DatePickerControl
-        attributes={{
-          ...stripGenerated(rest, GENERATED),
-          'aria-describedby': describedBy ? `${hintId} ${describedBy}` : hintId,
-        }}
-        id={baseId}
-        value={value}
-        defaultValue={defaultValue}
-        onValueChange={onValueChange}
-        minDate={minDate}
-        maxDate={maxDate}
-        ref={ref}
-      />
-    </>
+    <DatePickerControl
+      label={label}
+      attributes={stripGenerated(rest, GENERATED)}
+      id={baseId}
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={onValueChange}
+      minDate={minDate}
+      maxDate={maxDate}
+      // An empty message would leave the error without text.
+      invalidMessage={invalidMessage || 'Enter a valid date as mm/dd/yyyy.'}
+      ref={ref}
+    />
   )
 }

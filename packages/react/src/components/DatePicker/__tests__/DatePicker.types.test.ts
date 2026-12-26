@@ -23,6 +23,15 @@ describe('DatePickerProps types', () => {
     >().toExtend<DatePickerProps>()
   })
 
+  it('accepts a message for a date the field flags', () => {
+    expectTypeOf<
+      Base & { invalidMessage: 'Enter the appointment date.' }
+    >().toExtend<DatePickerProps>()
+    expectTypeOf<DatePickerProps['invalidMessage']>().toEqualTypeOf<
+      string | undefined
+    >()
+  })
+
   it('refuses value together with defaultValue', () => {
     expectTypeOf<
       Base & { value: '06/15/2026'; defaultValue: '06/15/2026' }

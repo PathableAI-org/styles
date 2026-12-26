@@ -16,7 +16,7 @@ react:
     - name: label
       description: The visible text of the field's label and the field's accessible name. Required.
     - name: id
-      description: The field's `id` is `<id>-input`, and the hint's and calendar's IDs derive from `id` too.
+      description: The field's `id` is `<id>-input`, and the IDs of the hint, the error message and the calendar derive from `id` too.
     - name: name
       description: The name the field's text is sent with in a form.
     - name: disabled
@@ -31,6 +31,8 @@ react:
       description: The first date that can be chosen, as `YYYY-MM-DD`.
     - name: maxDate
       description: The last date that can be chosen, as `YYYY-MM-DD`.
+    - name: invalidMessage
+      description: The error message shown while the field is flagged as not holding a date it allows. Defaults to "Enter a valid date as mm/dd/yyyy."
     - name: className
       description: Utility classes added after the component classes on the input.
     - name: ref
@@ -297,7 +299,8 @@ The button that opens the calendar and the buttons that move it are at least 44
 pixels wide and high. A calendar with `hidden` is not shown. The date, month or
 year in a cell with `aria-selected="true"` is filled and has a bar under its
 text, the date with `aria-current="date"` has a border, and an unavailable date
-is struck through. The dates of the months beside the one shown are dimmed.
+is struck through. The dates of the months beside the one shown are dimmed. A
+date the component flags is shown in error with its message.
 
 Each grid of dates, months or years is one Tab stop: its focused cell's button
 has `tabindex="0"` and the others `tabindex="-1"`, and the arrow keys reach
@@ -314,7 +317,8 @@ the field reaches six states that only the client part produces:
 - `restricted-range`: the calendar is open, with the dates outside `minDate`
   and `maxDate` unavailable.
 - `invalid`: the field has lost focus with text that is not a date it allows,
-  and has `aria-invalid="true"`.
+  and has `aria-invalid="true"`, the error modifiers on the field and its label,
+  and an error message after the hint.
 - `today-not-shown`: the calendar is open on a month that does not hold
   today, so no date is marked as today.
 
@@ -329,15 +333,17 @@ The component also keeps the following, beside the specified behaviour:
   range.
 - Text typed before the page hydrates is kept.
 - An uncontrolled field follows a reset of its form.
-- It generates the field's `type`, `autocomplete` and the hint's ID in
-  `aria-describedby`, keeping any `aria-describedby` you pass after it. It
+- It generates the field's `type`, `autocomplete` and, in `aria-describedby`,
+  the IDs of the hint and of the error message while it shows, keeping any
+  `aria-describedby` you pass after them. It
   drops `type`, `autocomplete`, `role`, `hidden`, `list`, `min`, `max`,
   `readOnly`, `aria-controls`, `aria-expanded`, `aria-haspopup`, `aria-hidden`,
   `aria-label` and `aria-labelledby` when passed to it.
 - The month names, weekday names and control names are in English.
 - Client code is only in the internal part of `DatePicker` that renders the
-  field, its button, the calendar and the status message, because all of them
-  change with what is typed, chosen and open.
+  label, the hint, the error message, the field, its button, the calendar and
+  the status message, because what they show changes with what is typed, chosen
+  and open. The hint, which does not change, is there to keep their order.
 
 <!-- behaviour -->
 

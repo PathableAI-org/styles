@@ -16,6 +16,10 @@ import {
   isDevelopment,
   useControllableState,
 } from '../../internal/controllable-state/controllable-state.js'
+import { FormFieldErrorMessage } from '../../internal/form-field/error-message.js'
+import { fieldDescription } from '../../internal/form-field/field-description.js'
+import { FormFieldHint } from '../../internal/form-field/hint.js'
+import { FormFieldLabel } from '../../internal/form-field/label.js'
 import { mergeClasses } from '../../internal/resolvers/mergeClasses.js'
 import {
   addMonths,
@@ -32,6 +36,9 @@ import { DatePickerCalendar, type CalendarView } from './DatePickerCalendar.js'
 
 /** What the server-safe `DatePicker` passes to its client part. */
 export type DatePickerControlProps = {
+  label: string
+  /** The message shown while the field is flagged. */
+  invalidMessage: string
   /** The input's other attributes, without the generated ones. */
   attributes: InputHTMLAttributes<HTMLInputElement>
   id: string
@@ -84,10 +91,13 @@ type FocusRequest = 'stop' | 'keep'
 
 /**
  * Internal client part of `DatePicker`, never exported from the package: the
- * field, its button, the calendar and the status message, which all change
- * with what is typed, chosen and open.
+ * label, the hint, the error message, the field, its button, the calendar and
+ * the status message. The label, the error message and the rest below the hint
+ * change with what is typed, chosen and open.
  */
 export function DatePickerControl({
+  label,
+  invalidMessage,
   attributes,
   id,
   value,
@@ -112,7 +122,14 @@ export function DatePickerControl({
   const [status, setStatus] = useState('')
   const [invalid, setInvalid] = useState(false)
 
-  const { className, onBlur, onChange, disabled, ...rest } = attributes
+  const {
+    className,
+    onBlur,
+    onChange,
+    disabled,
+    'aria-describedby': describedBy,
+    ...rest
+  } = attributes
   const open = calendar !== null && disabled !== true
   // Disabling closes the calendar for good: enabling does not bring it back.
   if (disabled === true && calendar !== null) {
@@ -335,98 +352,122 @@ export function DatePickerControl({
     }
   }, [])
 
+  const flagged = invalid && isNotADate(text)
+  const description = fieldDescription({
+    id,
+    hint: 'mm/dd/yyyy',
+    error: flagged ? invalidMessage : undefined,
+  })
+
+  // The label, hint and error message are inline elements, so a space between
+  // the parts keeps their text apart, as in the HTML examples.
   return (
-    <div className="pathable-date-picker">
-      <div className="pathable-date-picker__wrapper">
-        <input
-          {...rest}
-          ref={input}
-          className={mergeClasses(
-            'pathable-input pathable-date-picker__external-input',
-            className,
-          )}
-          id={`${id}-input`}
-          type="text"
-          autoComplete="off"
-          aria-invalid={
-            invalid && isNotADate(text) ? true : rest['aria-invalid']
-          }
-          defaultValue={initial === '' ? undefined : initial}
-          disabled={disabled}
-          onChange={(event) => {
-            onChange?.(event)
-            setEdits((edits) => edits + 1)
-            setText(event.target.value)
-          }}
-          onBlur={(event) => {
-            onBlur?.(event)
-            const typed = event.target.value
-            setInvalid(isNotADate(typed))
-          }}
-        />
-        <button
-          ref={toggle}
-          type="button"
-          className="pathable-date-picker__button"
-          aria-label="Toggle calendar"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={`${id}-calendar`}
-          disabled={disabled}
-          onClick={() => {
-            if (open) close()
-            else openCalendar()
-          }}
-        />
-        <div
-          ref={dialog}
-          className="pathable-date-picker__calendar"
-          id={`${id}-calendar`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choose date"
-          hidden={!open}
-        >
-          {open ? (
-            <DatePickerCalendar
-              {...calendar}
-              selected={parseFieldDate(text)}
-              min={min}
-              max={max}
-              onChoose={(date) => {
-                const next = toFieldDate(date)
-                setInvalid(false)
-                if (next !== text) setText(next)
-                closeToToggle()
-              }}
-              onMoveDate={(date) => {
-                moveTo(date, 'dates', 'stop')
-              }}
-              onStep={(date) => {
-                moveTo(date, 'dates', 'keep')
-              }}
-              onShow={show}
-              onPickMonth={(month) => {
-                pickMonths(month - calendar.cursor.getUTCMonth())
-              }}
-              onPickYear={(year) => {
-                pickMonths((year - calendar.cursor.getUTCFullYear()) * 12)
-              }}
-              onMovePick={(pick, keep) => {
-                focusRequest.current = keep ? 'keep' : 'stop'
-                setCalendar({ ...calendar, pick })
-              }}
-            />
-          ) : null}
-        </div>
-        <div
-          className="pathable-sr-only"
-          role="status"
-          aria-label="Calendar status"
-        >
-          {status}
+    <>
+      <FormFieldLabel htmlFor={`${id}-input`} error={flagged}>
+        {label}
+      </FormFieldLabel>{' '}
+      <FormFieldHint id={`${id}-hint`}>mm/dd/yyyy</FormFieldHint>{' '}
+      {description.errorId === undefined ? null : (
+        <>
+          <FormFieldErrorMessage id={description.errorId}>
+            {invalidMessage}
+          </FormFieldErrorMessage>{' '}
+        </>
+      )}
+      <div className="pathable-date-picker">
+        <div className="pathable-date-picker__wrapper">
+          <input
+            {...rest}
+            ref={input}
+            className={mergeClasses(
+              'pathable-input pathable-date-picker__external-input',
+              flagged ? 'pathable-input--error' : undefined,
+              className,
+            )}
+            id={`${id}-input`}
+            type="text"
+            autoComplete="off"
+            aria-invalid={flagged ? true : rest['aria-invalid']}
+            aria-describedby={[description['aria-describedby'], describedBy]
+              .filter(Boolean)
+              .join(' ')}
+            defaultValue={initial === '' ? undefined : initial}
+            disabled={disabled}
+            onChange={(event) => {
+              onChange?.(event)
+              setEdits((edits) => edits + 1)
+              setText(event.target.value)
+            }}
+            onBlur={(event) => {
+              onBlur?.(event)
+              const typed = event.target.value
+              setInvalid(isNotADate(typed))
+            }}
+          />
+          <button
+            ref={toggle}
+            type="button"
+            className="pathable-date-picker__button"
+            aria-label="Toggle calendar"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls={`${id}-calendar`}
+            disabled={disabled}
+            onClick={() => {
+              if (open) close()
+              else openCalendar()
+            }}
+          />
+          <div
+            ref={dialog}
+            className="pathable-date-picker__calendar"
+            id={`${id}-calendar`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose date"
+            hidden={!open}
+          >
+            {open ? (
+              <DatePickerCalendar
+                {...calendar}
+                selected={parseFieldDate(text)}
+                min={min}
+                max={max}
+                onChoose={(date) => {
+                  const next = toFieldDate(date)
+                  setInvalid(false)
+                  if (next !== text) setText(next)
+                  closeToToggle()
+                }}
+                onMoveDate={(date) => {
+                  moveTo(date, 'dates', 'stop')
+                }}
+                onStep={(date) => {
+                  moveTo(date, 'dates', 'keep')
+                }}
+                onShow={show}
+                onPickMonth={(month) => {
+                  pickMonths(month - calendar.cursor.getUTCMonth())
+                }}
+                onPickYear={(year) => {
+                  pickMonths((year - calendar.cursor.getUTCFullYear()) * 12)
+                }}
+                onMovePick={(pick, keep) => {
+                  focusRequest.current = keep ? 'keep' : 'stop'
+                  setCalendar({ ...calendar, pick })
+                }}
+              />
+            ) : null}
+          </div>
+          <div
+            className="pathable-sr-only"
+            role="status"
+            aria-label="Calendar status"
+          >
+            {status}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }
