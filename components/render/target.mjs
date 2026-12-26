@@ -115,7 +115,7 @@ function renderPages(target, inputs, files, problems) {
 }
 
 /** The React component index's pages: each covered page's export names. */
-function entryPointPages({ pages, covered }) {
+function componentIndexPages({ pages, covered }) {
   const coverage = new Set(covered)
   return pages
     .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
@@ -206,7 +206,7 @@ export function renderTarget(target, inputs) {
         )
         files.set(
           '../component-index.md',
-          renderComponentIndex(entryPointPages(inputs)),
+          renderComponentIndex(componentIndexPages(inputs)),
         )
       })
       if (entry.length > 0) throw new ComponentDocsError(entry)
