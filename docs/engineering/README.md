@@ -21,8 +21,8 @@ page first; each step below links to the page that gives the reasons.
    implementer build the change and a fresh checker check it, all on local
    commits. See [Orchestration](orchestration.md).
 4. **Independent reviews run locally.** A code review and a scope review run on
-   every change, a verifier on High work, and a visual review when the change
-   renders differently. Each replies only to the lead. See
+   every change, a verifier on High work, a comment review when TypeScript or
+   JavaScript changes, and a visual review when the change renders differently. Each replies only to the lead. See
    [Code review](code-review.md), [Verification harness](verification-harness.md)
    and [Visual review](visual-review.md).
 5. **The lead opens one pull request** once every review is clean, with a

@@ -95,6 +95,8 @@ The shared skill's common fields, plus:
 
 - **Visual reviewer**: `task`, `capture: <manifest path>` and, from round 2,
   `previous capture: <path to the previous round's manifest, or none>`.
+- **Comment reviewer**: the common fields only. Leave out `task`, which it does
+  not take.
 - **Verifier**: take its `claims` from the accepted issue.
 
 ## Visual capture

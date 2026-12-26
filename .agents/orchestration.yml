@@ -90,12 +90,21 @@ roles:
     agent: verifier
     addendum: .agents/roles/verifier.md
 
+# Whoever builds matching files, the lead included, loads the shared comment
+# style first. The comment reviewer below checks the result, on the same paths.
+builders:
+  - paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"]
+    skills: [pathable-engineering:code-comments]
+
 reviewers:
   - agent: visual-reviewer
     kind: observer
     extra-fields: [task, capture, previous capture]
     prepare: node scripts/visual-capture.mjs --base {base} --head {head} --classify
     skip: 3
+  - agent: pathable-engineering:comment-reviewer
+    kind: static
+    paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"]
 
 brief-extras: [acceptance, seam]
 request-extras:
@@ -103,11 +112,14 @@ request-extras:
 
 # Overrides of the shared models-and-effort table. The visual reviewer's
 # agent, .claude/agents/visual-reviewer.md, sets the same values; change them
-# together.
+# together. The comment reviewer's values are the ones the plugin's agent sets.
 models:
   visual-reviewer:
     model: opus
     effort: high
+  pathable-engineering:comment-reviewer:
+    model: sonnet
+    effort: medium
 
 # Plan-approved merging, on: routine (Standard and Light) pull requests keep
 # routine self-merge, and a High pull request whose plan a person marked

@@ -185,8 +185,9 @@ does not by itself mean `major`. Changeset rules are in the `changeset` skill.
 | High, fix           | One pull request that names its triggers and numbers its claims in the Evidence table                                                                              |
 | Standard, Light     | One pull request                                                                                                                                                   |
 
-Every tier runs the local code review and scope review, and a visual review
-when the classifier requires one, until clean, before the first push. High
+Every tier runs the local code review and scope review, a comment review when
+TypeScript or JavaScript changes, and a visual review when the classifier
+requires one, until clean, before the first push. High
 work adds the verifier, which may finish after the push and gates the merge
 approval. Merging follows [Merge timing](#merge-timing); High
 needs a person unless [plan approval](#plan-approval) approves it.
@@ -343,7 +344,7 @@ sets; otherwise ask again.
 ### Plan approval
 
 The profile uses the plugin's
-[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/89c04a0acc677e0f905e13474108681401d9c1c3/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
+[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/fb08728d9245ec36add26d4db5fbd93efd99cbd4/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
 with `plan-approval.mode` set to `on`. A routine (Standard or Light) pull
 request keeps the [routine approval](#approval) above, unchanged.
 
@@ -362,7 +363,7 @@ These classes are person-only: a pull request in any of them is never
 plan-approved.
 
 - The plugin's
-  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/89c04a0acc677e0f905e13474108681401d9c1c3/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
+  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/fb08728d9245ec36add26d4db5fbd93efd99cbd4/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
   among them any change to a [guardrail path](#guardrail-paths), CI, hook or
   permission file, a new runtime dependency, a contract change the issue did
   not accept and a release pull request.

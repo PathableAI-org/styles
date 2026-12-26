@@ -15,7 +15,7 @@ asks.
 
 ## Plugin version
 
-This guidance is written for `pathable-engineering` **1.5.0**. At the start of
+This guidance is written for `pathable-engineering` **1.10.0**. At the start of
 every task, right after you load the shared `orchestrate` skill, compare that
 with the version your session loaded: the `version` in
 `.claude-plugin/plugin.json`, two folders above the base directory the skill
@@ -56,6 +56,9 @@ plugin in it, to one reviewed commit:
 | --------------- | --------------------------------------------------------------------------------------- |
 | High            | Code review, scope review, verification; visual review when the classifier requires one |
 | Standard, Light | Code review, scope review; visual review when the classifier requires one               |
+
+Every tier also gets the plugin's comment reviewer when the diff changes a file
+its `paths` in the profile match, as the shared skill's `specialists.md` says.
 
 Visual-only styles work (`.agents/git-workflow.md#visual-only-styles-work`)
 always gets the visual reviewer, whatever the capture's verdict. If the
@@ -248,9 +251,12 @@ The shared skill's `models-and-effort.md` sets every role's model and effort,
 when a role steps up, and the implementer's ladder. Styles follows it, with
 these additions:
 
-- **Visual reviewer:** `opus` at `high`, and it never steps up. This is the
-  one override of the shared table, recorded in the profile's `models` key
-  and set in `.claude/agents/visual-reviewer.md`; change the two together.
+- **Visual reviewer:** `opus` at `high`, and it never steps up. This override
+  of the shared table is recorded in the profile's `models` key and set in
+  `.claude/agents/visual-reviewer.md`; change the two together.
+- **Comment reviewer:** `sonnet` at `medium`, the values the plugin's own agent
+  sets, and it never steps up. The profile's `models` key records them because
+  the shared table's row for static reviewers differs.
 - **Verifier:** the repository agent `.claude/agents/verifier.md` carries the
   shared verifier row in its frontmatter. Keep it in step with that row unless
   the profile's `models` key records an override.
