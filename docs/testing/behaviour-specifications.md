@@ -432,11 +432,19 @@ From the repository root:
   `reference` Playwright project (every spec file except `react.spec.mjs`), the
   specifications on the reference target in a real browser, after
   `pnpm --filter @pathableai/styles build`.
-- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs the
-  `react` project (`react.spec.mjs`), every specification on each
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react --fully-parallel --workers=4`
+  runs the `react` project (`react.spec.mjs`), every specification on each
   `@pathableai/react` target it declares, after
   `pnpm --filter @pathableai/styles build` and
-  `pnpm --filter @pathable/storybook build`.
+  `pnpm --filter @pathable/storybook build`. Never run a build during the run:
+  it would rewrite the Storybook the walks load.
+
+The Playwright configuration's default is 1 worker, so pass both flags to the
+React suite: `--workers=4` gives it one worker per vCPU of a 4 vCPU machine, as
+in CI, and `--fully-parallel` lets the tests of its one spec file share them.
+They change how the tests are scheduled, never which tests run or their bounds.
+[`AGENTS.md`](../../AGENTS.md#before-committing) says which changes need this
+suite before a commit.
 
 To run a second component's React targets, declare them in its own file in
 [`targets/`](../../packages/behaviour-harness/targets/) with `package`

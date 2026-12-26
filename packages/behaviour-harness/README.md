@@ -702,11 +702,13 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   tests of the `reference` Playwright project: every spec file except
   `react.spec.mjs`, so a new spec file lands there by default (the styles build
   must exist). `pnpm test` launches no browser.
-- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs every
-  repository behaviour specification on each `@pathableai/react` target it
-  declares (scenarios, exhaustive walks and, for a configurable target, random
-  runs), and the accordion's planted faults (the styles build and the
-  Storybook build must exist).
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react --fully-parallel --workers=4`
+  runs every repository behaviour specification on each `@pathableai/react`
+  target it declares (scenarios, exhaustive walks and, for a configurable
+  target, random runs), and the accordion's planted faults (the styles build
+  and the Storybook build must exist, and nothing may rebuild them during the
+  run). Without the two flags it runs the same tests on 1 worker, which takes
+  about four times as long on 4 vCPUs.
 - `node packages/behaviour-harness/react-target-names.mjs` prints the declared
   React targets' names as a JSON array.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
@@ -729,7 +731,8 @@ warns and does not fail). Shard counts are set in the workflow's
 `Conformance plan` job (1 for every target) and passed to Playwright's
 `--shard` with `--fully-parallel`. The React target jobs also pass
 `--workers=4`, one worker per vCPU of the runner, so their tests run side by
-side; the config's default, and the reference jobs', is 1 worker. Raise a
+side, as the local command above does; the config's default, and the reference
+jobs', is 1 worker. Raise a
 target's shard count when its job goes over the soft budget (a React target's
 in `REACT_TARGET_SHARDS`). The plan
 builds the React jobs from the declared React targets, so a new target needs no
