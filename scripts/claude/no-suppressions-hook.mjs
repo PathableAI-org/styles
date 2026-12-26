@@ -19,6 +19,7 @@ const DIRECTIVES = [
   '@ts-ignore',
   '@ts-expect-error',
   '@ts-nocheck',
+  '@effect-diagnostics',
 ]
 
 // A directive only takes effect inside a comment, so require a comment

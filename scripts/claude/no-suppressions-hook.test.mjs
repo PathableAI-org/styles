@@ -61,6 +61,28 @@ test('flags suffixed forms such as -next-line', () => {
   )
 })
 
+test('flags newly added Effect diagnostics comments', () => {
+  const directive = '@effect-' + 'diagnostics'
+  const cases = [
+    line('//', directive, 'floatingEffect:off'),
+    line('/*', directive, '*:off */'),
+    line('/**', directive + '-next-line', 'floatingEffect:off */'),
+    line('//', directive + '-next-line', 'floatingEffect:off'),
+  ]
+  for (const comment of cases) {
+    assert.deepEqual(addedDirectives('', comment), [directive], comment)
+    const edit = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path: 'a.ts',
+        old_string: 'foo()',
+        new_string: `${comment}\nfoo()`,
+      },
+    })
+    assert.deepEqual(edit, { block: true, directives: [directive] }, comment)
+  }
+})
+
 test('ignores prose that names a directive outside a comment', () => {
   const prose =
     'Never add `eslint-disable`, `@ts-ignore` or `prettier-ignore` comments.'
