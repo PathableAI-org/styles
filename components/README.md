@@ -547,11 +547,11 @@ use for it; its row says so.
 | Character count     | Included (`character-count`): interactive in React, internal in styles    |
 | Checkbox            | Included (`checkbox`)                                                     |
 | Collection          | Included (`collection`)                                                   |
-| Combo box           | Excluded: defining behaviour needs JavaScript                             |
+| Combo box           | Included (`combo-box`): interactive in React, internal in styles          |
 | Data visualizations | Omitted: USWDS gives guidance, not component markup                       |
 | Date picker         | Excluded: defining behaviour needs JavaScript                             |
 | Date range picker   | Excluded: defining behaviour needs JavaScript                             |
-| File input          | Excluded: defining behaviour needs JavaScript                             |
+| File input          | Included (`file-input`): interactive in React, internal in styles         |
 | Footer              | Included (`footer`)                                                       |
 | Form                | Included (`form`)                                                         |
 | Header              | Included (`header`): interactive in React, internal in styles             |
@@ -561,11 +561,11 @@ use for it; its row says so.
 | In-page navigation  | Excluded: defining behaviour needs JavaScript                             |
 | Input mask          | Included (`input-mask`): interactive in React, internal in styles         |
 | Input prefix/suffix | Included (`input-prefix-suffix`)                                          |
-| Language selector   | Excluded: defining behaviour needs JavaScript                             |
+| Language selector   | Included (`language-selector`): interactive in React, internal in styles  |
 | Link                | Included (`link`)                                                         |
 | List                | Included (`list`)                                                         |
 | Memorable date      | Included (`memorable-date`)                                               |
-| Modal               | Excluded: defining behaviour needs JavaScript                             |
+| Modal               | Included (`modal`): interactive in React, internal in styles              |
 | Pagination          | Included (`pagination`)                                                   |
 | Process list        | Included (`process-list`)                                                 |
 | Prose               | Included (`prose`)                                                        |
@@ -581,7 +581,7 @@ use for it; its row says so.
 | Tag                 | Included (`tag`)                                                          |
 | Text input          | Included (`text-input`, which also covers the textarea)                   |
 | Time picker         | Excluded: defining behaviour needs JavaScript                             |
-| Tooltip             | Excluded: defining behaviour needs JavaScript                             |
+| Tooltip             | Included (`tooltip`): interactive in React, internal in styles            |
 | Typography          | Foundation, not a component: tokens and the prose and list pages cover it |
 | Validation          | Included (`validation`): interactive in React, internal in styles         |
 
