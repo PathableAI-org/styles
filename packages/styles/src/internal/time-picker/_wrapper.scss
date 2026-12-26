@@ -1,0 +1,36 @@
+// packages/styles/src/internal/time-picker/_wrapper.scss
+//
+// Wraps usa-time-picker, a usa-combo-box, as pathable-time-picker, for the
+// internal time picker implementation. Loaded by ../_time-picker.scss inside
+// the pathable.components layer. The corrections are the combo box's, for the
+// same reasons, on the time picker's own classes (../combo-box/_rules.scss).
+// USWDS dependencies: uswds-fonts
+// JS-driven: No (the styles key on `hidden`, `disabled` and `aria-selected` only)
+// Requires .usa-* on DOM: No
+
+@use 'usa-combo-box/src/styles';
+@use 'usa-time-picker/src/styles' as time-picker;
+@use '../combo-box/rules';
+
+@include rules.combo-box('pathable-time-picker');
+
+// A USWDS time picker is a combo box of its own width.
+.pathable-time-picker {
+  @extend .usa-time-picker;
+}
+
+// USWDS makes the field 10em wide, which leaves the value about 59px beside the
+// two 44px buttons and clips a time such as "12:00pm". The width is the two
+// buttons and room for the longest time, which grows with the text.
+// USWDS deviation DEV-time-picker-7.
+.pathable-time-picker {
+  width: calc(6rem + 91px);
+}
+
+// The list scrolls past its first few times. An option takes the list's own
+// colour as its background, so the text of a time scrolled out of view still
+// has a known colour behind it.
+// USWDS deviation DEV-time-picker-8.
+.pathable-time-picker__list-option {
+  background-color: inherit;
+}

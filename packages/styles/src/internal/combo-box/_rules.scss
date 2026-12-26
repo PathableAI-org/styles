@@ -1,0 +1,196 @@
+// packages/styles/src/internal/combo-box/_rules.scss
+//
+// The rules of the combo box, under the block name its caller gives. The combo
+// box includes them as pathable-combo-box (_wrapper.scss), and the time picker,
+// a USWDS combo box whose classes are its own, as pathable-time-picker
+// (../time-picker/_wrapper.scss). `$block` names the block and element classes.
+// This file emits no CSS of its own.
+
+@use 'uswds-core' as *;
+@use '../../pathable-component-wrappers/pathable-forced-colors-mixins' as *;
+
+// The file that includes the mixin must use usa-combo-box/src/styles too, for
+// its `@extend` rules.
+@use 'usa-combo-box/src/styles';
+
+@mixin combo-box($block) {
+  .#{$block} {
+    @extend .usa-combo-box;
+  }
+
+  .#{$block}__input {
+    @extend .usa-combo-box__input;
+  }
+
+  .#{$block}__clear-input {
+    @extend .usa-combo-box__clear-input;
+  }
+
+  .#{$block}__input-button-separator {
+    @extend .usa-combo-box__input-button-separator;
+  }
+
+  .#{$block}__toggle-list {
+    @extend .usa-combo-box__toggle-list;
+  }
+
+  .#{$block}__list {
+    @extend .usa-combo-box__list;
+  }
+
+  .#{$block}__list-option {
+    @extend .usa-combo-box__list-option;
+  }
+
+  .#{$block}__list-option--no-results {
+    @extend .usa-combo-box__list-option--no-results;
+  }
+
+  // USWDS marks the highlighted and the chosen option with classes its script
+  // adds. Here `aria-selected` holds the state: the option is filled as USWDS
+  // fills a chosen one, with a ring inside it that shows where the arrow keys
+  // are. Forced colours drop the fill, so there the ring is `Highlight`.
+  // USWDS deviation DEV-144.
+  // USWDS deviation DEV-time-picker-1.
+  .#{$block}__list-option[aria-selected='true'] {
+    background-color: color('primary');
+    border-color: color('primary');
+    color: color('white');
+    outline: 2px solid var(--pathable-color-focus-ring);
+    outline-offset: -4px;
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+
+  // USWDS relies on its global focus outline, which this package does not ship.
+  // It also fades the buttons to 60%, which fades a ring with them, and draws the
+  // list against the input, where it would cover the input's ring.
+  // USWDS deviation DEV-145.
+  // USWDS deviation DEV-time-picker-2.
+  .#{$block}__input:focus-visible {
+    outline: 2px solid
+      var(--pathable-surface-focus-ring, var(--pathable-color-focus-ring));
+    outline-offset: 2px;
+  }
+
+  .#{$block}__list {
+    border-top: 1px solid color('base-dark');
+    margin-top: 4px;
+  }
+
+  .#{$block}__toggle-list,
+  .#{$block}__clear-input {
+    opacity: 1;
+
+    &:focus-visible {
+      outline: 2px solid var(--pathable-color-focus-ring);
+      outline-offset: -4px;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+  }
+
+  // The buttons are 44px wide and at least 44px high at every text size, so they
+  // leave the value room at large text, and the input is tall enough to hold
+  // them. USWDS makes them narrower and shorter than 44px.
+  // USWDS deviation DEV-146.
+  // USWDS deviation DEV-time-picker-3.
+  .#{$block}__input {
+    height: auto;
+    min-height: 46px;
+    padding-right: 46px;
+  }
+
+  .#{$block}__input:has(~ .#{$block}__clear-input:not([hidden])) {
+    padding-right: 91px;
+  }
+
+  .#{$block}__toggle-list,
+  .#{$block}__clear-input {
+    box-sizing: border-box;
+    padding: 0;
+    width: 44px;
+  }
+
+  .#{$block}__toggle-list {
+    background-size: auto 32px;
+  }
+
+  .#{$block}__clear-input {
+    background-size: auto 24px;
+    right: 46px;
+  }
+
+  .#{$block}__input-button-separator {
+    right: 45px;
+  }
+
+  // USWDS shows the clear button while its script marks the combo box as holding
+  // a choice. Here it is shown unless it has `hidden`.
+  // USWDS deviation DEV-147.
+  // USWDS deviation DEV-time-picker-4.
+  .#{$block}__clear-input {
+    display: block;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  // In forced colours USWDS masks the toggle button itself, which shrinks it to
+  // the icon and cuts off its focus ring, and leaves the clear button a fixed
+  // black image. Each icon is drawn on a pseudo-element of its button instead.
+  // USWDS deviation DEV-148.
+  // USWDS deviation DEV-time-picker-5.
+  @media (forced-colors: active) {
+    .#{$block} .#{$block}__toggle-list,
+    .#{$block} .#{$block}__clear-input {
+      background: none;
+      height: auto;
+      mask-image: none;
+      width: 44px;
+
+      &::before {
+        @include graphic-fill(ButtonText);
+
+        content: '';
+        display: block;
+        height: 100%;
+        mask-position: center;
+        mask-repeat: no-repeat;
+      }
+
+      &:disabled::before {
+        @include graphic-fill(GrayText);
+      }
+    }
+
+    .#{$block} .#{$block}__toggle-list::before {
+      mask-image: url('#{$theme-image-path}/usa-icons/expand_more.svg');
+      mask-size: 32px 32px;
+    }
+
+    .#{$block} .#{$block}__clear-input::before {
+      mask-image: url('#{$theme-image-path}/usa-icons/close.svg');
+      mask-size: 24px 24px;
+    }
+  }
+
+  // USWDS paints the list white and leaves its text to inherit, which is white
+  // inside `pathable-dark-background`.
+  // USWDS deviation DEV-149.
+  // USWDS deviation DEV-time-picker-6.
+  .#{$block}__list {
+    color: var(--pathable-color-text);
+  }
+}

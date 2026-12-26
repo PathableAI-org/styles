@@ -12,12 +12,14 @@ const reactComboBoxClientModules = [
 
 /**
  * The behaviour modules of the React combo box: `ComboBox`, which drops the
- * generated attributes, its `'use client'` part, and the shared internal
- * helpers they use for the state and the generated attributes.
+ * generated attributes, its `'use client'` part, the shared filtered list field
+ * that part renders, and the shared internal helpers they use for the state
+ * and the generated attributes.
  */
 const reactComboBoxModules = [
   'packages/react/src/components/ComboBox/ComboBox.tsx',
   ...reactComboBoxClientModules,
+  'packages/react/src/internal/filtered-list-field/filtered-list-field.tsx',
   'packages/react/src/internal/controllable-state/controllable-state.tsx',
   'packages/react/src/internal/generated-attributes/generated-attributes.tsx',
 ]

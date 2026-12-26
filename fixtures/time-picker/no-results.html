@@ -1,0 +1,60 @@
+<!-- description: Typed text that matches no time, with a message in the list. -->
+<label
+  class="pathable-label"
+  id="time-picker-no-results-label"
+  for="time-picker-no-results-input"
+  >Appointment time</label
+>
+<span class="pathable-hint" id="time-picker-no-results-hint"
+  >hh:mm am or pm</span
+>
+<div class="pathable-time-picker">
+  <input
+    class="pathable-time-picker__input"
+    id="time-picker-no-results-input"
+    type="text"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-controls="time-picker-no-results-list"
+    aria-describedby="time-picker-no-results-hint"
+    autocomplete="off"
+    value="Zzz"
+  />
+  <button
+    type="button"
+    class="pathable-time-picker__clear-input"
+    aria-label="Clear the select contents"
+  ></button>
+  <span class="pathable-time-picker__input-button-separator"></span>
+  <button
+    type="button"
+    class="pathable-time-picker__toggle-list"
+    aria-label="Toggle the dropdown list"
+    aria-expanded="true"
+    aria-controls="time-picker-no-results-list"
+  ></button>
+  <ul
+    class="pathable-time-picker__list"
+    id="time-picker-no-results-list"
+    role="listbox"
+    aria-labelledby="time-picker-no-results-label"
+    tabindex="-1"
+  >
+    <li
+      class="pathable-time-picker__list-option--no-results"
+      role="option"
+      aria-selected="false"
+      aria-disabled="true"
+    >
+      No results found
+    </li>
+  </ul>
+  <div
+    class="pathable-sr-only"
+    role="status"
+    aria-label="Appointment time results"
+  >
+    No results.
+  </div>
+</div>

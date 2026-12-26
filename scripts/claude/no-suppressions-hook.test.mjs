@@ -61,6 +61,69 @@ test('flags suffixed forms such as -next-line', () => {
   )
 })
 
+test('flags newly added Effect diagnostics comments', () => {
+  const directive = '@effect-' + 'diagnostics'
+  const cases = [
+    line('//', directive, 'floatingEffect:off'),
+    line('/*', directive, '*:off */'),
+    line('/**', directive + '-next-line', 'floatingEffect:off */'),
+    line('//', directive + '-next-line', 'floatingEffect:off'),
+  ]
+  for (const comment of cases) {
+    assert.deepEqual(addedDirectives('', comment), [directive], comment)
+    const edit = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path: 'a.ts',
+        old_string: 'foo()',
+        new_string: `${comment}\nfoo()`,
+      },
+    })
+    assert.deepEqual(edit, { block: true, directives: [directive] }, comment)
+  }
+})
+
+test('flags Effect diagnostics directives anywhere outside Markdown', () => {
+  const directive = '@effect-' + 'diagnostics'
+  const cases = [
+    `/**\n * ${directive} *:off\n */`,
+    `/**\n * ${directive}-next-line floatingEffect:off\n */`,
+    `const note = '${directive} *:off'`,
+  ]
+  for (const content of cases) {
+    const result = evaluate(
+      { tool_name: 'Write', tool_input: { file_path: 'a.ts', content } },
+      () => '',
+    )
+    assert.deepEqual(result, { block: true, directives: [directive] }, content)
+  }
+})
+
+test('keeps the comment rule for Effect directives in Markdown', () => {
+  const directive = '@effect-' + 'diagnostics'
+  for (const file_path of ['docs/a.md', 'docs/a.mdx']) {
+    const prose = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path,
+        old_string: 'a',
+        new_string: `Never add \`${directive}\` comments.`,
+      },
+    })
+    assert.equal(prose.block, false, file_path)
+
+    const comment = evaluate({
+      tool_name: 'Edit',
+      tool_input: {
+        file_path,
+        old_string: 'a',
+        new_string: line('//', directive, '*:off'),
+      },
+    })
+    assert.deepEqual(comment, { block: true, directives: [directive] })
+  }
+})
+
 test('ignores prose that names a directive outside a comment', () => {
   const prose =
     'Never add `eslint-disable`, `@ts-ignore` or `prettier-ignore` comments.'

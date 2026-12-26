@@ -5,7 +5,11 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
 import { renderTarget } from '@pathableai/component-docs/write'
-import { readEntryPoint, renderEntryPoint } from '@pathableai/component-pages'
+import {
+  readEntryPoint,
+  renderEntryPoint,
+  renderTarget as renderFiles,
+} from '@pathableai/component-pages'
 
 /** The real React package folder, found by package resolution. */
 const reactFolder = join(
@@ -20,17 +24,29 @@ describe('component docs: the real source', () => {
   ).peerDependencies
 
   it('renders react under 8 KiB with the real peer ranges', () => {
-    const out = renderEntryPoint(real, 'react', {
+    const out = renderEntryPoint(real, 'react', { peerDependencies })
+    const card = {
+      slug: 'card',
+      file: 'card.md',
+      markdown: '',
+      data: {
+        name: 'Card',
+        react: {
+          export: 'CardGroup',
+          'additional-exports': [{ export: 'Card' }],
+        },
+      },
+    }
+    const index = renderFiles('react', {
+      pages: [card],
+      covered: new Set(['card']),
+      entryPoint: real,
+      reactSources: { 'guarantees.md': '', 'styles-page.md': '' },
       peerDependencies,
-      componentPages: [
-        { slug: 'card', export: 'CardGroup' },
-        { slug: 'card', export: 'Card' },
-        { slug: 'text-input', export: 'TextInput' },
-      ],
-    })
+    }).get('../component-index.md')
     assert.match(
-      out,
-      /- \[`Card`\]\(references\/components\/card\.md\)\n- \[`CardGroup`\]\(references\/components\/card\.md\)\n/u,
+      index,
+      /- \[`Card`\]\(components\/card\.md\)\n- \[`CardGroup`\]\(components\/card\.md\)\n/u,
     )
     const statement = Object.entries(peerDependencies)
       .map(([name, range]) => `\`${name}\` \`${range}\``)

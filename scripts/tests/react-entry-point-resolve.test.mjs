@@ -24,10 +24,7 @@ const peerDependencies = JSON.parse(
   ),
 ).peerDependencies
 
-const entryPoint = renderEntryPoint(source, 'react', {
-  peerDependencies,
-  componentPages: [],
-})
+const entryPoint = renderEntryPoint(source, 'react', { peerDependencies })
 const command = entryPoint.match(/```sh\n([\s\S]*?)\n```/u)?.[1]
 
 const writeJson = (file, value) => {
