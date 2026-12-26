@@ -224,17 +224,14 @@ export function HeaderClient({
     const header = nav?.closest<HTMLElement>('.pathable-header')
     if (!nav || !header) return
 
-    // Escape from the open submenu or its button closes the submenu; from
-    // anywhere else in the header it closes the drawer, and is otherwise left
-    // alone, as in the search field.
+    // Escape from among the primary items (a top-level item, a submenu button
+    // or a submenu) closes the open submenu, as USWDS does; from anywhere else
+    // in the header it closes the drawer, and is otherwise left alone, as in
+    // the search field.
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       const target = event.target as Element
-      const inSubmenu =
-        openId !== null &&
-        (target.closest(`[aria-controls="${openId}"]`) !== null ||
-          document.getElementById(openId)?.contains(target) === true)
-      if (inSubmenu) {
+      if (openId !== null && target.closest('.pathable-header__primary')) {
         focusToggle(nav, openId)
         setOpenKey(null)
       } else if (isMenuOpen && isDrawerWidth(menuButtonRef.current)) {

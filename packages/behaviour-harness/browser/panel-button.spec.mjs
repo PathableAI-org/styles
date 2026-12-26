@@ -35,3 +35,26 @@ test('a panel step finds a hidden button, and the press step refuses it', async 
     'expected exactly one button named "Menu", found 0',
   )
 })
+
+// A test-owned target: a collapsed button hidden with visibility:hidden.
+const hiddenCollapsed = defineTarget({
+  name: 'reference',
+  examples: {
+    Collapsed: async (page) => {
+      await page.setContent(`<main>
+        <button type="button" aria-expanded="false" aria-controls="drawer" style="visibility: hidden">Menu</button>
+        <div id="drawer" hidden>Roster</div>
+      </main>`)
+    },
+  },
+})
+
+test('a panel step fails on a hidden collapsed button', async ({ page }) => {
+  const runner = createRunner()
+  const world = { page, target: hiddenCollapsed }
+  await runner.run(world, 'the "Collapsed" example')
+
+  await expect(
+    runner.run(world, 'the "Menu" panel is collapsed'),
+  ).rejects.toThrow('expected exactly one button named "Menu", found 0')
+})

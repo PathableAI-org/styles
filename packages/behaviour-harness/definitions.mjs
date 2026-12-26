@@ -74,12 +74,22 @@ async function button(page, name) {
 }
 
 /**
- * The one button whose accessible name is exactly `name`, hidden or not: the
- * panel steps read it, and an open drawer can hide the button that opened it.
- * A step that acts on a button uses `button`, which refuses a hidden one.
+ * The button the panel steps read: the one shown button whose accessible name
+ * is exactly `name`. Only when none is shown, the one such button hidden from
+ * the accessibility tree whose aria-expanded is "true", since an open drawer
+ * can hide the button that opened it. A step that acts on a button uses
+ * `button`, which refuses a hidden one.
  */
 async function panelButton(page, name) {
-  const found = await namedElements(page, 'button', name)
+  let found = await page.getByRole('button', { name, exact: true }).all()
+  if (found.length === 0) {
+    found = []
+    for (const hidden of await namedElements(page, 'button', name)) {
+      if ((await hidden.getAttribute('aria-expanded')) === 'true') {
+        found.push(hidden)
+      }
+    }
+  }
   assert.equal(
     found.length,
     1,

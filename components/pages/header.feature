@@ -27,10 +27,11 @@ Feature: Header
     with Escape, as the Authoring Practices' modal dialog does, but it stays
     the "Primary navigation" landmark with no dialog role or aria-modal, as
     in USWDS, so the navigation reads the same at every width.
-  - Escape closes only the innermost open part that holds focus: an open
-    submenu when focus is in it or on its button, otherwise the open
-    drawer. USWDS closes both at once, which leaves a keyboard user outside
-    the submenu they were in.
+  - With a submenu open, Escape closes it when focus is among the primary
+    items (on a top-level item, a submenu button or in the submenu), as in
+    USWDS; elsewhere in the open drawer, Escape closes the drawer. USWDS
+    closes both at once with Escape in the drawer, which leaves a keyboard
+    user outside the submenu they were in.
   - The drawer, the overlay and the page take no class when the drawer
     opens, unlike USWDS, which adds classes to them. The menu button's
     aria-expanded holds the state, and the styles key on it.
@@ -165,6 +166,26 @@ Feature: Header
     Then the "Menu" panel is collapsed
     And the "Menu" panel is hidden
     And focus is on the "Menu" button
+
+  Scenario: Escape outside the open submenu closes the drawer
+    Given the "basic" example at a narrow viewport
+    When I press Enter on the "Menu" button
+    And I press Enter on the "Care team" button
+    And I press Shift+Tab
+    Then focus is on the "Close menu" button
+    And the "Care team" panel is expanded
+    When I press Escape
+    Then the "Menu" panel is collapsed
+    And the "Menu" panel is hidden
+    And focus is on the "Menu" button
+
+  Scenario: Escape on another top-level item closes the open submenu
+    Given the "basic" example
+    When I press Enter on the "Care team" button
+    And I press Escape on the "Assessments" link
+    Then the "Care team" panel is collapsed
+    And the "Care team" panel is hidden
+    And focus is on the "Care team" button
 
   Scenario: A press outside the drawer closes it
     Given the "basic" example at a narrow viewport

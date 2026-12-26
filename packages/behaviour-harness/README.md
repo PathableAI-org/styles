@@ -350,10 +350,11 @@ self-test.
   one-button forms of the `every panel ...` steps.
 - The steps about one named panel (`the "<name>" panel is expanded`,
   `collapsed`, `visible` or `hidden`, the two forms above and
-  `I press outside the "<name>" panel`) find the one button with that accessible
-  name whether or not it is hidden from the accessibility tree, as under an open
-  drawer. Steps that press, focus or type on a button, or assert focus on it,
-  need one that is not hidden.
+  `I press outside the "<name>" panel`) find the one shown button with that
+  accessible name. Only when none is shown, they find the one such button hidden
+  from the accessibility tree whose `aria-expanded` is `"true"`, as under an
+  open drawer; a hidden collapsed button fails. Steps that press, focus or type
+  on a button, or assert focus on it, need one that is not hidden.
 
 [`browser/pointer.spec.mjs`](browser/pointer.spec.mjs) is their self-test.
 

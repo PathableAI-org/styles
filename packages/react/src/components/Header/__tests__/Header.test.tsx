@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Header, type HeaderProps } from '../Header'
 
@@ -168,6 +168,34 @@ describe('Header', () => {
       key: 'Escape',
     })
     expect(notPrevented).toBe(true)
+    expect(expanded('Care team')).toBe('true')
+  })
+
+  it('closes the submenu on Escape from another top-level item at desktop width', () => {
+    // At desktop width the menu button is not rendered.
+    const desktop = document.head.appendChild(document.createElement('style'))
+    desktop.textContent = '.pathable-header__menu-button { display: none }'
+    onTestFinished(() => {
+      desktop.remove()
+    })
+    render(
+      <Header
+        {...base}
+        items={[...base.items, { href: '#assessments', label: 'Assessments' }]}
+        defaultOpenSubmenu="care"
+      />,
+    )
+    const link = screen.getByRole('link', { name: 'Assessments' })
+    link.focus()
+    fireEvent.keyDown(link, { key: 'Escape' })
+    expect(expanded('Care team')).toBe('false')
+    expect(document.activeElement).toBe(button('Care team'))
+  })
+
+  it('closes the drawer on Escape outside the primary items, over an open submenu', () => {
+    render(<Header {...base} defaultOpenSubmenu="care" defaultMenuOpen />)
+    fireEvent.keyDown(button('Close menu'), { key: 'Escape' })
+    expect(expanded('Menu')).toBe('false')
     expect(expanded('Care team')).toBe('true')
   })
 
