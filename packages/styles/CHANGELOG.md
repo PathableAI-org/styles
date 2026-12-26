@@ -1,5 +1,95 @@
 # @pathableai/styles
 
+## 0.9.0
+
+### Minor Changes
+
+- [#1565](https://github.com/PathableAI-org/styles/pull/1565) [`ac8ddc7`](https://github.com/PathableAI-org/styles/commit/ac8ddc7b3823e9c6c9ca3037b0b26091236e63ac) - Button: a `pathable-button` with `aria-pressed="true"` is now drawn in its variant's pressed (`:active`) colours with a ring in its text colour set in from the edge (just outside the text of an unstyled button), and with a highlight border and ring in forced colours. A disabled button and buttons in a segmented Button group look as before. The package ships no JavaScript, so the application sets the attribute; the toggle behaviour is available in `@pathableai/react` only for now.
+
+- [#1606](https://github.com/PathableAI-org/styles/pull/1606) [`c1d19d7`](https://github.com/PathableAI-org/styles/commit/c1d19d740b4cd5fb68c2f754972e8e2865863574) - Adds the `pathable-footer__primary-link-button` class, for a disclosure button
+  inside a big footer group heading.
+
+  - The button takes the heading's text and draws a chevron that follows
+    `aria-expanded`.
+  - The application supplies the script that shows and hides the links.
+
+- [#1603](https://github.com/PathableAI-org/styles/pull/1603) [`108fc08`](https://github.com/PathableAI-org/styles/commit/108fc08a0e9d462621374cce6c7a19dd4cfaf23f) - Table: a `thead th` with `aria-sort="ascending"` or `aria-sort="descending"` in a `pathable-table` now has an up or down arrow after its content, in addition to its shading, which is now a documented guarantee. A new class, `pathable-table__header-button`, makes a `<button>` in a header cell of the table's `<thead>` read as the header text, with a visible focus indicator, a target of at least 24 px and, in a column without `aria-sort`, an icon of up and down triangles. The package ships no JavaScript, so the application handles the press, sets the attribute and orders the rows; sortable columns are available in `@pathableai/react` only for now.
+
+- [#1605](https://github.com/PathableAI-org/styles/pull/1605) [`bde770d`](https://github.com/PathableAI-org/styles/commit/bde770dbebdcb1043bc3b217294cb36bc5a3f19c) - Text input: new classes `pathable-text-input`, the wrapper of a password field, and `pathable-text-input__toggle`, a link-styled "Show password" toggle button that has a ring while it has `aria-pressed="true"`. The package ships no JavaScript, so the application runs the toggle; the toggle behaviour is available in `@pathableai/react` only for now.
+
+### Patch Changes
+
+- [#1598](https://github.com/PathableAI-org/styles/pull/1598) [`3d3136e`](https://github.com/PathableAI-org/styles/commit/3d3136e3dcd374c6e9b33254f3ab2889243b7247) - A new internal file, `dist/internal/banner.css`, holds the styles of a banner
+  that says a site is official, with a panel that shows how to tell. It is not
+  part of `styles.css`, `components.css` or any entry point, and consumers should
+  not use it.
+
+- [#1602](https://github.com/PathableAI-org/styles/pull/1602) [`4bd10c9`](https://github.com/PathableAI-org/styles/commit/4bd10c9029314d7a98a9051404f666ecb62e4221) - A new internal file, `dist/internal/character-count.css`, holds the styles of a
+  character count. It is not part of `styles.css`, `components.css` or any entry
+  point, and consumers should not use it.
+
+- [#1562](https://github.com/PathableAI-org/styles/pull/1562) [`cd5ae85`](https://github.com/PathableAI-org/styles/commit/cd5ae8551e025eb6230a7c83ba9f6aad949e44b3) - A new internal file, `dist/internal/combo-box.css`, holds the styles of a combo
+  box: a text field with a clear button, a list button and a list of options. It
+  is not part of `styles.css`, `components.css` or any entry point, and consumers
+  should not use it.
+
+- [#1619](https://github.com/PathableAI-org/styles/pull/1619) [`75d463d`](https://github.com/PathableAI-org/styles/commit/75d463d674ba1041f2df5942c1b4bfe70cab3165) - The component index, `components/index.md`, now lists Combo box as available
+  only through `@pathableai/react`.
+
+- [#1569](https://github.com/PathableAI-org/styles/pull/1569) [`1cae939`](https://github.com/PathableAI-org/styles/commit/1cae93945d60da9b6f664bd959dab7a90bdb745e) - A new internal file, `dist/internal/date-picker.css`, holds the styles of a date
+  picker: a text field with a button and a calendar of days, months and years. It
+  is not part of `styles.css`, `components.css` or any entry point, and consumers
+  should not use it.
+
+- [#1571](https://github.com/PathableAI-org/styles/pull/1571) [`4e46d98`](https://github.com/PathableAI-org/styles/commit/4e46d98009cc773e3bf582a3524be7da83acbdf2) - A new internal file, `dist/internal/date-range-picker.css`, holds the styles of a
+  date range picker: a start date and an end date, each a text field with a button
+  and a calendar that shows the chosen range. It is not part of `styles.css`,
+  `components.css` or any entry point, and consumers should not use it.
+
+- [#1610](https://github.com/PathableAI-org/styles/pull/1610) [`8144691`](https://github.com/PathableAI-org/styles/commit/8144691074ef39d27fd1b8b61a4dff370269b6de) - Adds the internal stylesheet `dist/internal/file-input.css`, which
+  `@pathableai/react`'s `FileInput` imports.
+
+  - It is in no entry point and its classes are not for consumers to apply.
+  - Importing it also gives every `input[type="file"]` on the page the USWDS
+    file field spacing and removes its border.
+
+- [#1606](https://github.com/PathableAI-org/styles/pull/1606) [`c1d19d7`](https://github.com/PathableAI-org/styles/commit/c1d19d740b4cd5fb68c2f754972e8e2865863574) - The installed `pathable-footer` component page now says that collapsing the big
+  footer's link groups on narrow screens is available in `@pathableai/react` only
+  for now.
+
+- [#1557](https://github.com/PathableAI-org/styles/pull/1557) [`c806f51`](https://github.com/PathableAI-org/styles/commit/c806f51a1a6772b975876f0c82f4e80675e80b40) - A new internal file, `dist/internal/header.css`, holds the styles of a site
+  header: basic and extended layouts, a megamenu and a mobile menu drawer. It is
+  not part of `styles.css`, `components.css` or any entry point, and consumers
+  should not use it.
+
+- [#1614](https://github.com/PathableAI-org/styles/pull/1614) [`69800f9`](https://github.com/PathableAI-org/styles/commit/69800f9f0f057f2add1c007f7b5540b66818ec0a) - A new internal file, `dist/internal/input-mask.css`, holds the styles of an input
+  mask. It is not part of `styles.css`, `components.css` or any entry point, and
+  consumers should not use it.
+
+- [#1611](https://github.com/PathableAI-org/styles/pull/1611) [`343f944`](https://github.com/PathableAI-org/styles/commit/343f94455f52907947378724701f9d235e600dd7) - A new internal file, `dist/internal/language-selector.css`, holds the styles of
+  a selector of the site's languages. It is not part of `styles.css`,
+  `components.css` or any entry point, and consumers should not use it.
+
+- [#1555](https://github.com/PathableAI-org/styles/pull/1555) [`297102d`](https://github.com/PathableAI-org/styles/commit/297102dddf7f2bf387696bba0ccfec2cfcd3f3f7) - A new internal file, `dist/internal/modal.css`, holds the styles of a modal
+  `<dialog>` with a large size and a forced-action form, with the scrim on its
+  backdrop. It is not part of `styles.css`, `components.css` or any entry point,
+  and consumers should not use it. The package's component index lists Modal as
+  available only through `@pathableai/react`.
+
+- [#1594](https://github.com/PathableAI-org/styles/pull/1594) [`43da321`](https://github.com/PathableAI-org/styles/commit/43da32119b8313d083967adf21d12c81667c9ada) - The README now says that `@pathableai/react/styles.css` loads every component's
+  CSS in the order of the CSS manifest, and that React components import no
+  component CSS except a component's internal stylesheet.
+
+- [#1615](https://github.com/PathableAI-org/styles/pull/1615) [`1a6dc9a`](https://github.com/PathableAI-org/styles/commit/1a6dc9ab12d5b70df59fcd1df637b9b7a1bfdab8) - A new internal file, `dist/internal/tooltip.css`, holds the styles of a
+  tooltip. It is not part of `styles.css`, `components.css` or any entry point,
+  and consumers should not use it.
+
+- [#1604](https://github.com/PathableAI-org/styles/pull/1604) [`532314f`](https://github.com/PathableAI-org/styles/commit/532314ff31eb378fe9b309c4bcbd0ef4d18bd13f) - A new internal file, `dist/internal/validation.css`, holds the styles of a text
+  field with a checklist of requirements. It is not part of `styles.css`,
+  `components.css` or any entry point, and consumers should not use it. The
+  package's component index lists Validation as available only through
+  `@pathableai/react`.
+
 ## 0.8.1
 
 ### Patch Changes

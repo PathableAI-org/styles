@@ -1,5 +1,110 @@
 # @pathableai/react
 
+## 0.9.0
+
+### Minor Changes
+
+- [#1598](https://github.com/PathableAI-org/styles/pull/1598) [`3d3136e`](https://github.com/PathableAI-org/styles/commit/3d3136e3dcd374c6e9b33254f3ab2889243b7247) - New `Banner`: the line at the top of a page that says it is an official PathAble website, with a button that shows or hides how to tell. It holds its own state (`defaultExpanded`) or yours (`expanded` and `onExpandedChange`), and imports its own styles.
+
+- [#1565](https://github.com/PathableAI-org/styles/pull/1565) [`ac8ddc7`](https://github.com/PathableAI-org/styles/commit/ac8ddc7b3823e9c6c9ca3037b0b26091236e63ac) - `Button` can be a toggle button: pass `defaultPressed` for a button that holds its own state, or `pressed` and `onPressedChange` to hold it in your application. It renders `aria-pressed`. A `Button` without these props is unchanged.
+
+- [#1602](https://github.com/PathableAI-org/styles/pull/1602) [`4bd10c9`](https://github.com/PathableAI-org/styles/commit/4bd10c9029314d7a98a9051404f666ecb62e4221) - Adds `CharacterCount`, a text field with a `maxLength` limit that says how many
+  characters are left. It holds its own value (`defaultValue`) or takes `value`
+  and `onValueChange`. Once hydrated, it lets the user type past the limit, then
+  marks the field invalid and says how far over the limit the value is.
+
+- [#1619](https://github.com/PathableAI-org/styles/pull/1619) [`75d463d`](https://github.com/PathableAI-org/styles/commit/75d463d674ba1041f2df5942c1b4bfe70cab3165) - Adds `ComboBox`, a text field that filters a list of `options` and takes one of
+  them. It holds its own choice (`defaultValue`) or takes `value` and
+  `onValueChange`. Once hydrated, typing filters the list, the arrow keys move
+  through it while focus stays in the field, and Escape closes it.
+
+- [#1610](https://github.com/PathableAI-org/styles/pull/1610) [`8144691`](https://github.com/PathableAI-org/styles/commit/8144691074ef39d27fd1b8b61a4dff370269b6de) - Adds the `FileInput` component, a field for choosing one or several files.
+
+  - It previews what is selected and names it in a status region.
+  - A file of a type that `accept` does not allow is removed from the field, which
+    is marked invalid with a message.
+  - The files are read from the input, its `onChange` event or the form; no prop
+    sets them.
+
+- [#1606](https://github.com/PathableAI-org/styles/pull/1606) [`c1d19d7`](https://github.com/PathableAI-org/styles/commit/c1d19d740b4cd5fb68c2f754972e8e2865863574) - **Breaking change**: Collapses the link groups of a `pathable-footer--big` footer
+  on narrow screens by default.
+
+  - Below `480px`, after hydration, each group heading holds a button that shows
+    and hides the group's links, and the groups start collapsed.
+  - Each group takes `defaultExpanded`, or `expanded` with `onExpandedChange`.
+
+  **Migration**: to keep every group expanded, as before, add
+  `collapsible={false}`:
+
+  ```jsx
+  <Footer size="big" collapsible={false} {...props} />
+  ```
+
+- [#1614](https://github.com/PathableAI-org/styles/pull/1614) [`69800f9`](https://github.com/PathableAI-org/styles/commit/69800f9f0f057f2add1c007f7b5540b66818ec0a) - Adds `InputMask`, a text field for a value of a fixed format, given by `mask` and
+  an optional `charset`. It holds its own value (`defaultValue`) or takes `value`
+  and `onValueChange`. Once hydrated, it inserts the separators as the user types,
+  drops characters the format does not allow and shows the rest of the format.
+
+- [#1611](https://github.com/PathableAI-org/styles/pull/1611) [`343f944`](https://github.com/PathableAI-org/styles/commit/343f94455f52907947378724701f9d235e600dd7) - Adds `LanguageSelector`: links to the site in other languages, as a single link
+  for one other language or a `Languages` button that shows and hides a list for
+  two or more. It holds its own state (`defaultExpanded`) or yours (`expanded` and
+  `onExpandedChange`), and imports its own styles.
+
+- [#1616](https://github.com/PathableAI-org/styles/pull/1616) [`9e4dc4c`](https://github.com/PathableAI-org/styles/commit/9e4dc4cba4c0156f325569e800e771fbbad97bc0) - Adds `Modal`, a button and the modal dialog it opens, which asks the reader to
+  respond before going on. It holds its own state (`defaultOpen`) or takes `open`
+  and `onOpenChange`, and a `forceAction` modal closes only from one of its
+  buttons.
+
+- [#1594](https://github.com/PathableAI-org/styles/pull/1594) [`43da321`](https://github.com/PathableAI-org/styles/commit/43da32119b8313d083967adf21d12c81667c9ada) - **Breaking change**: `@pathableai/react/styles.css` now loads every component's
+  CSS once, in the order of the styles CSS manifest, and components no longer
+  import it. A component with an internal styles implementation, such as
+  `Accordion`, still imports its own internal stylesheet.
+
+  - A component renders the same whatever order components are exported or
+    imported in. Before, that order could change which rule won, such as the
+    width of a text input in a form.
+  - Every application now ships all component CSS, including components it does
+    not use.
+
+  **Migration**: import `@pathableai/react/styles.css` once in the application
+  root. An application that already does needs no change.
+
+- [#1603](https://github.com/PathableAI-org/styles/pull/1603) [`108fc08`](https://github.com/PathableAI-org/styles/commit/108fc08a0e9d462621374cce6c7a19dd4cfaf23f) - `Table` can sort its columns: pass `sortableColumns`, with `defaultSort` for a table that holds its own sort, or `sort` and `onSortChange` to hold it in your application. Sortable header cells hold a button after hydration, the sorted one has `aria-sort`, and a cell sorts by `data-sort-value` or its text. Sortable columns cannot be combined with the `stacked` or `stacked-header` layout. A `Table` without `sortableColumns` is unchanged.
+
+- [#1605](https://github.com/PathableAI-org/styles/pull/1605) [`bde770d`](https://github.com/PathableAI-org/styles/commit/bde770dbebdcb1043bc3b217294cb36bc5a3f19c) - `TextInput` can have a password show and hide toggle: pass `passwordToggle` on a `type="password"` field, with `defaultPasswordShown`, or `passwordShown` and `onPasswordShownChange` to hold the state in your application. The "Show password" button appears once the page has hydrated. A `TextInput` without `passwordToggle` is unchanged.
+
+- [#1615](https://github.com/PathableAI-org/styles/pull/1615) [`1a6dc9a`](https://github.com/PathableAI-org/styles/commit/1a6dc9ab12d5b70df59fcd1df637b9b7a1bfdab8) - Adds `Tooltip`, a button with a short description (`content`) that opens while
+  the pointer is over the button or the description, or while the button has
+  focus, and closes on Escape. `position` names the preferred side: above (the
+  default), below, left or right of the button. Where the browser supports CSS
+  anchor positioning, a description the viewport would cut off moves to another
+  side.
+
+- [#1604](https://github.com/PathableAI-org/styles/pull/1604) [`532314f`](https://github.com/PathableAI-org/styles/commit/532314ff31eb378fe9b309c4bcbd0ef4d18bd13f) - Adds `Validation`, a text field with a checklist that shows which requirements
+  its value meets. It takes each requirement as a `label` and a regular-expression
+  `pattern` string, holds its own value (`defaultValue`) or takes `value` and
+  `onValueChange`, and says each requirement's state in text and in a status
+  region after typing pauses.
+
+### Patch Changes
+
+- [#1591](https://github.com/PathableAI-org/styles/pull/1591) [`6102ddd`](https://github.com/PathableAI-org/styles/commit/6102ddd356ef8b27a2be6afab23c9d2d545eb4be) - The package's `README.md` now says which component modules may hold client
+  code by pointing to their declared list, instead of naming each module.
+
+- [#1611](https://github.com/PathableAI-org/styles/pull/1611) [`343f944`](https://github.com/PathableAI-org/styles/commit/343f94455f52907947378724701f9d235e600dd7) - The agent guidance entry point, `agent-guidance/pathable-react/SKILL.md`, is
+  worded more tightly so it stays below its 8 KiB limit as components are added.
+  Its advice is unchanged.
+
+- [#1547](https://github.com/PathableAI-org/styles/pull/1547) [`2e74e71`](https://github.com/PathableAI-org/styles/commit/2e74e71b8f5875fd76380d1b1921e26330f8fe33) - The consumer guidance for interactive components now states a pre-hydration
+  guarantee: before hydration the component renders the markup of its static
+  example or its initial state, and hydrating it changes none of that markup,
+  except to reach a state the component page names under **Guarantees**.
+
+- [#1573](https://github.com/PathableAI-org/styles/pull/1573) [`e0115ed`](https://github.com/PathableAI-org/styles/commit/e0115eddcf94314c7ee7b12df8bd44dcc5481788) - The package's source now passes strict type checking throughout, with no change
+  to rendered markup, class names or public types.
+- Updated dependencies [[`3d3136e`](https://github.com/PathableAI-org/styles/commit/3d3136e3dcd374c6e9b33254f3ab2889243b7247), [`ac8ddc7`](https://github.com/PathableAI-org/styles/commit/ac8ddc7b3823e9c6c9ca3037b0b26091236e63ac), [`4bd10c9`](https://github.com/PathableAI-org/styles/commit/4bd10c9029314d7a98a9051404f666ecb62e4221), [`cd5ae85`](https://github.com/PathableAI-org/styles/commit/cd5ae8551e025eb6230a7c83ba9f6aad949e44b3), [`75d463d`](https://github.com/PathableAI-org/styles/commit/75d463d674ba1041f2df5942c1b4bfe70cab3165), [`1cae939`](https://github.com/PathableAI-org/styles/commit/1cae93945d60da9b6f664bd959dab7a90bdb745e), [`4e46d98`](https://github.com/PathableAI-org/styles/commit/4e46d98009cc773e3bf582a3524be7da83acbdf2), [`8144691`](https://github.com/PathableAI-org/styles/commit/8144691074ef39d27fd1b8b61a4dff370269b6de), [`c1d19d7`](https://github.com/PathableAI-org/styles/commit/c1d19d740b4cd5fb68c2f754972e8e2865863574), [`c1d19d7`](https://github.com/PathableAI-org/styles/commit/c1d19d740b4cd5fb68c2f754972e8e2865863574), [`c806f51`](https://github.com/PathableAI-org/styles/commit/c806f51a1a6772b975876f0c82f4e80675e80b40), [`69800f9`](https://github.com/PathableAI-org/styles/commit/69800f9f0f057f2add1c007f7b5540b66818ec0a), [`343f944`](https://github.com/PathableAI-org/styles/commit/343f94455f52907947378724701f9d235e600dd7), [`297102d`](https://github.com/PathableAI-org/styles/commit/297102dddf7f2bf387696bba0ccfec2cfcd3f3f7), [`43da321`](https://github.com/PathableAI-org/styles/commit/43da32119b8313d083967adf21d12c81667c9ada), [`108fc08`](https://github.com/PathableAI-org/styles/commit/108fc08a0e9d462621374cce6c7a19dd4cfaf23f), [`bde770d`](https://github.com/PathableAI-org/styles/commit/bde770dbebdcb1043bc3b217294cb36bc5a3f19c), [`1a6dc9a`](https://github.com/PathableAI-org/styles/commit/1a6dc9ab12d5b70df59fcd1df637b9b7a1bfdab8), [`532314f`](https://github.com/PathableAI-org/styles/commit/532314ff31eb378fe9b309c4bcbd0ef4d18bd13f)]:
+  - @pathableai/styles@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes
