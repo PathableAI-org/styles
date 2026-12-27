@@ -287,7 +287,8 @@ const collect = ({ root, fullPass, head, main }) => {
 
 /**
  * Splits the profile's stages into the checks to run, stage by stage, the
- * later-stage checks to carry forward, and those the branch never routes.
+ * later-stage checks to carry forward, and those the branch's paths never
+ * route.
  *
  * @param {readonly { checks: readonly string[], together?: boolean }[]} stages
  * @param {readonly string[]} paths the paths that route a later-stage check
@@ -356,8 +357,9 @@ const format = ({ full, merges, both, byHand, own, leftOut }, routed) =>
       ...checks.map(checkLine),
     ]),
     ...listing(`Carried forward from ${full}`, routed.carried),
-    ...listing('Not routed for this branch', routed.notRouted),
+    ...listing("Not routed by the branch's paths", routed.notRouted),
     'Reminder: run here any check listed as carried forward that the full pass did not run.',
+    "Reminder: a check not routed by the branch's paths that the full pass ran, because the tier requires it, carries forward too.",
     'Reminder: after a failed merge group, add each check that failed there.',
   ].join('\n')
 

@@ -558,13 +558,14 @@ skill's rule to run a full pass after merging the default branch in. It runs:
    - the branch's own non-merge commits, or uncommitted work, changed since
      that full pass;
 3. when the queue dropped the pull request for a failed merge group, each
-   check that failed there.
+   check that failed there;
+4. each check that the branch's whole diff routes but that full pass did not
+   run, for example because `main` has added it since: it has no result to
+   carry.
 
 The first two kinds of path leave out files named `README.md`, which no
 later-stage check reads. Every other check's result carries forward from the
-last full pass. A check that the branch's whole diff routes but that full pass
-did not run, for example because `main` has added it since, has no result to
-carry: run it. A later pass on the branch, such as a fix round, is a merge
+last full pass. A later pass on the branch, such as a fix round, is a merge
 pass from the same full pass, because its diff then holds `main`'s changes.
 
 The lead computes the paths. With the merge in place, its conflicts resolved
@@ -574,10 +575,10 @@ and staged, and before committing it, run
 node scripts/merge-pass.mjs --full-pass <SHA of the last full pass's commit>
 ```
 
-and copy the checks it prints into the check request, adding those of item 3.
-Never add or drop a check by judgment. For each merge since the full pass,
-with the branch side `<ours>` and the `main` side `<theirs>`, it uses these
-commands:
+and copy the checks it prints into the check request, adding those of items 3
+and 4. Never add or drop a check by judgment. For each merge since the full
+pass, with the branch side `<ours>` and the `main` side `<theirs>`, it uses
+these commands:
 
 - both sides: the paths that both
   `git diff --no-renames --name-only <base> <ours>` and the same diff to

@@ -112,7 +112,7 @@ const BOTH = 'Changed on both sides'
 const HAND = "Conflicted or differing from Git's merge"
 const OWN = 'Changed by the branch since the full pass'
 const LEFT_OUT = 'README.md files left out'
-const NOT_ROUTED = 'Not routed for this branch'
+const NOT_ROUTED = "Not routed by the branch's paths"
 
 beforeEach(() => {
   repo = sampleRepo()
