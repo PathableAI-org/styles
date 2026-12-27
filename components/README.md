@@ -556,8 +556,11 @@ kept somewhere else:
   component, as `DEV-<slug>-<n>`; older `DEV-nnn` entries keep their ids
   ([Numbering](../packages/styles/deviations/README.md#numbering)).
 - **Its internal stylesheet:** a component whose styles implementation is
-  internal has `packages/styles/src/internal/_<slug>.scss`. The styles build
-  compiles every such file it finds, so no build command names the component.
+  internal has `packages/styles/src/internal/_<slug>.scss`, and its partials
+  in `packages/styles/src/internal/<slug>/`. The styles build compiles every
+  such top-level file it finds, so no build command names the component. A
+  partial that another component also uses belongs to the component whose
+  folder holds it; a change to it is a change to that component.
 - **Its React component:** `packages/react/src/components/<Name>/`, exported
   from the React entry point, `packages/react/src/index.ts`, on one line at
   its place in alphabetical order of the first exported name, never at the
@@ -566,14 +569,17 @@ kept somewhere else:
 - **Its Storybook conformance stories**, when it has targets:
   `apps/storybook/conformance/<slug>.stories.tsx`.
 
-No prose and no test keeps a list of components, their targets, their client
-modules or their deviations. Documentation points to where they are declared
-instead, and a test reads the declarations or uses synthetic names. A copy
-goes stale with the next component and makes every component pull request
-edit the same lines.
+No prose, test or script may keep a list of components, their targets, their
+client modules or their deviations. Documentation points to where they are
+declared instead, and a test reads the declarations or uses synthetic names.
+A copy goes stale with the next component and makes every component pull
+request edit the same lines. Where such a list still exists, an open child
+issue of the
+[component ownership epic](https://github.com/PathableAI-org/styles/issues/1169)
+removes it; a component pull request does not add to it.
 
-Only these shared files stay shared, because each is one view of the whole
-catalog:
+Only these shared files may stay shared, because each is one view of the
+whole catalog:
 
 - the [catalog scope](#catalog-scope) table below, which classifies every
   USWDS component;
