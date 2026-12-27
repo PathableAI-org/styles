@@ -562,7 +562,9 @@ skill's rule to run a full pass after merging the default branch in. It runs:
 
 The first two kinds of path leave out files named `README.md`, which no
 later-stage check reads. Every other check's result carries forward from the
-last full pass. A later pass on the branch, such as a fix round, is a merge
+last full pass. A check that the branch's whole diff routes but that full pass
+did not run, for example because `main` has added it since, has no result to
+carry: run it. A later pass on the branch, such as a fix round, is a merge
 pass from the same full pass, because its diff then holds `main`'s changes.
 
 The lead computes the paths. With the merge in place, its conflicts resolved
@@ -579,7 +581,8 @@ commands:
 
 - both sides: the paths that both
   `git diff --no-renames --name-only <base> <ours>` and the same diff to
-  `<theirs>` list, where `<base>` is `git merge-base --all <ours> <theirs>`;
+  `<theirs>` list, where `<base>` is `git merge-base --all <ours> <theirs>`. A
+  file one side renamed and the other edited counts under both its names;
 - conflicts and hand edits: the names
   `git merge-tree --write-tree --name-only <ours> <theirs>` lists, and the
   diff from the tree it prints to the merge;

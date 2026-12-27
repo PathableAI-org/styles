@@ -80,21 +80,21 @@ const pass = (...extra) => {
   return result.stdout
 }
 
-/** The later-stage commands the output routes and carries forward. */
+/** The later-stage commands the output routes and those it does not. */
 const later = (output) => {
-  const [routed, carried] = output.split('Carried forward from ')
+  const [routed, skipped] = output.split('Carried forward from ')
   const commands = (text) =>
     text.split('\n').map((line) => line.split('  # ')[0].trim())
   return {
     routed: LATER.filter((command) => commands(routed).includes(command)),
-    carried: LATER.filter((command) => commands(carried).includes(command)),
+    skipped: LATER.filter((command) => commands(skipped).includes(command)),
   }
 }
 
 const assertRouted = (output, expected) => {
   assert.deepEqual(later(output), {
     routed: LATER.filter((command) => expected.includes(command)),
-    carried: LATER.filter((command) => !expected.includes(command)),
+    skipped: LATER.filter((command) => !expected.includes(command)),
   })
 }
 
@@ -112,6 +112,7 @@ const BOTH = 'Changed on both sides'
 const HAND = "Conflicted or differing from Git's merge"
 const OWN = 'Changed by the branch since the full pass'
 const LEFT_OUT = 'README.md files left out'
+const NOT_ROUTED = 'Not routed for this branch'
 
 beforeEach(() => {
   repo = sampleRepo()
@@ -121,7 +122,7 @@ afterEach(() => {
 })
 
 describe('V-001 routing', () => {
-  void it('carries every later check when each side changes its own files', () => {
+  void it('routes no later check when each side changes its own files', () => {
     start()
     onMain({ 'harness/main.mjs': 'main\n' })
     beforeFullPass({ 'packages/styles/branch.js': 'branch\n' })
@@ -134,8 +135,22 @@ describe('V-001 routing', () => {
     assert.match(output, /^Stage 1 \(together\):\n {2}pnpm lint$/m)
     assert.match(output, /^Stage 2 \(in order\):\n {2}pnpm build$/m)
     assert.doesNotMatch(output, /^Stage [3-6]/m)
-    assert.match(output, new RegExp(`^Carried forward from ${fullPass}:$`, 'm'))
+    assert.deepEqual(listed(output, `Carried forward from ${fullPass}`), [
+      STORYBOOK,
+      WALKS,
+    ])
+    assert.deepEqual(listed(output, NOT_ROUTED), [...HARNESS, ...CLAIMS])
     assert.match(output, /after a failed merge group, add each check/i)
+  })
+
+  void it('carries nothing forward for a branch whose diff routes no later check', () => {
+    start()
+    onMain({ 'packages/styles/main.js': 'main\n' })
+    beforeFullPass({ 'docs/branch.md': 'branch\n' })
+    merge()
+    const output = pass()
+    assert.deepEqual(listed(output, `Carried forward from ${fullPass}`), [])
+    assert.deepEqual(listed(output, NOT_ROUTED), LATER)
   })
 
   void it('routes a file both sides changed cleanly', () => {

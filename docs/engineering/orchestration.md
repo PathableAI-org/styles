@@ -102,9 +102,8 @@ failed stage stops the pass, independent checks in a stage run at once, and
 once a full pass is green a fix round runs only the checks routed for the fix
 diff, carrying the rest forward. Stages only sort the checks the routing
 chooses; they never add or drop one. A pass after merging `main` has its own
-shorter rule ([Checks after a merge](git-workflow.md#checks-after-a-merge)).
-The profile's `checks.stages` lists the stages,
-and the
+rule ([Checks after a merge](git-workflow.md#checks-after-a-merge)).
+The profile's `checks.stages` lists the stages, and the
 [check request](../../.agents/skills/orchestrate/SKILL.md#check-request) says
 how the lead fills it.
 

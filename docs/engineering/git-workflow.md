@@ -239,7 +239,9 @@ the builds, and a slower check only for files both sides changed, files with a
 conflict or a hand edit in the merge, and the branch's own new work. A script
 computes the files, so no one judges by hand what the merge could affect.
 Hot-spot `README.md` files change on both sides of almost every merge and no
-slower check reads them, so they do not count.
+slower check reads them, so they do not count. The fast checks and builds
+always run, whatever the paths. That costs a few minutes even on a branch that
+changes only documentation, whose own checks are shorter.
 
 The rule gives up some local coverage. When `main`'s change and the branch's
 change break each other through files only one side touched, the local pass

@@ -10,13 +10,16 @@
  * - the branch's own non-merge commits, or uncommitted work, changed since the
  *   full pass.
  *
- * Every other later-stage check is carried forward from the full pass.
+ * Every other later-stage check that the branch's whole diff routes is carried
+ * forward from the full pass. The script cannot know which checks that pass
+ * ran, so the lead runs any listed one it did not.
  *
  *   node scripts/merge-pass.mjs --full-pass <rev> [--head <rev>] [--main <ref>]
  *
  * --main defaults to origin/main. Without --head it judges HEAD plus the merge
- * in progress or the uncommitted work; with --head only that commit. The
- * stages are read from `.agents/orchestration.yml`.
+ * in progress or the uncommitted work. --head replays a past merge: it judges
+ * only that commit and ignores uncommitted work, so never use it to choose the
+ * checks of a pass. The stages are read from `.agents/orchestration.yml`.
  *
  * Exit codes: 0 success; 2 usage error, git error or a history it cannot judge.
  */
@@ -186,7 +189,10 @@ const history = (root, { fullPass, head }) => {
   return { full, merges, commits, inProgress: pending.length > 0 }
 }
 
-/** The paths of one merge that both sides changed, and those Git did not merge alone. */
+/**
+ * The paths of one merge: those the branch side changed, those both sides
+ * changed, and those Git did not merge alone.
+ */
 const mergePaths = (root, { commit, parents }, main) => {
   const name = commit ?? 'in progress'
   if (parents.length > 2) {
@@ -219,15 +225,19 @@ const mergePaths = (root, { commit, parents }, main) => {
       [0, 1],
     ).stdout,
   )
-  const both = bases.flatMap((base) =>
-    intersection(diff(root, base, branch), diff(root, base, theirs)),
-  )
+  const ours = []
+  const both = []
+  for (const base of bases) {
+    const branchSide = diff(root, base, branch)
+    ours.push(...branchSide)
+    both.push(...intersection(branchSide, diff(root, base, theirs)))
+  }
   // A file one side renamed and the other edited shows only here.
   both.push(...intersection(diff(root, branch, tree), diff(root, theirs, tree)))
   const changed = commit
     ? diff(root, tree, commit)
     : [...diff(root, tree), ...untracked(root)]
-  return { both, byHand: [...conflicted, ...changed] }
+  return { ours, both, byHand: [...conflicted, ...changed] }
 }
 
 const sorted = (paths) => [...new Set(paths)].sort()
@@ -266,20 +276,27 @@ const collect = ({ root, fullPass, head, main }) => {
     both: both.filter((path) => !isReadme(path)),
     byHand: byHand.filter((path) => !isReadme(path)),
     own: sorted(own),
+    branch: sorted([
+      ...perMerge.flatMap(({ ours }) => ours),
+      ...byHand,
+      ...own,
+    ]),
     leftOut: sorted([...both, ...byHand].filter(isReadme)),
   }
 }
 
 /**
- * Splits the profile's stages into the checks to run, stage by stage, and the
- * later-stage checks to carry forward.
+ * Splits the profile's stages into the checks to run, stage by stage, the
+ * later-stage checks to carry forward, and those the branch never routes.
  *
  * @param {readonly { checks: readonly string[], together?: boolean }[]} stages
- * @param {readonly string[]} paths
+ * @param {readonly string[]} paths the paths that route a later-stage check
+ * @param {readonly string[]} branch every path of the branch's whole diff
  */
-export const routeChecks = (stages, paths) => {
+export const routeChecks = (stages, paths, branch) => {
   const toRun = []
   const carried = []
+  const notRouted = []
   stages.forEach((stage, index) => {
     const checks = []
     for (const check of stage.checks) {
@@ -291,11 +308,12 @@ export const routeChecks = (stages, paths) => {
         throw new Error(`No path entry for the later-stage check ${check}`)
       }
       const { paths: patterns, print = check } = PATH_TABLE[check]
-      const matched = paths.filter((path) =>
-        patterns.some((pattern) => matchesPattern(path, pattern)),
-      )
+      const matches = (path) =>
+        patterns.some((pattern) => matchesPattern(path, pattern))
+      const matched = paths.filter(matches)
       if (matched.length > 0) checks.push({ command: print, paths: matched })
-      else carried.push(print)
+      else if (branch.some(matches)) carried.push(print)
+      else notRouted.push(print)
     }
     if (checks.length > 0) {
       toRun.push({
@@ -305,7 +323,7 @@ export const routeChecks = (stages, paths) => {
       })
     }
   })
-  return { toRun, carried }
+  return { toRun, carried, notRouted }
 }
 
 const listing = (heading, items) => [
@@ -338,6 +356,8 @@ const format = ({ full, merges, both, byHand, own, leftOut }, routed) =>
       ...checks.map(checkLine),
     ]),
     ...listing(`Carried forward from ${full}`, routed.carried),
+    ...listing('Not routed for this branch', routed.notRouted),
+    'Reminder: run here any check listed as carried forward that the full pass did not run.',
     'Reminder: after a failed merge group, add each check that failed there.',
   ].join('\n')
 
@@ -355,6 +375,7 @@ const main = () => {
     const routed = routeChecks(
       profile.checks.stages,
       sorted([...found.both, ...found.byHand, ...found.own]),
+      found.branch,
     )
     console.log(format(found, routed))
   } catch (error) {
