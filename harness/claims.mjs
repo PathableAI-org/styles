@@ -15,7 +15,8 @@
  * colours in a light and a dark palette and reduced motion. A condition is
  * confirmed inside the page; one that did not take effect makes its results
  * `indeterminate`. A fixture is checked once its sprite icons have loaded, and
- * a sprite that does not load makes the results `indeterminate` too. An axe
+ * a sprite that does not load makes the results `indeterminate` too; a file
+ * that does not exist stops the run with an error that names it. An axe
  * incomplete result, a condition that did not take effect and a sprite that did
  * not load are never passes, and no exception or allowlist exists. Any declaration error, removed
  * declaration, violation or indeterminate result exits 1. A JSON report is

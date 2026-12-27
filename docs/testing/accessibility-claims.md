@@ -68,7 +68,8 @@ each took effect. A condition that did not take effect makes its results
 A fixture is checked only once every external sprite its icons draw
 (`<use href="/assets/img/sprite.svg#…">`) has loaded. A sprite that fails to
 load, or has not loaded after 10 seconds, makes the fixture's results
-`indeterminate`, and the detail names the sprite.
+`indeterminate`, and the detail names the sprite. A sprite file that does not
+exist stops the run with an error that names it, and no report is written.
 
 | Condition                                                           | What it sets                                                          | How it is confirmed                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
