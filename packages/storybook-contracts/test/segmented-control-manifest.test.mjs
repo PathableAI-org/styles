@@ -6,7 +6,6 @@ import { verifyDisabledOptionSkipped } from '../dist/segmented-control/verifyDis
 import { verifyMultiKeyboardToggle } from '../dist/segmented-control/verifyMultiKeyboardToggle.js'
 import { verifySingleSelectionSemantics } from '../dist/segmented-control/verifySingleSelectionSemantics.js'
 import { verifyVerticalNavigation } from '../dist/segmented-control/verifyVerticalNavigation.js'
-import { rolloutLedger } from '../dist/rollout/rollout.js'
 
 function option(name, attributes) {
   return {
@@ -106,27 +105,6 @@ test('segmented control fixture set is exact and bounded', () => {
     'segmented-control.static-single-option',
     'segmented-control.vertical',
   ])
-})
-
-test('segmented control ledger entry mirrors the manifest without downstream adoption', () => {
-  const entry = rolloutLedger.find(
-    (candidate) =>
-      candidate.component === 'interaction-controls-segmentedcontrol',
-  )
-
-  assert.ok(entry)
-  assert.equal(entry.category, 'shared')
-  assert.equal(entry.wave, 'E')
-  assert.equal(entry.status, 'styles-proven')
-  assert.deepEqual(
-    entry.capabilities.map((capability) => capability.id).sort(),
-    segmentedControlManifest.shared.map((capability) => capability.id).sort(),
-  )
-  assert.deepEqual(
-    entry.fixtures.map((fixture) => fixture.name).sort(),
-    segmentedControlManifest.fixtures.map((fixture) => fixture.name).sort(),
-  )
-  assert.deepEqual(entry.downstream, [])
 })
 
 test('single-selection rejects an extra tab stop', async () => {

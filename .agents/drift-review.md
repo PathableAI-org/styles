@@ -129,7 +129,6 @@ lifecycle and the accessibility exceptions.
   - `packages/storybook-contracts`
   - `scripts/test-storybook.mjs`
   - `scripts/accessibility-exceptions.mjs`
-  - `scripts/storybook-evidence-report.mjs`
 
 ## Categories
 

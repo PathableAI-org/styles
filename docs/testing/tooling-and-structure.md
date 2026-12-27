@@ -61,7 +61,7 @@ pnpm test
 `test:storybook-styles` drives the corresponding target in
 `scripts/test-storybook.mjs`. The runner builds each target, serves it
 with an in-process HTTP server, waits for readiness, runs the test-runner in a
-browser, writes labeled evidence, and awaits server cleanup before exiting.
+browser, and awaits server cleanup before exiting.
 `test:storybook` runs every registered target sequentially. A skipped, missing,
 or unregistered target is a hard failure, never hidden by a green overall
 result.
@@ -91,9 +91,6 @@ packages/
         types.ts
         _lib.ts
         verify*.ts
-      rollout/
-        rollout.ts
-        types.ts
       types.ts
       index.ts
 ```
@@ -108,15 +105,10 @@ publishable package's npm payload.
 
 Component-specific manifests record shared capabilities, deliberately
 package-specific behavior, unresolved scope, and bounded fixtures. Accordion is
-the Phase 1 seed. SegmentedControl is the first component promoted through the
-Phase 3 rollout ledger after a downstream React package exposed the same
-user-facing promise. Its Styles reference behavior is story-owned because the
-Styles package publishes the visual contract rather than SegmentedControl
-runtime JavaScript.
-
-`src/rollout/rollout.ts` records each component's risk wave, Styles proof status,
-capabilities, fixtures, and downstream adoption. A shared entry must reach
-`styles-proven` before another package can adopt its unchanged helpers.
+the Phase 1 seed. SegmentedControl followed after a downstream React package
+exposed the same user-facing promise. Its Styles reference behavior is
+story-owned because the Styles package publishes the visual contract rather than
+SegmentedControl runtime JavaScript.
 
 The former top-level `behavior-contracts/` Cucumber pilot was retired: the
 shared renderer-neutral helpers, proven Styles-first by
@@ -125,7 +117,7 @@ from each package's stories. Gherkin remains appropriate only when feature
 files have a distinct stakeholder-facing role that justifies the additional
 translation and execution layer; component-level parity uses the helpers.
 
-## Accessibility exceptions and evidence
+## Accessibility exceptions
 
 Axe exceptions are recorded in
 [`scripts/accessibility-exceptions.mjs`](../../scripts/accessibility-exceptions.mjs),
@@ -133,10 +125,3 @@ scoped to a target, story, and single rule with a rationale and a tracking
 reference — never a catalog-wide disablement. The catalog currently still carries
 some broad exclusions; the registry records the narrow conversion target so they
 can be ratcheted without broadening failures.
-
-[`scripts/storybook-evidence-report.mjs`](../../scripts/storybook-evidence-report.mjs)
-reports three separate measures for shared contracts: deterministic state
-fixtures (story presence), executable behavior-contract adoption (read from the
-runner's evidence file), and automated Axe execution. It does not label any
-result WCAG certification, and visual smoke and manual keyboard/focus/
-assistive-technology review remain separate evidence.

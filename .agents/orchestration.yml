@@ -151,7 +151,6 @@ parallel:
     - AGENTS.md
     - packages/styles/src/components.scss
     - packages/react/src/index.ts
-    - packages/storybook-contracts/src/rollout/rollout.ts
     - components/entry-point.md
     - components/react/**
   audit-checks: [pnpm test:tooling, pnpm lint]

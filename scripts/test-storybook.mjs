@@ -21,7 +21,7 @@
  *   node scripts/test-storybook.mjs styles --filter <registered-prefix> # narrow to tagged stories
  */
 import { spawn } from 'node:child_process'
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -387,17 +387,6 @@ const targetNames =
 
 const results = {}
 
-async function writeEvidence() {
-  const payload = {
-    targets: results,
-    filter: filterPattern || null,
-  }
-  await writeFile(
-    resolve(repositoryRoot, 'scripts/.storybook-evidence.json'),
-    JSON.stringify(payload, null, 2),
-  )
-}
-
 try {
   for (const targetName of targetNames) {
     try {
@@ -410,8 +399,6 @@ try {
       break
     }
   }
-
-  await writeEvidence()
 
   const passedCount = Object.values(results).filter((r) => r.passed).length
   if (targetNames.length > 1) {
