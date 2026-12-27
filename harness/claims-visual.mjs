@@ -331,6 +331,13 @@ export function installVisual() {
   visual.owners = []
   visual.stops = []
   visual.target = null
+  visual.resizes = 0
+  // A full-page capture fires `resize` even when no frame saw another size, so
+  // only an event at a size other than `watchCapture` noted is counted.
+  window.addEventListener('resize', () => {
+    if (`${window.innerWidth}x${window.innerHeight}` !== visual.viewport)
+      visual.resizes += 1
+  })
   window.__visual = visual
 }
 
@@ -383,6 +390,37 @@ export async function settle() {
   await new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   )
+}
+
+/** In page: notes the focused fixture element and restarts the resize count. */
+function watchCapture() {
+  const root = document.getElementById('fixture')
+  window.__visual.captureFocus = root.contains(document.activeElement)
+    ? document.activeElement
+    : null
+  window.__visual.viewport = `${window.innerWidth}x${window.innerHeight}`
+  window.__visual.resizes = 0
+}
+
+/** In page: whether the viewport resized, or a rendered element lost focus, since `watchCapture`. */
+async function captureDisturbed() {
+  // A pending resize event is dispatched before the next frame's callbacks.
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  const { captureFocus, resizes } = window.__visual
+  return (
+    resizes > 0 ||
+    (captureFocus !== null &&
+      document.activeElement !== captureFocus &&
+      // A probe style that hides the focused element takes its focus on purpose.
+      captureFocus.checkVisibility({ visibilityProperty: true }))
+  )
+}
+
+/** In page: focuses the element `watchCapture` noted again. */
+function refocusCaptured() {
+  const { captureFocus } = window.__visual
+  if (captureFocus && document.activeElement !== captureFocus)
+    captureFocus.focus({ preventScroll: true })
 }
 
 /** In page: forgets the animations recorded so far. */
@@ -1023,9 +1061,35 @@ export function collectAnimations(selector) {
 
 // --- Capturing ---------------------------------------------------------------
 
-/** One decoded capture of the whole page. */
-async function capture(page) {
-  return decodePng(await page.screenshot({ fullPage: true }))
+/** How many captures in a row may be disturbed before the measurement gives up. */
+const CAPTURE_ATTEMPTS = 3
+
+class DisturbedCapture extends Error {}
+
+/**
+ * One decoded capture of the whole page. For a page taller than the viewport,
+ * Chromium emulates a 1 by 1 px viewport on the way (crbug.com/40727379), and a
+ * frame drawn then applies the narrow media queries, which can stop rendering
+ * the focused element and so blur it. A capture during which the viewport
+ * resized or a rendered element lost focus is therefore taken again, with focus
+ * and pointer put back.
+ *
+ * @throws {Error} when every attempt was disturbed.
+ * @internal
+ */
+export async function capture(kit) {
+  const { page } = kit
+  for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt += 1) {
+    await page.evaluate(watchCapture)
+    const shot = await page.screenshot({ fullPage: true })
+    if (!(await page.evaluate(captureDisturbed))) return decodePng(shot)
+    await page.evaluate(refocusCaptured)
+    if (kit.pointer) await page.mouse.move(kit.pointer.x, kit.pointer.y)
+    if (!kit.condition.motion) await page.evaluate(settle)
+  }
+  throw new DisturbedCapture(
+    `Chromium resized or blurred the page during each of ${CAPTURE_ATTEMPTS} captures`,
+  )
 }
 
 const FREEZE = '*, *::before, *::after { transition: none !important }'
@@ -1227,7 +1291,7 @@ async function textMeasure(kit, item) {
       kit,
       null,
       '*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration: none !important } *::selection { color: transparent !important; -webkit-text-fill-color: transparent !important; background-color: transparent !important }',
-      () => capture(kit.page),
+      () => capture(kit),
     )
   // Text clipped by a scroll container is measured where it is painted: it
   // waits (`pending`) for a capture with its containers scrolled to it.
@@ -1361,7 +1425,7 @@ async function fieldsMeasure(kit, item) {
       kit,
       index,
       '[data-claims-hide] { visibility: hidden !important }',
-      () => capture(kit.page),
+      () => capture(kit),
     )
     const failing = failingSides(shown, hidden, field.box)
     if (failing.length > 0) {
@@ -1393,9 +1457,7 @@ async function regionsMeasure(kit, item) {
       out.undecided.push(undecided)
       continue
     }
-    const hidden = await withStyle(kit, 0, hideCss(decl), () =>
-      capture(kit.page),
-    )
+    const hidden = await withStyle(kit, 0, hideCss(decl), () => capture(kit))
     const pixels = (area.right - area.left) * (area.bottom - area.top)
     if (!enough(countDifferent(shown, hidden, area), pixels)) {
       out.faults.push(
@@ -1494,7 +1556,7 @@ async function ringMeasure(kit) {
   // What the ring is judged against: the focused page with every outline
   // suppressed, so focus and what focus moves stay as they are (a link
   // revealed on focus, a sibling pushed a line down) and only outlines go.
-  const bare = await withStyle(kit, null, NO_OUTLINES, () => capture(kit.page))
+  const bare = await withStyle(kit, null, NO_OUTLINES, () => capture(kit))
   const changed = (x, y) => differs(bare, focused, x, y)
   const failures = []
   const unknown = []
@@ -1782,7 +1844,7 @@ export async function measureItems({ page, cdp, condition, items, palette }) {
     restImage: null,
     pointer: null,
   }
-  kit.shown = () => (kit.cache ??= capture(page))
+  kit.shown = () => (kit.cache ??= capture(kit))
   const named = palette && paletteText(palette.name, palette.colours)
   const note = (entry, kind, label, outcome) => {
     entry.counts[kind] += 1
@@ -1845,7 +1907,11 @@ export async function measureItems({ page, cdp, condition, items, palette }) {
           entry.checker.endsWith('/focus-ring'),
       )
     ) {
-      kit.restImage = await capture(page)
+      // Left null, the ring check reports that there is no page at rest.
+      kit.restImage = await capture(kit).catch((error) => {
+        if (error instanceof DisturbedCapture) return null
+        throw error
+      })
     }
     await walkTabStops(page, async (stop) => {
       const label = where.focus(stop.path)
@@ -2174,7 +2240,15 @@ export async function measureDistinct({
           })
           continue
         }
-        const image = await capture(page)
+        let image
+        try {
+          image = await capture(kit)
+        } catch (error) {
+          captured.set(id, {
+            undecided: `the measurement failed: ${error.message}`,
+          })
+          continue
+        }
         const { area, undecided } = await regionBox(kit, decl, located, image)
         captured.set(
           id,
