@@ -479,7 +479,9 @@ such as `targets/accordion.mjs`; the reference target's file is
 non-empty `targets` array of `defineTarget` results.
 [`targets.mjs`](targets.mjs) finds the files by itself and exports all their
 targets together. Importing it throws when a file has no targets, an entry is
-not a target or a name is declared twice.
+not a target or a name is declared twice. What else a component owns, and which
+shared files its pull request may still change, is in
+[What a component owns](../../components/README.md#what-a-component-owns).
 
 A target may also declare `clientModules`: those of its `modules` that hold
 client code (`'use client'`), each named once. The harness computes the

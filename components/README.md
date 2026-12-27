@@ -531,6 +531,60 @@ Every example follows the USWDS example for the same component:
 
 Pages follow USWDS 3.14.0.
 
+## What a component owns
+
+A component's pull request should touch only that component's own files.
+Then two components can be built side by side without conflicting or
+claiming the same number. This section is the one place that says what a
+component owns and which shared files its pull request may still change. It
+applies to every component, static or interactive, in both packages.
+
+A component owns these, each found by its slug or name, never through a list
+kept somewhere else:
+
+- **Its page and fixtures:** `components/pages/<slug>.md`, any
+  `components/pages/<slug>.feature` and `fixtures/<slug>/`.
+- **Its conformance targets and client modules:** an interactive component
+  declares its targets in its own file,
+  `packages/behaviour-harness/targets/<slug>.mjs`. Each target lists its
+  behaviour `modules` and the `clientModules` among them that may hold client
+  code. The behaviour harness finds the file by itself, and the server-safe
+  and packed-guidance checks read the client modules from the targets
+  ([Targets](../packages/behaviour-harness/README.md#targets)).
+- **Its USWDS deviations:** entries in its own register,
+  `packages/styles/deviations/<slug>.md`. A new entry is numbered within the
+  component, as `DEV-<slug>-<n>`; older `DEV-nnn` entries keep their ids
+  ([Numbering](../packages/styles/deviations/README.md#numbering)).
+- **Its internal stylesheet:** a component whose styles implementation is
+  internal has `packages/styles/src/internal/_<slug>.scss`. The styles build
+  compiles every such file it finds, so no build command names the component.
+- **Its React component:** `packages/react/src/components/<Name>/`, exported
+  from the React entry point, `packages/react/src/index.ts`, on one line at
+  its place in alphabetical order of the first exported name, never at the
+  end. Two new components then conflict only when their names fall in the
+  same gap.
+- **Its Storybook conformance stories**, when it has targets:
+  `apps/storybook/conformance/<slug>.stories.tsx`.
+
+No prose and no test keeps a list of components, their targets, their client
+modules or their deviations. Documentation points to where they are declared
+instead, and a test reads the declarations or uses synthetic names. A copy
+goes stale with the next component and makes every component pull request
+edit the same lines.
+
+Only these shared files stay shared, because each is one view of the whole
+catalog:
+
+- the [catalog scope](#catalog-scope) table below, which classifies every
+  USWDS component;
+- the generated React component inventory in
+  [`packages/react/README.md`](../packages/react/README.md#component-inventory),
+  which `pnpm inventory:react` regenerates and `pnpm check:react-inventory`
+  keeps current.
+
+A component's pull request changes each of these only in its own row, or by
+regenerating it.
+
 ## Catalog scope
 
 Every component in the USWDS component overview is classified here. An included
