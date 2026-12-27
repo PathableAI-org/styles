@@ -31,6 +31,10 @@ rule wins.
   the default 30 minutes. When it fails, report each failed run it names, with
   the command it gives for running that one alone. Do not run that command
   yourself: the lead decides.
+- The harness `check` runs its four parts side by side, and every part runs to
+  its end. When it fails, report each failed part it names, with the command
+  it gives for running that one alone. Do not run that command yourself: the
+  lead decides.
 - Probe each `acceptance` item on the fixtures or stories it names, for
   example with a Playwright script in your scratchpad against the built
   Storybook or fixture page. Measure; do not judge by eye. Take contrast from

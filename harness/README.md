@@ -19,8 +19,11 @@ and `@pathableai/react`, and their tests.
 | React parity          | `check:react-parity`    | The built React package; also runs `--pre-hydration` |
 | React server safety   | `check:react-server`    | The built React package                              |
 | React CSS coverage    | `check:react-css`       | The built React and styles packages                  |
-| `check`               | all four fixture checks | The built styles package and a Playwright browser    |
+| `check`               | the first four checks   | The same builds as those checks                      |
 | `test`, `test:claims` | the harness's own tests | The same builds as the checks they run               |
+
+`check` runs its four checks side by side
+([Running the four harness checks together](../docs/testing/fixtures.md#running-the-four-harness-checks-together)).
 
 Build the styles package with `pnpm --filter @pathableai/styles build` and
 React with `pnpm --filter @pathableai/react build`. A check that finds the
