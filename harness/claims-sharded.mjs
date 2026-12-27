@@ -19,7 +19,7 @@ import process from 'node:process'
 
 import { CLAIMS_SHARDS, parseArgs } from './claims.mjs'
 import { cachePath } from './fixtures-root.mjs'
-import { quoted, start, stopWithParent } from './side-by-side.mjs'
+import { failedLines, quoted, start, stopWithParent } from './side-by-side.mjs'
 
 const CLAIMS = join(import.meta.dirname, 'claims.mjs')
 const MERGE = join(import.meta.dirname, 'claims-merge.mjs')
@@ -53,11 +53,8 @@ export function plannedRuns({ base, targets, fixtures }) {
  * `signal` as the child process gave them) and the merge's exit code.
  */
 export function outcomeSummary(outcomes, mergeCode) {
-  const failed = outcomes.filter(({ code }) => code !== 0)
-  const lines = failed.map(
-    ({ id, command }) => `failed: ${id}; run it alone: ${command}`,
-  )
-  if (failed.length === 0 && mergeCode !== 0)
+  const lines = failedLines(outcomes)
+  if (lines.length === 0 && mergeCode !== 0)
     lines.push('every run passed; only the merge failed')
   return { exitCode: lines.length > 0 ? 1 : 0, lines }
 }

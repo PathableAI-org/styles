@@ -63,3 +63,13 @@ export function start(run, { script, label, env = process.env }, children) {
     })
   })
 }
+
+/**
+ * The closing line for each ended run whose `code` is not 0 (one ended by a
+ * signal has none): its id and the command that runs it alone.
+ */
+export function failedLines(outcomes) {
+  return outcomes
+    .filter(({ code }) => code !== 0)
+    .map(({ id, command }) => `failed: ${id}; run it alone: ${command}`)
+}

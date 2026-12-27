@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import { takeFixtures } from './fixtures-root.mjs'
-import { quoted, start, stopWithParent } from './side-by-side.mjs'
+import { failedLines, quoted, start, stopWithParent } from './side-by-side.mjs'
 
 // Each id names the package script `check:<id>`, which runs the same file.
 const PARTS = [
@@ -52,9 +52,7 @@ export function plannedParts(argv) {
  * `signal` as the child process gave them).
  */
 export function outcomeSummary(outcomes) {
-  const lines = outcomes
-    .filter(({ code }) => code !== 0)
-    .map(({ id, command }) => `failed: ${id}; run it alone: ${command}`)
+  const lines = failedLines(outcomes)
   return { exitCode: lines.length > 0 ? 1 : 0, lines }
 }
 

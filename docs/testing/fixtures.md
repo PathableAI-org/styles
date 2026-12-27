@@ -110,7 +110,9 @@ its last lines name each failed check with the command that runs it alone.
 
 On 4 vCPUs it takes about 4.6 minutes, against 10 minutes for the same four
 checks one after another (718 runs each for axe, modules and dark background,
-measured on 2026-12-27). Both grow with the fixtures.
+measured on 2026-12-27). Beside the harness `test` and `test:claims`, as a
+check pass runs it, it takes about 6 minutes. These times grow with the
+fixtures.
 
 ### How the modules are cut
 
