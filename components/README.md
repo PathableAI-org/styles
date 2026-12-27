@@ -273,7 +273,8 @@ has exactly two keys: `behaviour` (`static` or `interactive`) and `visibility`
 (`public` or `internal`). Write it in block form. It is required on a component
 page and rejected on every other kind, and no target ships it. `kind: static` and
 `kind: interactive` are no longer kinds: a page that declares either fails and
-names `kind: component`.
+names `kind: component`. A page `interactive` in any package must declare
+`react` with `visibility: public`.
 
 A component that is **static and public in styles** is a static page: it has
 `styles-class`, `variants` and `guarantees`, the static sections, the
@@ -287,12 +288,13 @@ Where the React package has examples for a page, every fixture has one, except
 the page's [client-only states](#client-only-states).
 
 Static or interactive is per package, and behaviour may land in one package
-before the others. A component may be implemented in the packages in any
-order: every component is meant to reach every package eventually, not all at
-once, and may be left out of a package where it makes no sense. Styling of a
-component and of its interactive states lives in `@pathableai/styles` SCSS:
-public when a static consumer can render the state, an internal styles
-implementation when only PathAble's own packages consume it.
+before the others. A component may be implemented in the packages in any order:
+every component is meant to reach every package eventually, not all at once,
+and may be left out of a package where it makes no sense, except that a
+component interactive in any package always has a public React implementation.
+Styling of a component and of its interactive states lives in
+`@pathableai/styles` SCSS: public when a static consumer can render the state,
+an internal styles implementation when only PathAble's own packages consume it.
 
 ## Interactive pages
 
@@ -366,18 +368,18 @@ either interactive in some package or declares React internal (any other
 page's entry, and any entry of a utility, token or settings page, is a
 shared helper), and there is no orphan rule for React.
 
-A page whose implementations are all internal is not consumer API, so the
-Storybook, the styles package's component pages and the styles `index.md` leave
-it out. The compiled guidance check also fails when packed styles or React
-guidance names a class defined under `dist/internal/`, and when a source
-fixture or source page of any other component, or of the owning component
-without the internal declaration, names one.
-The harness renders the fixtures of a page whose styles implementation is
-internal with that page's `dist/internal/<slug>.css`, beside the CSS modules the
-fixture needs, in the fixture, claims and visual checks. The internal file is in
-no CSS module, bundle or entry point. The styles `index.md`
-lists only components static and public in styles, then, under `## Available
-only through @pathableai/react`, one line for each React-only page.
+A page whose implementations are all internal, which no component interactive
+in any package can be, is not consumer API, so the Storybook, the styles
+package's component pages and the styles `index.md` leave it out. The compiled
+guidance check also fails when packed styles or React guidance names a class
+defined under `dist/internal/`, and when a source fixture or source page of any
+other component, or of the owning component without the internal declaration,
+names one. The harness renders the fixtures of a page whose styles
+implementation is internal with that page's `dist/internal/<slug>.css`, beside
+the CSS modules the fixture needs, in the fixture, claims and visual checks.
+The internal file is in no CSS module, bundle or entry point. The styles
+`index.md` lists only components static and public in styles, then, under
+`## Available only through @pathableai/react`, one line for each React-only page.
 
 A **React-only page** is a page whose React implementation is public and
 interactive and whose styles implementation is internal (`isReactOnly(page)`, the one place the rule
@@ -596,7 +598,11 @@ regenerating it.
 Every component in the USWDS component overview is classified here. An included
 component may be interactive in a package, its row showing its per-package
 state. A component may still be excluded for product fit when PathAble has no
-use for it; its row says so.
+use for it; its row says so. The styles page check (`check:component-pages`)
+fails unless the table lists exactly the USWDS catalog and every row but Data
+visualizations, Identifier and Typography is included, and the page rules
+([Checking pages](#checking-pages)) fail a page interactive in a package without
+a public React implementation.
 
 | USWDS component     | Scope                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |

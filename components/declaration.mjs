@@ -298,7 +298,8 @@ const classPatterns = z
 
 /**
  * The `implementations` field of a component page: a non-empty mapping of
- * package (`styles`, `react`) to `{ behaviour, visibility }`.
+ * package (`styles`, `react`) to `{ behaviour, visibility }`. A component
+ * interactive in any package also needs a public React implementation.
  */
 const implementationsField = z.unknown().check(
   eachProblem((value, add) => {
@@ -345,6 +346,17 @@ const implementationsField = z.unknown().check(
           )
         }
       }
+    }
+    // A missing or unknown React "visibility" is already reported above.
+    if (
+      isInteractiveAnywhere({
+        data: { kind: 'component', implementations: value },
+      }) &&
+      (value.react === undefined || value.react?.visibility === 'internal')
+    ) {
+      add(
+        'an interactive component page must declare its React implementation "visibility: public"',
+      )
     }
   }),
 )

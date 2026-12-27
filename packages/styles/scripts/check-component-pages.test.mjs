@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { after } from 'node:test'
@@ -17,6 +23,7 @@ import {
 } from '@pathableai/component-pages'
 
 import {
+  catalogScopeProblems,
   checkEntryPoint,
   checkExecuted,
   checkPage,
@@ -1219,7 +1226,7 @@ guarantees:
 // --- Interactive pages ----------------------------------------------------
 
 /** `shorthand` lists `<package>: <visibility>` lines; each package is interactive. */
-const interactive = (shorthand = 'styles: internal') =>
+const interactive = (shorthand = 'styles: internal\nreact: public') =>
   page(`---
 name: Widget
 slug: widget
@@ -1593,5 +1600,45 @@ test('a React-only styles binding must be none or a class its internal styleshee
   }
   assert.deepEqual(reactOnlyBindingProblems(page, internalClasses), [
     'variant "tone=odd": the styles binding "pathable-missing" is not a class that dist/internal/widget.css defines',
+  ])
+})
+
+const componentsReadme = readFileSync(
+  join(import.meta.dirname, '../../../components/README.md'),
+  'utf8',
+)
+
+/** The README with its row for `component` replaced by `row`. */
+function withRow(component, row) {
+  const line = new RegExp(`^\\| ${component} +\\|.*$`, 'mu')
+  assert.match(componentsReadme, line)
+  return componentsReadme.replace(line, row)
+}
+
+test('the catalog scope table passes the catalog rules', () => {
+  assert.deepEqual(catalogScopeProblems(componentsReadme), [])
+})
+
+test('a catalog row outside the three exclusions must be included', () => {
+  const readme = withRow('Modal', '| Modal | Excluded for product fit |')
+  assert.deepEqual(catalogScopeProblems(readme), [
+    'components/README.md: the Catalog scope row "Modal" must be "Included"',
+  ])
+})
+
+test('the catalog scope table lists each USWDS component exactly once', () => {
+  const without = componentsReadme.replace(/^\| Modal +\|.*\n/mu, '')
+  assert.deepEqual(catalogScopeProblems(without), [
+    'components/README.md: the Catalog scope table is missing "Modal"',
+  ])
+  const row = '| Modal | Included |'
+  assert.deepEqual(
+    catalogScopeProblems(withRow('Modal', `${row}\n| Carousel | Included |`)),
+    [
+      'components/README.md: the Catalog scope table lists "Carousel", which is not in the USWDS catalog',
+    ],
+  )
+  assert.deepEqual(catalogScopeProblems(withRow('Modal', `${row}\n${row}`)), [
+    'components/README.md: the Catalog scope table lists "Modal" more than once',
   ])
 })
