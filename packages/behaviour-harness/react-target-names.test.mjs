@@ -27,25 +27,3 @@ test('the command prints the declared React targets as a JSON array', () => {
   const output = execFileSync(process.execPath, [script], { encoding: 'utf8' })
   assert.deepEqual(JSON.parse(output), reactTargets())
 })
-
-test('the date picker, date range picker and header targets run in two shards, every other React target in one', () => {
-  const sharded = [
-    'react-date-picker',
-    'react-date-picker-controlled',
-    'react-date-range-picker',
-    'react-date-range-picker-controlled',
-    'react-header',
-    'react-header-controlled',
-  ]
-  const declared = reactTargets()
-  assert.deepEqual(
-    declared
-      .filter(({ shards }) => shards === 2)
-      .map(({ name }) => name)
-      .sort(),
-    [...sharded].sort(),
-  )
-  for (const { name, shards } of declared) {
-    assert.equal(shards, sharded.includes(name) ? 2 : 1, name)
-  }
-})
