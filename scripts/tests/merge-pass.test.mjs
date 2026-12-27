@@ -24,10 +24,10 @@ const CLAIMS = [
   'pnpm --filter @pathableai/harness test:claims',
   'pnpm --filter @pathableai/harness check:claims:sharded --base origin/main',
 ]
-const STORYBOOK = 'pnpm test:storybook-styles'
 const WALKS =
   'pnpm --filter @pathableai/behaviour-harness test:browser:react --fully-parallel --workers=4'
-const LATER = [...HARNESS, ...CLAIMS, STORYBOOK, WALKS]
+/** The later-stage checks that paths route. */
+const LATER = [...HARNESS, ...CLAIMS, WALKS]
 
 const lines = (...changed) =>
   Array.from({ length: 12 }, (_, index) =>
@@ -91,7 +91,9 @@ const later = (output) => {
   }
 }
 
+/** Asserts the checks paths route; the one no CI job runs is always there. */
 const assertRouted = (output, expected) => {
+  assert.match(output, /^ {2}pnpm test:storybook-styles {2}# always/m)
   assert.deepEqual(later(output), {
     routed: LATER.filter((command) => expected.includes(command)),
     skipped: LATER.filter((command) => !expected.includes(command)),
@@ -134,9 +136,8 @@ describe('V-001 routing', () => {
     }
     assert.match(output, /^Stage 1 \(together\):\n {2}pnpm lint$/m)
     assert.match(output, /^Stage 2 \(in order\):\n {2}pnpm build$/m)
-    assert.doesNotMatch(output, /^Stage [3-6]/m)
+    assert.doesNotMatch(output, /^Stage [346]/m)
     assert.deepEqual(listed(output, `Carried forward from ${fullPass}`), [
-      STORYBOOK,
       WALKS,
     ])
     assert.deepEqual(listed(output, NOT_ROUTED), [...HARNESS, ...CLAIMS])
@@ -178,6 +179,20 @@ describe('V-001 routing', () => {
     assertRouted(output, [])
   })
 
+  void it('routes other Markdown both sides changed', () => {
+    const paths = ['components/README-notes.md', 'components/pages/a.md']
+    const files = (content) =>
+      Object.fromEntries(paths.map((path) => [path, content]))
+    start(files(lines()))
+    onMain(files(lines(10)))
+    beforeFullPass(files(lines(1)))
+    merge()
+    const output = pass()
+    assert.deepEqual(listed(output, BOTH), paths)
+    assert.deepEqual(listed(output, LEFT_OUT), [])
+    assertRouted(output, LATER)
+  })
+
   void it('routes a resolved conflict, but not a conflicted README.md', () => {
     start({ 'apps/storybook/a.js': lines(), 'harness/README.md': lines() })
     onMain({ 'apps/storybook/a.js': lines(1), 'harness/README.md': lines(1) })
@@ -208,7 +223,7 @@ describe('V-001 routing', () => {
       'harness-untracked.txt',
       'packages/styles/hand.js',
     ])
-    assertRouted(pending, [STORYBOOK, WALKS])
+    assertRouted(pending, [WALKS])
     repo.git('add', '--all')
     repo.git('commit', '--quiet', '--no-edit')
     const committed = pass()
@@ -382,12 +397,14 @@ describe('V-003 path table', () => {
       'Accessibility claims check',
     'pnpm --filter @pathableai/harness check:claims:sharded*':
       'Accessibility claims check',
-    'pnpm test:storybook-styles': '`pnpm test:storybook-styles`',
     [WALKS]: 'React behaviour walks',
   }
 
   void it('holds exactly the paths of each row in AGENTS.md', () => {
-    assert.deepEqual(Object.keys(PATH_TABLE).sort(), Object.keys(rows).sort())
+    const routed = Object.keys(PATH_TABLE).filter(
+      (command) => !PATH_TABLE[command].always,
+    )
+    assert.deepEqual(routed.sort(), Object.keys(rows).sort())
     for (const [command, row] of Object.entries(rows)) {
       assert.deepEqual(
         [...PATH_TABLE[command].paths].sort(),

@@ -549,7 +549,8 @@ skill's rule to run a full pass after merging the default branch in. It runs:
 
 1. every check in the profile's first two stages (fast checks, builds and
    package checks);
-2. each check of a later stage whose `AGENTS.md` "Before committing" row
+2. `pnpm test:storybook-styles`, because no CI job runs it, and each other
+   check of a later stage whose `AGENTS.md` "Before committing" row
    matches a path that:
    - both sides changed: the branch's diff from the merge base and `main`'s
      diff from the merge base both hold it; or
@@ -597,7 +598,7 @@ changes the profile's stages or the routing.
 
 An interaction between `main`'s change and the branch's change, in files only
 one side touched, is left to the pull request's own CI and the merge group,
-which runs every job.
+which runs every CI job.
 
 ### Approval and review across merges of `main`
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * The checks of the merge pass, which a lead runs after merging main into a
- * branch. It runs every check of the profile's first two stages, and each
- * check of a later stage whose paths match a path that:
+ * branch. It runs every check of the profile's first two stages, each check
+ * of a later stage that no CI job runs, and each other check of a later stage
+ * whose paths match a path that:
  *
  * - both sides of a merge changed (README.md files left out),
  * - had a conflict, or whose merged content differs from what Git merged by
@@ -52,9 +53,10 @@ const CLAIMS_PATHS = [
 /**
  * Each later-stage check of the profile, with the paths of its row in the
  * "Before committing" table of AGENTS.md and, where the profile entry ends in
- * `*`, the command to print.
+ * `*`, the command to print. A check marked `always` runs whatever the paths:
+ * no CI job runs it, so nothing after this pass would find what it misses.
  *
- * @type {Readonly<Record<string, { paths: readonly string[], print?: string }>>}
+ * @type {Readonly<Record<string, { paths: readonly string[], print?: string } | { always: true }>>}
  */
 export const PATH_TABLE = {
   'pnpm --filter @pathableai/harness check': { paths: HARNESS_PATHS },
@@ -65,9 +67,7 @@ export const PATH_TABLE = {
     print:
       'pnpm --filter @pathableai/harness check:claims:sharded --base origin/main',
   },
-  'pnpm test:storybook-styles': {
-    paths: ['packages/styles/', 'packages/storybook-contracts/'],
-  },
+  'pnpm test:storybook-styles': { always: true },
   'pnpm --filter @pathableai/behaviour-harness test:browser:react --fully-parallel --workers=4':
     {
       paths: [
@@ -308,7 +308,12 @@ export const routeChecks = (stages, paths, branch) => {
       if (!Object.hasOwn(PATH_TABLE, check)) {
         throw new Error(`No path entry for the later-stage check ${check}`)
       }
-      const { paths: patterns, print = check } = PATH_TABLE[check]
+      const entry = PATH_TABLE[check]
+      if ('always' in entry) {
+        checks.push({ command: check, paths: ['always: no CI job runs it'] })
+        continue
+      }
+      const { paths: patterns, print = check } = entry
       const matches = (path) =>
         patterns.some((pattern) => matchesPattern(path, pattern))
       const matched = paths.filter(matches)
@@ -359,7 +364,6 @@ const format = ({ full, merges, both, byHand, own, leftOut }, routed) =>
     ...listing(`Carried forward from ${full}`, routed.carried),
     ...listing("Not routed by the branch's paths", routed.notRouted),
     'Reminder: run here any check listed as carried forward that the full pass did not run.',
-    "Reminder: a check not routed by the branch's paths that the full pass ran, because the tier requires it, carries forward too.",
     'Reminder: after a failed merge group, add each check that failed there.',
   ].join('\n')
 
