@@ -1062,7 +1062,7 @@ export function collectAnimations(selector) {
 // --- Capturing ---------------------------------------------------------------
 
 /** How many captures in a row may be disturbed before the measurement gives up. */
-const CAPTURE_ATTEMPTS = 3
+const CAPTURE_ATTEMPTS = 8
 
 class DisturbedCapture extends Error {}
 

@@ -235,7 +235,7 @@ runner puts both back before the next measurement.
 Chromium can shrink the viewport to 1 by 1 px for a frame while it captures a
 page taller than the viewport, which takes focus from an element that is not
 rendered that narrow. A capture during which the viewport resized or a rendered
-element lost focus is taken again with focus and pointer put back; after three
+element lost focus is taken again with focus and pointer put back; after eight
 such captures in a row the measurement is indeterminate.
 
 | Family              | Criterion                      | Conditions                         | Interactions                                                              | Checkers                                                                                                  |
