@@ -34,6 +34,7 @@ export const packageOfImplementation = (key) => `@pathableai/${key}`
  *   modules?: string[],
  *   clientModules?: string[],
  *   package?: string,
+ *   shards?: number,
  * }} Target
  *
  * An example renders its default configuration when it gets no options. A
@@ -53,6 +54,9 @@ export const packageOfImplementation = (key) => `@pathableai/${key}`
  * `package` is the npm package the target belongs to. Every target but
  * `reference` declares one, and its modules must belong to it; `reference`
  * ships in no package and declares none.
+ * `shards` is the positive whole number of CI jobs a React target's tests are
+ * split between, 1 when absent. `reference` declares none: CI's workflow sets
+ * its count.
  */
 
 /**
@@ -103,7 +107,29 @@ export function defineTarget(target) {
   validatePackage(target)
   validateModules(target)
   validateClientModules(target)
+  validateShards(target)
   return target
+}
+
+/**
+ * Checks the target's optional `shards`: the `reference` target declares none;
+ * every other target's is a positive whole number.
+ *
+ * @param {Target} target
+ */
+function validateShards(target) {
+  const { name, shards } = target
+  if (shards === undefined) return
+  if (name === 'reference') {
+    throw new Error(
+      'the target "reference" must not declare shards: the CI workflow sets its count',
+    )
+  }
+  if (!Number.isInteger(shards) || shards < 1) {
+    throw new Error(
+      `shards of the target "${name}" must be a positive whole number`,
+    )
+  }
 }
 
 /**

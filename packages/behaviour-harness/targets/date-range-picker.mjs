@@ -54,6 +54,7 @@ function reactDateRangePickerTarget(name, controlled) {
   return defineTarget({
     name,
     package: '@pathableai/react',
+    shards: 2,
     modules: reactDateRangePickerModules,
     clientModules: reactDateRangePickerClientModules,
     examples: {

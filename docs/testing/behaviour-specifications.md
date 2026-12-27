@@ -459,13 +459,13 @@ shard <n>/<count>)` jobs, one per shard. `CI result` requires them all.
 
 Every conformance job has a hard 30-minute timeout. Its job summary reports
 its wall-clock time against a 20-minute soft budget; going over adds a warning
-annotation and does not fail the job. The timeout, the budget and each
-target's shard count are set once, in the `Conformance plan` job of
-`.github/workflows/ci-full.yml`. A shard count is 1 for every target and uses
-Playwright's built-in `--shard`; raise a target's count when its job's
-wall-clock time goes over the soft budget (the warning says so): for a React
-target, through its entry in `REACT_TARGET_SHARDS`. The plan reads the React
-targets from the harness
+annotation and does not fail the job. The timeout, the budget and the
+reference target's shard count are set once, in the `Conformance plan` job of
+`.github/workflows/ci-full.yml`. A React target declares its shard count as
+`shards`, a positive whole number, in its own target file; it is 1 when absent.
+The shards use Playwright's built-in `--shard`. Raise a target's count when its
+job's wall-clock time goes over the soft budget (the warning says so). The plan
+reads the React targets and their counts from the harness
 ([`react-target-names.mjs`](../../packages/behaviour-harness/react-target-names.mjs)).
 The jobs run
 on every pull request and merge-queue run whose changed paths can affect

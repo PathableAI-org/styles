@@ -165,6 +165,33 @@ test('defineTarget rejects a bad shape', () => {
   assert.throws(() => defineTarget({ name: 'x', examples: { a: 1 } }))
 })
 
+test('defineTarget takes only a positive whole number of shards', () => {
+  const base = {
+    name: 'synthetic',
+    package: '@pathableai/behaviour-harness',
+    modules: ['packages/behaviour-harness/reference/accordion.mjs'],
+    examples: { A: async () => {} },
+  }
+  assert.doesNotThrow(() => defineTarget(base))
+  for (const shards of [1, 2, 7]) {
+    assert.equal(defineTarget({ ...base, shards }).shards, shards)
+  }
+  for (const shards of [0, -1, 1.5, '2', null, Number.NaN, Infinity]) {
+    assert.throws(
+      () => defineTarget({ ...base, shards }),
+      /shards of the target "synthetic" must be a positive whole number/u,
+    )
+  }
+})
+
+test('defineTarget rejects shards on the reference target', () => {
+  const base = { name: 'reference', examples: { A: async () => {} } }
+  assert.throws(
+    () => defineTarget({ ...base, shards: 1 }),
+    /"reference" must not declare shards/u,
+  )
+})
+
 test('defineTarget takes only a boolean configurable', () => {
   const base = { name: 'reference', examples: { A: async () => {} } }
   for (const configurable of [true, false]) {

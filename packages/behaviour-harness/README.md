@@ -435,7 +435,7 @@ declares them in `@walk-keys`.
 ## Targets
 
 A conformance target is
-`{ name, package, examples, maxOpen?, configurable?, modules }`
+`{ name, package, examples, maxOpen?, configurable?, modules, shards? }`
 (see [Packages and conformance coverage](#packages-and-conformance-coverage)
 for `package`), where
 `examples` maps an example name to a function that renders it in a page and
@@ -453,6 +453,10 @@ it, as by default, its examples take no options and the walk draws no random
 configuration. `defineTarget` throws when `configurable` is not a boolean.
 `maxOpen` names the examples that start with at most that many panels open,
 such as a single-open accordion; only a configurable target may name any.
+`shards` is the number of CI jobs a target's tests are split between: a
+positive whole number, 1 when absent. `defineTarget` throws for any other value,
+and for `shards` on `reference`, whose count the CI workflow sets (see
+[Commands](#commands)).
 
 A date component's target fixes today in its own example renderers, with
 Playwright's `page.clock.setFixedTime` before it renders the page, so that the
@@ -609,7 +613,7 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   run). Without the two flags it runs the same tests on 1 worker, which takes
   about four times as long on 4 vCPUs.
 - `node packages/behaviour-harness/react-target-names.mjs` prints the declared
-  React targets' names as a JSON array.
+  React targets as a JSON array of `{ "name", "shards" }`.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
   against its definitions and every repository behaviour specification: the
   `<slug>.feature` of each page interactive in any package, found through
@@ -626,15 +630,16 @@ and Storybook first and select the target's tests with
 `--grep "the <target> target"` (every title in `react.spec.mjs` names one
 target). `CI result` requires them all. Each job has a hard 30-minute timeout
 and a summary of its wall-clock time against a 20-minute soft budget (over it
-warns and does not fail). Shard counts are set in the workflow's
-`Conformance plan` job (1 for every target except Header's two, which run
-in two shards) and passed to Playwright's
+warns and does not fail). Each React target declares its shard count as
+`shards` in its own file in [`targets/`](targets/) (1 when absent), and the
+workflow's `Conformance plan` job sets the reference target's. The counts are
+passed to Playwright's
 `--shard` with `--fully-parallel`. The React target jobs also pass
 `--workers=4`, one worker per vCPU of the runner, so their tests run side by
 side, as the local command above does; the config's default, and the reference
 jobs', is 1 worker. Raise a
 target's shard count when its job goes over the soft budget (a React target's
-in `REACT_TARGET_SHARDS`). The plan
+`shards`, in its target file). The plan
 builds the React jobs from the declared React targets, so a new target needs no
 workflow change. Contributor guide:
 [Behaviour specifications](../../docs/testing/behaviour-specifications.md).
