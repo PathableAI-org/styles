@@ -21,8 +21,12 @@ const implementations = (...entries) =>
         `  ${name}:\n    behaviour: ${behaviour}\n    visibility: ${visibility}\n`,
     )
     .join('')}`
+const WELL_FORMED = implementations(
+  ['styles', 'interactive', 'internal'],
+  ['react', 'interactive', 'public'],
+)
 
-const front = (extra = INTERNAL_STYLES, kind) =>
+const front = (extra = WELL_FORMED, kind) =>
   `---
 name: Widget
 slug: widget
@@ -55,7 +59,14 @@ const messages = (record) => pageProblems([record]).map((p) => p.message)
 const includes = (list, text) => list.some((message) => message.includes(text))
 
 test('a well-formed page interactive in styles has no page-only problem', () => {
+  const noPublicReact = [
+    'an interactive component page must declare its React implementation "visibility: public"',
+  ]
   assert.deepEqual(messages(page()), [])
+  assert.deepEqual(
+    messages(page(front(INTERNAL_STYLES) + bodyWith())),
+    noPublicReact,
+  )
   assert.deepEqual(
     messages(
       page(
@@ -63,6 +74,19 @@ test('a well-formed page interactive in styles has no page-only problem', () => 
           implementations(
             ['styles', 'interactive', 'public'],
             ['react', 'interactive', 'internal'],
+          ),
+        ) + bodyWith(),
+      ),
+    ),
+    noPublicReact,
+  )
+  assert.deepEqual(
+    messages(
+      page(
+        front(
+          implementations(
+            ['styles', 'interactive', 'public'],
+            ['react', 'interactive', 'public'],
           ),
         ) + bodyWith(),
       ),

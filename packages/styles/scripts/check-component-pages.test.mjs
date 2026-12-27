@@ -30,7 +30,6 @@ import {
   currentRecords,
   internalFolderProblems,
   reactExampleProblems,
-  interactiveReactProblems,
   internalSlugOf,
   modifiersOf,
   packageSpecifiers,
@@ -1227,7 +1226,7 @@ guarantees:
 // --- Interactive pages ----------------------------------------------------
 
 /** `shorthand` lists `<package>: <visibility>` lines; each package is interactive. */
-const interactive = (shorthand = 'styles: internal') =>
+const interactive = (shorthand = 'styles: internal\nreact: public') =>
   page(`---
 name: Widget
 slug: widget
@@ -1616,9 +1615,8 @@ function withRow(component, row) {
   return componentsReadme.replace(line, row)
 }
 
-test('the catalog scope table and the real pages pass the catalog rules', () => {
+test('the catalog scope table passes the catalog rules', () => {
   assert.deepEqual(catalogScopeProblems(componentsReadme), [])
-  assert.deepEqual(interactiveReactProblems(readPages()), [])
 })
 
 test('a catalog row outside the three exclusions must be included', () => {
@@ -1643,22 +1641,4 @@ test('the catalog scope table lists each USWDS component exactly once', () => {
   assert.deepEqual(catalogScopeProblems(withRow('Modal', `${row}\n${row}`)), [
     'components/README.md: the Catalog scope table lists "Modal" more than once',
   ])
-})
-
-test('an interactive page must declare a public React implementation', () => {
-  const styles = { behaviour: 'interactive', visibility: 'internal' }
-  const page = (react) => ({
-    file: 'widget.md',
-    data: { kind: 'component', implementations: { styles, ...react } },
-  })
-  const expected = [
-    'widget.md: an interactive component page must declare its React implementation "visibility: public"',
-  ]
-  assert.deepEqual(
-    interactiveReactProblems([
-      page({ react: { behaviour: 'interactive', visibility: 'internal' } }),
-    ]),
-    expected,
-  )
-  assert.deepEqual(interactiveReactProblems([page({})]), expected)
 })

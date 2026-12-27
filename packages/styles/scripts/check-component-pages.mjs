@@ -108,9 +108,8 @@
  *     files inside the package that `files` ships, and names only
  *     `@pathableai/styles` imports that resolve through `exports` to a built file;
  *   - the "Catalog scope" table of components/README.md lists the USWDS
- *     catalog (`USWDS_CATALOG`) exactly, each row but those of
- *     `NOT_INCLUDED_ALLOWED` is "Included", and every page interactive in any
- *     package has a public React implementation.
+ *     catalog (`USWDS_CATALOG`) exactly, and each row but those of
+ *     `NOT_INCLUDED_ALLOWED` is "Included".
  * It does not look at play functions.
  *
  * Stage 2, `… check:component-pages:executed`, needs the records the Storybook
@@ -174,7 +173,6 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
-  isPublicIn,
   isReactOnly,
   isStaticPublic,
   isStylesBinding,
@@ -790,16 +788,6 @@ export function catalogScopeProblems(readme) {
   ].map((problem) => `components/README.md: ${problem}`)
 }
 
-/** A problem for each of `pages` interactive in any package without a public React implementation. */
-export function interactiveReactProblems(pages) {
-  return pages
-    .filter((page) => isInteractiveAnywhere(page) && !isPublicIn(page, 'react'))
-    .map(
-      (page) =>
-        `${page.file}: an interactive component page must declare its React implementation "visibility: public"`,
-    )
-}
-
 /**
  * The problems of the component pages that name no React implementation but
  * have React examples (`fixtures/<slug>/*.jsx`): no React check may expect
@@ -1201,7 +1189,6 @@ async function main() {
       ...catalogScopeProblems(
         readFileSync(join(repoRoot, 'components/README.md'), 'utf8'),
       ),
-      ...interactiveReactProblems(allPages),
     )
     errors.push(
       ...internalFolderProblems(allPages, readInternalEntries()).map(

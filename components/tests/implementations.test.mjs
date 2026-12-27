@@ -253,3 +253,24 @@ test('a page naming only styles passes, and a react field on it fails', () => {
   )
   assert.deepEqual(fieldsProblems(covered), [])
 })
+
+test('an interactive component page needs a public React implementation', () => {
+  const problem =
+    'an interactive component page must declare its React implementation "visibility: public"'
+  // Interactive in React only, where React is internal: a page with no other problem.
+  const internalReact = record(
+    front(impl(['static', 'public'], ['interactive', 'internal'])) +
+      body('<!-- behaviour -->\n'),
+  )
+  assert.deepEqual(messages(internalReact), [problem])
+  // Interactive in styles with no React implementation: the rule adds exactly
+  // one problem to those of the same page with a public, static React one.
+  const styles = ['interactive', 'internal']
+  const others = messages(
+    record(front(impl(styles, ['static', 'public'])) + body('')),
+  )
+  assert.deepEqual(messages(record(front(impl(styles)) + body(''))), [
+    problem,
+    ...others,
+  ])
+})
