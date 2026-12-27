@@ -203,9 +203,10 @@ The `TextInput` component is the pilot.
   exception: client code only in the modules the component's conformance targets
   declare as `clientModules` in `packages/behaviour-harness/targets/`, which the
   server-safe check allows, and its other parts and its content stay
-  server-safe. `Button` without `defaultPressed` or `pressed`, `TextInput`
-  without `passwordToggle` and `Table` without `sortableColumns` render on the
-  server. `useId` is allowed.
+  server-safe. A component whose behaviour only some props turn on renders on
+  the server without them. Its component page names those props and says that
+  without them it is a server component with no client code, and its target
+  declaration names the client modules they load. `useId` is allowed.
 - When an official component replaces a legacy component, delete the legacy
   component, its legacy-only stories and its legacy README section in the same
   change. Legacy stories that used it keep working without it.
