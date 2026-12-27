@@ -93,13 +93,26 @@ function relay(stream, to, id) {
   })
 }
 
+/**
+ * Ends the children still running when this process is told to stop, so no
+ * shard keeps running, or writes a report, after it. They then count as failed.
+ */
+function stopWithParent(children) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      for (const child of children) child.kill('SIGTERM')
+    })
+  }
+}
+
 /** Starts one run of claims.mjs and resolves with how it ended. */
-function start(run, report) {
+function start(run, report, children) {
   const began = Date.now()
   const child = spawn(process.execPath, [CLAIMS, ...run.args], {
     env: { ...process.env, FIXTURES_CLAIMS_REPORT: report },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  children.push(child)
   relay(child.stdout, process.stdout, run.id)
   relay(child.stderr, process.stderr, run.id)
   return new Promise((done) => {
@@ -143,8 +156,10 @@ async function main(argv) {
   // No report of an earlier run may count for this one.
   rmSync(folder, { recursive: true, force: true })
   rmSync(merged, { force: true })
+  const children = []
+  stopWithParent(children)
   const outcomes = await Promise.all(
-    runs.map((run) => start(run, reportOf(run))),
+    runs.map((run) => start(run, reportOf(run), children)),
   )
   const mergeCode = await merge(
     runs.map(reportOf).filter((report) => existsSync(report)),

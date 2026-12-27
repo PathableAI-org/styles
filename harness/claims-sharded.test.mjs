@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -129,13 +129,54 @@ test('a passing run exits 0, and a removed declaration alone exits 1', () => {
   )
 })
 
-test('runs that write no report fail, and no stale merged report survives', () => {
+test('an indeterminate result exits 1', () => {
+  // The browser's own focus ring cannot be measured in forced colours.
+  const scratch = scratchOf({
+    plain: {
+      fixtures: { default: '<button type="button">Save</button>' },
+      claims: { 'forced-colours': cases('default') },
+    },
+  })
+  const run = runSharded(scratch)
+  assert.equal(run.status, 1, run.stderr)
+  assert.deepEqual(
+    [...new Set(run.report.results.map(({ result }) => result))].toSorted(),
+    ['indeterminate', 'not-applicable', 'pass'],
+  )
+  assert.deepEqual(named(run), ['forced-colours-light', 'forced-colours-dark'])
+})
+
+test('a declaration error exits 1 with the unsharded report', () => {
+  const scratch = scratchOf({
+    bare: { fixtures: { default: '<p>Text</p>' } },
+  })
+  const run = runSharded(scratch)
+  assert.equal(run.status, 1, run.stderr)
+  assert.equal(run.report.declarationErrors.length, 1)
+  assert.deepEqual(run.report, runClaims(scratch).report)
+})
+
+test('a merge that fails after every run passed exits 1', () => {
+  const scratch = repository()
+  const failMerge = `if (process.argv[1]?.endsWith('claims-merge.mjs')) process.exit(3)`
+  const run = runSharded(scratch, ['good'], {
+    NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(failMerge)}`,
+  })
+  assert.equal(run.status, 1, run.stderr)
+  assert.deepEqual(ended(run, 'passed'), RUN_IDS.toSorted())
+  assert.match(run.stderr, /every run passed; only the merge failed/u)
+})
+
+test('runs that write no report fail, and no stale report survives', () => {
   const scratch = repository()
   const stale = join(scratch, 'report.json')
-  writeFileSync(stale, '{}\n')
+  const staleShard = join(`${stale}.shards`, 'text.json')
+  mkdirSync(`${stale}.shards`)
+  for (const file of [stale, staleShard]) writeFileSync(file, '{}\n')
   const run = runSharded(scratch, ['missing'])
   assert.equal(run.status, 1)
   assert.equal(existsSync(stale), false)
+  assert.equal(existsSync(staleShard), false)
   assert.deepEqual(named(run).toSorted(), RUN_IDS.toSorted())
 })
 
