@@ -944,7 +944,7 @@ jobs:
           SOFT_BUDGET_MINUTES: 20
           REFERENCE_SHARDS: 1
           REACT_SHARDS: 1
-          REACT_TARGET_SHARDS: '{"react-date-picker":2,"react-date-picker-controlled":2}'
+          REACT_TARGET_SHARDS: '{"react-date-picker":2,"react-date-picker-controlled":2,"react-date-range-picker":2,"react-date-range-picker-controlled":2}'
           RUN: ${{ needs.changes.outputs.conformance }}
           EVENT: ${{ github.event_name }}
         run: |

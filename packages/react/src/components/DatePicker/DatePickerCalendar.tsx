@@ -24,8 +24,6 @@ const WEEK = Array.from({ length: 7 }, (_, index) =>
   weekdayName(makeDate(2000, 0, 2 + index)),
 )
 
-const BLOCK = 'pathable-date-picker__calendar'
-
 const range = (from: number, count: number) =>
   Array.from({ length: count }, (_, index) => from + index)
 
@@ -104,6 +102,10 @@ function onGridKey<Target>(
 }
 
 export type DatePickerCalendarProps = {
+  /** The block of the element classes. */
+  block: string
+  /** The date at the other end of a range, or `null`. */
+  rangeDate: Date | null
   view: CalendarView
   /** The date the calendar is on; its month is the one shown. */
   cursor: Date
@@ -134,7 +136,31 @@ export function DatePickerCalendar(props: DatePickerCalendarProps) {
   return <Dates {...props} />
 }
 
+/**
+ * The range modifiers of the date `value` (`YYYY-MM-DD`): the other end of the
+ * range, and, once the field holds a date it allows too, the first and last
+ * date and the dates between them.
+ */
+function rangeClasses(
+  element: string,
+  value: string,
+  other: string | null,
+  chosen: string | null,
+): string {
+  if (other === null) return ''
+  const names = value === other ? ['range-date'] : []
+  if (chosen !== null) {
+    const [start, end] = chosen < other ? [chosen, other] : [other, chosen]
+    if (value === start) names.push('range-date-start')
+    if (value === end) names.push('range-date-end')
+    if (value > start && value < end) names.push('within-range')
+  }
+  return names.map((name) => ` ${element}--${name}`).join('')
+}
+
 function Dates({
+  block,
+  rangeDate,
   cursor,
   selected,
   today,
@@ -145,6 +171,9 @@ function Dates({
   onStep,
   onShow,
 }: DatePickerCalendarProps) {
+  const BLOCK = `${block}__calendar`
+  const chosen =
+    selected !== null && selected >= min && selected <= max ? selected : null
   const year = cursor.getUTCFullYear()
   const month = cursor.getUTCMonth()
   const first = makeDate(year, month, 1)
@@ -235,7 +264,7 @@ function Dates({
                     <button
                       type="button"
                       tabIndex={value === toIsoDate(cursor) ? 0 : -1}
-                      className={`${BLOCK}__date${modifier}`}
+                      className={`${BLOCK}__date${modifier}${rangeClasses(`${BLOCK}__date`, value, isoOf(rangeDate), isoOf(chosen))}`}
                       data-value={value}
                       aria-current={
                         value === toIsoDate(today) ? 'date' : undefined
@@ -264,6 +293,7 @@ function Dates({
 const isoOf = (date: Date | null) => (date === null ? null : toIsoDate(date))
 
 function Months({
+  block,
   cursor,
   pick,
   min,
@@ -272,6 +302,7 @@ function Months({
   onMovePick,
 }: DatePickerCalendarProps) {
   const year = cursor.getUTCFullYear()
+  const BLOCK = `${block}__calendar`
   const from = year === min.getUTCFullYear() ? min.getUTCMonth() : 0
   const to = year === max.getUTCFullYear() ? max.getUTCMonth() : 11
   return (
@@ -316,6 +347,7 @@ function Months({
 }
 
 function Years({
+  block,
   cursor,
   pick,
   min,
@@ -323,6 +355,7 @@ function Years({
   onPickYear,
   onMovePick,
 }: DatePickerCalendarProps) {
+  const BLOCK = `${block}__calendar`
   const from = min.getUTCFullYear()
   const to = max.getUTCFullYear()
   const start = pick - (pick % YEARS)

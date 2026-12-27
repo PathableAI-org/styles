@@ -1,0 +1,230 @@
+<!-- description: The end date's calendar showing the months, with the months before the start date unavailable. -->
+<div class="pathable-date-range-picker">
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      for="date-range-picker-month-selection-start-input"
+      >Program start date</label
+    ><span
+      class="pathable-hint"
+      id="date-range-picker-month-selection-start-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-month-selection-start-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-month-selection-start-hint"
+          value="06/10/2026"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle start date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="date-range-picker-month-selection-start-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-month-selection-start-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose start date"
+          hidden
+        ></div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="Start date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+  <div class="pathable-form-group">
+    <label
+      class="pathable-label"
+      for="date-range-picker-month-selection-end-input"
+      >Program end date</label
+    ><span class="pathable-hint" id="date-range-picker-month-selection-end-hint"
+      >mm/dd/yyyy</span
+    >
+    <div class="pathable-date-range-picker__field">
+      <div class="pathable-date-range-picker__wrapper">
+        <input
+          class="pathable-input pathable-date-range-picker__external-input"
+          id="date-range-picker-month-selection-end-input"
+          type="text"
+          autocomplete="off"
+          aria-describedby="date-range-picker-month-selection-end-hint"
+          value="06/18/2026"
+        /><button
+          type="button"
+          class="pathable-date-range-picker__button"
+          aria-label="Toggle end date calendar"
+          aria-haspopup="dialog"
+          aria-expanded="true"
+          aria-controls="date-range-picker-month-selection-end-calendar"
+        ></button>
+        <div
+          class="pathable-date-range-picker__calendar"
+          id="date-range-picker-month-selection-end-calendar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose end date"
+        >
+          <div class="pathable-date-range-picker__calendar__month-picker">
+            <table
+              class="pathable-date-range-picker__calendar__table"
+              role="grid"
+              aria-label="Months"
+            >
+              <tbody>
+                <tr>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="0"
+                      disabled
+                    >
+                      January
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="1"
+                      disabled
+                    >
+                      February
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="2"
+                      disabled
+                    >
+                      March
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="3"
+                      disabled
+                    >
+                      April
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="4"
+                      disabled
+                    >
+                      May
+                    </button>
+                  </td>
+                  <td aria-selected="true">
+                    <button
+                      type="button"
+                      tabindex="0"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="5"
+                    >
+                      June
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="6"
+                    >
+                      July
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="7"
+                    >
+                      August
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="8"
+                    >
+                      September
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="9"
+                    >
+                      October
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="10"
+                    >
+                      November
+                    </button>
+                  </td>
+                  <td aria-selected="false">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="pathable-date-range-picker__calendar__month"
+                      data-value="11"
+                    >
+                      December
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div
+          class="pathable-sr-only"
+          role="status"
+          aria-label="End date calendar status"
+        ></div>
+      </div>
+    </div>
+  </div>
+</div>

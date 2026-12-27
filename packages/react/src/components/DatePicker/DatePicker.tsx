@@ -1,5 +1,8 @@
 import { useId } from 'react'
 import type { InputHTMLAttributes, Ref } from 'react'
+// The date picker's classes are internal to `@pathableai/styles`: they are in
+// no CSS module or bundle, so the component imports their stylesheet itself.
+import '@pathableai/styles/dist/internal/date-picker.css'
 import type { ControllableStateProps } from '../../internal/controllable-state/controllable-state.js'
 import {
   stripGenerated,
