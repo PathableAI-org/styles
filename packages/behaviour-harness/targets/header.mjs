@@ -43,6 +43,7 @@ function reactHeaderTarget(name, controlled) {
   return defineTarget({
     name,
     package: '@pathableai/react',
+    shards: 2,
     modules: reactHeaderModules,
     clientModules: reactHeaderClientModules,
     examples: Object.fromEntries(
