@@ -6,6 +6,11 @@
 // TextInput's generated stories render the HTML fixtures, so these mount real
 // `@pathableai/react` TextInputs, and `packages/react/src` holds no test-only
 // branch. Each element repeats the JSX of `fixtures/text-input/password.jsx`.
+//
+// A controlled toggle that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/TextInput/__tests__/TextInputPasswordToggle.test.tsx`
+// ('follows passwordShown and reports each press') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'

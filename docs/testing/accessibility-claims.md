@@ -232,6 +232,12 @@ its interaction, such as "while hovering `#fixture > a.x`" or "while
 Hiding a graphic to measure it removes focus and hover from an element; the
 runner puts both back before the next measurement.
 
+Chromium can shrink the viewport to 1 by 1 px for a frame while it captures a
+page taller than the viewport, which takes focus from an element that is not
+rendered that narrow. A capture during which the viewport resized or a rendered
+element lost focus is taken again with focus and pointer put back; after eight
+such captures in a row the measurement is indeterminate.
+
 | Family              | Criterion                      | Conditions                         | Interactions                                                              | Checkers                                                                                                  |
 | ------------------- | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `text-contrast`     | WCAG 2.2 1.4.3                 | `width-1280`, `width-375`          | rest, hovered, focused                                                    | `text-contrast/text`                                                                                      |

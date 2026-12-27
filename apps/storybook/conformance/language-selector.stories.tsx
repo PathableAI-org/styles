@@ -10,6 +10,11 @@
 // Footer's conformance stories do: following a language link is not the
 // selector's behaviour, and a walk that pressed Enter on one would otherwise
 // leave the story and lose focus. The markup contract reads no `href` values.
+//
+// A controlled selector that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/LanguageSelector/__tests__/LanguageSelector.test.tsx`
+// ('follows expanded and does not change by itself when controlled') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'

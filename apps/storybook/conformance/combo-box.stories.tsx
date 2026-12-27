@@ -6,6 +6,11 @@
 // They mount real `@pathableai/react` combo boxes, and `packages/react/src`
 // holds no test-only branch. The example elements come from the generated
 // stories file, so they are not repeated here.
+//
+// A controlled field that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx`
+// ('follows value and does not change it by itself') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'

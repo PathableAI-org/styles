@@ -207,8 +207,11 @@ row, by the condition its item names, as that section says. A fix that touches
 only Markdown guidance therefore routes only `pnpm lint` and re-runs no browser
 suite, unless an `AGENTS.md` row lists its path: a Markdown file in
 `packages/behaviour-harness/`, for example, routes the React behaviour walks.
-Run a full pass again after merging `origin/main` in, or when the branch
-changes the stages or the routing.
+After merging `origin/main` in, run a merge pass instead of a full pass: take
+`checks` and `stages` from `node scripts/merge-pass.mjs --full-pass <SHA>` as
+[Check pass after a merge](../../git-workflow.md#check-pass-after-a-merge)
+sets, and record the checks it carries forward. Run a full pass again when the
+branch changes the stages or the routing.
 
 `tamper` is the tamper flag, sent on every check request, fix rounds
 included, always with the branch's base, and never listed in `checks`. The
