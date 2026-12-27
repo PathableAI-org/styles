@@ -227,6 +227,33 @@ that is behind. [Keeping up to date](../../.agents/git-workflow.md#keeping-up-to
 states the rule, and [Parallel delivery](orchestration.md#parallel-delivery)
 explains the queue.
 
+### Checks after a merge
+
+A merge of `main` brings in every change `main` made, so routing the check pass
+by all the changed paths made it almost a full pass: over 4.5 hours on pull
+request #1613, before the slow checks were made faster. Yet each of those
+changes had already passed its own full CI, and the merge group runs every job
+on the branch merged with `main` before anything lands. The new risk is where
+the two sides meet. So after a merge the local pass runs the fast checks and
+the builds, and a slower check only for files both sides changed, files with a
+conflict or a hand edit in the merge, and the branch's own new work. A script
+computes the files, so no one judges by hand what the merge could affect.
+Hot-spot `README.md` files change on both sides of almost every merge and no
+slower check reads them, so they do not count. The styles Storybook tests are in
+no CI job, so nothing later would find what they miss: they always run, and take
+about two minutes. The fast checks and builds always run too, whatever the paths. That costs a few minutes even on a branch that
+changes only documentation, whose own checks are shorter.
+
+The rule gives up some local coverage. When `main`'s change and the branch's
+change break each other through files only one side touched, the local pass
+does not see it. The pull request's own CI, which tests the branch merged with
+`main`, finds it when the branch's paths select the job, and otherwise the
+merge group does. A failure found only in the group drops the pull request,
+costs a new enqueue and can hold up the other entries in the group, up to five
+in all.
+[Check pass after a merge](../../.agents/git-workflow.md#check-pass-after-a-merge)
+states the rule.
+
 ## CI checks
 
 `ci-full.yml` runs on every pull request to `main` (and on demand), and

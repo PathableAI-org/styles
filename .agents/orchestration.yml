@@ -18,7 +18,10 @@ checks:
   red-on-base: .agents/skills/orchestrate/SKILL.md#check-request
   # Stages sort the routed checks from fast to slow; they never choose one.
   # A failed stage stops the pass, and a fix round runs only the checks routed
-  # for the fix diff. .agents/skills/orchestrate/SKILL.md#check-request says
+  # for the fix diff. The exception is a pass after merging origin/main, which
+  # runs the first two stages whole and chooses the later checks by its own rule
+  # (.agents/git-workflow.md#check-pass-after-a-merge).
+  # .agents/skills/orchestrate/SKILL.md#check-request says
   # how the lead fills the request, and .agents/roles/checker.md where the
   # builds and the tamper flag run.
   stages:
