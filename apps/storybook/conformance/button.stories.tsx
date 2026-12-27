@@ -7,6 +7,11 @@
 // `@pathableai/react` Buttons, and `packages/react/src` holds no test-only
 // branch. Each element repeats the JSX of the fixture it is named after
 // (`fixtures/button/toggle.jsx` and `toggle-pressed.jsx`).
+//
+// A controlled toggle that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/Button/__tests__/Button.test.tsx` ('follows
+// pressed and does not change by itself') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'

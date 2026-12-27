@@ -7,6 +7,11 @@
 // `@pathableai/react` Tables, and `packages/react/src` holds no test-only
 // branch. Each element repeats the JSX of the fixture it is named after
 // (`fixtures/table/sortable.jsx` and `sortable-sorted.jsx`).
+//
+// A controlled table that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/Table/__tests__/Table.test.tsx` ('follows
+// sort, reports each press and does not change by itself') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'

@@ -514,191 +514,21 @@ the fixture elements come from the generated stories file, which exports
 them. The stories are hidden from the docs, and `packages/react/src` has no
 branch for tests.
 
-The `react-button` and `react-button-controlled` targets run the Button
-specification against `@pathableai/react`'s toggle `Button` in the same built
-Storybook. Their examples, `toggle` and `toggle-pressed`, are named after the
-canonical toggle fixtures, and neither target is configurable. `react-button`
-holds the state in the button (`defaultPressed`); `react-button-controlled`
-holds it in a parent (`pressed` and `onPressedChange`). They load the stories
-`conformance-button--<state>` and `conformance-button--controlled-<state>` of
-[`apps/storybook/conformance/button.stories.tsx`](../../apps/storybook/conformance/button.stories.tsx),
-which repeat the fixtures' JSX and are hidden from the docs. As for the
-accordion, a controlled toggle that falls back to its own state looks the same
-under a parent that stores what it reports;
-`packages/react/src/components/Button/__tests__/Button.test.tsx` covers it.
+Every other interactive component's targets are declared the same way, in its
+own file in [`targets/`](targets/), and that file is where their facts live:
+the examples each target provides, the story each example loads, whether a
+target is configurable, which prop holds the state in an uncontrolled target
+and in its `-controlled` twin, why a component has no `-controlled` target,
+and whether its examples fix today. The stories they load are in
+[`apps/storybook/conformance/`](../../apps/storybook/conformance/), one file
+for each component, hidden from the docs; each file's header says whether its
+stories repeat the fixtures' JSX or take the fixtures' elements from the
+generated stories.
 
-The `react-table` and `react-table-controlled` targets run the Table
-specification against `@pathableai/react`'s sortable `Table` in the same built
-Storybook. Their examples, `sortable` and `sortable-sorted`, are named after
-the canonical sortable fixtures, and neither target is configurable.
-`react-table` holds the state in the table (`defaultSort`);
-`react-table-controlled` holds it in a parent (`sort` and `onSortChange`).
-They load the stories `conformance-table--<state>` and
-`conformance-table--controlled-<state>` of
-[`apps/storybook/conformance/table.stories.tsx`](../../apps/storybook/conformance/table.stories.tsx),
-which repeat the fixtures' JSX and are hidden from the docs. As for the
-accordion, a controlled table that falls back to its own state looks the same
-under a parent that stores what it reports;
-`packages/react/src/components/Table/__tests__/Table.test.tsx` covers it.
-
-The `react-banner` and `react-banner-controlled` targets run the banner
-specification against `@pathableai/react`'s `Banner` in the same built
-Storybook. Their examples, `default` and `expanded`, are named after the
-canonical banner fixtures, and neither target is configurable. `react-banner`
-holds the state in the banner (`defaultExpanded`); `react-banner-controlled`
-holds it in a parent (`expanded` and `onExpandedChange`). They load the stories
-`conformance-banner--<state>` and `conformance-banner--controlled-<state>` of
-[`apps/storybook/conformance/banner.stories.tsx`](../../apps/storybook/conformance/banner.stories.tsx),
-which take the fixtures' elements from the generated stories and are hidden
-from the docs.
-`packages/react/src/components/Banner/__tests__/Banner.test.tsx` covers a
-controlled banner that falls back to its own state.
-
-The `react-in-page-navigation` and `react-in-page-navigation-controlled`
-targets run the in-page navigation specification against `@pathableai/react`'s
-`InPageNavigation` in the same built Storybook. Their examples, `default` and
-`nested`, are named after the canonical in-page navigation fixtures, and neither
-target is configurable. `react-in-page-navigation` holds the state in the
-component; `react-in-page-navigation-controlled` holds it in a parent (`current`
-and `onCurrentChange`). They load the stories
-`conformance-in-page-navigation--<state>` and
-`conformance-in-page-navigation--controlled-<state>` of
-[`apps/storybook/conformance/in-page-navigation.stories.tsx`](../../apps/storybook/conformance/in-page-navigation.stories.tsx),
-which take the fixtures' elements from the generated stories and are hidden
-from the docs.
-`packages/react/src/components/InPageNavigation/__tests__/InPageNavigation.test.tsx`
-covers a controlled navigation that falls back to its own state.
-
-The `react-language-selector` and `react-language-selector-controlled` targets
-run the language selector specification against `@pathableai/react`'s
-`LanguageSelector` in the same built Storybook. Their examples, `default` and
-`open`, are named after the canonical language selector fixtures, and neither
-target is configurable; the `two-languages` fixture is a single link with no
-behaviour, so no target loads it. `react-language-selector` holds the state in
-the selector (`defaultExpanded`); `react-language-selector-controlled` holds it
-in a parent (`expanded` and `onExpandedChange`). They load the stories
-`conformance-language-selector--<state>` and
-`conformance-language-selector--controlled-<state>` of
-[`apps/storybook/conformance/language-selector.stories.tsx`](../../apps/storybook/conformance/language-selector.stories.tsx),
-which take the fixtures' elements from the generated stories and are hidden
-from the docs.
-`packages/react/src/components/LanguageSelector/__tests__/LanguageSelector.test.tsx`
-covers a controlled selector that keeps the state its parent gives it.
-
-The `react-text-input` and `react-text-input-controlled` targets run the Text
-input specification against the password toggle of `@pathableai/react`'s
-`TextInput` in the same built Storybook. Their one example, `password`, is named
-after the canonical fixture of the server render, and neither target is
-configurable. `react-text-input` holds the shown state in the field;
-`react-text-input-controlled` holds it in a parent (`passwordShown` and
-`onPasswordShownChange`). Each waits for the toggle before it returns, because
-only the client part renders it. They load the stories
-`conformance-text-input--password` and
-`conformance-text-input--controlled-password` of
-[`apps/storybook/conformance/text-input.stories.tsx`](../../apps/storybook/conformance/text-input.stories.tsx),
-which repeat the fixture's JSX and are hidden from the docs. A controlled toggle
-that falls back to its own state looks the same under a parent that stores what
-it reports;
-`packages/react/src/components/TextInput/__tests__/TextInputPasswordToggle.test.tsx`
-covers it.
-
-The `react-character-count` and `react-character-count-controlled` targets run
-the Character count specification against `@pathableai/react`'s
-`CharacterCount`, which holds its own value in the first and takes `value` and
-`onValueChange` from a parent in the second. Their one example, `default`, is
-the story `conformance-character-count--default` or
-`conformance-character-count--controlled-default` of
-[`apps/storybook/conformance/character-count.stories.tsx`](../../apps/storybook/conformance/character-count.stories.tsx),
-and neither target is configurable.
-
-The `react-file-input` target runs the File input specification against
-`@pathableai/react`'s `FileInput`. No prop holds a reader's files, so it has no
-controlled target. Its examples, `default`, `multiple` and `accepted-types`, are
-the stories `conformance-file-input--default`, `--multiple` and
-`--accepted-types` of
-[`apps/storybook/conformance/file-input.stories.tsx`](../../apps/storybook/conformance/file-input.stories.tsx),
-and it is not configurable.
-
-The `react-input-mask` and `react-input-mask-controlled` targets run the Input
-mask specification against `@pathableai/react`'s `InputMask`, which holds its
-own value in the first and takes `value` and `onValueChange` from a parent in
-the second. Their examples, `default` and `alphanumeric`, are the stories
-`conformance-input-mask--<example>` or
-`conformance-input-mask--controlled-<example>` of
-[`apps/storybook/conformance/input-mask.stories.tsx`](../../apps/storybook/conformance/input-mask.stories.tsx),
-and neither target is configurable.
-
-The `react-tooltip` target runs the Tooltip specification against
-`@pathableai/react`'s `Tooltip`. Its one example, `default`, is the story
-`conformance-tooltip--default` of
-[`apps/storybook/conformance/tooltip.stories.tsx`](../../apps/storybook/conformance/tooltip.stories.tsx).
-It is not configurable, and it has no `-controlled` target, because no prop
-holds the open state.
-
-The `react-combo-box` and `react-combo-box-controlled` targets run the Combo
-box specification against `@pathableai/react`'s `ComboBox`, which holds its
-chosen option in the first and takes `value` and `onValueChange` from a parent
-in the second. Their examples, `default` and `selected`, are the stories
-`conformance-combo-box--<example>` or
-`conformance-combo-box--controlled-<example>` of
-[`apps/storybook/conformance/combo-box.stories.tsx`](../../apps/storybook/conformance/combo-box.stories.tsx),
-and neither target is configurable. A controlled field that falls back to its
-own state looks the same under a parent that stores what it reports;
-`packages/react/src/components/ComboBox/__tests__/ComboBox.test.tsx` covers it.
-
-The `react-date-picker` and `react-date-picker-controlled` targets run the Date
-picker specification against `@pathableai/react`'s `DatePicker`, which holds
-its field's text in the first and takes `value` and `onValueChange` from a
-parent in the second. Their examples, `default`, `default-date` and
-`restricted-range`, are the stories `conformance-date-picker--<example>` or
-`conformance-date-picker--controlled-<example>` of
-[`apps/storybook/conformance/date-picker.stories.tsx`](../../apps/storybook/conformance/date-picker.stories.tsx),
-and neither target is configurable. Each fixes today to 22 June 2026. A
-controlled field that falls back to its own state looks the same under a parent
-that stores what it reports;
-`packages/react/src/components/DatePicker/__tests__/DatePicker.test.tsx` covers
-it.
-
-The `react-date-range-picker` and `react-date-range-picker-controlled` targets
-run the Date range picker specification against `@pathableai/react`'s
-`DateRangePicker`, whose fields hold their own text in the first and take their
-values and callbacks from a parent in the second. Their examples, `default` and
-`both-dates`, are the stories `conformance-date-range-picker--<example>` or
-`conformance-date-range-picker--controlled-<example>` of
-[`apps/storybook/conformance/date-range-picker.stories.tsx`](../../apps/storybook/conformance/date-range-picker.stories.tsx),
-and neither target is configurable. Each fixes today to 22 June 2026. A
-controlled field that falls back to its own state looks the same under a parent
-that stores what it reports;
-`packages/react/src/components/DateRangePicker/__tests__/DateRangePicker.test.tsx`
-covers it.
-
-The `react-time-picker` and `react-time-picker-controlled` targets run the Time
-picker specification against `@pathableai/react`'s `TimePicker`, which holds its
-chosen time in the first and takes `value` and `onValueChange` from a parent in
-the second. Their examples, `default` and `selected`, are the stories
-`conformance-time-picker--<example>` or
-`conformance-time-picker--controlled-<example>` of
-[`apps/storybook/conformance/time-picker.stories.tsx`](../../apps/storybook/conformance/time-picker.stories.tsx),
-and neither target is configurable.
-
-The `react-modal` and `react-modal-controlled` targets run the Modal
-specification against `@pathableai/react`'s `Modal`, which holds its own state
-in the first and takes `open` and `onOpenChange` from a parent in the second.
-Their examples, `closed` and `forced-action-closed`, are named after the
-canonical closed fixtures, and neither target is configurable. `react-modal`
-loads `conformance-modal--<state>` and `react-modal-controlled` loads
-`conformance-modal--controlled-<state>`, both of
-[`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx),
-whose `<main>` gives the walks' axe `bypass` rule a landmark.
-
-The `react-header` and `react-header-controlled` targets run the Header
-specification against `@pathableai/react`'s `Header`, which holds its open
-submenu and menu in the first and takes `openSubmenu` and `menuOpen` from a
-parent in the second. Their examples, `basic`, `extended`, `megamenu` and
-`two-submenus`, are the stories `conformance-header--<example>` or
-`conformance-header--controlled-<example>` of
-[`apps/storybook/conformance/header.stories.tsx`](../../apps/storybook/conformance/header.stories.tsx),
-and neither target is configurable.
+A controlled target whose component falls back to its own state renders the
+same DOM as a working one under a parent that stores what the component
+reports, so no behaviour step can see that fault. The component's own unit
+tests cover it, and the header of its conformance stories file names the test.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared

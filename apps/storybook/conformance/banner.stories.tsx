@@ -6,6 +6,11 @@
 // These mount real `@pathableai/react` Banners, so `packages/react/src` holds
 // no test-only branch. The fixture elements come from the generated stories
 // file, so no fixture is repeated here.
+//
+// A controlled banner that falls back to its own state looks the same under a
+// parent that stores what it reports, so no behaviour walk sees it;
+// `packages/react/src/components/Banner/__tests__/Banner.test.tsx` ('follows
+// expanded and does not change by itself when controlled') covers it.
 
 import React, { useState } from 'react'
 import { flushSync } from 'react-dom'
