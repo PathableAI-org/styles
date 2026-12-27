@@ -109,7 +109,7 @@ describe('runHook', () => {
     }),
   )
 
-  it.effect('passes on a failure to decide and writes nothing', () =>
+  it.effect('fails with the error of a failed decide and writes nothing', () =>
     Effect.gen(function* () {
       yield* Effect.gen(function* () {
         const error = yield* Effect.flip(runHook(Effect.fail('boom')))

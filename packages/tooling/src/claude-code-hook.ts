@@ -4,7 +4,7 @@
  */
 
 // Sub-path imports only: a hook starts on every tool call, and loading the
-// `effect` barrel roughly doubles that start-up time.
+// `effect` barrel adds to that start-up time.
 import * as Context from 'effect/Context'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
@@ -225,8 +225,9 @@ export const readHookEvent = Effect.gen(function* () {
 })
 
 /**
- * Runs `decide` and answers with its decision. A failure of `decide` is passed
- * on and nothing is written.
+ * Runs `decide` and answers with its decision. When `decide` fails, `runHook`
+ * fails with the same error and writes nothing and sets no exit code: it never
+ * turns a failure into the `pass` decision, so the caller must answer it.
  */
 export const runHook = <E, R>(decide: Effect.Effect<HookDecision, E, R>) =>
   Effect.gen(function* () {
