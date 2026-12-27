@@ -659,6 +659,19 @@ that stores what it reports;
 `packages/react/src/components/DatePicker/__tests__/DatePicker.test.tsx` covers
 it.
 
+The `react-date-range-picker` and `react-date-range-picker-controlled` targets
+run the Date range picker specification against `@pathableai/react`'s
+`DateRangePicker`, whose fields hold their own text in the first and take their
+values and callbacks from a parent in the second. Their examples, `default` and
+`both-dates`, are the stories `conformance-date-range-picker--<example>` or
+`conformance-date-range-picker--controlled-<example>` of
+[`apps/storybook/conformance/date-range-picker.stories.tsx`](../../apps/storybook/conformance/date-range-picker.stories.tsx),
+and neither target is configurable. Each fixes today to 22 June 2026. A
+controlled field that falls back to its own state looks the same under a parent
+that stores what it reports;
+`packages/react/src/components/DateRangePicker/__tests__/DateRangePicker.test.tsx`
+covers it.
+
 The `react-time-picker` and `react-time-picker-controlled` targets run the Time
 picker specification against `@pathableai/react`'s `TimePicker`, which holds its
 chosen time in the first and takes `value` and `onValueChange` from a parent in

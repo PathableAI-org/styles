@@ -9,9 +9,6 @@ import {
   type InputHTMLAttributes,
   type Ref,
 } from 'react'
-// The date picker's classes are internal to `@pathableai/styles`: they are in
-// no CSS module or bundle, so the component imports their stylesheet itself.
-import '@pathableai/styles/dist/internal/date-picker.css'
 import {
   isDevelopment,
   useControllableState,
@@ -34,7 +31,10 @@ import {
 } from './dates.js'
 import { DatePickerCalendar, type CalendarView } from './DatePickerCalendar.js'
 
-/** What the server-safe `DatePicker` passes to its client part. */
+/**
+ * What `DatePicker` and `DateRangePicker` pass to this client part. The optional
+ * props have the date picker's values as their defaults.
+ */
 export type DatePickerControlProps = {
   label: string
   /** The message shown while the field is flagged. */
@@ -48,6 +48,31 @@ export type DatePickerControlProps = {
   minDate?: string | undefined
   maxDate?: string | undefined
   ref?: Ref<HTMLInputElement> | undefined
+  /** The block of the element classes. */
+  block?: string
+  /** The class of the element around the field; defaults to `block`. */
+  fieldClass?: string
+  /** The hint below the label. */
+  hint?: string
+  toggleLabel?: string
+  dialogLabel?: string
+  statusLabel?: string
+  /** The public component's name, for its development messages. */
+  component?: string
+  /** The controlled prop's name, for its development message. */
+  valueProp?: string
+  /** Whether this field reports invalid `minDate` and `maxDate`. */
+  reportLimits?: boolean
+  /** A date that no chosen date may be before, besides `minDate`. */
+  after?: Date | null
+  /** A date that no chosen date may be after, besides `maxDate`. */
+  before?: Date | null
+  /** The date at the other end of a range, marked in the calendar. */
+  rangeDate?: Date | null
+  /** Called with the field's text whenever it changes. */
+  onTextChange?: (text: string) => void
+  /** Called with whether the calendar is open, when that changes. */
+  onOpenChange?: (open: boolean) => void
 }
 
 /** The first and last dates when the application sets none. */
@@ -66,6 +91,7 @@ type Calendar = {
 function limitsProblem(
   minDate: string | undefined,
   maxDate: string | undefined,
+  component: string,
 ): string | null {
   const min = parseIsoDate(minDate)
   const max = parseIsoDate(maxDate)
@@ -80,7 +106,7 @@ function limitsProblem(
       `\`minDate\` "${String(minDate)}" is later than \`maxDate\` "${String(maxDate)}".`,
     )
   }
-  return problems.length === 0 ? null : `DatePicker: ${problems.join(' ')}`
+  return problems.length === 0 ? null : `${component}: ${problems.join(' ')}`
 }
 
 /**
@@ -90,10 +116,11 @@ function limitsProblem(
 type FocusRequest = 'stop' | 'keep'
 
 /**
- * Internal client part of `DatePicker`, never exported from the package: the
- * label, the hint, the error message, the field, its button, the calendar and
- * the status message. The label, the error message and the rest below the hint
- * change with what is typed, chosen and open.
+ * Internal client part of `DatePicker` and of each field of `DateRangePicker`,
+ * never exported from the package: the label, the hint, the error message, the
+ * field, its button, the calendar and the status message. The label, the error
+ * message and the rest below the hint change with what is typed, chosen and
+ * open.
  */
 export function DatePickerControl({
   label,
@@ -106,16 +133,33 @@ export function DatePickerControl({
   minDate,
   maxDate,
   ref,
+  block = 'pathable-date-picker',
+  fieldClass = block,
+  hint = 'mm/dd/yyyy',
+  toggleLabel = 'Toggle calendar',
+  dialogLabel = 'Choose date',
+  statusLabel = 'Calendar status',
+  component = 'DatePicker',
+  valueProp = 'value',
+  reportLimits = true,
+  after = null,
+  before = null,
+  rangeDate = null,
+  onTextChange,
+  onOpenChange,
 }: DatePickerControlProps) {
   const [controlled] = useState(() => value !== undefined)
   const [initial] = useState(() => value ?? defaultValue ?? '')
   const [text, setText] = useControllableState<string>({
-    component: 'DatePicker',
-    prop: 'value',
+    component,
+    prop: valueProp,
     value,
     defaultValue: initial,
     onChange: onValueChange,
   })
+  useLayoutEffect(() => {
+    onTextChange?.(text)
+  }, [text, onTextChange])
   // A parent may keep `value` as it was: the render puts the field back.
   const [, setEdits] = useState(0)
   const [calendar, setCalendar] = useState<Calendar | null>(null)
@@ -137,7 +181,13 @@ export function DatePickerControl({
     setStatus('')
   }
 
-  const problem = limitsProblem(minDate, maxDate)
+  useLayoutEffect(() => {
+    onOpenChange?.(open)
+  }, [open, onOpenChange])
+
+  const problem = reportLimits
+    ? limitsProblem(minDate, maxDate, component)
+    : null
   // Each problem is reported once, StrictMode's second effect run included;
   // a different problem is reported again.
   const reported = useRef<string | null>(null)
@@ -149,8 +199,10 @@ export function DatePickerControl({
     console.error(problem)
   }, [problem])
 
-  const min = parseIsoDate(minDate) ?? FIRST_DATE
-  const max = parseIsoDate(maxDate) ?? LAST_DATE
+  const first = parseIsoDate(minDate) ?? FIRST_DATE
+  const last = parseIsoDate(maxDate) ?? LAST_DATE
+  const min = after !== null && after > first ? after : first
+  const max = before !== null && before < last ? before : last
 
   /** Whether `field` holds text that names no date the reader may choose. */
   const isNotADate = (field: string) => {
@@ -212,7 +264,7 @@ export function DatePickerControl({
   const openCalendar = () => {
     const now = today()
     const cursor = clampDate(
-      parseFieldDate(input.current?.value ?? '') ?? now,
+      parseFieldDate(input.current?.value ?? '') ?? rangeDate ?? now,
       min,
       max,
     )
@@ -355,7 +407,7 @@ export function DatePickerControl({
   const flagged = invalid && isNotADate(text)
   const description = fieldDescription({
     id,
-    hint: 'mm/dd/yyyy',
+    hint,
     error: flagged ? invalidMessage : undefined,
   })
 
@@ -366,7 +418,7 @@ export function DatePickerControl({
       <FormFieldLabel htmlFor={`${id}-input`} error={flagged}>
         {label}
       </FormFieldLabel>{' '}
-      <FormFieldHint id={`${id}-hint`}>mm/dd/yyyy</FormFieldHint>{' '}
+      <FormFieldHint id={`${id}-hint`}>{hint}</FormFieldHint>{' '}
       {description.errorId === undefined ? null : (
         <>
           <FormFieldErrorMessage id={description.errorId}>
@@ -374,13 +426,13 @@ export function DatePickerControl({
           </FormFieldErrorMessage>{' '}
         </>
       )}
-      <div className="pathable-date-picker">
-        <div className="pathable-date-picker__wrapper">
+      <div className={fieldClass}>
+        <div className={`${block}__wrapper`}>
           <input
             {...rest}
             ref={input}
             className={mergeClasses(
-              'pathable-input pathable-date-picker__external-input',
+              `pathable-input ${block}__external-input`,
               flagged ? 'pathable-input--error' : undefined,
               className,
             )}
@@ -407,8 +459,8 @@ export function DatePickerControl({
           <button
             ref={toggle}
             type="button"
-            className="pathable-date-picker__button"
-            aria-label="Toggle calendar"
+            className={`${block}__button`}
+            aria-label={toggleLabel}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={`${id}-calendar`}
@@ -420,16 +472,18 @@ export function DatePickerControl({
           />
           <div
             ref={dialog}
-            className="pathable-date-picker__calendar"
+            className={`${block}__calendar`}
             id={`${id}-calendar`}
             role="dialog"
             aria-modal="true"
-            aria-label="Choose date"
+            aria-label={dialogLabel}
             hidden={!open}
           >
             {open ? (
               <DatePickerCalendar
                 {...calendar}
+                block={block}
+                rangeDate={rangeDate}
                 selected={parseFieldDate(text)}
                 min={min}
                 max={max}
@@ -462,7 +516,7 @@ export function DatePickerControl({
           <div
             className="pathable-sr-only"
             role="status"
-            aria-label="Calendar status"
+            aria-label={statusLabel}
           >
             {status}
           </div>
