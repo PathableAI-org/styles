@@ -385,22 +385,20 @@ for (let i = 0; i < rawArgs.length; i += 1) {
 const targetNames =
   requestedTargets.length > 0 ? requestedTargets : Object.keys(targets)
 
-const results = {}
+let passedCount = 0
 
 try {
   for (const targetName of targetNames) {
     try {
       await runTarget(targetName, filterPattern)
-      results[targetName] = { passed: true }
+      passedCount += 1
     } catch (error) {
-      results[targetName] = { passed: false, error: error.message }
       console.error(`\nStorybook target failed: ${error.message}`)
       process.exitCode = 1
       break
     }
   }
 
-  const passedCount = Object.values(results).filter((r) => r.passed).length
   if (targetNames.length > 1) {
     console.log(
       `\n✓ ${passedCount}/${targetNames.length} Storybook targets passed.`,
