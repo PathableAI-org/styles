@@ -46,7 +46,7 @@ function collect(problems, prefix, step) {
  */
 function renderPages(target, inputs, files, problems) {
   const { sources = new Map(), covered = new Set() } = inputs
-  // An all-internal interactive page is nobody's documentation yet.
+  // A page whose implementations are all internal is nobody's documentation.
   const pages = inputs.pages.filter((page) => !internalOnly(page))
   const coverage = target === 'styles' ? new Set() : new Set(covered)
   const sourcesOf = (page) => sources.get(page.slug) ?? NO_SOURCES

@@ -58,7 +58,7 @@ const page = (markdown = front() + bodyWith()) => ({
 const messages = (record) => pageProblems([record]).map((p) => p.message)
 const includes = (list, text) => list.some((message) => message.includes(text))
 
-test('a well-formed page interactive in styles has no page-only problem', () => {
+test('a page interactive in styles has no page-only problem only with a public React implementation', () => {
   const noPublicReact = [
     'an interactive component page must declare its React implementation "visibility: public"',
   ]
