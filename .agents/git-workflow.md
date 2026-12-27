@@ -218,7 +218,10 @@ after a full pass on the branch has passed), a check below runs only when the
 paths changed since that full pass route it: by its `AGENTS.md` row when it
 has one, otherwise by the condition its item names (such as a change to
 `packages/react`, or to entry points, files, dependencies or server/client
-boundaries). Otherwise its full-pass result carries forward.
+boundaries). Otherwise its full-pass result carries forward. Once
+`origin/main` has been merged in since that full pass,
+[Check pass after a merge](#check-pass-after-a-merge) chooses the checks
+instead.
 
 - **Light.** The applicable checks pass. For a refactor or fix inside
   published source, say why there is no consumer-visible change (for example
@@ -527,14 +530,70 @@ This is one rule for every lead, orchestrated or not, including
 `max-sessions=1`. Then:
 
 - Merge `origin/main` into the branch locally and run the checks through a
-  checker. Never use `update_pull_request_branch` or GitHub's "Update branch"
+  checker, chosen as [Check pass after a merge](#check-pass-after-a-merge)
+  sets. Never use `update_pull_request_branch` or GitHub's "Update branch"
   button. Never rebase or force-push.
-- Run any review or verification round, and get any new approval, that the
-  check below requires. Push, wait for CI on the new head and enqueue again.
+- Run any review or verification round, and get any new approval, that
+  [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)
+  requires. Push, wait for CI on the new head and enqueue again.
 - A drop for any other reason, or one that merging `main` cannot recover,
   is reported as "dropped from the queue and not recoverable", with the
   reason, to the session that started the lead, or to the person when none
   did.
+
+### Check pass after a merge
+
+Once a full pass has passed on the branch, the check pass after merging
+`origin/main` is a **merge pass**, not a full pass. This replaces the shared
+skill's rule to run a full pass after merging the default branch in. It runs:
+
+1. every check in the profile's first two stages (fast checks, builds and
+   package checks);
+2. each check of a later stage whose `AGENTS.md` "Before committing" row
+   matches a path that:
+   - both sides changed: the branch's diff from the merge base and `main`'s
+     diff from the merge base both hold it; or
+   - had a conflict, or whose merged content differs from what Git merged by
+     itself; or
+   - the branch's own non-merge commits, or uncommitted work, changed since
+     that full pass;
+3. when the queue dropped the pull request for a failed merge group, each
+   check that failed there.
+
+The first two kinds of path leave out files named `README.md`, which no
+later-stage check reads. Every other check's result carries forward from the
+last full pass. A later pass on the branch, such as a fix round, is a merge
+pass from the same full pass, because its diff then holds `main`'s changes.
+
+The lead computes the paths. With the merge in place, its conflicts resolved
+and staged, and before committing it, run
+
+```sh
+node scripts/merge-pass.mjs --full-pass <SHA of the last full pass's commit>
+```
+
+and copy the checks it prints into the check request, adding those of item 3.
+Never add or drop a check by judgment. For each merge since the full pass,
+with the branch side `<ours>` and the `main` side `<theirs>`, it uses these
+commands:
+
+- both sides: the paths that both
+  `git diff --no-renames --name-only <base> <ours>` and the same diff to
+  `<theirs>` list, where `<base>` is `git merge-base --all <ours> <theirs>`;
+- conflicts and hand edits: the names
+  `git merge-tree --write-tree --name-only <ours> <theirs>` lists, and the
+  diff from the tree it prints to the merge;
+- the branch's own work: the diff of each commit
+  `git rev-list --first-parent --no-merges <full pass>..HEAD` lists.
+
+Exit 2 means that it cannot judge the merge: fix what it names (often a
+shallow clone, or an `origin/main` not fetched) or run a full pass. Run a full
+pass, too, when no full pass has passed on the branch yet, or when the branch
+changes the profile's stages or the routing.
+
+An interaction between `main`'s change and the branch's change, in files only
+one side touched, is left to the pull request's own CI and the merge group,
+which runs every job.
 
 ### Approval and review across merges of `main`
 
