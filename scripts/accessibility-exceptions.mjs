@@ -61,32 +61,8 @@ export const accessibilityExceptions = [
   },
 ]
 
-/**
- * Return enabled exceptions for a target, optionally restricted to a story
- * glob. Disabled entries are conversion targets, not active exceptions; they are
- * excluded by default so consumers never present them as current exceptions.
- */
-export function getExceptionsFor(
-  target,
-  story,
-  { includeDisabled = false } = {},
-) {
-  return accessibilityExceptions.filter(
-    (e) =>
-      e.target === target &&
-      (includeDisabled || e.enabled === true) &&
-      (story ? storyMatches(e.story, story) : true),
-  )
-}
-
-function storyMatches(glob, value) {
-  if (glob === value) return true
-  const regex = new RegExp('^' + glob.replace(/\*/g, '.*') + '$')
-  return regex.test(value)
-}
-
 // CLI: `node scripts/accessibility-exceptions.mjs [target]`
-// Runs only when executed directly (not when imported by the evidence report).
+// Runs only when executed directly, not when imported.
 if (process.argv[1]?.endsWith('accessibility-exceptions.mjs')) {
   const requestedTarget = process.argv[2]
   const list = requestedTarget
