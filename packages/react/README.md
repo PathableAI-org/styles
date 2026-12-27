@@ -193,7 +193,9 @@ the component catalog.
 ### Adding an official React component
 
 Follow these rules when you add a React component for an official component.
-The `TextInput` component is the pilot.
+The `TextInput` component is the pilot. Which files the component owns, and
+which shared files its pull request may still change, is in
+[What a component owns](https://github.com/PathableAI-org/styles/blob/main/components/README.md#what-a-component-owns).
 
 - Start from the component page in `components/` and its HTML fixtures, not
   from a legacy component.
