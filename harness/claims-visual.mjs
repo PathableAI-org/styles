@@ -1907,7 +1907,8 @@ export async function measureItems({ page, cdp, condition, items, palette }) {
           entry.checker.endsWith('/focus-ring'),
       )
     ) {
-      // Left null, the ring check reports that there is no page at rest.
+      // Left null, a stop with no computed outline source is reported as having
+      // no page at rest to compare against.
       kit.restImage = await capture(kit).catch((error) => {
         if (error instanceof DisturbedCapture) return null
         throw error
@@ -2244,6 +2245,7 @@ export async function measureDistinct({
         try {
           image = await capture(kit)
         } catch (error) {
+          if (!(error instanceof DisturbedCapture)) throw error
           captured.set(id, {
             undecided: `the measurement failed: ${error.message}`,
           })
