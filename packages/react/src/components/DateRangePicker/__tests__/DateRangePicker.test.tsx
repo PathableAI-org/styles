@@ -240,6 +240,7 @@ describe('DateRangePicker', () => {
     }
     render(<Parent />)
     fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    expect(field('start').value).toBe('06/15/2026')
     type('end', '06/30/2026')
     expect(field('end').value).toBe('06/18/2026')
     open('end')
@@ -273,6 +274,19 @@ describe('DateRangePicker', () => {
     })
     expect(field('end').getAttribute('aria-invalid')).toBe('true')
     expect(field('start').getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('flags a start date after the end date', () => {
+    render(<DateRangePicker {...labels} defaultEndValue="06/18/2026" />)
+    act(() => {
+      field('start').focus()
+    })
+    type('start', '06/19/2026')
+    act(() => {
+      field('start').blur()
+    })
+    expect(field('start').getAttribute('aria-invalid')).toBe('true')
+    expect(field('end').getAttribute('aria-invalid')).toBeNull()
   })
 
   it('sends each field under its name', () => {
