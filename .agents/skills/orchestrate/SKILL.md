@@ -181,17 +181,19 @@ and `check:types` for Standard React changes).
 that need no build (lint, typecheck, tooling and component pages workspace
 tests), then builds and package checks (with the React unit tests, which
 import the built styles CSS), then the browser suites: the fixture checks
-and the accessibility claims check and tests together, then the styles
-Storybook tests alone, because they rebuild the styles package, and last the
+and the accessibility claims tests together, then the accessibility claims
+check (`check:claims:sharded`) alone, because its shards use every vCPU, then
+the styles Storybook tests alone, because they rebuild the styles package, and last the
 React behaviour walks alone, because they read the builds, use every vCPU and
 take the longest. It never adds or drops a check. The checker runs every check of a stage even after one
 fails; when any of them fails, it starts no later stage and reports each
 check of every later stage `not run`. For example, a change to
 `packages/styles/src/**/*.scss` routes `pnpm lint` in the first stage;
 `pnpm build` and `pnpm check:agent-guidance` in the second; the fixtures
-`check` and `test` and the claims `check:claims` and `test:claims` in the
-third; `pnpm test:storybook-styles` in the fourth; and the React behaviour
-walks in the fifth. A lint failure there stops the pass before any browser
+`check` and `test` and the claims tests, `test:claims`, in the third; the
+claims check, `check:claims:sharded`, in the fourth;
+`pnpm test:storybook-styles` in the fifth; and the React behaviour
+walks in the sixth. A lint failure there stops the pass before any browser
 suite starts.
 
 The first full pass on a branch takes every check routed for the whole task

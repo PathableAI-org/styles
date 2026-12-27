@@ -1189,6 +1189,7 @@ test('the scripts are registered in the harness package', () => {
   )
   assert.equal(scripts['check:claims'], 'node claims.mjs')
   assert.equal(scripts['merge:claims'], 'node claims-merge.mjs')
+  assert.equal(scripts['check:claims:sharded'], 'node claims-sharded.mjs')
   // The two globs split the harness tests exactly: every claims test runs in
   // test:claims, so only in the claims job, and every other one in test.
   assert.equal(scripts['test:claims'], 'node --test "claims*.test.mjs"')

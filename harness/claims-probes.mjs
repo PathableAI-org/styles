@@ -22,6 +22,7 @@ import { stringify } from 'yaml'
 import { FAMILIES } from '@pathableai/component-pages'
 
 const SCRIPT = join(import.meta.dirname, 'claims.mjs')
+const SHARDED = join(import.meta.dirname, 'claims-sharded.mjs')
 
 /** A family map: the claimed ones, every other family not applicable. */
 export function families(claims) {
@@ -93,12 +94,12 @@ export function readReport(path) {
   }
 }
 
-/** Runs the real command against a scratch folder. */
-export function runClaims(scratch, args = [], env = {}) {
+/** Runs one of the claims commands against a scratch folder. */
+function runScript(script, scratch, args, env) {
   const report = join(scratch, 'report.json')
   const result = spawnSync(
     process.execPath,
-    [SCRIPT, ...args, '--fixtures', join(scratch, 'fx')],
+    [script, ...args, '--fixtures', join(scratch, 'fx')],
     {
       encoding: 'utf8',
       env: {
@@ -111,6 +112,16 @@ export function runClaims(scratch, args = [], env = {}) {
     },
   )
   return { ...result, report: readReport(report) }
+}
+
+/** Runs the real command against a scratch folder. */
+export function runClaims(scratch, args = [], env = {}) {
+  return runScript(SCRIPT, scratch, args, env)
+}
+
+/** Runs the real sharded command against a scratch folder. */
+export function runSharded(scratch, args = [], env = {}) {
+  return runScript(SHARDED, scratch, args, env)
 }
 
 /** A family entry claiming the named cases. */

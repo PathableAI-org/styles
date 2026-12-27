@@ -676,8 +676,12 @@ Build the styles first, from the repository root:
 ```sh
 pnpm --filter @pathableai/styles build
 pnpm --filter @pathableai/harness test:claims
-pnpm --filter @pathableai/harness check:claims --base origin/main
+pnpm --filter @pathableai/harness check:claims:sharded --base origin/main
 ```
+
+`check:claims:sharded` is the command for a full local run: it does the work of
+`check:claims` as [parallel shards](#sharded-run-on-one-machine). Use
+`check:claims` itself for one fixture, one component or one shard.
 
 `test:claims` runs the runner's own tests, every `harness/claims*.test.mjs`
 file;
@@ -739,6 +743,29 @@ indeterminate result, as the unsharded run does. Every report must hold the
 same `affected` set, and the merged report carries it. When the set's mode is
 `none`, the declarations report alone is merged (no shard ran, and the merged
 `conditions` are empty) and a shard report is an error.
+
+### Sharded run on one machine
+
+`pnpm --filter @pathableai/harness check:claims:sharded [--base <ref>]` starts
+every shard and the declarations run at the same time, each in its own process,
+then merges their reports. `--base` goes to the declarations run. The merged
+report, at `harness/.cache/claims-report.json` or `FIXTURES_CLAIMS_REPORT`,
+holds the same results as an unsharded run with the same arguments, and the command
+exits 1 in the same cases, or when a run or the merge fails. It takes the same
+targets as `check:claims`, and refuses `--shard`, `--declarations-only` and
+`--affected`.
+
+Each output line starts with the id of its run. At the end the command names
+each run that failed, with the `check:claims` command that runs it alone, such as
+`check:claims --shard text`. It never retries. Running a shard alone
+overwrites the merged report with that shard's, unless `FIXTURES_CLAIMS_REPORT`
+names another path. The reports of the last sharded run stay in
+`harness/.cache/claims-report.json.shards/`, so `merge:claims` can merge them
+again with a shard's new report in place of its failed one.
+
+On 4 vCPUs it takes about 23 minutes (10,844 results, measured on 2026-12-26),
+against 66 minutes for an earlier single-process run of 10,444 results. Both
+grow with each component. The shards use every vCPU, so run nothing else heavy beside them.
 
 ### Affected components
 
@@ -882,7 +909,7 @@ take it back.
    add an entry to the [component's deviation register](../../packages/styles/deviations/README.md)
    and cite its id in the SCSS.
 6. Add to The consumer owns what the claims leave to the application.
-7. Run `check:claims --base origin/main` and the component page checks, then
+7. Run `check:claims:sharded --base origin/main` and the component page checks, then
    open the pull request. CI requires the claims jobs (`accessibility-claims-affected`,
    `accessibility-claims-declarations`, `accessibility-claims (<shard>)` and
    `accessibility-claims-report`) through

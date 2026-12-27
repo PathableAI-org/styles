@@ -13,6 +13,7 @@ and `@pathableai/react`, and their tests.
 | Modules               | `check:modules`         | The built styles package and a Playwright browser    |
 | Dark background       | `check:dark-background` | The built styles package and a Playwright browser    |
 | Accessibility claims  | `check:claims`          | The built styles package and a Playwright browser    |
+| Claims, all shards    | `check:claims:sharded`  | The built styles package and a Playwright browser    |
 | Claims affected       | `affected:claims`       | Two built styles packages, unless `--paths-only`     |
 | Claims merge          | `merge:claims`          | Claims reports to merge                              |
 | React parity          | `check:react-parity`    | The built React package; also runs `--pre-hydration` |
