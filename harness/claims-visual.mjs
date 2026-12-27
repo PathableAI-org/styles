@@ -2197,8 +2197,8 @@ export function judgePair(measures, mode, names, paletteName) {
 
 /**
  * Compares the regions of each group at rest, for the items of one condition.
- * `load(slug, fixture)` loads a fixture under the condition and returns why the
- * condition did not take effect, or null. Returns one outcome per item.
+ * `load(slug, fixture)` loads a fixture under the condition and returns why it
+ * cannot be measured, or null. Returns one outcome per item.
  */
 export async function measureDistinct({
   page,

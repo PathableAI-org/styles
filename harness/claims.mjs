@@ -14,8 +14,10 @@
  * viewport widths, 200% text, the WCAG 1.4.12 text spacing overrides, forced
  * colours in a light and a dark palette and reduced motion. A condition is
  * confirmed inside the page; one that did not take effect makes its results
- * `indeterminate`. An axe incomplete result and a condition that did not take
- * effect are never passes, and no exception or allowlist exists. Any declaration error, removed
+ * `indeterminate`. A fixture is checked once its sprite icons have loaded, and
+ * a sprite that does not load makes the results `indeterminate` too. An axe
+ * incomplete result, a condition that did not take effect and a sprite that did
+ * not load are never passes, and no exception or allowlist exists. Any declaration error, removed
  * declaration, violation or indeterminate result exits 1. A JSON report is
  * written to .cache/claims-report.json (or the path in FIXTURES_CLAIMS_REPORT).
  */
@@ -1183,7 +1185,44 @@ function packageVersion(name) {
   return require(`${name}/package.json`).version
 }
 
-/** Loads one fixture into a fresh page of the context under the condition. */
+/** How long a sprite may take to load before its fixture is indeterminate. */
+const SPRITE_TIMEOUT = 10_000
+
+/**
+ * In page: writes the fixture into the page and waits for every external
+ * sprite its `<use>` elements draw. Resolves to why a sprite is not there, one
+ * reason for each sprite, or to an empty list.
+ */
+async function writeFixture(main, { markup, timeout }) {
+  main.innerHTML = markup
+  const outcomes = [...main.querySelectorAll('use')]
+    .filter((use) => /^[^#]/u.test(use.href.baseVal))
+    .map(
+      (use) =>
+        new Promise((resolve) => {
+          const sprite = use.href.baseVal.replace(/#.*$/su, '')
+          // Chromium fires `load` on a `<use>` once its external content is
+          // there to draw. A request that never ends fires neither event.
+          use.addEventListener('load', () => resolve(null))
+          use.addEventListener('error', () =>
+            resolve(`the sprite ${sprite} failed to load`),
+          )
+          setTimeout(
+            () =>
+              resolve(
+                `the sprite ${sprite} did not load within ${timeout / 1000} s`,
+              ),
+            timeout,
+          )
+        }),
+    )
+  return [...new Set(await Promise.all(outcomes))].filter(Boolean)
+}
+
+/**
+ * Loads one fixture into a fresh page of the context under the condition.
+ * Returns why the fixture cannot be measured, or null.
+ */
 async function loadFixture(env, condition, slug, name, visual = false) {
   const { page, cdp, state, manifest, root } = env
   const html = readFixtures(root, { folders: [slug] })[0].fixtures.get(
@@ -1203,9 +1242,9 @@ async function loadFixture(env, condition, slug, name, visual = false) {
     `${slug}/${name} (${condition.id})`,
   )
   if (visual) await page.evaluate(installRecorder)
-  await page.locator('#fixture').evaluate((main, markup) => {
-    main.innerHTML = markup
-  }, html)
+  const absent = await page
+    .locator('#fixture')
+    .evaluate(writeFixture, { markup: html, timeout: SPRITE_TIMEOUT })
   if (condition.spacing) {
     await page.evaluate((css) => {
       document.body.insertAdjacentHTML(
@@ -1224,6 +1263,7 @@ async function loadFixture(env, condition, slug, name, visual = false) {
   }
   await page.evaluate(installHelpers, INTERACTIVE_SELECTOR)
   if (visual) await page.evaluate(installVisual)
+  return absent.length > 0 ? absent.join('; ') : null
 }
 
 /**
@@ -1342,8 +1382,15 @@ export async function runWork(work, root, conditions = CONDITIONS) {
         const visual = group.some((item) =>
           VISUAL_FAMILIES.includes(item.family),
         )
-        await loadFixture(env, condition, component.slug, kase.fixture, visual)
-        const failure = await conditionFailure(page, condition, palettes)
+        const absent = await loadFixture(
+          env,
+          condition,
+          component.slug,
+          kase.fixture,
+          visual,
+        )
+        const failure =
+          absent ?? (await conditionFailure(page, condition, palettes))
         const tabbed = group.some((item) => item.family === 'keyboard')
         if (!failure && tabbed) await recordTabSequence(page)
         const measurable = []
@@ -1410,8 +1457,8 @@ export async function runWork(work, root, conditions = CONDITIONS) {
       const distinct = items.filter((item) => item.group)
       if (distinct.length > 0) {
         const load = async (slug, fixture) => {
-          await loadFixture(env, condition, slug, fixture, true)
-          return conditionFailure(page, condition, palettes)
+          const absent = await loadFixture(env, condition, slug, fixture, true)
+          return absent ?? conditionFailure(page, condition, palettes)
         }
         const outcomes = await measureDistinct({
           page,

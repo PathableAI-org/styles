@@ -65,6 +65,11 @@ Each check runs under conditions, and the runner confirms inside the page that
 each took effect. A condition that did not take effect makes its results
 `indeterminate`, never a pass.
 
+A fixture is checked only once every external sprite its icons draw
+(`<use href="/assets/img/sprite.svg#…">`) has loaded. A sprite that fails to
+load, or has not loaded after 10 seconds, makes the fixture's results
+`indeterminate`, and the detail names the sprite.
+
 | Condition                                                           | What it sets                                                          | How it is confirmed                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `width-1280`, `width-375`, `width-320`                              | Viewport width, with a height of 800 px                               | `innerWidth` equals the width                                                                                                                                                                                                                                                                                                                    |
