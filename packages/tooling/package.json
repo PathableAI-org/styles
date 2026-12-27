@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Repository tooling services written on Effect v4, run from their TypeScript source.",
   "exports": {
+    "./claude-code-hook": "./src/claude-code-hook.ts",
     "./git": "./src/git.ts",
     "./github-cli": "./src/github-cli.ts",
     "./markdown": "./src/markdown.ts"

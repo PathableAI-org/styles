@@ -9,15 +9,16 @@ merge or enqueue a pull request. Paths are from the repository root.
 ## Suppressions
 
 A `PreToolUse` hook,
-[`scripts/claude/no-suppressions-hook.mjs`](../scripts/claude/no-suppressions-hook.mjs),
+[`scripts/claude/no-suppressions-hook.ts`](../scripts/claude/no-suppressions-hook.ts),
 blocks `Edit`, `Write` and `MultiEdit` calls that newly add any of the
 suppression comments listed in
 [No check suppressions](../AGENTS.md#no-check-suppressions). It only looks at
 text being added. The Effect language service honours `@effect-diagnostics`
 anywhere in a file's text, so outside Markdown the hook blocks that directive
 even when no comment opener comes before it. If it blocks you, fix the
-underlying problem or ask a human.
-Its tests run with `pnpm test:tooling`.
+underlying problem or ask a human. When the hook's modules cannot be loaded,
+as before `pnpm install`, it asks a person instead.
+Its Vitest tests run with `pnpm test:tooling`.
 
 ## Check configuration
 
