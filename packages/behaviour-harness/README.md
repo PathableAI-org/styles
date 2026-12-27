@@ -348,6 +348,13 @@ self-test.
 - `the "<name>" panel is visible exactly when its button is expanded` and
   `the "<name>" panel has hidden exactly when its button is collapsed` are the
   one-button forms of the `every panel ...` steps.
+- The steps about one named panel (`the "<name>" panel is expanded`,
+  `collapsed`, `visible` or `hidden`, the two forms above and
+  `I press outside the "<name>" panel`) find the one shown button with that
+  accessible name. Only when none is shown, they find the one such button hidden
+  from the accessibility tree whose `aria-expanded` is `"true"`, as under an
+  open drawer; a hidden collapsed button fails. Steps that press, focus or type
+  on a button, or assert focus on it, need one that is not hidden.
 
 [`browser/pointer.spec.mjs`](browser/pointer.spec.mjs) is their self-test.
 
@@ -684,6 +691,15 @@ loads `conformance-modal--<state>` and `react-modal-controlled` loads
 [`apps/storybook/conformance/modal.stories.tsx`](../../apps/storybook/conformance/modal.stories.tsx),
 whose `<main>` gives the walks' axe `bypass` rule a landmark.
 
+The `react-header` and `react-header-controlled` targets run the Header
+specification against `@pathableai/react`'s `Header`, which holds its open
+submenu and menu in the first and takes `openSubmenu` and `menuOpen` from a
+parent in the second. Their examples, `basic`, `extended`, `megamenu` and
+`two-submenus`, are the stories `conformance-header--<example>` or
+`conformance-header--controlled-<example>` of
+[`apps/storybook/conformance/header.stories.tsx`](../../apps/storybook/conformance/header.stories.tsx),
+and neither target is configurable.
+
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
 target, when a feature declares no target, or when a step names an example
@@ -752,11 +768,13 @@ From the repository root, or with `--filter @pathableai/behaviour-harness`:
   tests of the `reference` Playwright project: every spec file except
   `react.spec.mjs`, so a new spec file lands there by default (the styles build
   must exist). `pnpm test` launches no browser.
-- `pnpm --filter @pathableai/behaviour-harness test:browser:react` runs every
-  repository behaviour specification on each `@pathableai/react` target it
-  declares (scenarios, exhaustive walks and, for a configurable target, random
-  runs), and the accordion's planted faults (the styles build and the
-  Storybook build must exist).
+- `pnpm --filter @pathableai/behaviour-harness test:browser:react --fully-parallel --workers=4`
+  runs every repository behaviour specification on each `@pathableai/react`
+  target it declares (scenarios, exhaustive walks and, for a configurable
+  target, random runs), and the accordion's planted faults (the styles build
+  and the Storybook build must exist, and nothing may rebuild them during the
+  run). Without the two flags it runs the same tests on 1 worker, which takes
+  about four times as long on 4 vCPUs.
 - `node packages/behaviour-harness/react-target-names.mjs` prints the declared
   React targets' names as a JSON array.
 - `pnpm --filter @pathableai/behaviour-harness check` checks the registry
@@ -776,10 +794,12 @@ and Storybook first and select the target's tests with
 target). `CI result` requires them all. Each job has a hard 30-minute timeout
 and a summary of its wall-clock time against a 20-minute soft budget (over it
 warns and does not fail). Shard counts are set in the workflow's
-`Conformance plan` job (1 for every target) and passed to Playwright's
+`Conformance plan` job (1 for every target except Header's two, which run
+in two shards) and passed to Playwright's
 `--shard` with `--fully-parallel`. The React target jobs also pass
 `--workers=4`, one worker per vCPU of the runner, so their tests run side by
-side; the config's default, and the reference jobs', is 1 worker. Raise a
+side, as the local command above does; the config's default, and the reference
+jobs', is 1 worker. Raise a
 target's shard count when its job goes over the soft budget (a React target's
 in `REACT_TARGET_SHARDS`). The plan
 builds the React jobs from the declared React targets, so a new target needs no
@@ -806,8 +826,10 @@ Steps run through the registry's definitions, with the world
   for each button with `aria-expanded` or `aria-pressed` and each button inside
   a header cell (`th`) of a table head (`thead`) and each button whose
   `aria-controls` names an element with the role `dialog`, plus `I press Enter`,
-  `I press Space`, `I press Tab` and `I press Shift+Tab`. A feature adds more
-  only when its scenarios, Background included, need them:
+  `I press Space`, `I press Tab` and `I press Shift+Tab`. The walk reads each
+  `<name>` with CSS `text-transform` turned off, because Chromium applies it to
+  the names in its accessibility tree and the step's lookup does not. A feature
+  adds more only when its scenarios, Background included, need them:
   - `I press Escape`, when a step presses Escape;
   - when a step hovers over a button or a link: `I hover over the "<name>"
 button` (or `link`) for each button or link whose `aria-describedby` names a

@@ -206,6 +206,9 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(redis@6.4.0)
+      '@pathableai/tooling':
+        specifier: workspace:*
+        version: link:packages/tooling
       effect:
         specifier: 'catalog:'
         version: 4.2.2

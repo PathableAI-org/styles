@@ -194,3 +194,7 @@ says:
   **Contract impact**.
 - How a component behaves belongs to its page in `components/`.
 - Any other decision goes to its owner in [Decisions](#decisions).
+
+It keeps no spec either, so no check is durable because it protects a spec claim
+([No spec](verification-harness.md#no-spec)). Settle durable or one-off for each
+check with the person.

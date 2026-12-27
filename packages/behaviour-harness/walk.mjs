@@ -81,6 +81,33 @@ async function referrerIds(page, cdp, attribute, role) {
   })
 }
 
+// Chromium applies CSS `text-transform` to the names in its accessibility tree,
+// and Playwright's `getByRole`, which the step definitions use, does not. The
+// ids in `:not` outrank a component's or a utility's own `!important` rule.
+const NO_TEXT_TRANSFORM = ['', '::before', '::after']
+  .map((pseudo) => `:not(#_#_#_)${pseudo}`)
+  .join(', ')
+
+/**
+ * Runs `read` with no text transformed on the page, so the names it reads are
+ * the ones the step definitions' lookup finds.
+ *
+ * @template T
+ * @param {any} page
+ * @param {() => Promise<T>} read
+ * @returns {Promise<T>}
+ */
+export async function withoutTextTransform(page, read) {
+  const style = await page.addStyleTag({
+    content: `${NO_TEXT_TRANSFORM} { text-transform: none !important; }`,
+  })
+  try {
+    return await read()
+  } finally {
+    await style.evaluate((element) => element.remove())
+  }
+}
+
 /**
  * The action alphabet of the rendered page and the names of its dialog openers.
  * The alphabet is a press step for each button with aria-expanded or
@@ -100,7 +127,9 @@ async function readAlphabet(
 ) {
   const cdp = await page.context().newCDPSession(page)
   try {
-    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+    const { nodes } = await withoutTextTransform(page, () =>
+      cdp.send('Accessibility.getFullAXTree'),
+    )
     const openerIds = await referrerIds(page, cdp, 'aria-controls', 'dialog')
     const cellIds = await headerCellIds(cdp)
     const names = pressableButtonNames(nodes, cellIds, openerIds)

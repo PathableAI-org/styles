@@ -20,6 +20,21 @@ verifier reads it to observe them. Paths are from the repository root.
   as one fixture or one story. Each seam is observed through exactly one
   channel.
 
+### No spec
+
+This repository keeps no spec, no requirements and no operations expectations.
+The shared skills' rules for them never apply here: durable protection for
+every spec claim, accepted gaps in that protection, and the `claim-problem` and
+`requirement-problem` stops. None of these is a spec claim:
+
+- a numbered claim of a delivery;
+- a guarantee or an accessibility claim on a component page;
+- a scenario or invariant in a behaviour specification.
+
+[`docs/testing/README.md`](../docs/testing/README.md) says how the last two are
+checked. A new durable check still needs a named consumer that depends on what
+it shows.
+
 ## Evidence channels
 
 | Channel                | What it observes                                                                                                                                                                                                                  |
