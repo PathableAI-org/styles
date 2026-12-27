@@ -536,7 +536,10 @@ Pages follow USWDS 3.14.0.
 Every component in the USWDS component overview is classified here. An included
 component may be interactive in a package, its row showing its per-package
 state. A component may still be excluded for product fit when PathAble has no
-use for it; its row says so.
+use for it; its row says so. The styles page check (`check:component-pages`)
+fails unless the table lists exactly the USWDS catalog, every row but Data
+visualizations, Identifier and Typography is included, and every page
+interactive in a package has a public React implementation.
 
 | USWDS component     | Scope                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |

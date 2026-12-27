@@ -107,6 +107,10 @@
  *     Agent Skill front matter with a `name` and a `description`, links only to
  *     files inside the package that `files` ships, and names only
  *     `@pathableai/styles` imports that resolve through `exports` to a built file;
+ *   - the "Catalog scope" table of components/README.md lists the USWDS
+ *     catalog (`USWDS_CATALOG`) exactly, each row but those of
+ *     `NOT_INCLUDED_ALLOWED` is "Included", and every page interactive in any
+ *     package has a public React implementation.
  * It does not look at play functions.
  *
  * Stage 2, `… check:component-pages:executed`, needs the records the Storybook
@@ -170,6 +174,7 @@ import {
   implementationOf,
   isComponentPage,
   isInteractiveAnywhere,
+  isPublicIn,
   isReactOnly,
   isStaticPublic,
   isStylesBinding,
@@ -688,6 +693,113 @@ export function internalFolderProblems(pages, entries) {
   return problems
 }
 
+/** The component names of the USWDS 3.14.0 component overview. */
+const USWDS_CATALOG = [
+  'Accordion',
+  'Alert',
+  'Banner',
+  'Breadcrumb',
+  'Button',
+  'Button group',
+  'Card',
+  'Character count',
+  'Checkbox',
+  'Collection',
+  'Combo box',
+  'Data visualizations',
+  'Date picker',
+  'Date range picker',
+  'File input',
+  'Footer',
+  'Form',
+  'Header',
+  'Icon',
+  'Icon list',
+  'Identifier',
+  'In-page navigation',
+  'Input mask',
+  'Input prefix/suffix',
+  'Language selector',
+  'Link',
+  'List',
+  'Memorable date',
+  'Modal',
+  'Pagination',
+  'Process list',
+  'Prose',
+  'Radio buttons',
+  'Range slider',
+  'Search',
+  'Select',
+  'Side navigation',
+  'Site alert',
+  'Step indicator',
+  'Summary box',
+  'Table',
+  'Tag',
+  'Text input',
+  'Time picker',
+  'Tooltip',
+  'Typography',
+  'Validation',
+]
+
+/** The catalog rows that need not be "Included". */
+const NOT_INCLUDED_ALLOWED = new Set([
+  'Data visualizations',
+  'Identifier',
+  'Typography',
+])
+
+/**
+ * The problems of the "## Catalog scope" table in `readme`, the text of
+ * components/README.md: a catalog component it does not list, a name outside
+ * the catalog or listed twice, and a row that has to be "Included" and is not.
+ */
+export function catalogScopeProblems(readme) {
+  const section =
+    readme.split(/^## /mu).find((part) => /^Catalog scope\r?\n/u.test(part)) ??
+    ''
+  const rows = section
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    // The header row and the delimiter row.
+    .slice(2)
+    .map((line) => line.split('|').map((cell) => cell.trim()))
+  const problems = []
+  const listed = new Set()
+  for (const [, name] of rows) {
+    if (!USWDS_CATALOG.includes(name)) {
+      problems.push(`lists "${name}", which is not in the USWDS catalog`)
+    } else if (listed.has(name)) {
+      problems.push(`lists "${name}" more than once`)
+    }
+    listed.add(name)
+  }
+  for (const name of USWDS_CATALOG) {
+    if (!listed.has(name)) problems.push(`is missing "${name}"`)
+  }
+  return [
+    ...problems.map((problem) => `the Catalog scope table ${problem}`),
+    ...rows
+      .filter(
+        ([, name, scope = '']) =>
+          !NOT_INCLUDED_ALLOWED.has(name) && !scope.startsWith('Included'),
+      )
+      .map(([, name]) => `the Catalog scope row "${name}" must be "Included"`),
+  ].map((problem) => `components/README.md: ${problem}`)
+}
+
+/** A problem for each of `pages` interactive in any package without a public React implementation. */
+export function interactiveReactProblems(pages) {
+  return pages
+    .filter((page) => isInteractiveAnywhere(page) && !isPublicIn(page, 'react'))
+    .map(
+      (page) =>
+        `${page.file}: an interactive component page must declare its React implementation "visibility: public"`,
+    )
+}
+
 /**
  * The problems of the component pages that name no React implementation but
  * have React examples (`fixtures/<slug>/*.jsx`): no React check may expect
@@ -1085,6 +1197,12 @@ async function main() {
     const coverage = await coverageOf()
     const manifest = readStylesManifest(packageRoot)
     errors.push(...reactExampleProblems(allPages, coverage))
+    errors.push(
+      ...catalogScopeProblems(
+        readFileSync(join(repoRoot, 'components/README.md'), 'utf8'),
+      ),
+      ...interactiveReactProblems(allPages),
+    )
     errors.push(
       ...internalFolderProblems(allPages, readInternalEntries()).map(
         (problem) => `${problem.file}: ${problem.message}`,
