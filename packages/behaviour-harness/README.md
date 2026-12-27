@@ -528,7 +528,8 @@ generated stories.
 A controlled target whose component falls back to its own state renders the
 same DOM as a working one under a parent that stores what the component
 reports, so no behaviour step can see that fault. The component's own unit
-tests cover it, and the header of its conformance stories file names the test.
+tests, in its `__tests__` folder, cover it; some conformance stories files also
+name the test in their header.
 
 A feature declares the targets it governs with feature-level
 `@target:<name>` tags. The contract check fails when a tag names an undeclared
