@@ -35,7 +35,7 @@ Each check takes a list of component folders and defaults to every folder.
 | Modules         | `pnpm --filter @pathableai/harness check:modules`         | Every folder                                             |
 | Dark background | `pnpm --filter @pathableai/harness check:dark-background` | Every folder                                             |
 | Harness tests   | `pnpm --filter @pathableai/harness test`                  | The harness's own unit tests, except the claims tests    |
-| Harness checks  | `pnpm --filter @pathableai/harness check`                 | The four harness checks above, on every folder           |
+| Harness checks  | `pnpm --filter @pathableai/harness check`                 | The four harness checks above, side by side              |
 
 The data check and its tests need no build. The harness checks need the styles
 and React builds. The accessibility claims check (`check:claims`) and its
@@ -98,6 +98,23 @@ are deferred now, so any violation or incomplete result is a real failure.
 
 The harness contract, axe and modules checks need the built stylesheet, so run
 `pnpm --filter @pathableai/styles build` first.
+
+### Running the four harness checks together
+
+`pnpm --filter @pathableai/harness check` starts the contract, axe, modules
+and dark background checks at the same time (`harness/check-all.mjs`). Folder
+names and `--fixtures <dir>` go to all four. Each output line starts with its
+check's name, such as `[axe]`. Every check runs to its end even when another
+fails, and nothing is retried. The command exits 1 when any check fails, and
+its last lines name each failed check with the command that runs it alone.
+
+On 4 vCPUs it takes about 4.6 minutes, against 10 minutes for the same four
+checks one after another (718 runs each for axe, modules and dark background,
+measured on 2026-12-27). Beside the harness `test` and `test:claims`, as a
+check pass runs it, it takes about 6 minutes. These times grow with the
+fixtures.
+
+### How the modules are cut
 
 The modules are slices of `dist/styles.css` in `pathable-all.scss` order, not
 separate compiles: one per wrapper, `shared-input` and `shared-alert` for the

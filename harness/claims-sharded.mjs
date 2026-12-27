@@ -14,23 +14,16 @@
 import { spawn } from 'node:child_process'
 import { existsSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 
 import { CLAIMS_SHARDS, parseArgs } from './claims.mjs'
 import { cachePath } from './fixtures-root.mjs'
+import { failedLines, quoted, start, stopWithParent } from './side-by-side.mjs'
 
 const CLAIMS = join(import.meta.dirname, 'claims.mjs')
 const MERGE = join(import.meta.dirname, 'claims-merge.mjs')
 const ALONE = 'pnpm --filter @pathableai/harness check:claims'
-
-/** A word of a command line, quoted when a shell would not read it as is. */
-function quoted(word) {
-  return /^[\w./:@=^~-]+$/u.test(word)
-    ? word
-    : `'${word.replaceAll("'", "'\\''")}'`
-}
 
 /**
  * The runs the parsed arguments start: the declarations run, which alone takes
@@ -60,11 +53,8 @@ export function plannedRuns({ base, targets, fixtures }) {
  * `signal` as the child process gave them) and the merge's exit code.
  */
 export function outcomeSummary(outcomes, mergeCode) {
-  const failed = outcomes.filter(({ code }) => code !== 0)
-  const lines = failed.map(
-    ({ id, command }) => `failed: ${id}; run it alone: ${command}`,
-  )
-  if (failed.length === 0 && mergeCode !== 0)
+  const lines = failedLines(outcomes)
+  if (lines.length === 0 && mergeCode !== 0)
     lines.push('every run passed; only the merge failed')
   return { exitCode: lines.length > 0 ? 1 : 0, lines }
 }
@@ -84,53 +74,6 @@ function sharedArgs(argv) {
     }
   }
   return options
-}
-
-/** Passes a child's output on line by line, each with its run's id. */
-function relay(stream, to, id) {
-  createInterface({ input: stream }).on('line', (line) => {
-    to.write(`[${id}] ${line}\n`)
-  })
-}
-
-/**
- * Ends the children still running when this process is told to stop, so no
- * shard keeps running, or writes a report, after it. They then count as failed.
- */
-function stopWithParent(children) {
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(signal, () => {
-      for (const child of children) child.kill('SIGTERM')
-    })
-  }
-}
-
-/** Starts one run of claims.mjs and resolves with how it ended. */
-function start(run, report, children) {
-  const began = Date.now()
-  const child = spawn(process.execPath, [CLAIMS, ...run.args], {
-    env: { ...process.env, FIXTURES_CLAIMS_REPORT: report },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  children.push(child)
-  relay(child.stdout, process.stdout, run.id)
-  relay(child.stderr, process.stderr, run.id)
-  return new Promise((done) => {
-    child.on('error', (error) => {
-      process.stderr.write(`[${run.id}] ${error.message}\n`)
-    })
-    child.on('close', (code, signal) => {
-      const seconds = ((Date.now() - began) / 1000).toFixed(1)
-      const status =
-        code === 0
-          ? 'passed'
-          : `failed (${signal ? `signal ${signal}` : `exit ${code}`})`
-      process.stdout.write(
-        `[claims:sharded] ${run.id} ${status} in ${seconds} s\n`,
-      )
-      done({ ...run, code, signal })
-    })
-  })
 }
 
 /** Merges the reports, with this process's output and environment. */
@@ -159,7 +102,17 @@ async function main(argv) {
   const children = []
   stopWithParent(children)
   const outcomes = await Promise.all(
-    runs.map((run) => start(run, reportOf(run), children)),
+    runs.map((run) =>
+      start(
+        run,
+        {
+          script: CLAIMS,
+          label: 'claims:sharded',
+          env: { ...process.env, FIXTURES_CLAIMS_REPORT: reportOf(run) },
+        },
+        children,
+      ),
+    ),
   )
   const mergeCode = await merge(
     runs.map(reportOf).filter((report) => existsSync(report)),

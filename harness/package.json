@@ -10,7 +10,7 @@
     "./modules": "./modules.mjs"
   },
   "scripts": {
-    "check": "pnpm check:contract && pnpm check:axe && pnpm check:modules && pnpm check:dark-background",
+    "check": "node check-all.mjs",
     "check:contract": "node contract.mjs",
     "check:axe": "node axe.mjs",
     "check:dark-background": "node dark-background.mjs",
