@@ -13,9 +13,8 @@
  * command, by the file-editing tools, a person or a background command, are in the record and are not reported;
  * changes another process makes while the command runs are reported as the command's.
  *
- * The guardrail paths are `guardrailPaths` in scripts/guardrail-paths.mjs, the one shared list.
+ * The guardrail paths are `guardrailPaths` in scripts/guardrail-paths.ts, the one shared list.
  */
-import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -29,37 +28,68 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { HookStreams } from '@pathableai/tooling/claude-code-hook'
+import { Git } from '@pathableai/tooling/git'
+// Sub-path imports: a hook starts on every Bash call, and loading the `effect` barrel adds to that start-up time.
+import * as Cause from 'effect/Cause'
+import * as Effect from 'effect/Effect'
+import * as Layer from 'effect/Layer'
+import * as Schema from 'effect/Schema'
 
-import { guardrailPaths, matchesPattern } from './guardrail-paths.mjs'
+import { guardrailPaths, matchesPattern } from './guardrail-paths.ts'
 
-/**
- * @typedef {{ readonly kind: "allow" } | { readonly kind: "ask"; readonly reason: string } | { readonly kind: "block"; readonly reason: string }} Decision
- */
+/** What the check decides about a tool call. */
+export type Decision =
+  | { readonly kind: 'allow' }
+  | { readonly kind: 'ask'; readonly reason: string }
+  | { readonly kind: 'block'; readonly reason: string }
 
-/**
- * @typedef {object} Token
- * @property {"word" | "op"} kind
- * @property {string} text a word with its quotes removed, or an operator
- * @property {string} [body] a heredoc operator's body
- */
+interface Token {
+  readonly kind: 'word' | 'op'
+  /** A word with its quotes removed, or an operator. */
+  readonly text: string
+  /** A heredoc operator's body. */
+  body?: string
+}
 
-/**
- * @typedef {object} Segment
- * @property {string[]} words the command word and its arguments, without redirections
- * @property {string[]} redirects the targets of output redirections
- * @property {string[]} heredocs the bodies of heredocs the command reads
- * @property {string[]} herestrings the here-strings the command reads
- */
+interface Segment {
+  /** The command word and its arguments, without redirections. */
+  readonly words: Array<string>
+  /** The targets of output redirections. */
+  readonly redirects: Array<string>
+  /** The bodies of heredocs the command reads. */
+  readonly heredocs: Array<string>
+  /** The here-strings the command reads. */
+  readonly herestrings: Array<string>
+}
 
-const field = (value, key) =>
+/** Content hashes by repository-relative path. */
+type Files = Record<string, string>
+
+/** Every content hash seen for each repository-relative path. */
+type Contents = Record<string, ReadonlyArray<string>>
+
+/** What `preToolUse` saves about the working tree for `postToolUse`. */
+interface GuardrailRecord {
+  readonly askedPaths?: ReadonlyArray<string>
+  readonly before: Files
+  readonly head: string | null
+  readonly loose?: Files
+  readonly sides?: ReadonlyArray<string>
+  readonly stash?: string | null
+  readonly tips?: ReadonlyArray<string>
+  readonly time: number
+}
+
+const field = (value: unknown, key: string): unknown =>
   typeof value === 'object' && value !== null
-    ? Reflect.get(value, key)
+    ? (Reflect.get(value, key) as unknown)
     : undefined
 
 // Paths
 
 /** Whether a repository-relative path is a guardrail file, or a directory that guardrail patterns cover whole. */
-export const isGuardrailPath = (path) =>
+export const isGuardrailPath = (path: string): boolean =>
   guardrailPaths.some(
     (pattern) =>
       matchesPattern(path, pattern) || matchesPattern(`${path}/`, pattern),
@@ -69,14 +99,14 @@ export const isGuardrailPath = (path) =>
  * Whether a repository-relative directory holds guardrail paths: the repository root (`''`), or a parent of a
  * guardrail path written without a leading wildcard, such as `scripts` for `scripts/claude/`.
  */
-export const holdsGuardrails = (path) =>
+export const holdsGuardrails = (path: string): boolean =>
   path === '' ||
   guardrailPaths.some(
     (pattern) => !pattern.startsWith('**/') && pattern.startsWith(`${path}/`),
   )
 
 /** The repository-relative path a word names (`''` for the root), or undefined when it names nothing inside it. */
-const repositoryPath = (word, cwd, root) => {
+const repositoryPath = (word: string, cwd: string, root: string) => {
   if (word === '' || word.startsWith('~') || word.startsWith('-'))
     return undefined
   const path = relative(root, isAbsolute(word) ? word : resolve(cwd, word))
@@ -89,7 +119,7 @@ const repositoryPath = (word, cwd, root) => {
  * or behind a diff's `a/` or `b/` prefix. With `wide`, for commands that delete or overwrite whole trees, a directory
  * that holds guardrail paths counts too.
  */
-const guardrailIn = (word, cwd, root, wide = false) => {
+const guardrailIn = (word: string, cwd: string, root: string, wide = false) => {
   const candidates = [word]
   const equals = word.indexOf('=')
   if (equals !== -1) candidates.push(word.slice(equals + 1))
@@ -104,7 +134,12 @@ const guardrailIn = (word, cwd, root, wide = false) => {
 }
 
 /** The first guardrail path among `words`, as `guardrailIn` reads each one. */
-const firstGuardrail = (words, cwd, root, wide = false) => {
+const firstGuardrail = (
+  words: ReadonlyArray<string>,
+  cwd: string,
+  root: string,
+  wide = false,
+) => {
   for (const word of words) {
     const path = guardrailIn(word, cwd, root, wide)
     if (path !== undefined) return path
@@ -113,7 +148,12 @@ const firstGuardrail = (words, cwd, root, wide = false) => {
 }
 
 /** Every guardrail path among `words`, as `guardrailIn` reads each one. */
-const allGuardrails = (words, cwd, root, wide = false) =>
+const allGuardrails = (
+  words: ReadonlyArray<string>,
+  cwd: string,
+  root: string,
+  wide = false,
+) =>
   words.flatMap((word) => {
     const path = guardrailIn(word, cwd, root, wide)
     return path === undefined ? [] : [path]
@@ -123,7 +163,7 @@ const allGuardrails = (words, cwd, root, wide = false) =>
  * The first guardrail path named anywhere in free text, such as inline code or a patch: the text is cut at characters
  * that do not appear in the repository's paths (whitespace, quotes, brackets, operators).
  */
-const guardrailInText = (text, cwd, root) =>
+const guardrailInText = (text: string, cwd: string, root: string) =>
   firstGuardrail(text.split(/[\s'"`()[\]{},;=<>|&$+:\\]+/), cwd, root)
 
 // Shell commands
@@ -143,7 +183,7 @@ const separators = new Set([
 ])
 
 /** The operator starting at `index`, or undefined when a word character starts there. */
-const operatorAt = (command, index) =>
+const operatorAt = (command: string, index: number) =>
   /^(?:&&|&>>|&>|&|\|\||\|&|\||;|\(|\)|`|\$\(|<\(|>>|>\||>&\d*-?|>|<<<|<<-?|<&\d*-?|<)/.exec(
     command.slice(index),
   )?.[0]
@@ -152,12 +192,10 @@ const operatorAt = (command, index) =>
  * Shell tokens of a command: words with quotes and escapes removed, and operators, with each heredoc's body attached
  * to its operator. It reads enough of the shell grammar to find command words, arguments, redirections and inline
  * code; it does not expand variables, globs or command substitutions inside double quotes.
- * @returns {Token[]}
  */
-export const tokens = (command) => {
-  /** @type {Token[]} */
-  const result = []
-  let word = null
+export const tokens = (command: string): Array<Token> => {
+  const result: Array<Token> = []
+  let word: string | null = null
   let lineStart = 0
   let index = 0
   const endWord = () => {
@@ -175,7 +213,7 @@ export const tokens = (command) => {
         delimiter?.kind !== 'word'
       )
         continue
-      const lines = []
+      const lines: Array<string> = []
       while (index < command.length) {
         const end = command.indexOf('\n', index)
         const stop = end === -1 ? command.length : end
@@ -200,10 +238,10 @@ export const tokens = (command) => {
       let next = index + 1
       while (next < command.length && command[next] !== '"') {
         if (command[next] === '\\' && next + 1 < command.length) {
-          text += command[next + 1]
+          text += command.charAt(next + 1)
           next += 2
         } else {
-          text += command[next]
+          text += command.charAt(next)
           next += 1
         }
       }
@@ -247,18 +285,15 @@ export const tokens = (command) => {
 /**
  * The simple commands of a command line, split at separators, with redirections, heredocs and here-strings taken
  * out of their words.
- * @returns {Segment[]}
  */
-export const segments = (command) => {
-  const empty = () => ({
+export const segments = (command: string): Array<Segment> => {
+  const empty = (): Segment => ({
     heredocs: [],
     herestrings: [],
     redirects: [],
     words: [],
   })
-  /** @type {Segment[]} */
-  const result = []
-  /** @type {Segment} */
+  const result: Array<Segment> = []
   let current = empty()
   const list = tokens(command)
   for (let index = 0; index < list.length; index += 1) {
@@ -340,7 +375,7 @@ const keywords = new Set([
  * The command's basename and arguments, past shell keywords, variable assignments and wrappers such as `sudo` or
  * `xargs`.
  */
-const commandOf = (words) => {
+const commandOf = (words: ReadonlyArray<string>) => {
   let index = 0
   while (index < words.length) {
     const word = words[index] ?? ''
@@ -391,7 +426,7 @@ const treeCommands = new Set(['mv', 'rm', 'rmdir'])
 const copyCommands = new Set(['cp', 'install', 'ln', 'rsync'])
 
 /** Whether a `find` command deletes or runs commands on what it finds. */
-const findWrites = (name, args) =>
+const findWrites = (name: string, args: ReadonlyArray<string>) =>
   name === 'find' &&
   args.some((arg) => /^-(?:delete|exec|execdir|ok|okdir|fprint)/.test(arg))
 
@@ -416,23 +451,23 @@ const gitValueOptions = new Set([
 ])
 
 /** The git subcommand and its arguments, past git's global options. */
-const gitSubcommand = (args) => {
+const gitSubcommand = (args: ReadonlyArray<string>) => {
   let index = 0
   while (index < args.length && (args[index] ?? '').startsWith('-'))
     index += gitValueOptions.has(args[index] ?? '') ? 2 : 1
   return { args: args.slice(index + 1), name: args[index] ?? '' }
 }
 
-const isShell = (name) => /^(?:bash|sh|zsh|dash|ksh|fish)$/.test(name)
+const isShell = (name: string) => /^(?:bash|sh|zsh|dash|ksh|fish)$/.test(name)
 
-const isInterpreter = (name) =>
+const isInterpreter = (name: string) =>
   isShell(name) ||
   /^(?:python[\d.]*|pypy[\d.]*|node|nodejs|deno|bun|perl|ruby|php|awk|gawk|mawk|nawk)$/.test(
     name,
   )
 
 /** The option that makes an interpreter run code given on its command line. */
-const inlineOption = (name) => {
+const inlineOption = (name: string) => {
   if (/^(?:python|pypy)/.test(name)) return /^-\w*c$/
   if (/^(?:node|nodejs|bun)$/.test(name))
     return /^(?:-e|-p|-pe|--eval|--print|--input-type)(?:=.*)?$/
@@ -446,7 +481,7 @@ const inlineOption = (name) => {
  * Whether an interpreter runs code from its command line or stdin (a heredoc, a here-string or a pipe) rather than
  * from a script file. An awk program is inline unless it comes from `-f`.
  */
-const runsInlineCode = (name, args) => {
+const runsInlineCode = (name: string, args: ReadonlyArray<string>) => {
   if (/awk$/.test(name)) return !args.includes('-f')
   const option = inlineOption(name)
   return (
@@ -456,7 +491,7 @@ const runsInlineCode = (name, args) => {
 }
 
 /** The shell code a shell segment runs inline: its `-c` string, or the heredocs and here-strings it reads. */
-const inlineShellCode = (args, segment) => {
+const inlineShellCode = (args: ReadonlyArray<string>, segment: Segment) => {
   const option = args.findIndex((arg) => /^-\w*c\w*$/.test(arg))
   if (option !== -1) return [args[option + 1] ?? '']
   return [...segment.heredocs, ...segment.herestrings]
@@ -474,22 +509,25 @@ const writeLikeCode =
 const awkWritesFile = /\bprintf?\b[^;}]*>/
 
 /** Whether the arguments switch on in-place editing, for `sed`, `perl` or `ruby`. */
-const editsInPlace = (args) =>
+const editsInPlace = (args: ReadonlyArray<string>) =>
   args.some((arg) => /^-[a-zA-Z]*i|^--in-place/.test(arg))
 
 /**
  * The guardrail paths a Bash command may write to, as the PreToolUse tripwire reads it, each with how the command
  * reaches it, in command order. `cwd` is the directory the command starts in and `root` the repository's top level.
- * @returns {{ path: string, how: string }[]}
  */
-export const guardrailWrites = (command, cwd, root, depth = 0) => {
-  /** @type {{ path: string, how: string }[]} */
-  const found = []
-  const add = (path, how) => {
+export const guardrailWrites = (
+  command: string,
+  cwd: string,
+  root: string,
+  depth = 0,
+): Array<{ path: string; how: string }> => {
+  const found: Array<{ path: string; how: string }> = []
+  const add = (path: string, how: string) => {
     if (!found.some((match) => match.path === path)) found.push({ how, path })
   }
   let directory = cwd
-  let movedInto = undefined
+  let movedInto: string | undefined = undefined
   for (const segment of segments(command)) {
     const { args, name } = commandOf(segment.words)
     const redirects = segment.redirects.filter(
@@ -584,7 +622,11 @@ export const guardrailWrites = (command, cwd, root, depth = 0) => {
  * Whether a Bash command may write to a guardrail file, as the PreToolUse tripwire reads it: the reason to ask a
  * person, naming every guardrail path it found, or undefined.
  */
-export const guardrailWrite = (command, cwd, root) => {
+export const guardrailWrite = (
+  command: string,
+  cwd: string,
+  root: string,
+): string | undefined => {
   const found = guardrailWrites(command, cwd, root)
   if (found.length === 0) return undefined
   const list = found.map(({ how, path }) => `${path} (${how})`).join(', ')
@@ -595,34 +637,74 @@ export const guardrailWrite = (command, cwd, root) => {
   )
 }
 
-// Working-tree record
+// Git
 
-// `--no-optional-locks` keeps `git status` from taking the index lock, so the hook never makes another git command
-// in the same checkout fail on `index.lock`.
-const git = (cwd, args, encoding = 'utf8') =>
-  execFileSync('git', ['--no-optional-locks', ...args], {
-    cwd,
-    encoding,
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'ignore'],
-    timeout: 5000,
-  })
-
-const gitOrUndefined = (cwd, args, encoding = 'utf8') => {
-  try {
-    return git(cwd, args, encoding)
-  } catch {
-    return undefined
+/** A `git` command of the check did not succeed. It prints as Node's error for the same failure does. */
+class GitFailed extends Schema.TaggedError<GitFailed>()('GitFailed', {
+  detail: Schema.String,
+}) {
+  override toString(): string {
+    return `Error: ${this.detail}`
   }
 }
 
+const gitTimeout = '5 seconds'
+const maxOutput = 64 * 1024 * 1024
+
+// `--no-optional-locks` keeps `git status` from taking the index lock, so the hook never makes another git command
+// in the same checkout fail on `index.lock`.
+const gitCapture = (cwd: string, args: ReadonlyArray<string>, input?: string) =>
+  Git.use((git) =>
+    git.capture(cwd, ['--no-optional-locks', ...args], {
+      timeout: gitTimeout,
+      ...(input === undefined ? {} : { input }),
+    }),
+  )
+
+const gitBytes = Effect.fnUntraced(function* (
+  cwd: string,
+  args: ReadonlyArray<string>,
+  input?: string,
+) {
+  const result = yield* gitCapture(cwd, args, input).pipe(
+    Effect.mapError(
+      (error) =>
+        new GitFailed({
+          detail: `spawnSync git ${error._tag === 'GitTimeoutError' ? 'ETIMEDOUT' : 'ENOENT'}`,
+        }),
+    ),
+  )
+  if (result.stdout.length > maxOutput)
+    return yield* new GitFailed({ detail: 'spawnSync git ENOBUFS' })
+  if (result.exitCode !== 0)
+    return yield* new GitFailed({
+      detail: `Command failed: git ${['--no-optional-locks', ...args].join(' ')}`,
+    })
+  return Buffer.from(result.stdout)
+})
+
+const gitText = (cwd: string, args: ReadonlyArray<string>, input?: string) =>
+  gitBytes(cwd, args, input).pipe(Effect.map((bytes) => bytes.toString('utf8')))
+
+// The whole cause: a `cwd` from the hook input that cannot be spawned in can surface as a defect.
+const orUndefined = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(Effect.catchCause(() => Effect.succeed(undefined)))
+
+const gitOrUndefined = (cwd: string, args: ReadonlyArray<string>) =>
+  orUndefined(gitText(cwd, args))
+
 /** The repository's top level for `cwd`, or undefined outside a Git working tree. */
-export const repositoryRoot = (cwd) =>
-  gitOrUndefined(cwd, ['rev-parse', '--show-toplevel'])?.trim()
+export const repositoryRoot = (cwd: string) =>
+  gitOrUndefined(cwd, ['rev-parse', '--show-toplevel']).pipe(
+    Effect.map((root) => root?.trim()),
+  )
 
-const hash = (content) => createHash('sha256').update(content).digest('hex')
+// Working-tree record
 
-const contentHash = (file) => {
+const hash = (content: string | Uint8Array) =>
+  createHash('sha256').update(content).digest('hex')
+
+const contentHash = (file: string) => {
   if (!existsSync(file)) return 'missing'
   const stat = lstatSync(file)
   if (stat.isSymbolicLink()) return `link:${file}`
@@ -635,10 +717,11 @@ const contentHash = (file) => {
  * working tree, by repository-relative path. Ignored files count because some guardrail files are ignored, such as
  * `.claude/settings.local.json` and the Husky shims in `.husky/_/`. Files that match `HEAD` and the index are left
  * out, so the record stays small.
- * @returns {Record<string, string>}
  */
-export const changedGuardrailFiles = (root) => {
-  const status = git(root, [
+export const changedGuardrailFiles = Effect.fnUntraced(function* (
+  root: string,
+) {
+  const status = yield* gitText(root, [
     'status',
     '--porcelain=v1',
     '-z',
@@ -646,9 +729,8 @@ export const changedGuardrailFiles = (root) => {
     '--ignored=matching',
     '--no-renames',
   ])
-  /** @type {Record<string, string>} */
-  const files = {}
-  for (const entry of String(status).split('\0')) {
+  const files: Files = {}
+  for (const entry of status.split('\0')) {
     const path = entry.slice(3)
     if (entry.length < 4 || !isGuardrailPath(path)) continue
     // Git lists an ignored directory as one entry; hash the files in it, so a change inside it shows. A nested
@@ -671,28 +753,38 @@ export const changedGuardrailFiles = (root) => {
     for (const file of inside) files[file] = contentHash(join(root, file))
   }
   return files
-}
+})
 
 /** The content hash of `path` in commit `revision`, `missing` when the commit lacks it, or undefined without a commit. */
-const committedHash = (root, revision, path) => {
+const committedHash = Effect.fnUntraced(function* (
+  root: string,
+  revision: string | null | undefined,
+  path: string,
+) {
   if (revision === null || revision === undefined) return undefined
-  const blob = gitOrUndefined(
-    root,
-    ['cat-file', 'blob', `${revision}:${path}`],
-    'buffer',
+  const blob = yield* orUndefined(
+    gitBytes(root, ['cat-file', 'blob', `${revision}:${path}`]),
   )
   return blob === undefined ? 'missing' : hash(blob)
-}
+})
+
+const revision = (root: string, name: string) =>
+  gitOrUndefined(root, ['rev-parse', '--verify', '--quiet', name]).pipe(
+    Effect.map((sha) => sha?.trim() || null),
+  )
 
 /**
  * The commits whose side of a merge, cherry-pick or revert Git has left staged after stopping on a conflict, or
  * after `--no-commit`. Content from them was brought in from elsewhere, not written by the command.
  */
-const pendingSides = (root) =>
-  ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'].flatMap((ref) => {
-    const sha = revision(root, ref)
-    return sha === null ? [] : [{ ref, sha }]
-  })
+const pendingSides = Effect.fnUntraced(function* (root: string) {
+  const sides: Array<{ ref: string; sha: string }> = []
+  for (const ref of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) {
+    const sha = yield* revision(root, ref)
+    if (sha !== null) sides.push({ ref, sha })
+  }
+  return sides
+})
 
 /**
  * The guardrail paths whose content in `after` differs from `before` and from every content `known` holds for them,
@@ -701,14 +793,16 @@ const pendingSides = (root) =>
  * `committedChanges` covers files a command committed.
  */
 export const changedSince = (
-  before,
-  after,
-  known = {},
-  exists = () => true,
-) => {
-  const isKnown = (path, content) => (known[path] ?? []).includes(content)
+  before: Files,
+  after: Files,
+  known: Contents = {},
+  exists: (path: string) => boolean = () => true,
+): Array<string> => {
+  const isKnown = (path: string, content: string) =>
+    (known[path] ?? []).includes(content)
   const changed = Object.keys(after).filter(
-    (path) => before[path] !== after[path] && !isKnown(path, after[path]),
+    (path) =>
+      before[path] !== after[path] && !isKnown(path, after[path] as string),
   )
   // A deleted file was on disk when the record was taken, so each deletion is new: the next record no longer has it.
   const deleted = Object.keys(before).filter(
@@ -717,41 +811,30 @@ export const changedSince = (
   return [...new Set([...changed, ...deleted])].sort()
 }
 
-const revision = (root, name) =>
-  gitOrUndefined(root, ['rev-parse', '--verify', '--quiet', name])?.trim() ||
-  null
-
-/** HEAD's commit, so the after-check can find the commits a command made. */
-const headState = (root) => ({ head: revision(root, 'HEAD') })
-
 /** The commit every ref and HEAD points at, so the after-check can leave out commits that existed before. */
-const refTips = (root) => [
-  ...new Set(
-    [
-      ...String(
-        gitOrUndefined(root, [
-          'for-each-ref',
-          '--format=%(objectname)',
-          'refs/heads',
-          'refs/remotes',
-          'refs/tags',
-          'refs/stash',
-        ]) ?? '',
-      ).split('\n'),
-      revision(root, 'HEAD') ?? '',
-    ].filter(Boolean),
-  ),
-]
+const refTips = Effect.fnUntraced(function* (root: string) {
+  const refs = yield* gitOrUndefined(root, [
+    'for-each-ref',
+    '--format=%(objectname)',
+    'refs/heads',
+    'refs/remotes',
+    'refs/tags',
+    'refs/stash',
+  ])
+  const head = yield* revision(root, 'HEAD')
+  return [...new Set([...(refs ?? '').split('\n'), head ?? ''].filter(Boolean))]
+})
 
 /** A hash of text with all whitespace removed, so a formatter's reflow of a Markdown file keeps it. */
-const looseHash = (content) => hash(String(content).replace(/\s+/g, ''))
+const looseHash = (content: string | Buffer) =>
+  hash(String(content).replace(/\s+/g, ''))
 
 /** The loose hash of every Markdown file in a record, read from the working tree. */
-const looseHashes = (root, files) =>
+const looseHashes = (root: string, files: Files): Files =>
   Object.fromEntries(
     Object.keys(files)
       .filter((path) => path.endsWith('.md') && files[path] !== 'missing')
-      .flatMap((path) => {
+      .flatMap((path): Array<[string, string]> => {
         const file = join(root, path)
         return lstatSync(file, { throwIfNoEntry: false })?.isFile()
           ? [[path, looseHash(readFileSync(file))]]
@@ -764,29 +847,45 @@ const looseHashes = (root, files) =>
  * `--no-commit`, explains a guardrail file: its side changed the file, and the file still holds what Git wrote,
  * either its merge result (the working tree matches the index) or a conflict waiting to be resolved.
  */
-const explainedByMerge = (root, record, path) =>
-  pendingSides(root)
-    .filter(({ sha }) => !(record.sides ?? []).includes(sha))
-    .some(({ ref, sha }) => {
-      const base =
-        ref === 'MERGE_HEAD'
-          ? gitOrUndefined(root, ['merge-base', record.head ?? '', sha])?.trim()
-          : `${sha}^`
-      if (
-        base === undefined ||
-        committedHash(root, base, path) === committedHash(root, sha, path)
-      )
-        return false
-      const conflicted =
-        String(gitOrUndefined(root, ['ls-files', '-u', '--', path]) ?? '') !==
-        ''
-      const staged = revision(root, `:${path}`)
-      const written = gitOrUndefined(root, ['hash-object', '--', path])?.trim()
-      return conflicted || (staged !== null && staged === written)
-    })
+const explainedByMerge = Effect.fnUntraced(function* (
+  root: string,
+  record: GuardrailRecord,
+  path: string,
+) {
+  const started = (yield* pendingSides(root)).filter(
+    ({ sha }) => !(record.sides ?? []).includes(sha),
+  )
+  for (const { ref, sha } of started) {
+    const base =
+      ref === 'MERGE_HEAD'
+        ? (yield* gitOrUndefined(root, [
+            'merge-base',
+            record.head ?? '',
+            sha,
+          ]))?.trim()
+        : `${sha}^`
+    if (
+      base === undefined ||
+      (yield* committedHash(root, base, path)) ===
+        (yield* committedHash(root, sha, path))
+    )
+      continue
+    const conflicted =
+      ((yield* gitOrUndefined(root, ['ls-files', '-u', '--', path])) ?? '') !==
+      ''
+    const staged = yield* revision(root, `:${path}`)
+    const written = (yield* gitOrUndefined(root, [
+      'hash-object',
+      '--',
+      path,
+    ]))?.trim()
+    if (conflicted || (staged !== null && staged === written)) return true
+  }
+  return false
+})
 
 /** Whether a path is at or under one the PreToolUse ask named, or matches a glob it named. */
-const askedFor = (record, path) =>
+const askedFor = (record: GuardrailRecord, path: string) =>
   (record.askedPaths ?? []).some(
     (asked) =>
       asked === '.' ||
@@ -796,18 +895,27 @@ const askedFor = (record, path) =>
   )
 
 /** Whether Markdown content differs only in whitespace from the record's working-tree content or its HEAD's. */
-const onlyWhitespace = (root, record, path, content) => {
+const onlyWhitespace = Effect.fnUntraced(function* (
+  root: string,
+  record: GuardrailRecord,
+  path: string,
+  content: string | Buffer | undefined,
+) {
   if (!path.endsWith('.md') || content === undefined) return false
   const now = looseHash(content)
   const atHead =
     record.head === null
       ? undefined
-      : gitOrUndefined(root, ['cat-file', 'blob', `${record.head}:${path}`])
+      : yield* gitOrUndefined(root, [
+          'cat-file',
+          'blob',
+          `${record.head}:${path}`,
+        ])
   return (
     now === record.loose?.[path] ||
     (atHead !== undefined && now === looseHash(atHead))
   )
-}
+})
 
 /**
  * Whether a working-tree change to a guardrail file has an explanation that does not need a person: a path the ask
@@ -817,51 +925,63 @@ const onlyWhitespace = (root, record, path, content) => {
  * reported); a file a merge the command started brought in (`explainedByMerge`); or a file `git merge --abort`
  * removed after an earlier merge added it.
  */
-const explained = (root, record, path) => {
+const explained = Effect.fnUntraced(function* (
+  root: string,
+  record: GuardrailRecord,
+  path: string,
+) {
   if (askedFor(record, path)) return true
   if (path.startsWith('.husky/_/') && !(path in record.before)) return true
   const file = join(root, path)
   const onDisk = lstatSync(file, { throwIfNoEntry: false })?.isFile() === true
   const content = onDisk ? readFileSync(file) : undefined
-  const atHead = committedHash(root, record.head, path)
+  const atHead = yield* committedHash(root, record.head, path)
   if (content !== undefined && hash(content) === atHead) return true
-  if (onlyWhitespace(root, record, path, content)) return true
-  const stash = revision(root, 'refs/stash')
+  if (yield* onlyWhitespace(root, record, path, content)) return true
+  const stash = yield* revision(root, 'refs/stash')
   const ignored =
-    gitOrUndefined(root, ['check-ignore', '--quiet', '--no-index', path]) !==
-    undefined
+    (yield* gitOrUndefined(root, [
+      'check-ignore',
+      '--quiet',
+      '--no-index',
+      path,
+    ])) !== undefined
   if (!onDisk && !ignored && stash !== null && stash !== record.stash) {
-    const stashed = [stash, `${stash}^3`].map((commit) =>
-      committedHash(root, commit, path),
-    )
+    const stashed: Array<string | undefined> = []
+    for (const commit of [stash, `${stash}^3`])
+      stashed.push(yield* committedHash(root, commit, path))
     if (stashed.includes(record.before[path])) return true
   }
-  const aborted =
-    !onDisk &&
-    pendingSides(root).length === 0 &&
-    (record.sides ?? []).some(
-      (sha) => committedHash(root, sha, path) === record.before[path],
-    )
-  return aborted || explainedByMerge(root, record, path)
-}
+  if (!onDisk && (yield* pendingSides(root)).length === 0) {
+    for (const sha of record.sides ?? [])
+      if ((yield* committedHash(root, sha, path)) === record.before[path])
+        return true
+  }
+  return yield* explainedByMerge(root, record, path)
+})
 
 /** The tree Git's own merge of two commits produces, conflicts included, or undefined. */
-const mergeTree = (root, ours, theirs) => {
-  const result = spawnSync(
-    'git',
-    [
-      '--no-optional-locks',
+const mergeTree = Effect.fnUntraced(function* (
+  root: string,
+  ours: string,
+  theirs: string,
+) {
+  // A conflicted merge exits 1 and still prints its tree.
+  const result = yield* orUndefined(
+    gitCapture(root, [
       'merge-tree',
       '--write-tree',
       '--no-messages',
       ours,
       theirs,
-    ],
-    { cwd: root, encoding: 'utf8', timeout: 5000 },
+    ]),
   )
-  const tree = result.stdout?.split('\n')[0]?.trim()
+  const tree =
+    result === undefined
+      ? undefined
+      : Buffer.from(result.stdout).toString('utf8').split('\n')[0]?.trim()
   return tree === undefined || tree === '' ? undefined : tree
-}
+})
 
 /**
  * The guardrail files a command changed and committed in the same call, on any branch, including one it switched
@@ -870,48 +990,49 @@ const mergeTree = (root, ours, theirs) => {
  * passes when its content in that commit is unchanged from the record's HEAD (an amend that kept it), is the record's
  * working-tree content, is one `known` holds for it, differs from either only in Markdown whitespace (lint-staged
  * inside `git commit`), or, in a merge commit, is the other parent's or Git's own merge result.
- * @returns {{ path: string, content: string }[]}
  */
-export const committedChanges = (root, record, known = {}) => {
+export const committedChanges = Effect.fnUntraced(function* (
+  root: string,
+  record: GuardrailRecord,
+  known: Contents = {},
+) {
   if (record.head === null) return []
-  let made
-  try {
-    made = execFileSync(
-      'git',
-      [
-        '--no-optional-locks',
+  const made = yield* orUndefined(
+    // Inside `suspend`, so that a record without the expected fields is caught like a failed command.
+    Effect.suspend(() =>
+      gitText(
+        root,
+        [
+          'rev-list',
+          '--all',
+          '--reflog',
+          `--since=@${record.time - 2}`,
+          '--stdin',
+        ],
+        (record.tips ?? []).map((tip) => `^${tip}\n`).join(''),
+      ),
+    ),
+  )
+  if (made === undefined) return []
+  const found = new Map<string, string>()
+  for (const sha of made.split('\n').filter(Boolean)) {
+    const parents = (
+      (yield* gitOrUndefined(root, [
         'rev-list',
-        '--all',
-        '--reflog',
-        `--since=@${record.time - 2}`,
-        '--stdin',
-      ],
-      {
-        cwd: root,
-        encoding: 'utf8',
-        input: (record.tips ?? []).map((tip) => `^${tip}\n`).join(''),
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['pipe', 'pipe', 'ignore'],
-        timeout: 5000,
-      },
-    )
-  } catch {
-    return []
-  }
-  /** @type {Map<string, string>} */
-  const found = new Map()
-  for (const sha of String(made).split('\n').filter(Boolean)) {
-    const parents = String(
-      gitOrUndefined(root, ['rev-list', '--parents', '-n', '1', sha]) ?? '',
+        '--parents',
+        '-n',
+        '1',
+        sha,
+      ])) ?? ''
     )
       .trim()
       .split(' ')
       .slice(1)
     const merged =
       parents.length === 2
-        ? mergeTree(root, parents[0] ?? '', parents[1] ?? '')
+        ? yield* mergeTree(root, parents[0] ?? '', parents[1] ?? '')
         : undefined
-    const files = gitOrUndefined(root, [
+    const files = yield* gitOrUndefined(root, [
       'diff-tree',
       '--root',
       '--no-commit-id',
@@ -921,19 +1042,24 @@ export const committedChanges = (root, record, known = {}) => {
       '-z',
       ...(parents.length > 1 ? [parents[0] ?? '', sha] : [sha]),
     ])
-    for (const path of String(files ?? '').split('\0')) {
+    for (const path of (files ?? '').split('\0')) {
       if (path === '' || !isGuardrailPath(path)) continue
-      const content = committedHash(root, sha, path)
+      const content = yield* committedHash(root, sha, path)
       const accepted = [
-        committedHash(root, record.head, path),
+        yield* committedHash(root, record.head, path),
         record.before[path],
         ...(known[path] ?? []),
-        ...parents.slice(1).map((parent) => committedHash(root, parent, path)),
-        committedHash(root, merged, path),
       ]
+      for (const parent of parents.slice(1))
+        accepted.push(yield* committedHash(root, parent, path))
+      accepted.push(yield* committedHash(root, merged, path))
       if (accepted.includes(content)) continue
-      const blob = gitOrUndefined(root, ['cat-file', 'blob', `${sha}:${path}`])
-      if (onlyWhitespace(root, record, path, blob)) continue
+      const blob = yield* gitOrUndefined(root, [
+        'cat-file',
+        'blob',
+        `${sha}:${path}`,
+      ])
+      if (yield* onlyWhitespace(root, record, path, blob)) continue
       found.set(path, content ?? 'missing')
     }
   }
@@ -941,15 +1067,18 @@ export const committedChanges = (root, record, known = {}) => {
     .map(([path, content]) => ({ content, path }))
     .filter(({ path }) => !askedFor(record, path))
     .sort((a, b) => a.path.localeCompare(b.path))
-}
+})
 
 const recordDirectory = () => join(tmpdir(), 'pathable-guardrail-writes')
 
-const recordName = (...parts) =>
-  `${hash(parts.map((part) => String(part ?? '')).join('\0')).slice(0, 32)}.json`
+// The hook input's fields are not checked, so a name is made from whatever they print as.
+const asText = (value: unknown) => String(value)
+
+const recordName = (...parts: ReadonlyArray<unknown>) =>
+  `${hash(parts.map((part) => asText(part ?? '')).join('\0')).slice(0, 32)}.json`
 
 /** Where the record for one tool call lives, outside the repository so it never shows in `git status`. */
-export const recordFile = (root, input) =>
+export const recordFile = (root: string, input: unknown): string =>
   join(
     recordDirectory(),
     recordName(root, field(input, 'session_id'), field(input, 'tool_use_id')),
@@ -961,24 +1090,28 @@ export const recordFile = (root, input) =>
  * reported; and `reported`, content the after-check has reported, which never becomes known, so a command that writes
  * it again is reported again.
  */
-const knownFile = (root, input) =>
+const knownFile = (root: string, input: unknown) =>
   join(
     recordDirectory(),
     'sessions',
     recordName(root, field(input, 'session_id')),
   )
 
-const readJson = (file, fallback) => {
+const readJson = (file: string, fallback: unknown): unknown => {
   try {
-    return JSON.parse(readFileSync(file, 'utf8'))
+    return JSON.parse(readFileSync(file, 'utf8')) as unknown
   } catch {
     return fallback
   }
 }
 
 /** Adds each path's content in `files` to `contents`, except what `unless` holds for that path. */
-const remember = (contents, files, unless = {}) => {
-  const result = { ...contents }
+const remember = (
+  contents: Contents,
+  files: Files,
+  unless: Contents = {},
+): Contents => {
+  const result: Contents = { ...contents }
   for (const [path, content] of Object.entries(files))
     if (
       !(result[path] ?? []).includes(content) &&
@@ -988,11 +1121,11 @@ const remember = (contents, files, unless = {}) => {
   return result
 }
 
-const readSession = (file) => {
+const readSession = (file: string) => {
   const session = readJson(file, {})
   return {
-    known: field(session, 'known') ?? {},
-    reported: field(session, 'reported') ?? {},
+    known: (field(session, 'known') ?? {}) as Contents,
+    reported: (field(session, 'reported') ?? {}) as Contents,
   }
 }
 
@@ -1002,7 +1135,7 @@ const prune = () => {
   for (const [directory, age] of [
     [recordDirectory(), 24 * 60 * 60 * 1000],
     [join(recordDirectory(), 'sessions'), 7 * 24 * 60 * 60 * 1000],
-  ]) {
+  ] as const) {
     if (!existsSync(directory)) continue
     for (const name of readdirSync(directory)) {
       const file = join(directory, name)
@@ -1015,7 +1148,7 @@ const prune = () => {
 
 const localSettings = '.claude/settings.local.json'
 
-const blockReason = (paths) =>
+const blockReason = (paths: ReadonlyArray<string>) =>
   `Stop: this shell command changed guardrail files that the hook did not ask a person about: ${paths.join(', ')}. ` +
   'Guardrail files change the rules agents work under, so a person approves every change to them ' +
   '(docs/engineering/git-workflow.md#guardrail-changes). Do not build on, commit or push this change, and do not ' +
@@ -1028,95 +1161,115 @@ const blockReason = (paths) =>
 
 // Hooks
 
+const allow: Decision = { kind: 'allow' }
+
 /** The Bash command a tool call carries, or undefined for any other tool call. */
-const bashCommand = (input) => {
+const bashCommand = (input: unknown) => {
   if (field(input, 'tool_name') !== 'Bash') return undefined
   const command = field(field(input, 'tool_input'), 'command')
   return typeof command === 'string' ? command : undefined
 }
 
-const inputCwd = (input) => {
+const inputCwd = (input: unknown) => {
   const cwd = field(input, 'cwd')
   return typeof cwd === 'string' ? cwd : process.cwd()
 }
 
+/** Writes the record and the session state the after-check reads. */
+const record = Effect.fnUntraced(function* (
+  root: string,
+  input: unknown,
+  command: string,
+  cwd: string,
+) {
+  const before = yield* changedGuardrailFiles(root)
+  mkdirSync(join(recordDirectory(), 'sessions'), { recursive: true })
+  prune()
+  const sessionFile = knownFile(root, input)
+  const session = readSession(sessionFile)
+  writeFileSync(
+    sessionFile,
+    JSON.stringify({
+      known: remember(session.known, before, session.reported),
+      reported: session.reported,
+    }),
+  )
+  const file = recordFile(root, input)
+  const askedPaths = guardrailWrites(command, cwd, root).map(
+    (match) => match.path,
+  )
+  const head = yield* revision(root, 'HEAD')
+  const loose = looseHashes(root, before)
+  const sides = (yield* pendingSides(root)).map(({ sha }) => sha)
+  const stash = yield* revision(root, 'refs/stash')
+  const tips = yield* refTips(root)
+  // The key order is part of the file's format.
+  const saved: GuardrailRecord = {
+    askedPaths,
+    before,
+    head,
+    loose,
+    sides,
+    stash,
+    tips,
+    time: Math.floor(Date.now() / 1000),
+  }
+  writeFileSync(file, JSON.stringify(saved))
+})
+
 /**
  * The PreToolUse decision for a tool call: ask a person when a Bash command may write to a guardrail file, and
  * otherwise allow it. For every Bash command it records the changed guardrail files for the PostToolUse check.
- * @returns {Decision}
  */
-export const preToolUse = (input) => {
+export const preToolUse = Effect.fnUntraced(function* (input: unknown) {
   const command = bashCommand(input)
-  if (command === undefined) return { kind: 'allow' }
+  if (command === undefined) return allow
   const cwd = inputCwd(input)
-  const root = repositoryRoot(cwd)
-  if (root === undefined) return { kind: 'allow' }
+  const root = yield* repositoryRoot(cwd)
+  if (root === undefined) return allow
   const reason = guardrailWrite(command, cwd, root)
-  /** @type {Decision} */
-  const decision =
-    reason === undefined ? { kind: 'allow' } : { kind: 'ask', reason }
-  try {
-    const before = changedGuardrailFiles(root)
-    mkdirSync(join(recordDirectory(), 'sessions'), { recursive: true })
-    prune()
-    const sessionFile = knownFile(root, input)
-    const session = readSession(sessionFile)
-    writeFileSync(
-      sessionFile,
-      JSON.stringify({
-        known: remember(session.known, before, session.reported),
-        reported: session.reported,
-      }),
-    )
-    writeFileSync(
-      recordFile(root, input),
-      JSON.stringify({
-        askedPaths: guardrailWrites(command, cwd, root).map(
-          (match) => match.path,
-        ),
-        before,
-        ...headState(root),
-        loose: looseHashes(root, before),
-        sides: pendingSides(root).map(({ sha }) => sha),
-        stash: revision(root, 'refs/stash'),
-        tips: refTips(root),
-        time: Math.floor(Date.now() / 1000),
-      }),
-    )
-  } catch (error) {
-    // The ask must not depend on the record: without one the after-check allows, and the person sees why here.
-    process.stderr.write(
-      `guardrail-write hook: could not record guardrail files (${String(error)}); the after-check is skipped.\n`,
-    )
-  }
+  const decision: Decision =
+    reason === undefined ? allow : { kind: 'ask', reason }
+  const streams = yield* HookStreams
+  // The ask must not depend on the record: without one the after-check allows, and the person sees why here.
+  yield* record(root, input, command, cwd).pipe(
+    Effect.catchCause((cause) =>
+      streams.writeStderr(
+        `guardrail-write hook: could not record guardrail files (${String(Cause.squash(cause))}); the after-check is skipped.\n`,
+      ),
+    ),
+  )
   return decision
-}
+})
 
 /**
  * The PostToolUse and PostToolUseFailure decision for a tool call: block, which feeds the reason back to the agent,
  * when a Bash command changed or committed a guardrail file that the PreToolUse check did not ask a person about
  * and that `explained` does not account for, and otherwise allow it.
- * @returns {Decision}
  */
-export const postToolUse = (input) => {
-  if (bashCommand(input) === undefined) return { kind: 'allow' }
-  const root = repositoryRoot(inputCwd(input))
-  if (root === undefined) return { kind: 'allow' }
+export const postToolUse = Effect.fnUntraced(function* (input: unknown) {
+  if (bashCommand(input) === undefined) return allow
+  const root = yield* repositoryRoot(inputCwd(input))
+  if (root === undefined) return allow
   const file = recordFile(root, input)
-  const record = readJson(file, undefined)
+  const saved = readJson(file, undefined) as GuardrailRecord | undefined
   rmSync(file, { force: true })
-  if (record === undefined) return { kind: 'allow' }
+  if (saved === undefined) return allow
   const sessionFile = knownFile(root, input)
   const session = readSession(sessionFile)
-  const after = changedGuardrailFiles(root)
-  const working = changedSince(record.before, after, session.known, (path) =>
-    existsSync(join(root, path)),
-  )
-    .filter((path) => !explained(root, record, path))
-    .map((path) => ({ content: after[path] ?? 'missing', path }))
-  const committed = committedChanges(root, record, session.known)
+  const after = yield* changedGuardrailFiles(root)
+  const working: Array<{ content: string; path: string }> = []
+  for (const path of changedSince(
+    saved.before,
+    after,
+    session.known,
+    (candidate) => existsSync(join(root, candidate)),
+  ))
+    if (!(yield* explained(root, saved, path)))
+      working.push({ content: after[path] ?? 'missing', path })
+  const committed = yield* committedChanges(root, saved, session.known)
   const changed = [...working, ...committed]
-  if (changed.length === 0) return { kind: 'allow' }
+  if (changed.length === 0) return allow
   // The next record holds a working-tree change, so it is reported once; its content is never treated as known.
   const reported = remember(
     session.reported,
@@ -1124,11 +1277,12 @@ export const postToolUse = (input) => {
   )
   writeFileSync(sessionFile, JSON.stringify({ known: session.known, reported }))
   const paths = [...new Set(changed.map(({ path }) => path))].sort()
-  return { kind: 'block', reason: blockReason(paths) }
-}
+  const blocked: Decision = { kind: 'block', reason: blockReason(paths) }
+  return blocked
+})
 
 /** The hook's exit code, stdout, and stderr for a decision, as Claude Code reads them. */
-export const hookOutput = (decision) => {
+export const hookOutput = (decision: Decision) => {
   if (decision.kind === 'block')
     return { exitCode: 2, stderr: decision.reason, stdout: '' }
   if (decision.kind === 'allow') return { exitCode: 0, stderr: '', stdout: '' }
@@ -1142,20 +1296,28 @@ export const hookOutput = (decision) => {
   return { exitCode: 0, stderr: '', stdout: `${JSON.stringify(output)}\n` }
 }
 
-/**
- * The hook's entry point, for the thin script Claude Code runs: it takes the parsed PreToolUse, PostToolUse or
- * PostToolUseFailure input (a command that exits non-zero ends in PostToolUseFailure), writes the decision's stdout
- * and stderr, sets the exit code, and returns the output.
- */
-export const runGuardrailWriteHook = (input) => {
+// `JSON.parse` and not a schema: input that is not JSON ends the hook with exit code 1, and no field is required.
+const hook = Effect.gen(function* () {
+  const streams = yield* HookStreams
+  const input = JSON.parse(yield* streams.input) as unknown
   const event = field(input, 'hook_event_name')
   const decision =
     event === 'PostToolUse' || event === 'PostToolUseFailure'
-      ? postToolUse(input)
-      : preToolUse(input)
+      ? yield* postToolUse(input)
+      : yield* preToolUse(input)
   const output = hookOutput(decision)
-  process.stdout.write(output.stdout)
-  process.stderr.write(output.stderr)
-  process.exitCode = output.exitCode
-  return output
-}
+  yield* streams.writeStdout(output.stdout)
+  yield* streams.writeStderr(output.stderr)
+  yield* streams.setExitCode(output.exitCode)
+})
+
+/**
+ * Answers the PreToolUse, PostToolUse or PostToolUseFailure input `input` (a command that exits non-zero ends in
+ * PostToolUseFailure) on this process's streams and exit code.
+ */
+export const run = (input: string): Promise<void> =>
+  Effect.runPromise(
+    hook.pipe(
+      Effect.provide(Layer.mergeAll(Git.layer, HookStreams.layer(input))),
+    ),
+  )

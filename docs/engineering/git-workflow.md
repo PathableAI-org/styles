@@ -183,7 +183,7 @@ a person: agent instructions and skills, the agent hooks, lint, format and
 type-check configuration, `.github/`, Renovate and changeset configuration, the
 root `package.json` and the pnpm workspace configuration, `pnpm-workspace.yaml`.
 The list lives in code, in `guardrailPaths` in
-[`scripts/guardrail-paths.mjs`](../../scripts/guardrail-paths.mjs);
+[`scripts/guardrail-paths.ts`](../../scripts/guardrail-paths.ts);
 [`.github/CODEOWNERS`](../../.github/CODEOWNERS) lists the same paths and must
 change with it. [`.agents/git-workflow.md`](../../.agents/git-workflow.md#guardrail-paths)
 states the list for agents.

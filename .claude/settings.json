@@ -73,8 +73,8 @@
       "Edit(**/tsconfig*.json)",
       "Edit(**/.claude/settings.json)",
       "Edit(**/scripts/claude/**)",
-      "Edit(**/scripts/guardrail-write.mjs)",
-      "Edit(**/scripts/guardrail-paths.mjs)",
+      "Edit(**/scripts/guardrail-write.ts)",
+      "Edit(**/scripts/guardrail-paths.ts)",
       "Edit(**/.github/workflows/**)"
     ],
     "deny": [
@@ -133,7 +133,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.ts\"",
             "timeout": 10
           },
           {
@@ -175,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.ts\"",
             "timeout": 10
           }
         ]
@@ -187,7 +187,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/guardrail-write-hook.ts\"",
             "timeout": 10
           }
         ]
