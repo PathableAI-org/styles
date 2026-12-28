@@ -52,7 +52,7 @@ const KINDS = [
   'fixture',
   'test-only-branch',
   'dependency',
-]
+] as const
 
 const CODE = /\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/
 const TEST_FILE = /\.(?:test|spec)\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/
@@ -499,12 +499,6 @@ export class WorkingTreeError extends Schema.TaggedError<WorkingTreeError>()(
   { message: Schema.String },
 ) {}
 
-/** `git` wrote something other than what the command is documented to write. */
-export class GitOutputError extends Schema.TaggedError<GitOutputError>()(
-  'GitOutputError',
-  { message: Schema.String },
-) {}
-
 const Options = Schema.Struct({
   base: Schema.NonEmptyString,
   // Empty when the working tree is compared.
@@ -581,11 +575,8 @@ const git = Effect.fnUntraced(function* (
     return yield* new GitCommandError({ cwd, args, exitCode, stderr })
   }
   // Not `Git.run`: its decoder drops a byte order mark, which a file's content
-  // keeps.
-  return yield* Effect.try({
-    try: () => Buffer.from(stdout).toString('utf8'),
-    catch: (cause) => new GitOutputError({ message: String(cause) }),
-  })
+  // keeps. The size check above keeps the text within V8's string limit.
+  return Buffer.from(stdout).toString('utf8')
 })
 
 const readWorkingFile = Effect.fnUntraced(function* (file: string) {
