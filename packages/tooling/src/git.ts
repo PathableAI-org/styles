@@ -2,9 +2,6 @@
 
 // Sub-path imports only: the hook that uses `Git` starts on every Bash call,
 // and loading the barrels adds to that start-up time.
-import * as NodeChildProcessSpawner from '@effect/platform-node/NodeChildProcessSpawner'
-import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem'
-import * as NodePath from '@effect/platform-node/NodePath'
 import * as Context from 'effect/Context'
 import type * as Duration from 'effect/Duration'
 import * as Effect from 'effect/Effect'
@@ -13,6 +10,7 @@ import * as ChildProcess from 'effect/process/ChildProcess'
 import * as ChildProcessSpawner from 'effect/process/ChildProcessSpawner'
 import * as Schema from 'effect/Schema'
 import * as Stream from 'effect/Stream'
+import { nodeSpawnerLayer } from './node-spawner.ts'
 import {
   runToExit,
   runToExitBytes,
@@ -185,10 +183,7 @@ export class Git extends Context.Service<
   )
 
   /** Runs the installed `git`. */
-  static readonly layer = Git.layerNoDeps.pipe(
-    Layer.provide(NodeChildProcessSpawner.layer),
-    Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
-  )
+  static readonly layer = Git.layerNoDeps.pipe(Layer.provide(nodeSpawnerLayer))
 
   /**
    * Answers only the given commands, keyed by their arguments joined with

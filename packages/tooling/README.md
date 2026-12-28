@@ -39,7 +39,11 @@ even inside a Git hook.
 
 A failure is `GitProcessError` when `git` cannot be run and `GitCommandError`,
 with the exit code and stderr, when `run` or `lines` sees a code other than 0.
-`Git.layer` runs the installed `git`, `Git.layerTest(responses)` answers from a
+`Git.layer` runs the installed `git` through its own small spawner on
+`node:child_process`, so a hook does not load `@effect/platform-node`. That
+spawner runs one command with piped output, whose stdin is a stream or else
+empty, and fails anything else with a `BadArgument` `PlatformError`.
+`Git.layerTest(responses)` answers from a
 map of space-joined arguments to stdout or a failed exit, and `Git.layerNoDeps`
 uses the `ChildProcessSpawner` you provide.
 

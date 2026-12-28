@@ -785,12 +785,13 @@ const revision = (root: string, name: string) =>
  * after `--no-commit`. Content from them was brought in from elsewhere, not written by the command.
  */
 const pendingSides = Effect.fnUntraced(function* (root: string) {
-  const sides: Array<{ ref: string; sha: string }> = []
-  for (const ref of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) {
-    const sha = yield* revision(root, ref)
-    if (sha !== null) sides.push({ ref, sha })
-  }
-  return sides
+  const found = yield* Effect.forEach(
+    ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'],
+    (ref) =>
+      revision(root, ref).pipe(Effect.map((sha) => ({ ref, sha: sha ?? '' }))),
+    { concurrency: 'unbounded' },
+  )
+  return found.filter(({ sha }) => sha !== '')
 })
 
 /**
@@ -818,9 +819,9 @@ export const changedSince = (
   return [...new Set([...changed, ...deleted])].sort()
 }
 
-/** The commit every ref and HEAD points at, so the after-check can leave out commits that existed before. */
-const refTips = Effect.fnUntraced(function* (root: string) {
-  const refs = yield* gitOrUndefined(root, [
+/** The commit every ref points at. */
+const refCommits = (root: string) =>
+  gitOrUndefined(root, [
     'for-each-ref',
     '--format=%(objectname)',
     'refs/heads',
@@ -828,9 +829,6 @@ const refTips = Effect.fnUntraced(function* (root: string) {
     'refs/tags',
     'refs/stash',
   ])
-  const head = yield* revision(root, 'HEAD')
-  return [...new Set([...(refs ?? '').split('\n'), head ?? ''].filter(Boolean))]
-})
 
 /** A hash of text with all whitespace removed, so a formatter's reflow of a Markdown file keeps it. */
 const looseHash = (content: string | Buffer) =>
@@ -1190,7 +1188,17 @@ const record = Effect.fnUntraced(function* (
   command: string,
   cwd: string,
 ) {
-  const before = yield* changedGuardrailFiles(root)
+  // These only read, so they run at once: the hook waits for every Bash call.
+  const [before, head, pending, stash, refs] = yield* Effect.all(
+    [
+      changedGuardrailFiles(root),
+      revision(root, 'HEAD'),
+      pendingSides(root),
+      revision(root, 'refs/stash'),
+      refCommits(root),
+    ],
+    { concurrency: 'unbounded' },
+  )
   mkdirSync(join(recordDirectory(), 'sessions'), { recursive: true })
   prune()
   const sessionFile = knownFile(root, input)
@@ -1206,11 +1214,12 @@ const record = Effect.fnUntraced(function* (
   const askedPaths = guardrailWrites(command, cwd, root).map(
     (match) => match.path,
   )
-  const head = yield* revision(root, 'HEAD')
   const loose = looseHashes(root, before)
-  const sides = (yield* pendingSides(root)).map(({ sha }) => sha)
-  const stash = yield* revision(root, 'refs/stash')
-  const tips = yield* refTips(root)
+  const sides = pending.map(({ sha }) => sha)
+  // With HEAD, so the after-check can leave out every commit that existed before.
+  const tips = [
+    ...new Set([...(refs ?? '').split('\n'), head ?? ''].filter(Boolean)),
+  ]
   // The key order is part of the file's format.
   const saved: GuardrailRecord = {
     askedPaths,
