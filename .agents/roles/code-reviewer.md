@@ -6,11 +6,11 @@ rule wins.
 
 ## What to read
 
-Besides the diff, read the delivery issue when the commits name one, for its
-accepted scope, contracts and High-risk claims, and the files `AGENTS.md`
-routes to for each kind of file the diff changes, such as
-`packages/styles/AGENTS.md` and `packages/styles/BRAND_RULES.md` for styles.
-Never read Copilot's comments.
+Besides the diff, read the files `AGENTS.md` routes to for each kind of file
+the diff changes, such as `packages/styles/AGENTS.md` and
+`packages/styles/BRAND_RULES.md` for styles. Read the delivery issue only when
+your role skill's steps reach the task, for its accepted scope, contracts and
+High-risk claims. Never read Copilot's comments.
 
 When the diff touches Effect code, load the `effect-lookup` and `effect-v4`
 skills before you judge it, plus `effect-schema` when it touches schemas and

@@ -16,10 +16,10 @@ Read the lead's rules in [`.agents/orchestration.md`](../../orchestration.md)
 and the tier and merge rules in [`.agents/git-workflow.md`](../../git-workflow.md)
 first. The delivery issue owns the accepted outcome, scope, contract impact,
 claims and implementation approach. The shared skill owns the loop: the
-round's steps, delegation, the stop points, the common request fields, the
-findings format, the Evidence section, when to resume an implementer and each
-role's model and effort. `.agents/orchestration.md` holds only the styles
-additions to those, and how to file defects.
+round's steps, delegation, the stop points, the findings format, the Evidence
+section, when to resume an implementer and each role's model and effort. The
+plugin's role skills own each role's request fields. `.agents/orchestration.md`
+holds only the styles additions to those, and how to file defects.
 
 ## Start
 
@@ -81,8 +81,8 @@ Follow the shared skill's Round. These are the styles additions to its steps:
   Then enqueue it yourself straight away with the exact `merge-async`
   request, which runs without a permission prompt, and follow it until it
   merges or is dropped, as [Merging](../../git-workflow.md#merging) sets.
-  Under a coordinating session, also follow "Leading under a coordinating
-  session" in the shared skill's `parallel-delivery.md`.
+  Under a coordinating session, also follow the shared skill's
+  `coordinated-lead.md`.
   Merge `origin/main` only as
   [Keeping up to date](../../git-workflow.md#keeping-up-to-date) sets; this
   replaces "Keeping up to date" in the shared skill's `merging.md`. Once it
@@ -91,12 +91,10 @@ Follow the shared skill's Round. These are the styles additions to its steps:
 
 ## Requests
 
-The shared skill's common fields, plus:
+The fields each role skill defines, plus:
 
-- **Visual reviewer**: `task`, `capture: <manifest path>` and, from round 2,
+- **Visual reviewer**: `capture: <manifest path>` and, from round 2,
   `previous capture: <path to the previous round's manifest, or none>`.
-- **Comment reviewer**: the common fields only. Leave out `task`, which it does
-  not take.
 - **Verifier**: take its `claims` from the accepted issue.
 
 ## Visual capture

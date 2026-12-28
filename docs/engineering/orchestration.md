@@ -168,8 +168,9 @@ keeps the old behaviour as a fallback.
   person. Agent sessions act as the code owner's own account, so a routine
   approval is a recorded entry in the pull request body, not a GitHub review.
 
-The shared skills' `parallel-delivery.md` states the rules; the profile adds
-this repository's merge route, hot spots and audit checks
+The shared skill's `parallel-delivery.md` states the rules, and its `merging.md`
+those for approval; the profile adds this repository's merge route, hot spots
+and audit checks
 ([Parallel delivery](../../.agents/orchestration.md#parallel-delivery)).
 
 ## Models and effort
