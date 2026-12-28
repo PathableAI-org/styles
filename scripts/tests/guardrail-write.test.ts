@@ -1029,7 +1029,8 @@ const stateName = (...parts: ReadonlyArray<string>) =>
   `${sha256(parts.join('\0')).slice(0, 32)}.json`
 
 describe('state written before this check', () => {
-  // Other sessions' hooks read these files, so their location, names and JSON are a fixed format.
+  // A session that changes hook version between a command's PreToolUse and its PostToolUse reads a record the other
+  // version wrote, so the location, names and JSON are a fixed format.
   it.live('is read and decided on by the after-check', () =>
     Effect.gen(function* () {
       const repo = sampleRepo()
