@@ -1342,7 +1342,7 @@ const hook = Effect.gen(function* () {
 export const run = (input: string): Promise<void> =>
   Effect.runPromise(
     hook.pipe(
-      // Node's crash report then names the failed git command as an `Error`, the line the hook's callers know.
+      // As a native `Error`, Node's crash report keeps the old hook's error line, `Error: Command failed: git ...`.
       Effect.catchTag('GitFailed', (error) =>
         Effect.die(new Error(error.detail)),
       ),
