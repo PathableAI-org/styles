@@ -70,8 +70,8 @@ What a Claude Code command hook for `PreToolUse`, `PostToolUse` or
 
 - `readHookEvent` decodes the input with the `HookEvent` schema, and
   `readHookJson` only parses it.
-- `runHook(decide)` answers with the decision: `pass`, `ask(reason)` or
-  `block(reason)`.
+- `runHook(decide)` answers with the decision: `pass`, `ask(reason)`,
+  `allow(reason)`, `deny(reason)` or `block(reason)`.
 
 A failure is `HookInputInvalidJson` or `HookInputDecodeError`.
 `HookStreams.layer(input)` writes to this process's streams, given the standard

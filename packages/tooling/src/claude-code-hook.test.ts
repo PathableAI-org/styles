@@ -1,8 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 import {
+  allow,
   ask,
   block,
+  deny,
   type HookDecision,
   type HookEvent,
   HookStreams,
@@ -97,6 +99,21 @@ describe('runHook', () => {
         exitCode: 0,
       })
     }),
+  )
+
+  it.effect.each([
+    { permissionDecision: 'allow', decision: allow('Why "x"?') },
+    { permissionDecision: 'deny', decision: deny('Why "x"?') },
+  ])(
+    'writes the permission JSON and exits 0 to $permissionDecision',
+    ({ permissionDecision, decision }) =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(yield* answer(Effect.succeed(decision)), {
+          stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"${permissionDecision}","permissionDecisionReason":"Why \\"x\\"?"}}\n`,
+          stderr: '',
+          exitCode: 0,
+        })
+      }),
   )
 
   it.effect('writes the reason to stderr and exits 2 to block', () =>

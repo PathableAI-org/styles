@@ -1,48 +1,61 @@
-#!/usr/bin/env node
-// Claude Code PreToolUse hook for Bash and for the GitHub MCP
-// `merge_pull_request` tool.
-//
-// `.claude/settings.json` allows three merge routes without a permission
-// prompt.
-//
-// Bash, pinned merge: the REST merge of one of this repository's pull requests
-// (MERGE_ALLOW_RULE). A `*` in a permission rule matches any characters,
-// spaces included, so that rule on its own would also match other `gh api`
-// writes, such as `.../pulls/1/reviews/2/dismissals -f message=/merge x`. This
-// hook narrows it: every `gh api -X PUT` call on this repository's pull
-// requests in the command that the rule could match must be exactly
-// MERGE_COMMAND, with a 40-character head SHA. Only the start of the command or
-// `&&`, `||`, `;` or a newline may come before it, so no wrapper such as
-// `xargs` or `timeout` and no pipe can add arguments; only the end of the
-// command or a shell operator may come after it.
-//
-// Bash, merge queue: the REST request that adds one of this repository's pull
-// requests to the merge queue (QUEUE_ALLOW_RULE), for when `main` requires a
-// merge queue and rejects the pinned merge. Every `gh api -X PUT` call that
-// rule could match must be exactly QUEUE_COMMAND, with no other argument (no
-// `merge_method`, `commit_title` or `commit_message`) and the same rules for
-// what may come before and after it. The request takes no head SHA, so this
-// route cannot pin the head a person approved; the agent checks the head on
-// GitHub immediately before it.
-//
-// MCP: the tool call must name owner PathableAI-org, repo styles and
-// merge_method squash. The tool takes no head SHA, so this route cannot pin
-// the head a person approved.
-//
-// The hook denies anything else (a hook's deny wins over an allow rule) and
-// tells the agent the exact form; a person runs anything else.
-//
-// The allow rule alone did not get an Auto mode session past Auto mode's
-// classifier, so when the whole Bash command is one exact merge call, or one
-// exact queue call, and nothing else, the hook also returns an explicit
-// `allow` decision. It never allows a compound command, even one whose only
-// `gh api -X PUT` call is an exact form, because an allow covers every part of the command; such a command
-// gets no decision and the permission rules decide. Whether a hook's allow gets
-// past the classifier is not yet known.
-// See docs/engineering/git-workflow.md#merge-timing.
+/**
+ * Which merge requests run without a permission prompt, for the Bash tool and
+ * the GitHub MCP `merge_pull_request` tool.
+ *
+ * `.claude/settings.json` allows three merge routes without a permission
+ * prompt.
+ *
+ * Bash, pinned merge: the REST merge of one of this repository's pull requests
+ * (MERGE_ALLOW_RULE). A `*` in a permission rule matches any characters,
+ * spaces included, so that rule on its own would also match other `gh api`
+ * writes, such as `.../pulls/1/reviews/2/dismissals -f message=/merge x`. The
+ * hook narrows it: every `gh api -X PUT` call on this repository's pull
+ * requests in the command that the rule could match must be exactly
+ * MERGE_COMMAND, with a 40-character head SHA. Only the start of the command or
+ * `&&`, `||`, `;` or a newline may come before it, so no wrapper such as
+ * `xargs` or `timeout` and no pipe can add arguments; only the end of the
+ * command or a shell operator may come after it.
+ *
+ * Bash, merge queue: the REST request that adds one of this repository's pull
+ * requests to the merge queue (QUEUE_ALLOW_RULE), for when `main` requires a
+ * merge queue and rejects the pinned merge. Every `gh api -X PUT` call that
+ * rule could match must be exactly QUEUE_COMMAND, with no other argument (no
+ * `merge_method`, `commit_title` or `commit_message`) and the same rules for
+ * what may come before and after it. The request takes no head SHA, so this
+ * route cannot pin the head a person approved; the agent checks the head on
+ * GitHub immediately before it.
+ *
+ * MCP: the tool call must name owner PathableAI-org, repo styles and
+ * merge_method squash. The tool takes no head SHA, so this route cannot pin
+ * the head a person approved.
+ *
+ * The hook denies anything else (a hook's deny wins over an allow rule) and
+ * tells the agent the exact form; a person runs anything else.
+ *
+ * The allow rule alone did not get an Auto mode session past Auto mode's
+ * classifier, so when the whole Bash command is one exact merge call, or one
+ * exact queue call, and nothing else, the hook also returns an explicit
+ * `allow` decision. It never allows a compound command, even one whose only
+ * `gh api -X PUT` call is an exact form, because an allow covers every part of
+ * the command; such a command gets no decision and the permission rules decide.
+ * Whether a hook's allow gets past the classifier is not yet known.
+ * See docs/engineering/git-workflow.md#merge-timing.
+ */
 
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import {
+  allow,
+  deny,
+  type HookDecision,
+  HookStreams,
+  pass,
+  readHookJson,
+  runHook,
+} from '@pathableai/tooling/claude-code-hook'
+// Sub-path imports: a hook starts on every Bash call, and loading the `effect`
+// barrel adds to that start-up time.
+import * as Effect from 'effect/Effect'
+import * as Option from 'effect/Option'
+import * as Schema from 'effect/Schema'
 
 /** The allow rule in `.claude/settings.json` that this hook narrows. */
 export const MERGE_ALLOW_RULE =
@@ -106,19 +119,44 @@ const STARTS = /(?:^|&&|\|\||;|(?<!\\)\n)[ \t]*$/
 /** The GitHub MCP merge tool that this hook narrows. */
 export const MCP_MERGE_TOOL = 'mcp__github__merge_pull_request'
 
+// Claude Code sends more than this, and the hook decides on any JSON value, so
+// every field is optional and unchecked, and whatever is not an object reads as
+// an empty one.
+const Payload = Schema.Struct({
+  tool_name: Schema.optionalKey(Schema.Unknown),
+  tool_input: Schema.optionalKey(Schema.Unknown),
+})
+const BashInput = Schema.Struct({
+  command: Schema.optionalKey(Schema.Unknown),
+})
+const McpMergeInput = Schema.Struct({
+  owner: Schema.optionalKey(Schema.Unknown),
+  repo: Schema.optionalKey(Schema.Unknown),
+  merge_method: Schema.optionalKey(Schema.Unknown),
+})
+
+const decodePayload = Schema.decodeUnknownOption(Payload)
+const decodeBashInput = Schema.decodeUnknownOption(BashInput)
+const decodeMcpMergeInput = Schema.decodeUnknownOption(McpMergeInput)
+
+// Any JSON value counts as the text it converts to, an object included.
+const asText = (value: unknown): string => String(value)
+
 /**
- * The reason to deny a GitHub MCP merge call, or `undefined` when it names
- * this repository and a squash merge.
- * @param {Record<string, unknown> | undefined} input
- * @returns {string | undefined}
+ * The reason to deny a GitHub MCP merge call with the tool input `input`, or
+ * `undefined` when it names this repository and a squash merge.
  */
-export function mcpMergeDenial(input) {
-  const owner = String(input?.owner ?? '').toLowerCase()
-  const repo = String(input?.repo ?? '').toLowerCase()
+export function mcpMergeDenial(input: unknown): string | undefined {
+  const fields: typeof McpMergeInput.Type = Option.getOrElse(
+    decodeMcpMergeInput(input),
+    () => ({}),
+  )
+  const owner = asText(fields.owner ?? '').toLowerCase()
+  const repo = asText(fields.repo ?? '').toLowerCase()
   if (
     owner === 'pathableai-org' &&
     repo === 'styles' &&
-    input?.merge_method === 'squash'
+    fields.merge_method === 'squash'
   )
     return undefined
   return `${MCP_MERGE_TOOL} is allowed without a prompt only with owner PathableAI-org, repo styles and merge_method squash. Use those, or ask a person to merge.`
@@ -140,11 +178,9 @@ const QUEUE_DENIAL = [
  * The reason to deny a Bash command, or `undefined` when every
  * `gh api -X PUT` call in it that either allow rule could match is the exact
  * merge form or the exact merge-queue form.
- * @param {string} command
- * @returns {string | undefined}
  */
-export function mergeCommandDenial(command) {
-  const text = String(command ?? '')
+export function mergeCommandDenial(command: unknown): string | undefined {
+  const text = asText(command ?? '')
   const lower = text.toLowerCase()
   const prefix = PREFIX.toLowerCase()
   for (
@@ -170,22 +206,16 @@ export function mergeCommandDenial(command) {
   return undefined
 }
 
-/**
- * Whether a Bash command is exactly one allowed merge call and nothing else.
- * @param {unknown} command
- * @returns {boolean}
- */
-export function isExactMergeCommand(command) {
+/** Whether a Bash command is exactly one allowed merge call and nothing else. */
+export function isExactMergeCommand(command: unknown): boolean {
   return typeof command === 'string' && EXACT.test(command)
 }
 
 /**
  * Whether a Bash command is exactly one allowed merge-queue call and nothing
  * else.
- * @param {unknown} command
- * @returns {boolean}
  */
-export function isExactQueueCommand(command) {
+export function isExactQueueCommand(command: unknown): boolean {
   return typeof command === 'string' && QUEUE_EXACT.test(command)
 }
 
@@ -195,50 +225,54 @@ export const ALLOW_REASON = `The command is exactly ${MERGE_COMMAND}, with a 40-
 /** The reason the hook gives with its allow decision for the queue request. */
 export const QUEUE_ALLOW_REASON = `The command is exactly ${QUEUE_COMMAND} and nothing else, which ${QUEUE_ALLOW_RULE} in .claude/settings.json allows. This request cannot pin the head SHA, so the agent must first check that the pull request's head on GitHub equals the SHA the approval covers, and enqueues only a pull request that docs/engineering/git-workflow.md#merge-timing lets it merge.`
 
-/**
- * The hook's stdout for a PreToolUse payload, or `undefined` to leave the
- * decision to the permission rules.
- * @param {{ tool_name?: string, tool_input?: { command?: unknown } }} payload
- */
-export function hookOutput(payload) {
-  let reason
-  if (payload?.tool_name === 'Bash') {
-    const command = payload?.tool_input?.command
+/** What the hook decides about the hook input `json`. */
+function evaluate(json: unknown): HookDecision {
+  const payload: typeof Payload.Type = Option.getOrElse(
+    decodePayload(json),
+    () => ({}),
+  )
+  let reason: string | undefined
+  if (payload.tool_name === 'Bash') {
+    const { command }: typeof BashInput.Type = Option.getOrElse(
+      decodeBashInput(payload.tool_input),
+      () => ({}),
+    )
     reason = mergeCommandDenial(command)
     if (reason === undefined && isExactMergeCommand(command))
-      return decision('allow', ALLOW_REASON)
+      return allow(ALLOW_REASON)
     if (reason === undefined && isExactQueueCommand(command))
-      return decision('allow', QUEUE_ALLOW_REASON)
-  } else if (payload?.tool_name === MCP_MERGE_TOOL)
-    reason = mcpMergeDenial(payload?.tool_input)
-  if (reason === undefined) return undefined
-  return decision('deny', reason)
+      return allow(QUEUE_ALLOW_REASON)
+  } else if (payload.tool_name === MCP_MERGE_TOOL)
+    reason = mcpMergeDenial(payload.tool_input)
+  return reason === undefined ? pass : deny(reason)
 }
 
 /**
- * @param {'allow' | 'deny'} permissionDecision
- * @param {string} permissionDecisionReason
+ * The hook's answer to a PreToolUse payload, in the shape Claude Code reads, or
+ * `undefined` to leave the decision to the permission rules.
+ *
+ * @internal
  */
-function decision(permissionDecision, permissionDecisionReason) {
+export function hookOutput(payload: unknown) {
+  const decision = evaluate(payload)
+  if (decision._tag !== 'Allow' && decision._tag !== 'Deny') return undefined
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
-      permissionDecision,
-      permissionDecisionReason,
+      permissionDecision: decision._tag === 'Allow' ? 'allow' : 'deny',
+      permissionDecisionReason: decision.reason,
     },
   }
 }
 
-function main() {
-  let payload
-  try {
-    payload = JSON.parse(readFileSync(0, 'utf8'))
-  } catch {
-    // Unreadable input: leave the decision to the permission rules.
-    return
-  }
-  const output = hookOutput(payload)
-  if (output) process.stdout.write(`${JSON.stringify(output)}\n`)
-}
+const decide = readHookJson.pipe(
+  Effect.map((json) => evaluate(json)),
+  // Unreadable input: leave the decision to the permission rules.
+  Effect.catchTag('HookInputInvalidJson', () => Effect.succeed(pass)),
+)
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+/** Answers the hook input `input` on this process's streams and exit code. */
+export const run = (input: string): Promise<void> =>
+  Effect.runPromise(
+    runHook(decide).pipe(Effect.provide(HookStreams.layer(input))),
+  )
