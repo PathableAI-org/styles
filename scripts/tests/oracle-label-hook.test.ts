@@ -118,7 +118,7 @@ const LABEL = ['oracle', 'approved'].join('-')
 const DENIED = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Only a person may add the \`${LABEL}\` label. Ask a person to add it after reviewing the oracle change (.agents/guardrails.md). When the command only mentions the label in prose (a pull request or issue body, a comment), put that text in a file and pass it with \`-F body=@<file>\`."}}\n`
 
 describe('the hook program', () => {
-  it.each([
+  it.each<[name: string, input: string, stdout: string]>([
     [
       'denies a gh command that adds the label',
       JSON.stringify({
@@ -144,6 +144,14 @@ describe('the hook program', () => {
       '',
     ],
     ['says nothing on input that is not JSON', 'not json', ''],
+    // Depths where a recursive walk overflowed the stack and crashed, letting
+    // the call through. The text is built by hand because `JSON.stringify`
+    // recurses too.
+    ...[3700, 10_000].map((depth): [string, string, string] => [
+      `denies a GitHub MCP call with the label nested ${depth} arrays deep`,
+      `{"tool_name":"mcp__github__issue_write","tool_input":{"labels":${'['.repeat(depth)}"${LABEL}"${']'.repeat(depth)}}}`,
+      DENIED,
+    ]),
   ])('%s, and exits 0', (_name, input, stdout) => {
     const result = spawnSync(process.execPath, [hookPath], {
       input,

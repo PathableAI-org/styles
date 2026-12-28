@@ -77,10 +77,19 @@ export function bashDenial(command: unknown): string | undefined {
   return undefined
 }
 
-const namesLabel = (value: unknown): boolean =>
-  Array.isArray(value)
-    ? value.some(namesLabel)
-    : typeof value === 'string' && NAMES_LABEL.test(value)
+// Whether `value` is a string naming the label, or an array that holds one at
+// any depth. It walks with its own stack rather than recursing, so no nesting
+// depth can overflow the call stack and crash the hook, which would let the
+// call through.
+const namesLabel = (value: unknown): boolean => {
+  const pending: Array<unknown> = [value]
+  while (pending.length > 0) {
+    const next = pending.pop()
+    if (Array.isArray(next)) pending.push(...(next as Array<unknown>))
+    else if (typeof next === 'string' && NAMES_LABEL.test(next)) return true
+  }
+  return false
+}
 
 /** The reason to deny a GitHub MCP tool call, or `undefined`. */
 export function mcpDenial(tool: string, input: unknown): string | undefined {
