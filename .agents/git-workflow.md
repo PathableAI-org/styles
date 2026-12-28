@@ -117,7 +117,7 @@ Work is **High** when any of these holds:
 | Changes keyboard, focus or ARIA behaviour of an interactive component (focus trapping, Escape handling, roving focus, `aria-*` state, `inert`)                                | Component source in `packages/react/src/components/`, and the interaction stories that cover it                                                                                                                                                                                                                                                                                         |
 | Changes a package's consumer agent guidance contract: removes or reverses advice, or changes required imports, entry points, theming or server/client boundaries it describes | Source pages in `components/` that build `packages/styles/components/`, including `components/entry-point.md`, the source of the styles guidance entry point `packages/styles/components/SKILL.md` (built, not committed), or the React guidance sources `components/react/` and the React examples in `fixtures/`, which build `packages/react/agent-guidance/` (built, not committed) |
 | Needs a major changeset                                                                                                                                                       | The `.changeset/*.md` file in the pull request                                                                                                                                                                                                                                                                                                                                          |
-| Changes a [guardrail path](#guardrail-paths)                                                                                                                                  | The changed paths, against `guardrailPaths` in `scripts/guardrail-paths.mjs`                                                                                                                                                                                                                                                                                                            |
+| Changes a [guardrail path](#guardrail-paths)                                                                                                                                  | The changed paths, against `guardrailPaths` in `scripts/guardrail-paths.ts`                                                                                                                                                                                                                                                                                                             |
 | Changes how a check runs or what it accepts: a `check*`, `lint*` or `test*` script in a `package.json`, or what such a script runs other than the tests                       | Scripts, harnesses and configuration such as `scripts/check-agent-guidance.mjs`, `packages/styles/scripts/lint-tokens.mjs`, `packages/styles/scripts/check-component-pages.mjs`, `packages/styles/scripts/check-packed-css.mjs`, `harness/axe.mjs`, the Storybook `test-runner.js` files or `packages/react/vitest.config.ts`                                                           |
 
 One exception: removing or renaming a class defined in the styles internal
@@ -481,7 +481,7 @@ No agent merges or enqueues past any of these, whatever approval it holds:
 
 Changing any of these makes work High ([Triggers](#triggers)), so the pull
 request needs a person. The list in code is `guardrailPaths` in
-`scripts/guardrail-paths.mjs`, which `.github/CODEOWNERS` mirrors. A change
+`scripts/guardrail-paths.ts`, which `.github/CODEOWNERS` mirrors. A change
 to the list changes `.github/CODEOWNERS` in the same pull request, so that
 its entries record the owner of every guardrail path. GitHub does not enforce
 review from them, because required code-owner review is off:
@@ -491,7 +491,7 @@ review from them, because required code-owner review is off:
   commitlint configuration, `scripts/accessibility-exceptions.mjs` and any
   `tsconfig*.json`
 - `.github/`, `renovate.json5` and `.changeset/config.json`
-- `scripts/guardrail-write.mjs` and `scripts/guardrail-paths.mjs`
+- `scripts/guardrail-write.ts` and `scripts/guardrail-paths.ts`
 - the root `package.json` and the pnpm workspace configuration `pnpm-workspace.yaml`
 - every `AGENTS.md` and `CLAUDE.md`, and `docs/engineering/`
 - the behaviour oracle, listed once in

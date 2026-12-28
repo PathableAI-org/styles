@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node'
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Effect, FileSystem, Layer, Ref } from 'effect'
-import type { ChildProcess } from 'effect/process'
+import { Effect, Fiber, FileSystem, Layer, Ref, Stream } from 'effect'
+import { type ChildProcess, ChildProcessSpawner } from 'effect/process'
+import { TestClock } from 'effect/testing'
 import { Git } from './git.ts'
 import { testSpawner } from './process.ts'
 
@@ -10,6 +11,12 @@ const responses = {
   'ls-files': 'a.txt\r\nb c.txt\n',
   status: '',
   'show nope': { exitCode: 128, stderr: 'fatal: bad object nope\n' },
+  'merge-tree': { exitCode: 1, stderr: 'conflict\n', stdout: 'tree123\n' },
+  'cat-file blob x': {
+    exitCode: 0,
+    stderr: '',
+    stdout: new Uint8Array([0xef, 0xbb, 0xbf, 0x00, 0xff]),
+  },
 }
 
 describe('Git', () => {
@@ -51,6 +58,28 @@ describe('Git', () => {
       }),
     )
 
+    it.effect('captures stdout as the bytes git wrote', () =>
+      Effect.gen(function* () {
+        const git = yield* Git
+        const result = yield* git.capture('/repo', ['cat-file', 'blob', 'x'])
+        assert.deepStrictEqual(
+          [...result.stdout],
+          [0xef, 0xbb, 0xbf, 0x00, 0xff],
+        )
+        assert.strictEqual(result.exitCode, 0)
+      }),
+    )
+
+    it.effect('captures stdout and the exit code of a failed command', () =>
+      Effect.gen(function* () {
+        const git = yield* Git
+        const result = yield* git.capture('/repo', ['merge-tree'])
+        assert.strictEqual(result.exitCode, 1)
+        assert.strictEqual(result.stderr, 'conflict\n')
+        assert.strictEqual(new TextDecoder().decode(result.stdout), 'tree123\n')
+      }),
+    )
+
     it.effect('fails when git cannot be run', () =>
       Effect.gen(function* () {
         const git = yield* Git
@@ -81,6 +110,78 @@ describe('Git', () => {
         [['git', ['status'], '/somewhere']],
       )
     }),
+  )
+
+  it.effect('writes the input to stdin and otherwise does not read it', () =>
+    Effect.gen(function* () {
+      const seen = yield* Ref.make<ReadonlyArray<ChildProcess.StandardCommand>>(
+        [],
+      )
+      const spawner = testSpawner('git', { status: '' }, (command) =>
+        Ref.update(seen, (all) => [...all, command]),
+      )
+      yield* Git.use((git) =>
+        Effect.all([
+          git.capture('/somewhere', ['status'], { input: '^abc\n' }),
+          git.capture('/somewhere', ['status']),
+        ]),
+      ).pipe(Effect.provide(Git.layerNoDeps.pipe(Layer.provide(spawner))))
+      const [withInput, without] = (yield* Ref.get(seen)).map(
+        (command) => command.options.stdin,
+      )
+      assert.isTrue(Stream.isStream(withInput))
+      if (Stream.isStream(withInput)) {
+        const written = yield* (withInput as Stream.Stream<Uint8Array>).pipe(
+          Stream.decodeText(),
+          Stream.mkString,
+        )
+        assert.strictEqual(written, '^abc\n')
+      }
+      assert.strictEqual(without, 'ignore')
+    }),
+  )
+
+  it.effect('fails with a tagged error when git outlives the timeout', () =>
+    Effect.gen(function* () {
+      const hanging = Layer.succeed(
+        ChildProcessSpawner.ChildProcessSpawner,
+        ChildProcessSpawner.make(() => Effect.never),
+      )
+      const fiber = yield* Git.use((git) =>
+        git.capture('/somewhere', ['status'], { timeout: '5 seconds' }),
+      ).pipe(
+        Effect.provide(Git.layerNoDeps.pipe(Layer.provide(hanging))),
+        Effect.flip,
+        Effect.forkChild,
+      )
+      yield* TestClock.adjust('5 seconds')
+      const error = yield* Fiber.join(fiber)
+      assert.strictEqual(error._tag, 'GitTimeoutError')
+      assert.strictEqual(error.cwd, '/somewhere')
+    }),
+  )
+
+  it.effect('passes input to a real git', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const directory = yield* fs.makeTempDirectoryScoped()
+      const git = yield* Git
+      yield* git.run(directory, ['init', '--quiet'])
+      const result = yield* git.capture(directory, ['hash-object', '--stdin'], {
+        input: 'synthetic\n',
+      })
+      const empty = yield* git.capture(directory, ['hash-object', '--stdin'], {
+        input: '',
+      })
+      assert.strictEqual(
+        new TextDecoder().decode(result.stdout),
+        'e92ead713f6b33ce110428338b2ebb19147b4eef\n',
+      )
+      assert.strictEqual(
+        new TextDecoder().decode(empty.stdout),
+        'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\n',
+      )
+    }).pipe(Effect.provide([Git.layer, NodeServices.layer])),
   )
 
   it.effect('unsets the variables that would choose another repository', () =>

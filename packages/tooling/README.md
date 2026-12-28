@@ -28,14 +28,22 @@ The `Git` service runs `git` in a directory you pass in.
 
 - `run(cwd, args)` returns stdout unchanged.
 - `lines(cwd, args)` returns stdout split into lines.
+- `capture(cwd, args, { input, timeout })` returns stdout as bytes, stderr and
+  the exit code; a code other than 0 is not a failure. `input` is written to
+  stdin, and without it stdin is not read. A command still running after
+  `timeout` is stopped and fails with `GitTimeoutError`.
 
 The directory alone decides the repository: `GIT_DIR`, `GIT_WORK_TREE`,
 `GIT_COMMON_DIR`, `GIT_INDEX_FILE` and `GIT_OBJECT_DIRECTORY` are not passed on,
 even inside a Git hook.
 
 A failure is `GitProcessError` when `git` cannot be run and `GitCommandError`,
-with the exit code and stderr, when it exits with a code other than 0.
-`Git.layer` runs the installed `git`, `Git.layerTest(responses)` answers from a
+with the exit code and stderr, when `run` or `lines` sees a code other than 0.
+`Git.layer` runs the installed `git` through its own small spawner on
+`node:child_process`, so a hook does not load `@effect/platform-node`. That
+spawner runs one command with piped output, whose stdin is a stream or else
+empty, and fails anything else with a `BadArgument` `PlatformError`.
+`Git.layerTest(responses)` answers from a
 map of space-joined arguments to stdout or a failed exit, and `Git.layerNoDeps`
 uses the `ChildProcessSpawner` you provide.
 

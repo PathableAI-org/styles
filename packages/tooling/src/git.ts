@@ -1,9 +1,22 @@
 /** Runs the `git` command in a directory the caller chooses. */
 
-import { NodeServices } from '@effect/platform-node'
-import { Context, Effect, Layer, Schema } from 'effect'
-import { ChildProcess, ChildProcessSpawner } from 'effect/process'
-import { runToExit, testSpawner, type TestResponse } from './process.ts'
+// Sub-path imports only: the hook that uses `Git` starts on every Bash call,
+// and loading the barrels adds to that start-up time.
+import * as Context from 'effect/Context'
+import type * as Duration from 'effect/Duration'
+import * as Effect from 'effect/Effect'
+import * as Layer from 'effect/Layer'
+import * as ChildProcess from 'effect/process/ChildProcess'
+import * as ChildProcessSpawner from 'effect/process/ChildProcessSpawner'
+import * as Schema from 'effect/Schema'
+import * as Stream from 'effect/Stream'
+import { nodeSpawnerLayer } from './node-spawner.ts'
+import {
+  runToExit,
+  runToExitBytes,
+  testSpawner,
+  type TestResponse,
+} from './process.ts'
 
 const command = (args: ReadonlyArray<string>) => ['git', ...args].join(' ')
 
@@ -36,7 +49,35 @@ export class GitCommandError extends Schema.TaggedError<GitCommandError>()(
   }
 }
 
+/** `git` had not ended within the time `capture` allows, and was stopped. */
+export class GitTimeoutError extends Schema.TaggedError<GitTimeoutError>()(
+  'GitTimeoutError',
+  {
+    cwd: Schema.String,
+    args: Schema.Array(Schema.String),
+  },
+) {
+  override get message(): string {
+    return `\`${command(this.args)}\` in ${this.cwd} timed out`
+  }
+}
+
 export type GitError = GitProcessError | GitCommandError
+
+/** How `capture` runs a command. */
+export interface GitCaptureOptions {
+  /** Written to stdin, which is then closed. Without it stdin is not read. */
+  readonly input?: string
+  /** How long `git` may run before it is stopped. */
+  readonly timeout?: Duration.Input
+}
+
+/** What a command wrote and the code it exited with. */
+export interface GitCapture {
+  readonly stdout: Uint8Array
+  readonly stderr: string
+  readonly exitCode: number
+}
 
 /** What a test layer answers a command with. */
 export type GitTestResponse = TestResponse
@@ -63,6 +104,15 @@ export class Git extends Context.Service<
       cwd: string,
       args: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>, GitError>
+    /**
+     * Runs `git` and returns stdout as bytes with the exit code. A code other
+     * than 0 is not a failure.
+     */
+    readonly capture: (
+      cwd: string,
+      args: ReadonlyArray<string>,
+      options?: GitCaptureOptions,
+    ) => Effect.Effect<GitCapture, GitProcessError | GitTimeoutError>
   }
 >()('@pathableai/tooling/Git') {
   /** Runs `git` through whichever `ChildProcessSpawner` the caller provides. */
@@ -100,14 +150,40 @@ export class Git extends Context.Service<
         return split.at(-1) === '' ? split.slice(0, -1) : split
       })
 
-      return Git.of({ run, lines })
+      const capture = Effect.fn('Git.capture')(function* (
+        cwd: string,
+        args: ReadonlyArray<string>,
+        options: GitCaptureOptions = {},
+      ) {
+        const { input, timeout } = options
+        const ran = runToExitBytes(
+          spawner,
+          ChildProcess.make('git', args, {
+            cwd,
+            env: unsetRepositoryVariables,
+            extendEnv: true,
+            stdin:
+              input === undefined
+                ? 'ignore'
+                : Stream.succeed(new TextEncoder().encode(input)),
+          }),
+        ).pipe(
+          Effect.mapError((cause) => new GitProcessError({ cwd, args, cause })),
+        )
+        return yield* timeout === undefined
+          ? ran
+          : Effect.timeoutOrElse(ran, {
+              duration: timeout,
+              orElse: () => Effect.fail(new GitTimeoutError({ cwd, args })),
+            })
+      })
+
+      return Git.of({ run, lines, capture })
     }),
   )
 
   /** Runs the installed `git`. */
-  static readonly layer = Git.layerNoDeps.pipe(
-    Layer.provide(NodeServices.layer),
-  )
+  static readonly layer = Git.layerNoDeps.pipe(Layer.provide(nodeSpawnerLayer))
 
   /**
    * Answers only the given commands, keyed by their arguments joined with

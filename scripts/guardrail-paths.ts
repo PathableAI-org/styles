@@ -1,6 +1,6 @@
 /**
  * The guardrail paths and the matcher for them: files whose change waits for a person, whatever the tier
- * (docs/engineering/git-workflow.md#guardrail-changes). scripts/guardrail-write.mjs and .github/CODEOWNERS use this
+ * (docs/engineering/git-workflow.md#guardrail-changes). scripts/guardrail-write.ts and .github/CODEOWNERS use this
  * one list; keep CODEOWNERS in step with it.
  */
 
@@ -14,7 +14,7 @@ import {
  * characters within one path segment. The behaviour oracle paths come from `@pathableai/behaviour-harness/oracle`, the
  * one list, and the oracle guard's own files are listed here.
  */
-export const guardrailPaths = [
+export const guardrailPaths: ReadonlyArray<string> = [
   ...oraclePaths.map(({ pattern }) => pattern),
   'packages/behaviour-harness/oracle.mjs',
   'packages/behaviour-harness/oracle-guard.mjs',
@@ -39,8 +39,8 @@ export const guardrailPaths = [
   '.github/',
   'renovate.json5',
   '.changeset/config.json',
-  'scripts/guardrail-write.mjs',
-  'scripts/guardrail-paths.mjs',
+  'scripts/guardrail-write.ts',
+  'scripts/guardrail-paths.ts',
   'package.json',
   'pnpm-workspace.yaml',
   '**/AGENTS.md',

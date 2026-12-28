@@ -6,8 +6,8 @@
 # and docs/testing/behaviour-specifications.md.
 #
 # This block mirrors every pattern in `guardrailPaths` in
-# scripts/guardrail-paths.mjs, which includes the behaviour oracle paths from
-# packages/behaviour-harness/oracle.mjs. scripts/tests/guardrail-codeowners.test.mjs
+# scripts/guardrail-paths.ts, which includes the behaviour oracle paths from
+# packages/behaviour-harness/oracle.mjs. scripts/tests/guardrail-codeowners.test.ts
 # fails when a pattern has no entry here.
 
 /components/pages/*.feature @j-shilling
@@ -45,8 +45,8 @@
 /.github/ @j-shilling
 /renovate.json5 @j-shilling
 /.changeset/config.json @j-shilling
-/scripts/guardrail-write.mjs @j-shilling
-/scripts/guardrail-paths.mjs @j-shilling
+/scripts/guardrail-write.ts @j-shilling
+/scripts/guardrail-paths.ts @j-shilling
 /package.json @j-shilling
 /pnpm-workspace.yaml @j-shilling
 **/AGENTS.md @j-shilling

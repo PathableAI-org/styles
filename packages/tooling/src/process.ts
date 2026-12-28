@@ -1,7 +1,14 @@
 /** Running a child process to completion, and its test double. */
 
-import { Effect, Layer, PlatformError, Predicate, Sink, Stream } from 'effect'
-import { type ChildProcess, ChildProcessSpawner } from 'effect/process'
+// Sub-path imports only, as `git.ts` explains.
+import * as Effect from 'effect/Effect'
+import * as Layer from 'effect/Layer'
+import * as PlatformError from 'effect/PlatformError'
+import * as Predicate from 'effect/Predicate'
+import type * as ChildProcess from 'effect/process/ChildProcess'
+import * as ChildProcessSpawner from 'effect/process/ChildProcessSpawner'
+import * as Sink from 'effect/Sink'
+import * as Stream from 'effect/Stream'
 
 /**
  * What a test spawner answers a command with: its stdout, or a failed exit.
@@ -11,25 +18,40 @@ export type TestResponse =
   | {
       readonly exitCode: number
       readonly stderr: string
-      readonly stdout?: string
+      readonly stdout?: string | Uint8Array
     }
 
 const text = <E>(stream: Stream.Stream<Uint8Array, E>) =>
   stream.pipe(Stream.decodeText(), Stream.mkString)
 
-/** Runs `command` and collects its output, whatever its exit code. */
-export const runToExit = Effect.fnUntraced(function* (
+const bytes = <E>(stream: Stream.Stream<Uint8Array, E>) =>
+  stream.pipe(
+    Stream.runCollect,
+    Effect.map((chunks) => Buffer.concat(chunks)),
+  )
+
+/** Like `runToExit`, with stdout as the bytes `command` wrote. */
+export const runToExitBytes = Effect.fnUntraced(function* (
   spawner: ChildProcessSpawner.ChildProcessSpawner['Service'],
   command: ChildProcess.Command,
 ) {
   const handle = yield* spawner.spawn(command)
   // Both pipes are read at once so that a full one cannot block the process.
   const [stdout, stderr, exitCode] = yield* Effect.all(
-    [text(handle.stdout), text(handle.stderr), handle.exitCode],
+    [bytes(handle.stdout), text(handle.stderr), handle.exitCode],
     { concurrency: 'unbounded' },
   )
   return { stdout, stderr, exitCode }
 }, Effect.scoped)
+
+/** Runs `command` and collects its output, whatever its exit code. */
+export const runToExit = Effect.fnUntraced(function* (
+  spawner: ChildProcessSpawner.ChildProcessSpawner['Service'],
+  command: ChildProcess.Command,
+) {
+  const result = yield* runToExitBytes(spawner, command)
+  return { ...result, stdout: yield* text(Stream.succeed(result.stdout)) }
+})
 
 /**
  * Starts no process: answers the arguments of `program`, joined with spaces,
@@ -70,8 +92,10 @@ export const testSpawner = (
           ? { exitCode: 0, stdout: response, stderr: '' }
           : { stdout: '', ...response }
       const code = ChildProcessSpawner.ExitCode(result.exitCode)
-      const encode = (value: string) =>
-        Stream.succeed(new TextEncoder().encode(value))
+      const encode = (value: string | Uint8Array) =>
+        Stream.succeed(
+          typeof value === 'string' ? new TextEncoder().encode(value) : value,
+        )
       return Effect.as(
         seen,
         ChildProcessSpawner.makeHandle({
@@ -83,7 +107,7 @@ export const testSpawner = (
           stdin: Sink.drain,
           stdout: encode(result.stdout),
           stderr: encode(result.stderr),
-          all: encode(result.stdout + result.stderr),
+          all: Stream.concat(encode(result.stdout), encode(result.stderr)),
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           unref: Effect.succeed(Effect.void),

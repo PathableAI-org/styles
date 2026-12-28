@@ -25,17 +25,17 @@ Its Vitest tests run with `pnpm test:tooling`.
 Editing check configuration asks a human first: ESLint, stylelint,
 markdownlint, Prettier, lint-staged, Husky and commitlint configuration,
 `scripts/accessibility-exceptions.mjs`, any `tsconfig*.json`, GitHub
-workflows, the hook itself, `scripts/guardrail-paths.mjs` and
+workflows, the hook itself, `scripts/guardrail-paths.ts` and
 `.claude/settings.json`. The `Edit(...)` rules cover the `Write` and
 `MultiEdit` tools too.
 
 ## Shell writes to guardrail paths
 
 A hook on `Bash`,
-[`scripts/claude/guardrail-write-hook.mjs`](../scripts/claude/guardrail-write-hook.mjs)
-(logic in `scripts/guardrail-write.mjs`), catches shell writes to the
+[`scripts/claude/guardrail-write-hook.ts`](../scripts/claude/guardrail-write-hook.ts)
+(logic in `scripts/guardrail-write.ts`), catches shell writes to the
 [guardrail paths](git-workflow.md#guardrail-paths) listed in
-[`scripts/guardrail-paths.mjs`](../scripts/guardrail-paths.mjs), which are
+[`scripts/guardrail-paths.ts`](../scripts/guardrail-paths.ts), which are
 wider than the `Edit(...)` rules above. Before a command runs (`PreToolUse`),
 it asks a person when the command names a guardrail path, or for deletes and
 copies a directory holding one, together with a redirection, `tee`, `sed -i`,
@@ -70,9 +70,10 @@ so); a rebase, cherry-pick or revert that changes a guardrail file is reported;
 and the after-check does not see what a background command writes once it has
 started.
 
-The hook fails closed: it loads its decision module in a `try`, because the
-guardrail list reaches `@pathableai/behaviour-harness/oracle` by package name
-and a checkout without `pnpm install` cannot resolve it. When loading fails, it
+The hook fails closed: it loads its decision module through
+`scripts/claude/hook-entry.ts`, because the guardrail list reaches
+`@pathableai/behaviour-harness/oracle` by package name and a checkout without
+`pnpm install` cannot resolve it. When loading fails, it
 asks a person before every command and, after one, tells the agent to stop and
 ask, in both cases saying the check could not run and to run `pnpm install`.
 

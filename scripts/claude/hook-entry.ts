@@ -20,6 +20,11 @@ interface HookProgram {
     readonly run: (input: string) => Promise<void>
   }>
   readonly messages?: FailClosedMessages
+  /**
+   * For a hook that crashes on input that is not JSON: such input ends the
+   * program with exit code 1 before anything is loaded.
+   */
+  readonly requireJson?: boolean
 }
 
 const defaultMessages = (name: string): FailClosedMessages => ({
@@ -85,8 +90,10 @@ export async function runHookEntry({
   name,
   load,
   messages = defaultMessages(name),
+  requireJson = false,
 }: HookProgram): Promise<void> {
   const input = await readStdin()
+  if (requireJson) JSON.parse(input)
   let hook
   try {
     hook = await load()
