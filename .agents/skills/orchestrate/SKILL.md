@@ -16,10 +16,10 @@ Read the lead's rules in [`.agents/orchestration.md`](../../orchestration.md)
 and the tier and merge rules in [`.agents/git-workflow.md`](../../git-workflow.md)
 first. The delivery issue owns the accepted outcome, scope, contract impact,
 claims and implementation approach. The shared skill owns the loop: the
-round's steps, delegation, the stop points, the common request fields, the
-findings format, the Evidence section, when to resume an implementer and each
-role's model and effort. `.agents/orchestration.md` holds only the styles
-additions to those, and how to file defects.
+round's steps, delegation, the stop points, the findings format, the Evidence
+section, when to resume an implementer and each role's model and effort. The
+plugin's role skills own each role's request fields. `.agents/orchestration.md`
+holds only the styles additions to those, and how to file defects.
 
 ## Start
 
@@ -91,7 +91,7 @@ Follow the shared skill's Round. These are the styles additions to its steps:
 
 ## Requests
 
-The shared skill's request fields, plus:
+The fields each role skill defines, plus:
 
 - **Visual reviewer**: `capture: <manifest path>` and, from round 2,
   `previous capture: <path to the previous round's manifest, or none>`.
