@@ -28,6 +28,7 @@ import {
   pass,
   readHookJson,
   runHook,
+  toHookOutput,
 } from '@pathableai/tooling/claude-code-hook'
 // Sub-path imports: a hook starts on every Bash call, and loading the `effect`
 // barrel adds to that start-up time.
@@ -64,7 +65,9 @@ const decodeToolInput = Schema.decodeUnknownOption(ToolInput)
 const readToolInput = (input: unknown): typeof ToolInput.Type =>
   Option.getOrElse(decodeToolInput(input), () => ({}))
 
-// Any JSON value counts as the text it converts to, an object included.
+// Converts any JSON value with `String()`, as the old hook did, objects
+// included. An object whose `toString` is not a function makes it throw, as it
+// did before.
 const asText = (value: unknown): string => String(value)
 
 /** The reason to deny a Bash command, or `undefined`. */
@@ -102,6 +105,20 @@ function evaluate(json: unknown): HookDecision {
   return reason === undefined ? pass : deny(reason)
 }
 
+const decodeAnswer = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      hookSpecificOutput: Schema.Struct({
+        hookEventName: Schema.Literal('PreToolUse'),
+        permissionDecision: Schema.Literal('deny'),
+        permissionDecisionReason: Schema.String,
+      }),
+    }),
+  ),
+  // A key this schema does not name fails the decode instead of being dropped.
+  { onExcessProperty: 'error' },
+)
+
 /**
  * The hook's answer to a PreToolUse payload, in the shape Claude Code reads, or
  * `undefined` to leave the decision to the permission rules.
@@ -109,15 +126,8 @@ function evaluate(json: unknown): HookDecision {
  * @internal
  */
 export function hookOutput(payload: unknown) {
-  const decision = evaluate(payload)
-  if (decision._tag !== 'Deny') return undefined
-  return {
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: decision.reason,
-    },
-  }
+  const { stdout } = toHookOutput(evaluate(payload))
+  return stdout === '' ? undefined : decodeAnswer(stdout)
 }
 
 const decide = readHookJson.pipe(

@@ -111,6 +111,50 @@ describe('oracle-approved label hook', () => {
   })
 })
 
+const hookPath = fileURLToPath(
+  new URL('../claude/oracle-label-hook.ts', import.meta.url),
+)
+const LABEL = ['oracle', 'approved'].join('-')
+const DENIED = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Only a person may add the \`${LABEL}\` label. Ask a person to add it after reviewing the oracle change (.agents/guardrails.md). When the command only mentions the label in prose (a pull request or issue body, a comment), put that text in a file and pass it with \`-F body=@<file>\`."}}\n`
+
+describe('the hook program', () => {
+  it.each([
+    [
+      'denies a gh command that adds the label',
+      JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: { command: `gh pr edit 5 --add-label ${LABEL}` },
+      }),
+      DENIED,
+    ],
+    [
+      'denies a GitHub MCP call that adds the label',
+      JSON.stringify({
+        tool_name: 'mcp__github__issue_write',
+        tool_input: { labels: [LABEL] },
+      }),
+      DENIED,
+    ],
+    [
+      'says nothing about a plain grep for the label',
+      JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: { command: `grep ${LABEL} file` },
+      }),
+      '',
+    ],
+    ['says nothing on input that is not JSON', 'not json', ''],
+  ])('%s, and exits 0', (_name, input, stdout) => {
+    const result = spawnSync(process.execPath, [hookPath], {
+      input,
+      encoding: 'utf8',
+    })
+    assert.strictEqual(result.stdout, stdout)
+    assert.strictEqual(result.stderr, '')
+    assert.strictEqual(result.status, 0)
+  })
+})
+
 const AskOutput = Schema.fromJsonString(
   Schema.Struct({
     hookSpecificOutput: Schema.Struct({
