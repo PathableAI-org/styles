@@ -173,7 +173,10 @@ describe('Git', () => {
       const empty = yield* git.capture(directory, ['hash-object', '--stdin'], {
         input: '',
       })
-      assert.match(new TextDecoder().decode(result.stdout), /^[0-9a-f]+\n$/u)
+      assert.strictEqual(
+        new TextDecoder().decode(result.stdout),
+        'e92ead713f6b33ce110428338b2ebb19147b4eef\n',
+      )
       assert.strictEqual(
         new TextDecoder().decode(empty.stdout),
         'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\n',

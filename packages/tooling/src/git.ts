@@ -1,7 +1,7 @@
 /** Runs the `git` command in a directory the caller chooses. */
 
-// Sub-path imports only: a hook that runs git starts on every tool call, and
-// loading the barrels adds to that start-up time.
+// Sub-path imports only: the hook that uses `Git` starts on every Bash call,
+// and loading the barrels adds to that start-up time.
 import * as NodeChildProcessSpawner from '@effect/platform-node/NodeChildProcessSpawner'
 import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem'
 import * as NodePath from '@effect/platform-node/NodePath'

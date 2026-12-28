@@ -24,20 +24,6 @@ export type TestResponse =
 const text = <E>(stream: Stream.Stream<Uint8Array, E>) =>
   stream.pipe(Stream.decodeText(), Stream.mkString)
 
-/** Runs `command` and collects its output, whatever its exit code. */
-export const runToExit = Effect.fnUntraced(function* (
-  spawner: ChildProcessSpawner.ChildProcessSpawner['Service'],
-  command: ChildProcess.Command,
-) {
-  const handle = yield* spawner.spawn(command)
-  // Both pipes are read at once so that a full one cannot block the process.
-  const [stdout, stderr, exitCode] = yield* Effect.all(
-    [text(handle.stdout), text(handle.stderr), handle.exitCode],
-    { concurrency: 'unbounded' },
-  )
-  return { stdout, stderr, exitCode }
-}, Effect.scoped)
-
 const bytes = <E>(stream: Stream.Stream<Uint8Array, E>) =>
   stream.pipe(
     Stream.runCollect,
@@ -57,6 +43,15 @@ export const runToExitBytes = Effect.fnUntraced(function* (
   )
   return { stdout, stderr, exitCode }
 }, Effect.scoped)
+
+/** Runs `command` and collects its output, whatever its exit code. */
+export const runToExit = Effect.fnUntraced(function* (
+  spawner: ChildProcessSpawner.ChildProcessSpawner['Service'],
+  command: ChildProcess.Command,
+) {
+  const result = yield* runToExitBytes(spawner, command)
+  return { ...result, stdout: yield* text(Stream.succeed(result.stdout)) }
+})
 
 /**
  * Starts no process: answers the arguments of `program`, joined with spaces,

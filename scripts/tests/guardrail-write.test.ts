@@ -13,9 +13,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, it } from '@effect/vitest'
-import { HookStreams } from '@pathableai/tooling/claude-code-hook'
-import { Git } from '@pathableai/tooling/git'
-import { Effect, Layer } from 'effect'
+import {
+  HookStreams,
+  HookStreamsTest,
+} from '@pathableai/tooling/claude-code-hook'
+import { Git, GitProcessError } from '@pathableai/tooling/git'
+import { Effect, Layer, PlatformError } from 'effect'
 
 import {
   changedSince,
@@ -1026,7 +1029,7 @@ const stateName = (...parts: ReadonlyArray<string>) =>
   `${sha256(parts.join('\0')).slice(0, 32)}.json`
 
 describe('state written before this check', () => {
-  // The record and session state exactly as scripts/guardrail-write.mjs wrote them: location, names and JSON.
+  // Other sessions' hooks read these files, so their location, names and JSON are a fixed format.
   it.live('is read and decided on by the after-check', () =>
     Effect.gen(function* () {
       const repo = sampleRepo()
@@ -1167,6 +1170,55 @@ describe('git', () => {
         rmSync(sessionFile, { force: true })
         rmSync(dir, { force: true, recursive: true })
       }
+    }),
+  )
+
+  it.effect('names a spawn failure by its own code', () =>
+    Effect.gen(function* () {
+      const session = `session-spawn-${process.pid}-${Date.now()}`
+      const failing = Layer.succeed(
+        Git,
+        Git.of({
+          run: () => Effect.die('unused'),
+          lines: () => Effect.die('unused'),
+          capture: (cwd, args) =>
+            args.includes('--show-toplevel')
+              ? Effect.succeed({
+                  stdout: new TextEncoder().encode('/work/styles\n'),
+                  stderr: '',
+                  exitCode: 0,
+                })
+              : Effect.fail(
+                  new GitProcessError({
+                    cwd,
+                    args,
+                    cause: PlatformError.systemError({
+                      _tag: 'PermissionDenied',
+                      module: 'ChildProcess',
+                      method: 'spawn',
+                      cause: Object.assign(new Error('spawn git EACCES'), {
+                        code: 'EACCES',
+                      }),
+                    }),
+                  }),
+                ),
+        }),
+      )
+      const output = yield* Effect.gen(function* () {
+        yield* preToolUse({
+          cwd: '/work/styles',
+          session_id: session,
+          tool_input: { command: 'ls' },
+          tool_name: 'Bash',
+        })
+        return yield* (yield* HookStreamsTest).output
+      }).pipe(
+        Effect.provide(Layer.mergeAll(failing, HookStreams.layerTest(''))),
+      )
+      assert.equal(
+        output.stderr,
+        'guardrail-write hook: could not record guardrail files (Error: spawnSync git EACCES); the after-check is skipped.\n',
+      )
     }),
   )
 })

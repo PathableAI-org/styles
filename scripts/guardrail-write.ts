@@ -38,6 +38,7 @@ import * as Schema from 'effect/Schema'
 
 import { guardrailPaths, matchesPattern } from './guardrail-paths.ts'
 
+// `hookOutput` below stands in for `toHookOutput`, which adds a newline to a block reason; this hook's stderr has none.
 /** What the check decides about a tool call. */
 export type Decision =
   | { readonly kind: 'allow' }
@@ -661,6 +662,12 @@ const gitCapture = (cwd: string, args: ReadonlyArray<string>, input?: string) =>
     }),
   )
 
+/** The code of the system error behind a command that could not run, as Node names it. */
+const spawnCode = (error: unknown) => {
+  const code = field(field(field(error, 'reason'), 'cause'), 'code')
+  return typeof code === 'string' ? code : 'ENOENT'
+}
+
 const gitBytes = Effect.fnUntraced(function* (
   cwd: string,
   args: ReadonlyArray<string>,
@@ -670,7 +677,7 @@ const gitBytes = Effect.fnUntraced(function* (
     Effect.mapError(
       (error) =>
         new GitFailed({
-          detail: `spawnSync git ${error._tag === 'GitTimeoutError' ? 'ETIMEDOUT' : 'ENOENT'}`,
+          detail: `spawnSync git ${error._tag === 'GitTimeoutError' ? 'ETIMEDOUT' : spawnCode(error.cause)}`,
         }),
     ),
   )
@@ -998,7 +1005,8 @@ export const committedChanges = Effect.fnUntraced(function* (
 ) {
   if (record.head === null) return []
   const made = yield* orUndefined(
-    // Inside `suspend`, so that a record without the expected fields is caught like a failed command.
+    // Inside `suspend`, so that a throw from a record field of the wrong type, such as `tips` that is not a list, is
+    // caught like a failed command.
     Effect.suspend(() =>
       gitText(
         root,
