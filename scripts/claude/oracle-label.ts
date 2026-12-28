@@ -65,9 +65,8 @@ const decodeToolInput = Schema.decodeUnknownOption(ToolInput)
 const readToolInput = (input: unknown): typeof ToolInput.Type =>
   Option.getOrElse(decodeToolInput(input), () => ({}))
 
-// Converts any JSON value with `String()`, as the old hook did, objects
-// included. An object whose `toString` is not a function makes it throw, as it
-// did before.
+// Converts any JSON value with `String()`, objects included. An object whose
+// `toString` is not a function makes it throw.
 const asText = (value: unknown): string => String(value)
 
 /** The reason to deny a Bash command, or `undefined`. */
@@ -78,14 +77,14 @@ export function bashDenial(command: unknown): string | undefined {
 }
 
 // Whether `value` is a string naming the label, or an array that holds one at
-// any depth. It walks with its own stack rather than recursing, so no nesting
-// depth can overflow the call stack and crash the hook, which would let the
-// call through.
+// any depth. It walks with its own stack, never recursing or spreading an array
+// into a call, so no depth or width can overflow the call stack and crash the
+// hook, which would let the call through.
 const namesLabel = (value: unknown): boolean => {
   const pending: Array<unknown> = [value]
   while (pending.length > 0) {
     const next = pending.pop()
-    if (Array.isArray(next)) pending.push(...(next as Array<unknown>))
+    if (Array.isArray(next)) for (const item of next) pending.push(item)
     else if (typeof next === 'string' && NAMES_LABEL.test(next)) return true
   }
   return false

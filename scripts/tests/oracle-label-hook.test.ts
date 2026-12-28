@@ -144,14 +144,22 @@ describe('the hook program', () => {
       '',
     ],
     ['says nothing on input that is not JSON', 'not json', ''],
-    // Depths where a recursive walk overflowed the stack and crashed, letting
-    // the call through. The text is built by hand because `JSON.stringify`
-    // recurses too.
+    // Depths that overflow the call stack of a recursive walk, and a width that
+    // overflows it when an array is spread into one call. Either overflow
+    // crashes the hook and lets the call through.
     ...[3700, 10_000].map((depth): [string, string, string] => [
       `denies a GitHub MCP call with the label nested ${depth} arrays deep`,
       `{"tool_name":"mcp__github__issue_write","tool_input":{"labels":${'['.repeat(depth)}"${LABEL}"${']'.repeat(depth)}}}`,
       DENIED,
     ]),
+    [
+      'denies a GitHub MCP call with the label after 200000 other labels',
+      JSON.stringify({
+        tool_name: 'mcp__github__issue_write',
+        tool_input: { labels: [...Array<string>(200_000).fill('x'), LABEL] },
+      }),
+      DENIED,
+    ],
   ])('%s, and exits 0', (_name, input, stdout) => {
     const result = spawnSync(process.execPath, [hookPath], {
       input,

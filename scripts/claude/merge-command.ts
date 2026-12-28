@@ -140,9 +140,8 @@ const decodePayload = Schema.decodeUnknownOption(Payload)
 const decodeBashInput = Schema.decodeUnknownOption(BashInput)
 const decodeMcpMergeInput = Schema.decodeUnknownOption(McpMergeInput)
 
-// Converts any JSON value with `String()`, as the old hook did, objects
-// included. An object whose `toString` is not a function makes it throw, as it
-// did before.
+// Converts any JSON value with `String()`, objects included. An object whose
+// `toString` is not a function makes it throw.
 const asText = (value: unknown): string => String(value)
 
 /**
