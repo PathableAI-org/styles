@@ -260,4 +260,4 @@ these additions:
 - **Verifier:** the repository agent `.claude/agents/verifier.md` carries the
   shared verifier row in its frontmatter. Keep it in step with that row unless
   the profile's `models` key records an override.
-- **Drift review:** `claude-opus-5-5` at `high`.
+- **Drift review:** `opus` at `high`.
