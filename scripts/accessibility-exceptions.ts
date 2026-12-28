@@ -20,7 +20,10 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node'
 import { Cause, Console, Effect, Layer, Logger, Option, Runtime } from 'effect'
 import { Argument, CliConfig, CliOutput, Command } from 'effect/cli'
 
-/** The accepted Axe exceptions, each limited to one target, story and rule. */
+/**
+ * The narrow Axe exceptions, each limited to one target, one story or story
+ * pattern, and one rule. An entry with `enabled: false` is a conversion target.
+ */
 export const accessibilityExceptions = [
   {
     target: 'styles',

@@ -33,8 +33,8 @@ const cliLayer = (args: ReadonlyArray<string>) =>
     ),
   )
 
-// What the JavaScript reader this program replaced printed for every entry,
-// without the final newline, which `Console.log` adds.
+// The report for every entry, without the final newline, which `Console.log`
+// adds.
 const everyEntry = [
   'Accessibility exceptions (5)',
   '- [ ] conversion-target styles/Components/Communication/Accordion :: color-contrast :: Accordion text uses the design-system semantic text token which passes 4.5:1; contrast work is tracked separately. Pre-existing, narrowed from catalog-wide exclusion. (issue: component-test-infra #a11y-contrast-accordion)',
