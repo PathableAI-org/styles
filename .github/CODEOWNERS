@@ -40,7 +40,7 @@
 /.husky/ @j-shilling
 **/commitlint.config.* @j-shilling
 **/.commitlintrc* @j-shilling
-/scripts/accessibility-exceptions.mjs @j-shilling
+/scripts/accessibility-exceptions.ts @j-shilling
 **/tsconfig*.json @j-shilling
 /.github/ @j-shilling
 /renovate.json5 @j-shilling

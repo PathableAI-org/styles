@@ -69,7 +69,7 @@
       "Edit(**/.lintstagedrc.json)",
       "Edit(**/.husky/**)",
       "Edit(**/commitlint.config.cjs)",
-      "Edit(**/scripts/accessibility-exceptions.mjs)",
+      "Edit(**/scripts/accessibility-exceptions.ts)",
       "Edit(**/tsconfig*.json)",
       "Edit(**/.claude/settings.json)",
       "Edit(**/scripts/claude/**)",

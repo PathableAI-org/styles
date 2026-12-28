@@ -11,8 +11,19 @@
  * records where each broad exclusion should become a narrow story-level
  * exception during the ratchet, without broadening failures to make the refactor
  * pass. No automated aggregate here is labeled WCAG certification.
+ *
+ * Usage: node scripts/accessibility-exceptions.ts [target]
  */
+import { fileURLToPath } from 'node:url'
 
+import { NodeRuntime, NodeServices } from '@effect/platform-node'
+import { Cause, Console, Effect, Layer, Logger, Option, Runtime } from 'effect'
+import { Argument, CliConfig, CliOutput, Command } from 'effect/cli'
+
+/**
+ * The narrow Axe exceptions, each limited to one target, one story or story
+ * pattern, and one rule. An entry with `enabled: false` is a conversion target.
+ */
 export const accessibilityExceptions = [
   {
     target: 'styles',
@@ -61,22 +72,61 @@ export const accessibilityExceptions = [
   },
 ]
 
-// CLI: `node scripts/accessibility-exceptions.mjs [target]`
-// Runs only when executed directly, not when imported.
-if (process.argv[1]?.endsWith('accessibility-exceptions.mjs')) {
-  const requestedTarget = process.argv[2]
-  const list = requestedTarget
-    ? accessibilityExceptions.filter((e) => e.target === requestedTarget)
-    : accessibilityExceptions
+const command = Command.make(
+  'accessibility-exceptions',
+  { target: Argument.String('target').pipe(Argument.optional) },
+  ({ target }) => {
+    // An empty target selects every entry, like no target.
+    const requestedTarget = Option.getOrUndefined(target)
+    const list = requestedTarget
+      ? accessibilityExceptions.filter((e) => e.target === requestedTarget)
+      : accessibilityExceptions
 
-  process.stdout.write(
-    `Accessibility exceptions (${list.length})\n` +
-      list
-        .map((e) => {
-          const status = e.enabled ? 'enabled' : 'conversion-target'
-          return `- [${e.enabled ? 'x' : ' '}] ${status} ${e.target}/${e.story} :: ${e.rule} :: ${e.rationale} (${e.tracking})`
-        })
-        .join('\n') +
-      '\n',
+    // `Console.log` adds the final newline, so an empty list ends in two.
+    return Console.log(
+      `Accessibility exceptions (${list.length})\n` +
+        list
+          .map((e) => {
+            const status = e.enabled ? 'enabled' : 'conversion-target'
+            return `- [${e.enabled ? 'x' : ' '}] ${status} ${e.target}/${e.story} :: ${e.rule} :: ${e.rationale} (${e.tracking})`
+          })
+          .join('\n'),
+    )
+  },
+)
+
+// No built-in flags such as `--help`: they would print something other than the
+// report. A bad argument is reported on standard error alone.
+const cli = Layer.mergeAll(
+  CliConfig.layer({ builtIns: [] }),
+  CliOutput.layerPresenter({
+    present: (event) =>
+      event._tag === 'InvalidInvocation'
+        ? Console.error(event.errors.map((error) => error.message).join('\n'))
+        : CliOutput.defaultPresenter.present(event),
+  }),
+)
+
+/** The command run on the process arguments, before its services. */
+export const program = Command.run(command, { version: '1.0.0' }).pipe(
+  Effect.provide(cli),
+)
+
+// Errors that `effect/cli` has not already reported go to standard error.
+const main = program.pipe(
+  Effect.tapCause((cause) =>
+    Runtime.getErrorReported(Cause.squash(cause))
+      ? Effect.logError(cause)
+      : Effect.void,
+  ),
+  Effect.provideService(Logger.LogToStderr, true),
+)
+
+// Not `import.meta.main`: the root's engines allow Node 24.0 and 24.1, which
+// lack it, and there the program would print nothing and exit 0.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main.pipe(
+    Effect.provide(NodeServices.layer),
+    NodeRuntime.runMain({ disableErrorReporting: true }),
   )
 }
