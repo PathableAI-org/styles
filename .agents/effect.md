@@ -25,7 +25,8 @@ write or judge code that uses it. Never use a v3 pattern from memory.
 ## Arguments
 
 Every tooling program defines its command and its arguments with
-`effect/cli`.
+`effect/cli`. A Claude Code hook program, which takes no arguments and reads
+its input from stdin, does not define an `effect/cli` command.
 
 ## Tests
 
