@@ -347,7 +347,7 @@ sets; otherwise ask again.
 ### Plan approval
 
 The profile uses the plugin's
-[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/fb08728d9245ec36add26d4db5fbd93efd99cbd4/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
+[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/7f132f3ea76cd626f3cc61050715fbb0cca37b67/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
 with `plan-approval.mode` set to `on`. A routine (Standard or Light) pull
 request keeps the [routine approval](#approval) above, unchanged.
 
@@ -366,7 +366,7 @@ These classes are person-only: a pull request in any of them is never
 plan-approved.
 
 - The plugin's
-  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/fb08728d9245ec36add26d4db5fbd93efd99cbd4/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
+  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/7f132f3ea76cd626f3cc61050715fbb0cca37b67/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
   among them any change to a [guardrail path](#guardrail-paths), CI, hook or
   permission file, a new runtime dependency, a contract change the issue did
   not accept and a release pull request.
@@ -639,9 +639,9 @@ Change the current owner of the decision:
 
 Update the delivery issue when an accepted contract, claim or scope changes,
 record the decision, and rerun the affected checks and reviews. The exception
-is a change that comes from an epic's standing decision ("Standing decisions"
-in the shared skill's `parallel-delivery.md`): edit no issue for it, and cite
-the record in the Evidence section instead. Never hide a
+is a change that comes from an epic's standing decision (the shared skill's
+`standing-decisions.md`): edit no issue for it, and cite the record in the
+Evidence section instead. Never hide a
 product decision only in an implementation diff. A merge renews no approval
 or evidence: outside what
 [Approval and review across merges of `main`](#approval-and-review-across-merges-of-main)

@@ -107,7 +107,7 @@ builders:
 reviewers:
   - agent: visual-reviewer
     kind: observer
-    extra-fields: [task, capture, previous capture]
+    extra-fields: [capture, previous capture]
     prepare: node scripts/visual-capture.mjs --base {base} --head {head} --classify
     skip: 3
   - agent: pathable-engineering:comment-reviewer

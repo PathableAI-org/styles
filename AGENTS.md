@@ -90,7 +90,7 @@ does not make React behavior part of the change.
 | Planning how a change is verified, or writing or reviewing tests and evidence                                                    | the `plan-verification` and `review-evidence` skills (`pathable-engineering` plugin), with channels in [`.agents/verification-harness.md`](.agents/verification-harness.md)                                                                                             |
 | Changing anything shipped in `@pathableai/styles` or `@pathableai/react`, or writing or reviewing a changeset                    | the [`changeset` skill](.agents/skills/changeset/)                                                                                                                                                                                                                      |
 
-[effect-plugin]: https://github.com/PathableAI-org/agent-plugins/tree/fb08728d9245ec36add26d4db5fbd93efd99cbd4/plugins/effect
+[effect-plugin]: https://github.com/PathableAI-org/agent-plugins/tree/7f132f3ea76cd626f3cc61050715fbb0cca37b67/plugins/effect
 
 ## Where current behaviour is documented
 

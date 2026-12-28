@@ -15,7 +15,7 @@ asks.
 
 ## Plugin version
 
-This guidance is written for `pathable-engineering` **1.10.0**. At the start of
+This guidance is written for `pathable-engineering` **1.18.0**. At the start of
 every task, right after you load the shared `orchestrate` skill, compare that
 with the version your session loaded: the `version` in
 `.claude-plugin/plugin.json`, two folders above the base directory the skill
@@ -213,10 +213,11 @@ commits and pushes, and no polling. Styles adds:
 
 The `pathable-engineering:orchestrate-epic` and
 `pathable-engineering:orchestrate-milestone` skills deliver several issues at
-once within a session budget, and the shared skill's `parallel-delivery.md`
-owns the rules both follow: the budget, when to parallelise, approving a
-lead's routine pull request, leading under a coordinating session, trivial
-conflicts, archiving and waiting. Styles adds only what the profile sets:
+once within a session budget. The shared skill's `parallel-delivery.md` owns
+the rules both follow: the budget, when to parallelise, trivial conflicts,
+archiving and waiting. Its `merging.md` owns approving a lead's pull request,
+and its `coordinated-lead.md` what a lead does under a coordinating session.
+Styles adds only what the profile sets:
 `merge-route: queue` (each lead enqueues its own pull request, as
 [Merging](git-workflow.md#merging) sets), the `parallel.hot-spots` two issues
 delivered at once must not both change, and the `parallel.audit-checks` an epic
