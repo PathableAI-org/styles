@@ -949,6 +949,37 @@ describe('hook output', () => {
     }
   })
 
+  it('crashes naming the git command that failed after a command', () => {
+    const repo = sampleRepo()
+    try {
+      const script = fileURLToPath(
+        new URL('../claude/guardrail-write-hook.ts', import.meta.url),
+      )
+      const hook = (event: string) =>
+        spawnSync(process.execPath, [script], {
+          encoding: 'utf8',
+          input: JSON.stringify({
+            cwd: repo.dir,
+            hook_event_name: event,
+            session_id: 'session-corrupt-index',
+            tool_input: { command: 'ls' },
+            tool_name: 'Bash',
+            tool_use_id: 'toolu_corrupt_index',
+          }),
+        })
+      assert.equal(hook('PreToolUse').status, 0)
+      writeFileSync(join(repo.dir, '.git/index'), 'corrupt')
+      const post = hook('PostToolUse')
+      assert.deepEqual([post.status, post.stdout], [1, ''])
+      assert.match(
+        post.stderr,
+        /^Error: Command failed: git --no-optional-locks status --porcelain=v1 -z --untracked-files=all --ignored=matching --no-renames$/m,
+      )
+    } finally {
+      repo.remove()
+    }
+  })
+
   it('blocks through the script after a failed command', () => {
     const repo = sampleRepo()
     try {
