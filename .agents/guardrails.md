@@ -84,7 +84,7 @@ run with `pnpm test:tooling`.
 
 Only a person may add the `oracle-approved` label that clears the Oracle
 guard ([Guardrail paths](git-workflow.md#guardrail-paths)). The hook
-[`scripts/claude/oracle-label-hook.mjs`](../scripts/claude/oracle-label-hook.mjs)
+[`scripts/claude/oracle-label-hook.ts`](../scripts/claude/oracle-label-hook.ts)
 denies:
 
 - a Bash command that names `oracle-approved` (any letter case) and invokes
@@ -130,7 +130,7 @@ GitHub MCP `merge_pull_request` tool.
 The allow rule for the pinned merge is
 `Bash(gh api -X PUT repos/PathableAI-org/styles/pulls/*/merge *)`. Its `*`
 matches any text, so a `PreToolUse` hook,
-[`scripts/claude/merge-command-hook.mjs`](../scripts/claude/merge-command-hook.mjs),
+[`scripts/claude/merge-command-hook.ts`](../scripts/claude/merge-command-hook.ts),
 denies every command the rule could match that is not exactly that form, with
 a 40-character head SHA, nothing before it but the start of the command or
 `&&`, `||`, `;` or a newline (so no wrapper such as `xargs` or `timeout` and no

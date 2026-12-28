@@ -1,8 +1,16 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { describe, it } from 'node:test'
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assert, describe, it } from '@effect/vitest'
+import { Schema } from 'effect'
 
 import {
   ALLOW_REASON,
@@ -16,21 +24,47 @@ import {
   QUEUE_ALLOW_REASON,
   QUEUE_ALLOW_RULE,
   QUEUE_COMMAND,
-} from '../claude/merge-command-hook.mjs'
+} from '../claude/merge-command.ts'
 
-const settings = JSON.parse(
+const Settings = Schema.fromJsonString(
+  Schema.Struct({
+    permissions: Schema.Struct({
+      allow: Schema.Array(Schema.String),
+      deny: Schema.Array(Schema.String),
+    }),
+    hooks: Schema.Struct({
+      PreToolUse: Schema.Array(
+        Schema.Struct({
+          matcher: Schema.String,
+          hooks: Schema.Array(Schema.Struct({ command: Schema.String })),
+        }),
+      ),
+    }),
+  }),
+)
+const settings = Schema.decodeUnknownSync(Settings)(
   readFileSync(new URL('../../.claude/settings.json', import.meta.url), 'utf8'),
 )
 const hookPath = fileURLToPath(
-  new URL('../claude/merge-command-hook.mjs', import.meta.url),
+  new URL('../claude/merge-command-hook.ts', import.meta.url),
 )
+
+const PrintedDecision = Schema.fromJsonString(
+  Schema.Struct({
+    hookSpecificOutput: Schema.Struct({
+      hookEventName: Schema.String,
+      permissionDecision: Schema.String,
+    }),
+  }),
+)
+const decodePrinted = Schema.decodeUnknownSync(PrintedDecision)
 
 const SHA = 'a'.repeat(40)
 const MERGE = `gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge -f merge_method=squash -f sha=${SHA}`
-const denies = (command) => mergeCommandDenial(command) !== undefined
+const denies = (command: string) => mergeCommandDenial(command) !== undefined
 
 // The allow rule as Claude Code reads it: `*` matches any characters.
-const allowRuleMatches = (command) => {
+const allowRuleMatches = (command: string) => {
   const pattern = MERGE_ALLOW_RULE.slice('Bash('.length, -1)
   const source = pattern
     .split('*')
@@ -39,8 +73,8 @@ const allowRuleMatches = (command) => {
   return new RegExp(`^${source}$`, 's').test(command)
 }
 
-void describe('merge allow rule', () => {
-  void it('is in .claude/settings.json, with auto-merge still denied', () => {
+describe('merge allow rule', () => {
+  it('is in .claude/settings.json, with auto-merge still denied', () => {
     const { allow, deny } = settings.permissions
     assert.ok(allow.includes(MERGE_ALLOW_RULE))
     assert.ok(allow.includes('mcp__github__merge_pull_request'))
@@ -53,21 +87,21 @@ void describe('merge allow rule', () => {
       assert.ok(deny.includes(rule), rule)
   })
 
-  void it('runs this hook on every Bash and MCP merge call', () => {
+  it('runs this hook on every Bash and MCP merge call', () => {
     for (const tool of ['Bash', MCP_MERGE_TOOL]) {
       const commands = settings.hooks.PreToolUse.filter(
         ({ matcher }) => matcher === tool,
       ).flatMap(({ hooks }) => hooks.map(({ command }) => command))
       assert.ok(
         commands.includes(
-          'node "$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.mjs"',
+          'node "$CLAUDE_PROJECT_DIR/scripts/claude/merge-command-hook.ts"',
         ),
         tool,
       )
     }
   })
 
-  void it('denies a merge call behind a wrapper or a pipe', () => {
+  it('denies a merge call behind a wrapper or a pipe', () => {
     for (const command of [
       `echo -f merge_method=merge | xargs ${MERGE}`,
       `xargs ${MERGE}`,
@@ -80,18 +114,18 @@ void describe('merge allow rule', () => {
       `echo -f merge_method=merge | xargs \\\n${MERGE}`,
       `timeout 30 \\\n  ${MERGE}`,
     ])
-      assert.equal(denies(command), true, command)
+      assert.strictEqual(denies(command), true, command)
     for (const command of [
       `git fetch origin && ${MERGE}`,
       `git fetch origin || ${MERGE}`,
       `git fetch origin; ${MERGE}`,
       `git fetch origin\n${MERGE}`,
     ])
-      assert.equal(denies(command), false, command)
+      assert.strictEqual(denies(command), false, command)
   })
 
-  void it('lets the MCP merge tool through only for a squash merge here', () => {
-    const call = (tool_input) =>
+  it('lets the MCP merge tool through only for a squash merge here', () => {
+    const call = (tool_input: unknown) =>
       hookOutput({ tool_name: MCP_MERGE_TOOL, tool_input })
     const input = {
       owner: 'PathableAI-org',
@@ -99,8 +133,8 @@ void describe('merge allow rule', () => {
       pullNumber: 1042,
       merge_method: 'squash',
     }
-    assert.equal(call(input), undefined)
-    assert.equal(
+    assert.strictEqual(call(input), undefined)
+    assert.strictEqual(
       mcpMergeDenial({ ...input, owner: 'pathableai-org' }),
       undefined,
     )
@@ -112,14 +146,14 @@ void describe('merge allow rule', () => {
       { owner: 'PathableAI-org', repo: 'styles', pullNumber: 1042 },
       undefined,
     ])
-      assert.equal(
+      assert.strictEqual(
         call(bad)?.hookSpecificOutput.permissionDecision,
         'deny',
         JSON.stringify(bad),
       )
   })
 
-  void it('lets the exact merge form through', () => {
+  it('lets the exact merge form through', () => {
     assert.ok(allowRuleMatches(MERGE))
     for (const command of [
       MERGE,
@@ -133,10 +167,10 @@ void describe('merge allow rule', () => {
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=x',
       'git status',
     ])
-      assert.equal(denies(command), false, command)
+      assert.strictEqual(denies(command), false, command)
   })
 
-  void it('denies every other command the allow rule matches', () => {
+  it('denies every other command the allow rule matches', () => {
     for (const command of [
       `gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=/merge x`,
       `gh api -X PUT repos/PathableAI-org/styles/pulls/1/update-branch -f x=/merge y`,
@@ -150,18 +184,18 @@ void describe('merge allow rule', () => {
       `gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash -f "sha=${SHA}; x=/merge y"`,
     ]) {
       assert.ok(allowRuleMatches(command), `rule matches: ${command}`)
-      assert.equal(denies(command), true, command)
+      assert.strictEqual(denies(command), true, command)
     }
   })
 
-  void it('denies a non-exact merge call anywhere in a compound command', () => {
-    assert.equal(
+  it('denies a non-exact merge call anywhere in a compound command', () => {
+    assert.strictEqual(
       denies(
         `${MERGE} && gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash`,
       ),
       true,
     )
-    assert.equal(
+    assert.strictEqual(
       denies(
         `gh api -X PUT repos/pathableai-org/styles/pulls/1/merge -f merge_method=squash -f sha=${SHA}`,
       ),
@@ -169,8 +203,8 @@ void describe('merge allow rule', () => {
     )
   })
 
-  void it('allows only a command that is exactly one merge call', () => {
-    const decide = (command) =>
+  it('allows only a command that is exactly one merge call', () => {
+    const decide = (command: string) =>
       hookOutput({ tool_name: 'Bash', tool_input: { command } })
         ?.hookSpecificOutput.permissionDecision
     for (const command of [
@@ -180,9 +214,9 @@ void describe('merge allow rule', () => {
       `gh api -X PUT repos/PathableAI-org/styles/pulls/7/merge -f sha=${SHA} -f merge_method=squash`,
     ]) {
       assert.ok(isExactMergeCommand(command), command)
-      assert.equal(decide(command), 'allow', command)
+      assert.strictEqual(decide(command), 'allow', command)
     }
-    assert.deepEqual(
+    assert.deepStrictEqual(
       hookOutput({ tool_name: 'Bash', tool_input: { command: MERGE } }),
       {
         hookSpecificOutput: {
@@ -205,8 +239,8 @@ void describe('merge allow rule', () => {
       'gh api repos/PathableAI-org/styles/pulls/1042',
       'git status',
     ]) {
-      assert.equal(isExactMergeCommand(command), false, command)
-      assert.equal(decide(command), undefined, command)
+      assert.strictEqual(isExactMergeCommand(command), false, command)
+      assert.strictEqual(decide(command), undefined, command)
     }
     for (const command of [
       `${MERGE} -f commit_title=x`,
@@ -214,25 +248,25 @@ void describe('merge allow rule', () => {
       `${MERGE} && gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash`,
       `gh api -X PUT repos/pathableai-org/styles/pulls/1/merge -f merge_method=squash -f sha=${SHA}`,
     ]) {
-      assert.equal(isExactMergeCommand(command), false, command)
-      assert.equal(decide(command), 'deny', command)
+      assert.strictEqual(isExactMergeCommand(command), false, command)
+      assert.strictEqual(decide(command), 'deny', command)
     }
-    assert.equal(isExactMergeCommand(undefined), false)
-    assert.equal(
+    assert.strictEqual(isExactMergeCommand(undefined), false)
+    assert.strictEqual(
       hookOutput({ tool_name: 'Edit', tool_input: { command: MERGE } }),
       undefined,
     )
   })
 
-  void it('prints a decision only when it allows or denies', () => {
-    assert.equal(
+  it('prints a decision only when it allows or denies', () => {
+    assert.strictEqual(
       hookOutput({
         tool_name: 'Bash',
         tool_input: { command: `${MERGE} && git status` },
       }),
       undefined,
     )
-    assert.equal(
+    assert.strictEqual(
       hookOutput({ tool_name: 'Edit', tool_input: { command: `${MERGE} x` } }),
       undefined,
     )
@@ -243,10 +277,10 @@ void describe('merge allow rule', () => {
       }),
       encoding: 'utf8',
     })
-    assert.equal(run.status, 0)
-    const { hookSpecificOutput } = JSON.parse(run.stdout)
-    assert.equal(hookSpecificOutput.hookEventName, 'PreToolUse')
-    assert.equal(hookSpecificOutput.permissionDecision, 'deny')
+    assert.strictEqual(run.status, 0)
+    const { hookSpecificOutput } = decodePrinted(run.stdout)
+    assert.strictEqual(hookSpecificOutput.hookEventName, 'PreToolUse')
+    assert.strictEqual(hookSpecificOutput.permissionDecision, 'deny')
     const allowed = spawnSync(process.execPath, [hookPath], {
       input: JSON.stringify({
         tool_name: 'Bash',
@@ -254,9 +288,9 @@ void describe('merge allow rule', () => {
       }),
       encoding: 'utf8',
     })
-    assert.equal(allowed.status, 0)
-    assert.equal(
-      JSON.parse(allowed.stdout).hookSpecificOutput.permissionDecision,
+    assert.strictEqual(allowed.status, 0)
+    assert.strictEqual(
+      decodePrinted(allowed.stdout).hookSpecificOutput.permissionDecision,
       'allow',
     )
     const quiet = spawnSync(process.execPath, [hookPath], {
@@ -266,8 +300,8 @@ void describe('merge allow rule', () => {
       }),
       encoding: 'utf8',
     })
-    assert.equal(quiet.status, 0)
-    assert.equal(quiet.stdout, '')
+    assert.strictEqual(quiet.status, 0)
+    assert.strictEqual(quiet.stdout, '')
   })
 })
 
@@ -277,7 +311,7 @@ const QUEUE =
 // The queue allow rule read broadly: `*` matches any characters, and the
 // trailing ` *` is also taken to match nothing. The documentation says it
 // does not for a rule with two wildcards, so this is wider than Claude Code.
-const queueRuleMatches = (command) => {
+const queueRuleMatches = (command: string) => {
   const pattern = QUEUE_ALLOW_RULE.slice('Bash('.length, -1)
   const source = pattern
     .split('*')
@@ -287,40 +321,40 @@ const queueRuleMatches = (command) => {
   return new RegExp(`^${source}$`, 's').test(command)
 }
 
-const decideBash = (command) =>
+const decideBash = (command: string) =>
   hookOutput({ tool_name: 'Bash', tool_input: { command } })?.hookSpecificOutput
     .permissionDecision
 
-void describe('merge-queue allow rule', () => {
-  void it('is in .claude/settings.json next to the merge rule', () => {
+describe('merge-queue allow rule', () => {
+  it('is in .claude/settings.json next to the merge rule', () => {
     const { allow } = settings.permissions
-    assert.equal(allow.includes(QUEUE_ALLOW_RULE), true)
-    assert.equal(
+    assert.strictEqual(allow.includes(QUEUE_ALLOW_RULE), true)
+    assert.strictEqual(
       allow.indexOf(QUEUE_ALLOW_RULE),
       allow.indexOf(MERGE_ALLOW_RULE) + 1,
     )
-    assert.equal(
+    assert.strictEqual(
       QUEUE_COMMAND.replace('<number>', '1042'),
       QUEUE,
       'the documented form is the tested one',
     )
   })
 
-  void it('lets the exact queue form through with an explicit allow', () => {
-    assert.equal(queueRuleMatches(QUEUE), true)
-    assert.equal(allowRuleMatches(QUEUE), false)
+  it('lets the exact queue form through with an explicit allow', () => {
+    assert.strictEqual(queueRuleMatches(QUEUE), true)
+    assert.strictEqual(allowRuleMatches(QUEUE), false)
     for (const command of [
       QUEUE,
       `${QUEUE} `,
       `  ${QUEUE}\t`,
       'gh api -X PUT repos/PathableAI-org/styles/pulls/7/merge-async -f merge_action=merge_queue',
     ]) {
-      assert.equal(denies(command), false, command)
-      assert.equal(isExactQueueCommand(command), true, command)
-      assert.equal(isExactMergeCommand(command), false, command)
-      assert.equal(decideBash(command), 'allow', command)
+      assert.strictEqual(denies(command), false, command)
+      assert.strictEqual(isExactQueueCommand(command), true, command)
+      assert.strictEqual(isExactMergeCommand(command), false, command)
+      assert.strictEqual(decideBash(command), 'allow', command)
     }
-    assert.deepEqual(
+    assert.deepStrictEqual(
       hookOutput({ tool_name: 'Bash', tool_input: { command: QUEUE } }),
       {
         hookSpecificOutput: {
@@ -330,26 +364,26 @@ void describe('merge-queue allow rule', () => {
         },
       },
     )
-    assert.equal(isExactQueueCommand(undefined), false)
-    assert.equal(
+    assert.strictEqual(isExactQueueCommand(undefined), false)
+    assert.strictEqual(
       hookOutput({ tool_name: 'Edit', tool_input: { command: QUEUE } }),
       undefined,
     )
   })
 
-  void it('leaves polling and other repositories to the permission rules', () => {
+  it('leaves polling and other repositories to the permission rules', () => {
     for (const command of [
       'gh api repos/PathableAI-org/styles/pulls/1042/merge-async/0f1e2d3c-aaaa-bbbb-cccc-000000000000',
       'gh api -X GET repos/PathableAI-org/styles/pulls/1042/merge-async/abc',
       'gh api -X PUT repos/someone-else/styles/pulls/1/merge-async -f merge_action=merge_queue',
     ]) {
-      assert.equal(queueRuleMatches(command), false, command)
-      assert.equal(denies(command), false, command)
-      assert.equal(decideBash(command), undefined, command)
+      assert.strictEqual(queueRuleMatches(command), false, command)
+      assert.strictEqual(denies(command), false, command)
+      assert.strictEqual(decideBash(command), undefined, command)
     }
   })
 
-  void it('denies every other command the queue rule matches, naming the exact form', () => {
+  it('denies every other command the queue rule matches, naming the exact form', () => {
     for (const command of [
       `${QUEUE} -f merge_method=squash`,
       `${QUEUE} -f commit_title=x`,
@@ -371,20 +405,24 @@ void describe('merge-queue allow rule', () => {
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async ',
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1/reviews/2/dismissals -f message=/merge-async x',
     ]) {
-      assert.equal(queueRuleMatches(command), true, `rule matches: ${command}`)
+      assert.strictEqual(
+        queueRuleMatches(command),
+        true,
+        `rule matches: ${command}`,
+      )
       const reason = mergeCommandDenial(command)
-      assert.equal(typeof reason, 'string', command)
-      assert.equal(reason.includes(QUEUE_COMMAND), true, command)
-      assert.equal(decideBash(command), 'deny', command)
+      assert.strictEqual(typeof reason, 'string', command)
+      assert.strictEqual(reason?.includes(QUEUE_COMMAND), true, command)
+      assert.strictEqual(decideBash(command), 'deny', command)
     }
     // A bare call is denied inside a compound command too.
     for (const command of [
       'gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async; git status',
       'git status && gh api -X PUT repos/PathableAI-org/styles/pulls/1042/merge-async',
     ])
-      assert.equal(decideBash(command), 'deny', command)
+      assert.strictEqual(decideBash(command), 'deny', command)
     // Another letter case is denied too, as for the pinned form.
-    assert.equal(
+    assert.strictEqual(
       decideBash(
         'gh api -X PUT repos/pathableai-org/styles/pulls/1/merge-async -f merge_action=merge_queue',
       ),
@@ -392,7 +430,7 @@ void describe('merge-queue allow rule', () => {
     )
   })
 
-  void it('denies a queue call behind a wrapper or a pipe', () => {
+  it('denies a queue call behind a wrapper or a pipe', () => {
     for (const command of [
       `xargs ${QUEUE}`,
       `echo -f merge_method=squash | xargs ${QUEUE}`,
@@ -405,12 +443,12 @@ void describe('merge-queue allow rule', () => {
       `sleep 1 & ${QUEUE}`,
       `timeout 30 \\\n  ${QUEUE}`,
     ]) {
-      assert.equal(denies(command), true, command)
-      assert.equal(decideBash(command), 'deny', command)
+      assert.strictEqual(denies(command), true, command)
+      assert.strictEqual(decideBash(command), 'deny', command)
     }
   })
 
-  void it('gives a compound command that holds the exact form no decision', () => {
+  it('gives a compound command that holds the exact form no decision', () => {
     for (const command of [
       `git fetch origin && ${QUEUE}`,
       `git fetch origin || ${QUEUE}`,
@@ -431,13 +469,13 @@ void describe('merge-queue allow rule', () => {
       // against the allow rules on its own.
       `${QUEUE}; echo /merge x`,
     ]) {
-      assert.equal(denies(command), false, command)
-      assert.equal(isExactQueueCommand(command), false, command)
-      assert.equal(decideBash(command), undefined, command)
+      assert.strictEqual(denies(command), false, command)
+      assert.strictEqual(isExactQueueCommand(command), false, command)
+      assert.strictEqual(decideBash(command), undefined, command)
     }
   })
 
-  void it('denies a non-exact queue or merge call anywhere in a compound command', () => {
+  it('denies a non-exact queue or merge call anywhere in a compound command', () => {
     for (const [command, form] of [
       [`${QUEUE}; ${QUEUE} -f merge_method=squash`, QUEUE_COMMAND],
       [`git status && ${QUEUE} -f commit_title=x`, QUEUE_COMMAND],
@@ -445,27 +483,27 @@ void describe('merge-queue allow rule', () => {
         `${QUEUE} && gh api -X PUT repos/PathableAI-org/styles/pulls/1/merge -f merge_method=squash`,
         'merge_method=squash -f sha=<head SHA>',
       ],
-    ]) {
+    ] as const) {
       const reason = mergeCommandDenial(command)
-      assert.equal(reason?.includes(form), true, command)
-      assert.equal(decideBash(command), 'deny', command)
+      assert.strictEqual(reason?.includes(form), true, command)
+      assert.strictEqual(decideBash(command), 'deny', command)
     }
   })
 
-  void it('leaves the pinned merge form and the MCP rule as before', () => {
-    assert.equal(decideBash(MERGE), 'allow')
-    assert.equal(
+  it('leaves the pinned merge form and the MCP rule as before', () => {
+    assert.strictEqual(decideBash(MERGE), 'allow')
+    assert.strictEqual(
       hookOutput({ tool_name: 'Bash', tool_input: { command: MERGE } })
         ?.hookSpecificOutput.permissionDecisionReason,
       ALLOW_REASON,
     )
-    assert.equal(
+    assert.strictEqual(
       mergeCommandDenial(`${MERGE} -f commit_title=x`)?.includes(
         'merge_method=squash -f sha=<head SHA>',
       ),
       true,
     )
-    assert.equal(
+    assert.strictEqual(
       hookOutput({
         tool_name: MCP_MERGE_TOOL,
         tool_input: {
@@ -479,26 +517,87 @@ void describe('merge-queue allow rule', () => {
     )
   })
 
-  void it('prints the queue decision from the hook script', () => {
-    const run = (command) =>
+  it('prints the queue decision from the hook script', () => {
+    const run = (command: string) =>
       spawnSync(process.execPath, [hookPath], {
         input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
         encoding: 'utf8',
       })
     const allowed = run(QUEUE)
-    assert.equal(allowed.status, 0)
-    assert.equal(
-      JSON.parse(allowed.stdout).hookSpecificOutput.permissionDecision,
+    assert.strictEqual(allowed.status, 0)
+    assert.strictEqual(
+      decodePrinted(allowed.stdout).hookSpecificOutput.permissionDecision,
       'allow',
     )
     const denied = run(`${QUEUE} -f merge_method=squash`)
-    assert.equal(denied.status, 0)
-    assert.equal(
-      JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision,
+    assert.strictEqual(denied.status, 0)
+    assert.strictEqual(
+      decodePrinted(denied.stdout).hookSpecificOutput.permissionDecision,
       'deny',
     )
     const quiet = run(`${QUEUE} && git status`)
-    assert.equal(quiet.status, 0)
-    assert.equal(quiet.stdout, '')
+    assert.strictEqual(quiet.status, 0)
+    assert.strictEqual(quiet.stdout, '')
+  })
+})
+
+const AskOutput = Schema.fromJsonString(
+  Schema.Struct({
+    hookSpecificOutput: Schema.Struct({
+      hookEventName: Schema.Literal('PreToolUse'),
+      permissionDecision: Schema.Literal('ask'),
+      permissionDecisionReason: Schema.String,
+    }),
+  }),
+)
+const decodeAskOutput = Schema.decodeUnknownSync(AskOutput)
+
+/**
+ * Runs a copy of the hook program from a directory where no package, and so no
+ * implementation module's import, can be resolved.
+ */
+function runIsolated(input: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'merge-command-hook-'))
+  try {
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}')
+    for (const name of [
+      'hook-entry.ts',
+      'merge-command.ts',
+      'merge-command-hook.ts',
+    ]) {
+      cpSync(
+        fileURLToPath(new URL(`../claude/${name}`, import.meta.url)),
+        join(dir, name),
+      )
+    }
+    return spawnSync(process.execPath, [join(dir, 'merge-command-hook.ts')], {
+      cwd: dir,
+      input,
+      encoding: 'utf8',
+    })
+  } finally {
+    rmSync(dir, { force: true, recursive: true })
+  }
+}
+
+describe('the hook program when its modules cannot be loaded', () => {
+  it.each([
+    [
+      'before a tool call',
+      JSON.stringify({
+        hook_event_name: 'PreToolUse',
+        tool_name: 'Bash',
+        tool_input: { command: MERGE },
+      }),
+    ],
+    ['on input that is not JSON', 'not json'],
+  ])('asks, naming pnpm install, and exits 0, %s', (_name, input) => {
+    const result = runIsolated(input)
+    assert.strictEqual(result.status, 0)
+    assert.strictEqual(result.stderr, '')
+    const output = decodeAskOutput(result.stdout).hookSpecificOutput
+    assert.match(output.permissionDecisionReason, /merge-command hook/)
+    assert.match(output.permissionDecisionReason, /could not be loaded/)
+    assert.match(output.permissionDecisionReason, /pnpm install/)
   })
 })

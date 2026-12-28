@@ -69,6 +69,10 @@ export type HookDecision =
   | { readonly _tag: 'Pass' }
   /** Asks the person before the call runs. Only for `PreToolUse`. */
   | { readonly _tag: 'Ask'; readonly reason: string }
+  /** Runs the call without asking the person. Only for `PreToolUse`. */
+  | { readonly _tag: 'Allow'; readonly reason: string }
+  /** Refuses the call and hands `reason` to the agent. Only for `PreToolUse`. */
+  | { readonly _tag: 'Deny'; readonly reason: string }
   /** Exit code 2: Claude Code hands `reason` to the agent. */
   | { readonly _tag: 'Block'; readonly reason: string }
 
@@ -77,6 +81,18 @@ export const pass: HookDecision = { _tag: 'Pass' }
 
 /** The decision to ask the person, showing them `reason`. */
 export const ask = (reason: string): HookDecision => ({ _tag: 'Ask', reason })
+
+/** The decision to let the call run without a prompt, saying `reason`. */
+export const allow = (reason: string): HookDecision => ({
+  _tag: 'Allow',
+  reason,
+})
+
+/** The decision to refuse the call, telling the agent `reason`. */
+export const deny = (reason: string): HookDecision => ({
+  _tag: 'Deny',
+  reason,
+})
 
 /** The decision to block with `reason`. */
 export const block = (reason: string): HookDecision => ({
@@ -91,16 +107,31 @@ export interface HookOutput {
   readonly exitCode: number
 }
 
-const AskOutput = Schema.fromJsonString(
+const PermissionOutput = Schema.fromJsonString(
   Schema.Struct({
     hookSpecificOutput: Schema.Struct({
       hookEventName: Schema.Literal('PreToolUse'),
-      permissionDecision: Schema.Literal('ask'),
+      permissionDecision: Schema.Literals(['allow', 'ask', 'deny']),
       permissionDecisionReason: Schema.String,
     }),
   }),
 )
-const encodeAskOutput = Schema.encodeSync(AskOutput)
+const encodePermissionOutput = Schema.encodeSync(PermissionOutput)
+
+const permission = (
+  permissionDecision: 'allow' | 'ask' | 'deny',
+  permissionDecisionReason: string,
+): HookOutput => ({
+  stdout: `${encodePermissionOutput({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision,
+      permissionDecisionReason,
+    },
+  })}\n`,
+  stderr: '',
+  exitCode: 0,
+})
 
 /** The output that carries `decision` to Claude Code. */
 export const toHookOutput = (decision: HookDecision): HookOutput => {
@@ -108,17 +139,11 @@ export const toHookOutput = (decision: HookDecision): HookOutput => {
     case 'Pass':
       return { stdout: '', stderr: '', exitCode: 0 }
     case 'Ask':
-      return {
-        stdout: `${encodeAskOutput({
-          hookSpecificOutput: {
-            hookEventName: 'PreToolUse',
-            permissionDecision: 'ask',
-            permissionDecisionReason: decision.reason,
-          },
-        })}\n`,
-        stderr: '',
-        exitCode: 0,
-      }
+      return permission('ask', decision.reason)
+    case 'Allow':
+      return permission('allow', decision.reason)
+    case 'Deny':
+      return permission('deny', decision.reason)
     case 'Block':
       return { stdout: '', stderr: `${decision.reason}\n`, exitCode: 2 }
   }
