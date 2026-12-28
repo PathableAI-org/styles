@@ -662,10 +662,14 @@ const gitCapture = (cwd: string, args: ReadonlyArray<string>, input?: string) =>
     }),
   )
 
-/** The code of the system error behind a command that could not run, as Node names it. */
-const spawnCode = (error: unknown) => {
-  const code = field(field(field(error, 'reason'), 'cause'), 'code')
-  return typeof code === 'string' ? code : 'ENOENT'
+/** What Node's `execFileSync` says of a `git` that could not be spawned, or that ran and did not succeed. */
+const failureDetail = (error: unknown, args: ReadonlyArray<string>) => {
+  const reason = field(error, 'reason')
+  // The spawner names the step that failed: any step but `spawn` means `git` had started.
+  if (field(reason, 'method') !== 'spawn')
+    return `Command failed: git ${['--no-optional-locks', ...args].join(' ')}`
+  const code = field(field(reason, 'cause'), 'code')
+  return `spawnSync git ${typeof code === 'string' ? code : 'ENOENT'}`
 }
 
 const gitBytes = Effect.fnUntraced(function* (
@@ -677,7 +681,10 @@ const gitBytes = Effect.fnUntraced(function* (
     Effect.mapError(
       (error) =>
         new GitFailed({
-          detail: `spawnSync git ${error._tag === 'GitTimeoutError' ? 'ETIMEDOUT' : spawnCode(error.cause)}`,
+          detail:
+            error._tag === 'GitTimeoutError'
+              ? 'spawnSync git ETIMEDOUT'
+              : failureDetail(error.cause, args),
         }),
     ),
   )
@@ -685,7 +692,7 @@ const gitBytes = Effect.fnUntraced(function* (
     return yield* new GitFailed({ detail: 'spawnSync git ENOBUFS' })
   if (result.exitCode !== 0)
     return yield* new GitFailed({
-      detail: `Command failed: git ${['--no-optional-locks', ...args].join(' ')}`,
+      detail: failureDetail(undefined, args),
     })
   return Buffer.from(result.stdout)
 })
@@ -693,7 +700,7 @@ const gitBytes = Effect.fnUntraced(function* (
 const gitText = (cwd: string, args: ReadonlyArray<string>, input?: string) =>
   gitBytes(cwd, args, input).pipe(Effect.map((bytes) => bytes.toString('utf8')))
 
-// The whole cause: a `cwd` from the hook input that cannot be spawned in can surface as a defect.
+// The whole cause: in `committedChanges`, a record field of the wrong type throws inside `Effect.suspend`, a defect.
 const orUndefined = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.catchCause(() => Effect.succeed(undefined)))
 
@@ -819,7 +826,7 @@ export const changedSince = (
   return [...new Set([...changed, ...deleted])].sort()
 }
 
-/** The commit every ref points at. */
+/** The object names that branches, remote-tracking branches, tags and the stash point at, one per line. */
 const refCommits = (root: string) =>
   gitOrUndefined(root, [
     'for-each-ref',
@@ -1188,7 +1195,7 @@ const record = Effect.fnUntraced(function* (
   command: string,
   cwd: string,
 ) {
-  // These only read, so they run at once: the hook waits for every Bash call.
+  // These only read, so they run at once: every Bash call waits for this hook.
   const [before, head, pending, stash, refs] = yield* Effect.all(
     [
       changedGuardrailFiles(root),
@@ -1216,7 +1223,7 @@ const record = Effect.fnUntraced(function* (
   )
   const loose = looseHashes(root, before)
   const sides = pending.map(({ sha }) => sha)
-  // With HEAD, so the after-check can leave out every commit that existed before.
+  // The after-check leaves out what HEAD, the branches, remote-tracking branches, tags and the stash reach here.
   const tips = [
     ...new Set([...(refs ?? '').split('\n'), head ?? ''].filter(Boolean)),
   ]

@@ -1222,4 +1222,49 @@ describe('git', () => {
       )
     }),
   )
+
+  it.effect('names a git that a signal ended as a failed command', () =>
+    Effect.gen(function* () {
+      const session = `session-signal-${process.pid}-${Date.now()}`
+      const killed = Layer.succeed(
+        Git,
+        Git.of({
+          run: () => Effect.die('unused'),
+          lines: () => Effect.die('unused'),
+          capture: (cwd, args) =>
+            args.includes('--show-toplevel')
+              ? Effect.succeed({
+                  stdout: new TextEncoder().encode('/work/styles\n'),
+                  stderr: '',
+                  exitCode: 0,
+                })
+              : Effect.fail(
+                  new GitProcessError({
+                    cwd,
+                    args,
+                    cause: PlatformError.systemError({
+                      _tag: 'Unknown',
+                      module: 'ChildProcess',
+                      method: 'exitCode',
+                      cause: new Error('The process was ended by SIGKILL'),
+                    }),
+                  }),
+                ),
+        }),
+      )
+      const output = yield* Effect.gen(function* () {
+        yield* preToolUse({
+          cwd: '/work/styles',
+          session_id: session,
+          tool_input: { command: 'ls' },
+          tool_name: 'Bash',
+        })
+        return yield* (yield* HookStreamsTest).output
+      }).pipe(Effect.provide(Layer.mergeAll(killed, HookStreams.layerTest(''))))
+      assert.equal(
+        output.stderr,
+        'guardrail-write hook: could not record guardrail files (Error: Command failed: git --no-optional-locks status --porcelain=v1 -z --untracked-files=all --ignored=matching --no-renames); the after-check is skipped.\n',
+      )
+    }),
+  )
 })

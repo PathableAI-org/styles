@@ -159,6 +159,8 @@ describe('nodeSpawnerLayer', () => {
         run(node('process.kill(process.pid, "SIGKILL")')),
       )
       assert.strictEqual(error._tag, 'PlatformError')
+      // Callers tell this apart from a failed spawn by the method.
+      assert.strictEqual(error.reason.method, 'exitCode')
     }).pipe(Effect.provide(nodeSpawnerLayer)),
   )
 })
