@@ -24,7 +24,7 @@ Its Vitest tests run with `pnpm test:tooling`.
 
 Editing check configuration asks a human first: ESLint, stylelint,
 markdownlint, Prettier, lint-staged, Husky and commitlint configuration,
-`scripts/accessibility-exceptions.mjs`, any `tsconfig*.json`, GitHub
+`scripts/accessibility-exceptions.ts`, any `tsconfig*.json`, GitHub
 workflows, the hook itself, `scripts/guardrail-paths.ts` and
 `.claude/settings.json`. The `Edit(...)` rules cover the `Write` and
 `MultiEdit` tools too.

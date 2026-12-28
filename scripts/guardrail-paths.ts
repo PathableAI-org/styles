@@ -34,7 +34,7 @@ export const guardrailPaths: ReadonlyArray<string> = [
   '.husky/',
   '**/commitlint.config.*',
   '**/.commitlintrc*',
-  'scripts/accessibility-exceptions.mjs',
+  'scripts/accessibility-exceptions.ts',
   '**/tsconfig*.json',
   '.github/',
   'renovate.json5',

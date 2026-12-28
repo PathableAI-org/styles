@@ -128,7 +128,7 @@ lifecycle and the accessibility exceptions.
   - `apps/storybook`
   - `packages/storybook-contracts`
   - `scripts/test-storybook.mjs`
-  - `scripts/accessibility-exceptions.mjs`
+  - `scripts/accessibility-exceptions.ts`
 
 ## Categories
 
@@ -159,7 +159,7 @@ Checks:
   for Sass variables without a published custom property.
 - **story-contract** and **accessibility**: for each documented state and
   keyboard promise, find the named story and interaction test that covers it.
-  Re-read each entry in `scripts/accessibility-exceptions.mjs` that touches
+  Re-read each entry in `scripts/accessibility-exceptions.ts` that touches
   the area and check its rationale still holds.
 - **guidance-drift**: compare the consumer agent guidance with the current
   exports and props.

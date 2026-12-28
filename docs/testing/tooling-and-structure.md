@@ -120,7 +120,7 @@ translation and execution layer; component-level parity uses the helpers.
 ## Accessibility exceptions
 
 Axe exceptions are recorded in
-[`scripts/accessibility-exceptions.mjs`](../../scripts/accessibility-exceptions.mjs),
+[`scripts/accessibility-exceptions.ts`](../../scripts/accessibility-exceptions.ts),
 scoped to a target, story, and single rule with a rationale and a tracking
 reference — never a catalog-wide disablement. The catalog currently still carries
 some broad exclusions; the registry records the narrow conversion target so they

@@ -488,7 +488,7 @@ review from them, because required code-owner review is off:
 
 - `.claude/`, `scripts/claude/` and `.agents/`
 - the ESLint, stylelint, markdownlint, Prettier, lint-staged, Husky and
-  commitlint configuration, `scripts/accessibility-exceptions.mjs` and any
+  commitlint configuration, `scripts/accessibility-exceptions.ts` and any
   `tsconfig*.json`
 - `.github/`, `renovate.json5` and `.changeset/config.json`
 - `scripts/guardrail-write.ts` and `scripts/guardrail-paths.ts`
