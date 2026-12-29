@@ -33,40 +33,11 @@ export class LockfileError extends Schema.TaggedError<LockfileError>()(
   { message: Schema.String },
 ) {}
 
-const UnknownRecord = Schema.Record(Schema.String, Schema.Unknown)
-const optionalRecord = Schema.optionalKey(Schema.NullOr(UnknownRecord))
-
+// Any JSON value is accepted: a field of an unexpected shape is read leniently,
+// so it must not fail the decode.
 const decodeManifest = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({
-      dependencies: Schema.optionalKey(Schema.Unknown),
-      peerDependencies: Schema.optionalKey(Schema.Unknown),
-      devDependencies: optionalRecord,
-      scripts: optionalRecord,
-    }),
-  ),
+  Schema.fromJsonString(Schema.Unknown),
 )
-
-const decodeLockfile = Schema.decodeUnknownResult(
-  Schema.Struct({ importers: UnknownRecord, snapshots: optionalRecord }),
-)
-
-const decodeImporter = Schema.decodeUnknownResult(
-  Schema.Struct({
-    dependencies: optionalRecord,
-    optionalDependencies: optionalRecord,
-    devDependencies: optionalRecord,
-  }),
-)
-
-const decodeSnapshot = Schema.decodeUnknownResult(
-  Schema.Struct({
-    dependencies: optionalRecord,
-    optionalDependencies: optionalRecord,
-  }),
-)
-
-type UnknownEntries = Readonly<Record<string, unknown>>
 
 const STYLES_MANIFEST = 'packages/styles/package.json'
 const LOCKFILE = 'pnpm-lock.yaml'
@@ -140,6 +111,17 @@ export const RENDER_DEV_DEPS: ReadonlyArray<string> = [
 /** Manifest scripts that run in the build; `pre` and `post` hooks count too. */
 const BUILD_SCRIPTS = ['build', 'prebuild', 'postbuild']
 
+/** A property of a value of any shape; `undefined` where it has none. */
+const property = (value: unknown, key: string): unknown =>
+  Predicate.hasProperty(value, key) ? value[key] : undefined
+
+/**
+ * The entries of a value of any shape: a list or a string gives its indices, a
+ * number or `null` gives none.
+ */
+const entriesOf = (value: unknown): Array<[string, unknown]> =>
+  Object.entries(value ?? {})
+
 /** Whether a package name is a render dev dependency. */
 export function isRenderDevDep(name: string): boolean {
   return RENDER_DEV_DEPS.some((pattern) =>
@@ -201,34 +183,44 @@ export function classifyManifest(
   }
   const decodedBase = decodeManifest(baseText)
   const decodedHead = decodeManifest(headText)
-  if (Option.isNone(decodedBase) || Option.isNone(decodedHead)) {
+  // A manifest that is JSON `null` has no fields to read, so it counts as
+  // unparsed.
+  if (
+    Option.isNone(decodedBase) ||
+    Option.isNone(decodedHead) ||
+    decodedBase.value === null ||
+    decodedHead.value === null
+  ) {
     return render('The manifest does not parse.', [])
   }
   const base = decodedBase.value
   const head = decodedHead.value
   const changes: Array<{ field: string; reason: string }> = []
   for (const field of ['dependencies', 'peerDependencies'] as const) {
-    if (!isDeepStrictEqual(base[field], head[field])) {
+    if (!isDeepStrictEqual(property(base, field), property(head, field))) {
       changes.push({ field, reason: `"${field}" changed.` })
     }
   }
-  const baseDev = base.devDependencies ?? {}
-  const headDev = head.devDependencies ?? {}
+  const baseDev = property(base, 'devDependencies') ?? {}
+  const headDev = property(head, 'devDependencies') ?? {}
   for (const name of new Set([
     ...Object.keys(baseDev),
     ...Object.keys(headDev),
   ])) {
-    if (isRenderDevDep(name) && baseDev[name] !== headDev[name]) {
+    if (
+      isRenderDevDep(name) &&
+      property(baseDev, name) !== property(headDev, name)
+    ) {
       changes.push({
         field: `devDependencies:${name}`,
         reason: `devDependency ${name} changed.`,
       })
     }
   }
-  const baseScripts = base.scripts ?? {}
-  const headScripts = head.scripts ?? {}
+  const baseScripts = property(base, 'scripts')
+  const headScripts = property(head, 'scripts')
   for (const name of BUILD_SCRIPTS) {
-    if (baseScripts[name] !== headScripts[name]) {
+    if (property(baseScripts, name) !== property(headScripts, name)) {
       changes.push({
         field: `scripts:${name}`,
         reason: `Script "${name}" changed.`,
@@ -259,15 +251,19 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>) {
  * (`<parentKey>><childName>@<childVersion>`). `link:` entries are followed.
  */
 function closure(
-  importers: UnknownEntries,
-  snapshots: UnknownEntries,
+  importers: unknown,
+  snapshots: unknown,
   root: string,
 ): Result.Result<{ nodes: Set<string>; edges: Set<string> }, LockfileError> {
   const found = new Set<string>()
   const edges = new Set<string>()
   const importersSeen = new Set<string>()
-  const unreadable = (what: string) => () =>
-    new LockfileError({ message: `unreadable ${what}` })
+  // A YAML mapping can shadow `toString`, and converting it then throws.
+  const toText = (value: unknown) =>
+    Result.try({
+      try: () => String(value),
+      catch: () => new LockfileError({ message: 'unreadable version' }),
+    })
 
   const visitSnapshot = (
     name: string,
@@ -277,19 +273,15 @@ function closure(
       const key = `${name}@${version}`
       if (found.has(key)) return
       found.add(key)
-      const entry = snapshots[key]
-      if (!Predicate.isObject(entry)) return
-      const snapshot = yield* Result.mapError(
-        decodeSnapshot(entry),
-        unreadable(`snapshot ${key}`),
-      )
-      const next = {
-        ...snapshot.dependencies,
-        ...snapshot.optionalDependencies,
-      }
+      const entry = property(snapshots, key)
+      const next = Object.fromEntries([
+        ...entriesOf(property(entry, 'dependencies')),
+        ...entriesOf(property(entry, 'optionalDependencies')),
+      ])
       for (const [child, childVersion] of Object.entries(next)) {
-        edges.add(`${key}>${child}@${String(childVersion)}`)
-        yield* visitSnapshot(child, String(childVersion))
+        const childText = yield* toText(childVersion)
+        edges.add(`${key}>${child}@${childText}`)
+        yield* visitSnapshot(child, childText)
       }
     })
 
@@ -299,28 +291,22 @@ function closure(
     Result.gen(function* () {
       if (importersSeen.has(importerPath)) return
       importersSeen.add(importerPath)
-      const entry = importers[importerPath]
-      if (!entry || typeof entry !== 'object') {
+      const importer = property(importers, importerPath)
+      if (!importer || typeof importer !== 'object') {
         return yield* Result.fail(
           new LockfileError({ message: `missing importer ${importerPath}` }),
         )
       }
-      const importer = yield* Result.mapError(
-        decodeImporter(entry),
-        unreadable(`importer ${importerPath}`),
-      )
       const deps = [
-        ...Object.entries(importer.dependencies ?? {}),
-        ...Object.entries(importer.optionalDependencies ?? {}),
-        ...Object.entries(importer.devDependencies ?? {}).filter(([name]) =>
+        ...entriesOf(property(importer, 'dependencies')),
+        ...entriesOf(property(importer, 'optionalDependencies')),
+        ...entriesOf(property(importer, 'devDependencies')).filter(([name]) =>
           isRenderDevDep(name),
         ),
       ]
       for (const [name, dependency] of deps) {
-        const version = String(
-          Predicate.hasProperty(dependency, 'version')
-            ? (dependency.version ?? dependency)
-            : dependency,
+        const version = yield* toText(
+          property(dependency, 'version') ?? dependency,
         )
         if (version.startsWith('link:')) {
           yield* visitImporter(
@@ -346,7 +332,6 @@ function parseLockfile(text: string) {
     try: (): unknown => {
       const documents = parseAllDocuments(text)
       if (
-        !Array.isArray(documents) ||
         documents.length < 2 ||
         documents.some((doc) => doc.errors.length > 0)
       ) {
@@ -356,14 +341,22 @@ function parseLockfile(text: string) {
     },
     catch: unparsed,
   }).pipe(
-    Result.flatMap((body) => Result.mapError(decodeLockfile(body), unparsed)),
+    Result.flatMap((body) => {
+      const importers = property(body, 'importers')
+      return importers
+        ? Result.succeed({
+            importers,
+            snapshots: property(body, 'snapshots') ?? {},
+          })
+        : Result.fail(unparsed())
+    }),
   )
 }
 
 /** The closure of the styles importer in a lockfile's text. */
 function stylesClosure(text: string) {
   return Result.flatMap(parseLockfile(text), ({ importers, snapshots }) =>
-    closure(importers, snapshots ?? {}, 'packages/styles'),
+    closure(importers, snapshots, 'packages/styles'),
   )
 }
 

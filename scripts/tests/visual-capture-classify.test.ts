@@ -181,6 +181,49 @@ describe('classifyManifest', () => {
       assert.deepStrictEqual(next.fields, [])
     }
   })
+
+  it('reads a manifest of an unexpected shape as one without those fields', () => {
+    const full = JSON.stringify({
+      dependencies: { a: '1' },
+      scripts: { build: 'b' },
+      devDependencies: { sass: '1' },
+    })
+    for (const text of [
+      '[]',
+      '"x"',
+      '{"devDependencies":[]}',
+      '{"scripts":"x"}',
+    ]) {
+      assert.deepStrictEqual(
+        classifyManifest(text, text),
+        { kind: 'none', reason: 'No dependency or build script change.' },
+        text,
+      )
+      assert.deepStrictEqual(
+        classifyManifest(full, text),
+        {
+          kind: 'render',
+          reason: '"dependencies" changed.',
+          fields: ['dependencies', 'devDependencies:sass', 'scripts:build'],
+        },
+        text,
+      )
+    }
+  })
+
+  it('treats a manifest that is JSON null as one that does not parse', () => {
+    for (const [base, head] of [
+      ['null', '{}'],
+      ['{}', 'null'],
+      ['null', 'null'],
+    ] as const) {
+      assert.deepStrictEqual(classifyManifest(base, head), {
+        kind: 'render',
+        reason: 'The manifest does not parse.',
+        fields: [],
+      })
+    }
+  })
 })
 
 interface Dependency {
@@ -328,6 +371,61 @@ describe('classifyLockfile', () => {
     assert.notProperty(result, 'workspaces')
     assert.notProperty(result, 'parts')
   })
+
+  /** A lockfile with one importer entry and one snapshot, of any shape. */
+  const shaped = (importer: unknown, snapshot: unknown) =>
+    `${stringify({ importers: { '.': {} } })}---\n${stringify({ importers: { 'packages/styles': importer }, snapshots: { 'a@1.0.0': snapshot } })}`
+  const plainImporter = { dependencies: { a: '1.0.0' } }
+  const plain = shaped(plainImporter, {})
+  const unchanged = {
+    kind: 'none',
+    reason: 'No render dependency closure changed.',
+  }
+  const resolvedChanged = {
+    kind: 'render',
+    reason: 'The resolved dependencies of the styles package changed.',
+  }
+
+  it('reads a list or a number where a snapshot has a map', () => {
+    for (const [snapshot, againstPlain] of [
+      [{ dependencies: [] }, unchanged],
+      [{ optionalDependencies: 7 }, unchanged],
+      [{ dependencies: ['x'] }, resolvedChanged],
+    ] as const) {
+      const text = shaped(plainImporter, snapshot)
+      assert.deepStrictEqual(classifyLockfile(text, text), unchanged, text)
+      assert.deepStrictEqual(classifyLockfile(plain, text), againstPlain, text)
+    }
+  })
+
+  it('reads a list or a number where an importer has a map', () => {
+    for (const [importer, againstPlain] of [
+      [{ ...plainImporter, optionalDependencies: [] }, unchanged],
+      [{ ...plainImporter, optionalDependencies: 7 }, unchanged],
+      [{ ...plainImporter, optionalDependencies: ['x'] }, resolvedChanged],
+      [{ dependencies: [] }, resolvedChanged],
+      [{ optionalDependencies: 7 }, resolvedChanged],
+      [{ dependencies: ['x'] }, resolvedChanged],
+    ] as const) {
+      const text = shaped(importer, {})
+      assert.deepStrictEqual(classifyLockfile(text, text), unchanged, text)
+      assert.deepStrictEqual(classifyLockfile(plain, text), againstPlain, text)
+    }
+  })
+
+  it('cannot compare a version that does not convert to text', () => {
+    const unconvertible = { b: { toString: 1 } }
+    for (const text of [
+      shaped(plainImporter, { dependencies: unconvertible }),
+      shaped({ ...plainImporter, optionalDependencies: unconvertible }, {}),
+      shaped({ dependencies: unconvertible }, {}),
+    ]) {
+      assert.deepStrictEqual(classifyLockfile(text, text), {
+        kind: 'render',
+        reason: 'The lockfile could not be compared.',
+      })
+    }
+  })
 })
 
 describe('classifyChanges', () => {
@@ -366,7 +464,11 @@ describe('classifyChanges', () => {
       readFile: read({}),
     })
     assert.strictEqual(result.required, false)
-    assert.isTrue(result.paths.every((entry) => entry.reason !== ''))
+    assert.isTrue(
+      result.paths.every(
+        (entry) => typeof entry.reason === 'string' && entry.reason !== '',
+      ),
+    )
   })
 
   it('reads the manifest and lockfile content through readFile', () => {
