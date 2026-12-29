@@ -166,7 +166,7 @@ checks: <every check AGENTS.md routes for the changed paths and every check the 
 stages: <the same checks sorted into the profile's checks.stages, fast to slow, each stage marked together or in order>
 acceptance: <the brief's acceptance items, each with the fixture folders or story IDs to probe it on; or none>
 tamper: node scripts/test-changes.ts --base <base SHA>
-red on base: <the script's --base, --build, --check and paths, or not applicable: <reason>, with the seam checks to run with --expect green>
+red on base: <the --base, --build, --check and paths of node scripts/red-on-base.ts, or not applicable: <reason>, with the seam checks to run with --expect green>
 ```
 
 Pick `checks` from both lists the profile's `checks.routing` names: the checks
