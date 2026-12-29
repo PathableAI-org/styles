@@ -28,7 +28,7 @@
     "changeset": "changeset",
     "changeset:status": "changeset status",
     "version-packages": "changeset version",
-    "release": "pnpm build && node scripts/release.mjs publish",
+    "release": "pnpm build && node scripts/release.ts publish",
     "test": "pnpm lint && pnpm test:storybook",
     "typecheck": "pnpm --filter @pathableai/react typecheck && pnpm typecheck:tooling",
     "typecheck:tooling": "pnpm --filter @pathableai/tooling typecheck && tsc -p tsconfig.tooling.json && effect-language-service diagnostics --project tsconfig.tooling.json --severity error,warning --strict",

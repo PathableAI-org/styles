@@ -123,7 +123,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # `pnpm release` runs the accessibility claims check in Chromium before
-      # it publishes anything (scripts/release.mjs).
+      # it publishes anything (scripts/release.ts).
       - name: Install Playwright browser
         run: pnpm exec playwright install chromium
 
@@ -141,7 +141,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
-        run: node scripts/release.mjs attach
+        run: node scripts/release.ts attach
 
   # Re-attaches the claims report to an already published styles release. It
   # checks out the version's tag, so the report comes from the published commit,
@@ -178,4 +178,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STYLES_VERSION: ${{ inputs.version }}
-        run: node scripts/release.mjs reattach
+        # Tags from 0.8.0 up to the port to TypeScript hold only the .mjs program.
+        run: |
+          if [ -f scripts/release.ts ]; then node scripts/release.ts reattach; else node scripts/release.mjs reattach; fi
