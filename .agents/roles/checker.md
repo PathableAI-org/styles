@@ -8,7 +8,7 @@ rule wins.
 
 - `acceptance`: the brief's acceptance items, each with the fixture folders or
   story IDs to probe it on, or `none`.
-- `tamper`: the tamper flag command, `node scripts/test-changes.mjs` with the
+- `tamper`: the tamper flag command, `node scripts/test-changes.ts` with the
   branch's base. Run it as given, at once with the checks of the first stage
   (after the checks when `stages` is `none`), and report it on its own reply
   line below, never under `Checks`. Its exit 2 is a failed check of the first
