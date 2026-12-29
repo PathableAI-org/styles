@@ -36,10 +36,25 @@ const archive = (name: string) =>
   })
 
 layer(NodeServices.layer)('the packed-packages adapter', (it) => {
-  it.effect('exports async functions under the same names', () =>
-    Effect.sync(() => {
-      assert.strictEqual(packPackage.constructor.name, 'AsyncFunction')
-      assert.strictEqual(extractTarball.constructor.name, 'AsyncFunction')
+  it.effect('packs the named package from cwd into the destination', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const directory = yield* fs.makeTempDirectoryScoped()
+      yield* fs.makeDirectory(`${directory}/checkout`)
+      yield* fs.makeDirectory(`${directory}/out`)
+      yield* fs.writeFileString(
+        `${directory}/checkout/package.json`,
+        JSON.stringify({ name: '@fixture/packed', version: '1.2.3' }),
+      )
+      const packed = yield* Effect.promise(() =>
+        packPackage(
+          '@fixture/packed',
+          `${directory}/out`,
+          `${directory}/checkout`,
+        ),
+      )
+      assert.strictEqual(packed, `${directory}/out/fixture-packed-1.2.3.tgz`)
+      assert.isTrue(yield* fs.exists(packed))
     }),
   )
 

@@ -86,6 +86,7 @@ export class ExtractError extends Schema.TaggedError<ExtractError>()(
   }
 }
 
+/** The package's `package.json` could not be read. */
 export class ManifestReadError extends Schema.TaggedError<ManifestReadError>()(
   'ManifestReadError',
   { path: Schema.String, cause: Schema.Defect() },
@@ -95,6 +96,7 @@ export class ManifestReadError extends Schema.TaggedError<ManifestReadError>()(
   }
 }
 
+/** The package's `package.json` is not valid JSON. */
 export class ManifestInvalidJson extends Schema.TaggedError<ManifestInvalidJson>()(
   'ManifestInvalidJson',
   { path: Schema.String, cause: Schema.Defect() },
@@ -114,9 +116,11 @@ export class ManifestDecodeError extends Schema.TaggedError<ManifestDecodeError>
   }
 }
 
+/** Every way `pack` can fail. */
 export type PackError =
   PackProcessError | PackCommandError | PackDestinationError | PackTarballCount
 
+/** Every way `readManifest` can fail. */
 export type ManifestError =
   ManifestReadError | ManifestInvalidJson | ManifestDecodeError
 
@@ -201,6 +205,10 @@ const memoryFileSystem = (
     }),
   )
 
+/**
+ * Packs a workspace package with `pnpm pack`, extracts the tarball and reads
+ * the extracted manifest, so checks can inspect what a package would publish.
+ */
 export class PackedPackage extends Context.Service<
   PackedPackage,
   {
