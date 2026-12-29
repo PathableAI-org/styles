@@ -1,9 +1,12 @@
-import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { assert, describe, it } from '@effect/vitest'
 
-import { renderReport } from '../visual-capture/report.mjs'
+import {
+  renderReport,
+  type ReportManifest,
+  type ReportPair,
+} from '../visual-capture/report.ts'
 
-const manifest = (overrides = {}) => ({
+const manifest = (overrides: ReportManifest = {}): ReportManifest => ({
   schemaVersion: 3,
   baseSha: 'a'.repeat(40),
   headSha: 'b'.repeat(40),
@@ -27,7 +30,11 @@ const manifest = (overrides = {}) => ({
   ...overrides,
 })
 
-const pair = (fixture, status, extra = {}) => ({
+const pair = (
+  fixture: string,
+  status: string,
+  extra: Partial<ReportPair> = {},
+): ReportPair => ({
   fixture,
   viewport: 'mobile',
   condition: 'default',
@@ -35,7 +42,7 @@ const pair = (fixture, status, extra = {}) => ({
   ...extra,
 })
 
-const different = (fixture) =>
+const different = (fixture: string) =>
   pair(fixture, 'different', {
     base: `captures/${fixture}/mobile-default-base.png`,
     head: `captures/${fixture}/mobile-default-head.png`,
@@ -44,7 +51,7 @@ const different = (fixture) =>
     sizeMismatch: false,
   })
 
-const count = (html, text) => html.split(text).length - 1
+const count = (html: string, text: string) => html.split(text).length - 1
 
 describe('renderReport', () => {
   it('renders a not-required manifest with no pairs', () => {
@@ -75,22 +82,22 @@ describe('renderReport', () => {
         ],
       }),
     )
-    const at = (id) => html.indexOf(`<code>${id}</code></h3>`)
-    assert.ok(at('a/diff.html') < at('b/err.html'))
-    assert.ok(at('b/err.html') < at('c/same.html'))
+    const at = (id: string) => html.indexOf(`<code>${id}</code></h3>`)
+    assert.isBelow(at('a/diff.html'), at('b/err.html'))
+    assert.isBelow(at('b/err.html'), at('c/same.html'))
   })
 
   it('renders three images for different pairs and none for same', () => {
     const html = renderReport(
       manifest({ pairs: [different('a/x.html'), pair('b/y.html', 'same')] }),
     )
-    assert.equal(count(html, '<img '), 3)
+    assert.strictEqual(count(html, '<img '), 3)
     for (const side of ['base', 'head', 'diff']) {
-      assert.ok(
+      assert.isTrue(
         html.includes(`src="captures/a/x.html/mobile-default-${side}.png"`),
       )
     }
-    assert.ok(!html.includes('captures/b/y.html'))
+    assert.isFalse(html.includes('captures/b/y.html'))
     assert.match(html, /1 same: mobile \/ default/)
   })
 
@@ -100,8 +107,8 @@ describe('renderReport', () => {
         pairs: [pair('n/new.html', 'new', { head: 'captures/n/head.png' })],
       }),
     )
-    assert.equal(count(html, '<img '), 1)
-    assert.ok(html.includes('src="captures/n/head.png"'))
+    assert.strictEqual(count(html, '<img '), 1)
+    assert.isTrue(html.includes('src="captures/n/head.png"'))
   })
 
   it('lists both selections, reasons, removed fixtures and errors', () => {
@@ -130,7 +137,7 @@ describe('renderReport', () => {
       'it broke',
       'logs/base.log',
     ]) {
-      assert.ok(html.includes(text), text)
+      assert.isTrue(html.includes(text), text)
     }
   })
 
@@ -148,8 +155,8 @@ describe('renderReport', () => {
         pairs: [pair(bad, 'error', { error: bad })],
       }),
     )
-    assert.ok(!html.includes(bad))
-    assert.ok(html.includes('&lt;b&gt;&amp;&quot;x&quot;'))
+    assert.isFalse(html.includes(bad))
+    assert.isTrue(html.includes('&lt;b&gt;&amp;&quot;x&quot;'))
   })
 
   it('is self-contained with only relative links', () => {
@@ -163,10 +170,10 @@ describe('renderReport', () => {
       }),
     )
     for (const [, value] of html.matchAll(/\b(?:src|href)="([^"]*)"/g)) {
-      assert.ok(!value.startsWith('/'), value)
-      assert.ok(!/^[a-z][a-z0-9+.-]*:/i.test(value), value)
+      assert.isFalse(value!.startsWith('/'), value)
+      assert.isFalse(/^[a-z][a-z0-9+.-]*:/i.test(value!), value)
     }
-    assert.ok(!/<script/i.test(html))
-    assert.ok(!/<link/i.test(html))
+    assert.isFalse(/<script/i.test(html))
+    assert.isFalse(/<link/i.test(html))
   })
 })

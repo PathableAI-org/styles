@@ -3,7 +3,7 @@
 /**
  * Visual capture: the mechanical half of a visual review.
  *
- * First classifies the diff (scripts/visual-capture/classify.mjs): when no
+ * First classifies the diff (scripts/visual-capture/classify.ts): when no
  * changed path can change the compiled styles or the fixture markup, it stops
  * with the verdict `not-required`. Otherwise it builds the styles package at
  * the base and head revisions in detached worktrees and compares the built
@@ -69,29 +69,30 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
+import { Result } from 'effect'
 import { chromium } from 'playwright'
 
 import { readFixtures } from '@pathableai/fixtures'
 import { ORIGIN, serve } from '@pathableai/harness/axe'
 import { renderPage } from '@pathableai/harness/modules'
-import { classifyChanges, isFixtureHtml } from './visual-capture/classify.mjs'
-import { renderReport } from './visual-capture/report.mjs'
+import { classifyChanges, isFixtureHtml } from './visual-capture/classify.ts'
+import { renderReport } from './visual-capture/report.ts'
 import {
   changedRules,
   conditionsForRules,
   moduleTouch,
-} from './visual-capture/css-diff.mjs'
+} from './visual-capture/css-diff.ts'
 import {
   DIFF_THRESHOLD,
   collectContrast,
   diffRgba,
-} from './visual-capture/measure.mjs'
+} from './visual-capture/measure.ts'
 import {
   COMPARED_DIRS,
   classifyOutputChanges,
   compareTrees,
   isHashed,
-} from './visual-capture/precheck.mjs'
+} from './visual-capture/precheck.ts'
 import {
   WORKING_TREE,
   chooseViewports,
@@ -101,7 +102,7 @@ import {
   parseCaptureArgs,
   resolveRevisions,
   selectionDifference,
-} from './visual-capture/invocation.mjs'
+} from './visual-capture/invocation.ts'
 import {
   VIEWPORTS,
   VIEWPORT_NAMES,
@@ -109,7 +110,7 @@ import {
   chooseFixtures,
   stageOneConditions,
   stageTwoConditions,
-} from './visual-capture/select.mjs'
+} from './visual-capture/select.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SCHEMA_VERSION = 3
@@ -125,11 +126,10 @@ function usage(message) {
 }
 
 const usageOf = (task) => {
-  try {
-    return task()
-  } catch (error) {
-    return usage(error.message)
-  }
+  const result = task()
+  return Result.isFailure(result)
+    ? usage(result.failure.message)
+    : result.success
 }
 
 const args = usageOf(() => parseCaptureArgs(process.argv.slice(2)))

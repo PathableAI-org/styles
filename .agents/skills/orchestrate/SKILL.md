@@ -100,7 +100,7 @@ The fields each role skill defines, plus:
 ## Visual capture
 
 The visual reviewer's `prepare` step. Never judge by hand whether a diff needs
-a visual review; the classifier (`scripts/visual-capture/classify.mjs`) owns
+a visual review; the classifier (`scripts/visual-capture/classify.ts`) owns
 the rule. Run
 `node scripts/visual-capture.mjs --base <base SHA> --head <local head SHA> --classify`
 first (no build, about a second) and quote its verdict line in the round

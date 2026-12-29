@@ -22,7 +22,7 @@ configuration and `@pathableai/react` never lead to a capture, and neither do
 tests, check scripts, lint configuration, contributor docs and other
 dev-only dependencies. Everything else ends `not-required` without building.
 
-[`scripts/visual-capture/classify.mjs`](../../../scripts/visual-capture/classify.mjs)
+[`scripts/visual-capture/classify.ts`](../../../scripts/visual-capture/classify.ts)
 owns the exact rule and its list of paths. The lead session never judges by
 hand. In the review round it runs:
 
