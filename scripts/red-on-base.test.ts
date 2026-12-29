@@ -438,6 +438,31 @@ describe('Shell', () => {
       })
     }),
   )
+
+  it.effect('fails an empty command with EmptyCommandError', () =>
+    Effect.gen(function* () {
+      const error = yield* Shell.use((shell) => shell.run('', '/repo')).pipe(
+        Effect.flip,
+        Effect.provide(
+          Shell.layer.pipe(
+            Layer.provide(
+              Layer.succeed(
+                ChildProcessSpawner.ChildProcessSpawner,
+                ChildProcessSpawner.make(() =>
+                  Effect.die(new Error('no command should start')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      )
+      assert.strictEqual(error._tag, 'EmptyCommandError')
+      assert.strictEqual(
+        error.message,
+        "The argument 'file' cannot be empty. Received ''",
+      )
+    }),
+  )
 })
 
 /** An empty directory for the program's temporary files. */

@@ -80,6 +80,17 @@ export class CopyError extends Schema.TaggedError<CopyError>()('CopyError', {
   message: Schema.String,
 }) {}
 
+/** A build command was empty, so no shell could run it. */
+export class EmptyCommandError extends Schema.TaggedError<EmptyCommandError>()(
+  'EmptyCommandError',
+  {},
+) {
+  // The words `spawnSync` rejects an empty command with.
+  override get message(): string {
+    return "The argument 'file' cannot be empty. Received ''"
+  }
+}
+
 /** How a build or check command ended. */
 export interface ShellResult {
   /** Why the command did not complete, or null when it did. */
@@ -138,10 +149,13 @@ export class Shell extends Context.Service<
   Shell,
   {
     /**
-     * Runs `command` in a shell in `cwd`. It never fails: a command that did
-     * not complete says why in `incomplete`.
+     * Runs `command` in a shell in `cwd`. It fails only for an empty
+     * command: a command that did not complete says why in `incomplete`.
      */
-    readonly run: (command: string, cwd: string) => Effect.Effect<ShellResult>
+    readonly run: (
+      command: string,
+      cwd: string,
+    ) => Effect.Effect<ShellResult, EmptyCommandError>
   }
 >()('scripts/red-on-base/Shell') {
   static readonly layer = Layer.effect(
@@ -153,12 +167,7 @@ export class Shell extends Context.Service<
         command: string,
         cwd: string,
       ) {
-        // The words `spawnSync` rejects an empty command with.
-        if (command === '') {
-          return yield* Effect.die(
-            new Error("The argument 'file' cannot be empty. Received ''"),
-          )
-        }
+        if (command === '') return yield* new EmptyCommandError()
         const limit = yield* OutputLimit
         // A check that runs `node --test` must not join an outer test run.
         const { NODE_TEST_CONTEXT: _context, ...env } =
@@ -381,7 +390,13 @@ const failed = (output: string): Result => ({
 
 /** The text of a failure, as it follows `Error: `. */
 const failureText = (
-  error: GitError | UsageError | CopyError | NotACommitError | Error,
+  error:
+    | GitError
+    | UsageError
+    | CopyError
+    | NotACommitError
+    | EmptyCommandError
+    | Error,
 ) => {
   if ('_tag' in error) {
     // These two keep the wording of `execFileSync`.
