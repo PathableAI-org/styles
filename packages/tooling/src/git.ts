@@ -182,6 +182,50 @@ export class Git extends Context.Service<
     }),
   )
 
+  /**
+   * Adds a worktree of the repository at `cwd` in `path`, with `commitish`
+   * checked out. With `detach`, its HEAD is detached.
+   */
+  static readonly addWorktree = (
+    cwd: string,
+    path: string,
+    commitish: string,
+    options: { readonly detach?: boolean } = {},
+  ): Effect.Effect<void, GitError, Git> =>
+    Git.use((git) =>
+      git.run(cwd, [
+        'worktree',
+        'add',
+        ...(options.detach === true ? ['--detach'] : []),
+        path,
+        commitish,
+      ]),
+    ).pipe(Effect.asVoid)
+
+  /**
+   * Removes the worktree in `path`. `force` removes it even with modified or
+   * untracked files.
+   */
+  static readonly removeWorktree = (
+    cwd: string,
+    path: string,
+    options: { readonly force?: boolean } = {},
+  ): Effect.Effect<void, GitError, Git> =>
+    Git.use((git) =>
+      git.run(cwd, [
+        'worktree',
+        'remove',
+        ...(options.force === true ? ['--force'] : []),
+        path,
+      ]),
+    ).pipe(Effect.asVoid)
+
+  /** Forgets the worktrees whose directories are gone. */
+  static readonly pruneWorktrees = (
+    cwd: string,
+  ): Effect.Effect<void, GitError, Git> =>
+    Git.use((git) => git.run(cwd, ['worktree', 'prune'])).pipe(Effect.asVoid)
+
   /** Runs the installed `git`. */
   static readonly layer = Git.layerNoDeps.pipe(Layer.provide(nodeSpawnerLayer))
 

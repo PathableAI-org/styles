@@ -9,6 +9,14 @@ import { testSpawner } from './process.ts'
 const responses = {
   'rev-parse HEAD': 'abc123\n',
   'ls-files': 'a.txt\r\nb c.txt\n',
+  'worktree add --detach /tmp/w abc123': '',
+  'worktree add /tmp/w main': '',
+  'worktree remove --force /tmp/w': '',
+  'worktree remove /tmp/w': {
+    exitCode: 128,
+    stderr: "fatal: '/tmp/w' contains modified or untracked files\n",
+  },
+  'worktree prune': '',
   status: '',
   'show nope': { exitCode: 128, stderr: 'fatal: bad object nope\n' },
   'merge-tree': { exitCode: 1, stderr: 'conflict\n', stdout: 'tree123\n' },
@@ -77,6 +85,18 @@ describe('Git', () => {
         assert.strictEqual(result.exitCode, 1)
         assert.strictEqual(result.stderr, 'conflict\n')
         assert.strictEqual(new TextDecoder().decode(result.stdout), 'tree123\n')
+      }),
+    )
+
+    // The layer answers only these argument lists, so a success shows them.
+    it.effect('adds, removes and prunes worktrees', () =>
+      Effect.gen(function* () {
+        yield* Git.addWorktree('/repo', '/tmp/w', 'abc123', { detach: true })
+        yield* Git.addWorktree('/repo', '/tmp/w', 'main')
+        yield* Git.removeWorktree('/repo', '/tmp/w', { force: true })
+        yield* Git.pruneWorktrees('/repo')
+        const error = yield* Effect.flip(Git.removeWorktree('/repo', '/tmp/w'))
+        assert.strictEqual(error._tag, 'GitCommandError')
       }),
     )
 
@@ -208,6 +228,57 @@ describe('Git', () => {
       assert.isTrue(Object.values(env).every((value) => value === undefined))
       assert.strictEqual(command?.options.extendEnv, true)
     }),
+  )
+
+  it.effect('adds, removes and prunes worktrees of a real repository', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped())
+      const repository = `${root}/repository`
+      const tree = `${root}/tree`
+      yield* fs.makeDirectory(repository)
+      const git = yield* Git
+      yield* git.run(repository, ['init', '--quiet'])
+      yield* git.run(repository, [
+        '-c',
+        'user.name=Synthetic',
+        '-c',
+        'user.email=synthetic@example.test',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        'commit',
+        '--quiet',
+        '--allow-empty',
+        '--message',
+        'start',
+      ])
+      const listed = git
+        .lines(repository, ['worktree', 'list', '--porcelain'])
+        .pipe(
+          Effect.map((lines) =>
+            lines.filter((line) => line.startsWith('worktree ')),
+          ),
+        )
+      const both = [`worktree ${repository}`, `worktree ${tree}`]
+
+      yield* Git.addWorktree(repository, tree, 'HEAD', { detach: true })
+      assert.deepStrictEqual(yield* listed, both)
+
+      yield* fs.writeFileString(`${tree}/untracked.txt`, 'synthetic\n')
+      const refused = yield* Effect.flip(Git.removeWorktree(repository, tree))
+      assert.strictEqual(refused._tag, 'GitCommandError')
+      yield* Git.removeWorktree(repository, tree, { force: true })
+      assert.isFalse(yield* fs.exists(tree))
+      assert.deepStrictEqual(yield* listed, [`worktree ${repository}`])
+
+      yield* Git.addWorktree(repository, tree, 'HEAD', { detach: true })
+      yield* fs.remove(tree, { recursive: true })
+      assert.deepStrictEqual(yield* listed, both)
+      yield* Git.pruneWorktrees(repository)
+      assert.deepStrictEqual(yield* listed, [`worktree ${repository}`])
+    }).pipe(Effect.provide([Git.layer, NodeServices.layer])),
   )
 
   it.effect('works on a real temporary repository with the live layer', () =>

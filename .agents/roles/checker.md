@@ -40,7 +40,7 @@ rule wins.
   Storybook or fixture page. Measure; do not judge by eye. Take contrast from
   computed colours, and check text at 200 % by measuring overflow and overlap
   at 375, 768 and 1280 px.
-- Run `red on base` with `node scripts/red-on-base.mjs` and the arguments the
+- Run `red on base` with `node scripts/red-on-base.ts` and the arguments the
   request gives, and quote its `Verdict:` line. When it is not applicable, run
   the named seam checks with `--expect green`.
 - Never pass a flag that narrows a command the request named, and never retry
