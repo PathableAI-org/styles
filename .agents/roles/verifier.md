@@ -17,7 +17,7 @@ rule wins. Claims and channels are in `.agents/verification-harness.md`.
    (`git worktree add --detach <scratchpad>/verify-<head> <head>`), run
    `pnpm install --frozen-lockfile` there, and build the affected packages.
    Never reuse the lead's build output for a claim you observe yourself.
-4. Use port 6006 for the styles Storybook, as `scripts/test-storybook.mjs`
+4. Use port 6006 for the styles Storybook, as `scripts/test-storybook.ts`
    does.
 5. Confirm that every story a claim names exists and ran, and report it as
    `passing`, `failing` or `missing` for the Storybook it ran in.
