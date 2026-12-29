@@ -16,7 +16,6 @@
  * status above 128) or overflowed its output buffer.
  */
 import { cpSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -181,7 +180,7 @@ export class Shell extends Context.Service<
               : Effect.void
           })
         }
-        const incomplete = yield* Effect.gen(function* () {
+        const ending = yield* Effect.gen(function* () {
           const handle = yield* spawner.spawn(
             ChildProcess.make(command, [], {
               cwd,
@@ -223,7 +222,7 @@ export class Shell extends Context.Service<
         const text = (chunks: ReadonlyArray<Uint8Array>) =>
           Buffer.concat(chunks).toString('utf8')
         return {
-          ...incomplete,
+          ...ending,
           output: `${text(stdout)}${text(stderr)}`,
         }
       })
@@ -418,7 +417,7 @@ const baseWorktree = Effect.fnUntraced(function* (root: string, sha: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const temp = yield* Effect.acquireRelease(
-    fs.makeTempDirectory({ directory: tmpdir(), prefix: 'red-on-base-' }),
+    fs.makeTempDirectory({ prefix: 'red-on-base-' }),
     (directory) =>
       fs
         .remove(directory, { force: true, recursive: true })
