@@ -127,7 +127,7 @@ lifecycle and the accessibility exceptions.
   - `docs/testing/tooling-and-structure.md`
   - `apps/storybook`
   - `packages/storybook-contracts`
-  - `scripts/test-storybook.mjs`
+  - `scripts/test-storybook.ts`
   - `scripts/accessibility-exceptions.ts`
 
 ## Categories

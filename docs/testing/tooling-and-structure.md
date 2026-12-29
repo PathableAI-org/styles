@@ -59,7 +59,7 @@ pnpm test
 ```
 
 `test:storybook-styles` drives the corresponding target in
-`scripts/test-storybook.mjs`. The runner builds each target, serves it
+`scripts/test-storybook.ts`. The runner builds each target, serves it
 with an in-process HTTP server, waits for readiness, runs the test-runner in a
 browser, and awaits server cleanup before exiting.
 `test:storybook` runs every registered target sequentially. A skipped, missing,
