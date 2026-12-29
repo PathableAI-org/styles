@@ -37,7 +37,7 @@ import {
 } from '@pathableai/component-docs/react-only'
 import { coverageOf } from '@pathableai/component-docs/sources'
 import { gatherTarget } from '@pathableai/component-docs/write'
-import { extractTarball, packPackage } from './packed-packages.mjs'
+import { extractTarball, packPackage } from './packed-packages.ts'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const guidanceDir = 'agent-guidance'

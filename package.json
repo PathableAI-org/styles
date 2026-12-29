@@ -80,6 +80,6 @@
     "yaml": "^2.9.1"
   },
   "exports": {
-    "./packed-packages": "./scripts/packed-packages.mjs"
+    "./packed-packages": "./scripts/packed-packages.ts"
   }
 }

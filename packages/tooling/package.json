@@ -8,7 +8,8 @@
     "./claude-code-hook": "./src/claude-code-hook.ts",
     "./git": "./src/git.ts",
     "./github-cli": "./src/github-cli.ts",
-    "./markdown": "./src/markdown.ts"
+    "./markdown": "./src/markdown.ts",
+    "./packed-package": "./src/packed-package.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -78,6 +78,27 @@ A failure is `HookInputInvalidJson` or `HookInputDecodeError`.
 input the caller read, and `HookStreams.layerTest(input)` records the output for
 `HookStreamsTest`.
 
+## `@pathableai/tooling/packed-package`
+
+The `PackedPackage` service packs a workspace package and reads what the tarball
+holds.
+
+- `pack(cwd, packageName, destination)` runs `pnpm pack` for the package in
+  `cwd` and returns the path of its one tarball in `destination`. None or
+  several is a failure.
+- `extract(tarball, destination)` unpacks the files and folders of a gzipped
+  ustar archive, without a system `tar`, and returns `<destination>/package`. An
+  absolute path or a `..` segment fails with `UnsafeArchivePath` before that
+  entry is written.
+- `readManifest(packageDir, schema)` decodes `package.json` with an Effect
+  `Schema`.
+
+Each failure is a tagged error. `PackedPackage.layer` runs the installed `pnpm`
+and uses the disk. `PackedPackage.layerTest({ files, pnpm })` holds files in
+memory, which `PackedPackageFiles` shows, and answers `pnpm` from a map of
+space-joined arguments. `PackedPackage.layerNoDeps` uses the
+`ChildProcessSpawner` and `FileSystem` you provide.
+
 ## Scripts
 
 - `pnpm --filter @pathableai/tooling test`
