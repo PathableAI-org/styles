@@ -32,7 +32,7 @@ is what the shipped CSS renders, not how a story presents it. Work that is only
 visual gets a review at every tier because the review is its evidence.
 
 The classification is in
-[`scripts/visual-capture/classify.mjs`](../../scripts/visual-capture/classify.mjs);
+[`scripts/visual-capture/classify.ts`](../../scripts/visual-capture/classify.ts);
 the skill's [When a visual review runs](../../.agents/skills/visual-reviewer/when-it-runs.md)
 page lists the paths it admits and the verdicts.
 

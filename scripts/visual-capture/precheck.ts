@@ -6,7 +6,7 @@
  */
 
 /** Output directories, relative to a worktree, the capture hashes. */
-export const COMPARED_DIRS = [
+export const COMPARED_DIRS: ReadonlyArray<string> = [
   'packages/styles/dist',
   'packages/styles/fonts',
   'packages/styles/img',
@@ -23,7 +23,7 @@ const BUNDLES = new Set([
 const SHARED_MODULES = new Set(['base'])
 
 /** Whether a compared file is hashed; source maps never affect rendering. */
-export function isHashed(path) {
+export function isHashed(path: string): boolean {
   return !path.endsWith('.map')
 }
 
@@ -32,7 +32,10 @@ export function isHashed(path) {
  * to a short sample; `total` holds the full counts and `all` the full sorted
  * lists.
  */
-export function compareTrees(baseMap, headMap) {
+export function compareTrees(
+  baseMap: ReadonlyMap<string, string>,
+  headMap: ReadonlyMap<string, string>,
+) {
   const added = [...headMap.keys()].filter((path) => !baseMap.has(path)).sort()
   const removed = [...baseMap.keys()]
     .filter((path) => !headMap.has(path))
@@ -62,19 +65,19 @@ export function compareTrees(baseMap, headMap) {
  * component modules and `utilities`), `manifestChanged`, and `everyFixture`,
  * a reason when a path that names no class changed (or `null`).
  */
-export function classifyOutputChanges(paths) {
-  const moduleFiles = []
+export function classifyOutputChanges(paths: ReadonlyArray<string>) {
+  const moduleFiles: Array<string> = []
   let manifestChanged = false
-  let first = null
-  const bundles = []
+  let first: string | null = null
+  const bundles: Array<string> = []
   for (const path of paths) {
     const match = /^packages\/styles\/dist\/css\/([^/]+)\.css$/.exec(path)
     if (path === MANIFEST) manifestChanged = true
-    else if (match && !SHARED_MODULES.has(match[1])) moduleFiles.push(path)
+    else if (match && !SHARED_MODULES.has(match[1]!)) moduleFiles.push(path)
     else if (BUNDLES.has(path)) bundles.push(path)
     else first ??= path
   }
-  let everyFixture = null
+  let everyFixture: string | null = null
   if (first !== null) {
     everyFixture = `Compiled output that names no component class changed (${first}).`
   } else if (moduleFiles.length === 0 && bundles.length > 0) {

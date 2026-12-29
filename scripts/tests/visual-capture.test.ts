@@ -1,13 +1,12 @@
-import assert from 'node:assert/strict'
-import { after, before, describe, it } from 'node:test'
-import { chromium } from 'playwright'
+import { afterAll, assert, beforeAll, describe, it } from '@effect/vitest'
+import { chromium, type Browser, type Page } from 'playwright'
 
 import {
   changedRules,
   conditionsForRules,
   moduleTouch,
   selectorClasses,
-} from '../visual-capture/css-diff.mjs'
+} from '../visual-capture/css-diff.ts'
 import {
   collectContrast,
   composite,
@@ -15,18 +14,20 @@ import {
   diffRgba,
   isLargeText,
   parseCssColor,
-} from '../visual-capture/measure.mjs'
+  type ContrastRow,
+} from '../visual-capture/measure.ts'
 import {
   VIEWPORTS,
   captureVerdict,
   chooseFixtures,
   stageOneConditions,
   stageTwoConditions,
-} from '../visual-capture/select.mjs'
+  type CssManifest,
+} from '../visual-capture/select.ts'
 
 describe('changedRules', () => {
   it('is empty for identical sheets, whatever the whitespace', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       changedRules('.a{color:red}', '.a {\n  color: red;\n}'),
       [],
     )
@@ -37,8 +38,8 @@ describe('changedRules', () => {
       '.pathable-a{color:red;margin:0}.pathable-b{top:0}',
       '.pathable-a{color:blue;margin:0}.pathable-b{top:0}',
     )
-    assert.equal(rules.length, 2)
-    assert.deepEqual(rules[0], {
+    assert.strictEqual(rules.length, 2)
+    assert.deepStrictEqual(rules[0], {
       context: [],
       selectors: ['.pathable-a'],
       properties: ['color', 'margin'],
@@ -46,8 +47,8 @@ describe('changedRules', () => {
   })
 
   it('reports added and removed rules and counts duplicates', () => {
-    assert.equal(changedRules('.a{x:1}', '.a{x:1}.b{x:1}').length, 1)
-    assert.equal(changedRules('.a{x:1}.a{x:1}', '.a{x:1}').length, 1)
+    assert.strictEqual(changedRules('.a{x:1}', '.a{x:1}.b{x:1}').length, 1)
+    assert.strictEqual(changedRules('.a{x:1}.a{x:1}', '.a{x:1}').length, 1)
   })
 
   it('keys a rule by its context', () => {
@@ -55,7 +56,7 @@ describe('changedRules', () => {
       '@media (min-width:10px){.a{x:1}}',
       '@media (min-width:20px){.a{x:1}}',
     )
-    assert.deepEqual(
+    assert.deepStrictEqual(
       rules.map((rule) => rule.context),
       [['@media (min-width:10px)'], ['@media (min-width:20px)']],
     )
@@ -66,29 +67,29 @@ describe('changedRules', () => {
       '',
       '@font-face{font-family:A;src:url(a)}@keyframes spin{from{opacity:0}}@layer a, b;',
     )
-    assert.equal(rules.length, 3)
-    assert.ok(rules.every((rule) => rule.selectors === null))
-    assert.deepEqual(rules[0].properties, ['font-family', 'src'])
-    assert.deepEqual(rules[1].context, ['@keyframes spin'])
-    assert.deepEqual(rules[2].properties, [])
+    assert.strictEqual(rules.length, 3)
+    assert.isTrue(rules.every((rule) => rule.selectors === null))
+    assert.deepStrictEqual(rules[0]?.properties, ['font-family', 'src'])
+    assert.deepStrictEqual(rules[1]?.context, ['@keyframes spin'])
+    assert.deepStrictEqual(rules[2]?.properties, [])
   })
 
   it('lists every selector of a rule', () => {
     const [rule] = changedRules('', '.a, .b{x:1}')
-    assert.deepEqual(rule.selectors, ['.a', '.b'])
+    assert.deepStrictEqual(rule?.selectors, ['.a', '.b'])
   })
 })
 
 describe('selectorClasses', () => {
   it('collects the pathable classes a selector requires', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       selectorClasses('.pathable-card .pathable-card__body:hover'),
       new Set(['pathable-card', 'pathable-card__body']),
     )
   })
 
   it('drops :not, :is, :where and :has with balanced parentheses', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       selectorClasses(
         '.pathable-a:not(.pathable-b:not(.pathable-c)) .pathable-d:is(.pathable-e, .x):where(.pathable-f):has(> .pathable-g)',
       ),
@@ -97,14 +98,14 @@ describe('selectorClasses', () => {
   })
 
   it('collects non-pathable classes and unescapes them', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       selectorClasses('.usa-button.tablet\\:grid-col, div'),
       new Set(['usa-button', 'tablet:grid-col']),
     )
   })
 
   it('requires no class from a bare element selector', () => {
-    assert.equal(selectorClasses('div[href$=".pdf"]').size, 0)
+    assert.strictEqual(selectorClasses('div[href$=".pdf"]').size, 0)
   })
 })
 
@@ -118,31 +119,34 @@ describe('moduleTouch', () => {
       },
       { context: [], selectors: ['.pathable-c'], properties: [] },
     ])
-    assert.deepEqual(touch, [['pathable-a', 'pathable-b'], ['pathable-c']])
+    assert.deepStrictEqual(touch, [
+      ['pathable-a', 'pathable-b'],
+      ['pathable-c'],
+    ])
   })
 
   it('is null for a rule with no selectors or no class', () => {
-    assert.equal(
+    assert.strictEqual(
       moduleTouch([{ context: [], selectors: null, properties: [] }]),
       null,
     )
-    assert.equal(
+    assert.strictEqual(
       moduleTouch([
         { context: [], selectors: ['.pathable-a', 'div'], properties: [] },
       ]),
       null,
     )
-    assert.equal(
+    assert.strictEqual(
       moduleTouch([
         {
           context: [],
           selectors: ['.pathable-a:not(.pathable-b)'],
           properties: [],
         },
-      ]).length,
+      ])?.length,
       1,
     )
-    assert.equal(
+    assert.strictEqual(
       moduleTouch([
         { context: [], selectors: [':not(.pathable-a)'], properties: [] },
       ]),
@@ -152,7 +156,10 @@ describe('moduleTouch', () => {
 })
 
 describe('conditionsForRules', () => {
-  const rule = (properties, context = []) => ({
+  const rule = (
+    properties: ReadonlyArray<string>,
+    context: ReadonlyArray<string> = [],
+  ) => ({
     context,
     selectors: ['.pathable-a'],
     properties,
@@ -170,13 +177,13 @@ describe('conditionsForRules', () => {
       'forced-color-adjust',
       '--pathable-x',
     ]) {
-      assert.deepEqual(
+      assert.deepStrictEqual(
         conditionsForRules([rule([property])]),
         ['forced-colors'],
         property,
       )
     }
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([
         rule(['margin'], ['@media (forced-colors: active)']),
       ]),
@@ -185,17 +192,18 @@ describe('conditionsForRules', () => {
   })
 
   it('adds reduced-motion for transitions, animations and their contexts', () => {
-    assert.deepEqual(conditionsForRules([rule(['transition-duration'])]), [
+    assert.deepStrictEqual(
+      conditionsForRules([rule(['transition-duration'])]),
+      ['reduced-motion'],
+    )
+    assert.deepStrictEqual(conditionsForRules([rule(['animation'])]), [
       'reduced-motion',
     ])
-    assert.deepEqual(conditionsForRules([rule(['animation'])]), [
-      'reduced-motion',
-    ])
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([rule(['opacity'], ['@keyframes a'])]),
       ['reduced-motion'],
     )
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([
         rule(['margin'], ['@media (prefers-reduced-motion: reduce)']),
       ]),
@@ -204,17 +212,17 @@ describe('conditionsForRules', () => {
   })
 
   it('adds focus for a :focus selector, first in order, and not for a plain one', () => {
-    const focusRule = (selector) => ({
+    const focusRule = (selector: string) => ({
       context: [],
       selectors: [selector],
       properties: ['margin'],
     })
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([focusRule('.pathable-a:focus-visible')]),
       ['focus'],
     )
-    assert.deepEqual(conditionsForRules([focusRule('.pathable-a')]), [])
-    assert.deepEqual(
+    assert.deepStrictEqual(conditionsForRules([focusRule('.pathable-a')]), [])
+    assert.deepStrictEqual(
       conditionsForRules([
         rule(['transition']),
         rule(['color']),
@@ -226,15 +234,15 @@ describe('conditionsForRules', () => {
   })
 
   it('returns both in order, and none for layout properties', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([rule(['transition']), rule(['color'])]),
       ['forced-colors', 'reduced-motion'],
     )
-    assert.deepEqual(
+    assert.deepStrictEqual(
       conditionsForRules([rule(['margin', 'border-radius', 'border-width'])]),
       [],
     )
-    assert.deepEqual(conditionsForRules([]), [])
+    assert.deepStrictEqual(conditionsForRules([]), [])
   })
 })
 
@@ -246,7 +254,7 @@ describe('chooseFixtures', () => {
     card: '<div class="pathable-card"></div>',
     plain: '<p>Text</p>',
   }
-  const manifest = {
+  const manifest: CssManifest = {
     modules: [
       { name: 'base', file: 'base.css', classes: [], requires: [] },
       {
@@ -276,7 +284,9 @@ describe('chooseFixtures', () => {
     { fixture: 'card/default.html', html: html.card },
     { fixture: 'prose/default.html', html: html.plain },
   ]
-  const choose = (options = {}) =>
+  const choose = (
+    options: Partial<Parameters<typeof chooseFixtures>[0]> = {},
+  ) =>
     chooseFixtures({
       head: fixtures,
       base: fixtures,
@@ -286,17 +296,18 @@ describe('chooseFixtures', () => {
       everyFixture: null,
       ...options,
     })
-  const ids = (result) => result.automatic.map((entry) => entry.fixture)
+  const ids = (result: ReturnType<typeof chooseFixtures>) =>
+    result.automatic.map((entry) => entry.fixture)
 
   it('chooses only fixtures that use a class a module touch names', () => {
     const result = choose({
       modules: [{ name: 'button', selectors: [['pathable-button']] }],
     })
-    assert.deepEqual(ids(result), [
+    assert.deepStrictEqual(ids(result), [
       'button-group/default.html',
       'button/default.html',
     ])
-    assert.deepEqual(result.automatic[0], {
+    assert.deepStrictEqual(result.automatic[0], {
       fixture: 'button-group/default.html',
       new: false,
       reasons: ['Module "button" changed.'],
@@ -313,8 +324,8 @@ describe('chooseFixtures', () => {
       },
     ]
     const result = choose({ head: withUtility, base: withUtility, modules })
-    assert.deepEqual(ids(result), ['prose/utility.html'])
-    assert.deepEqual(result.automatic[0].reasons, [
+    assert.deepStrictEqual(ids(result), ['prose/utility.html'])
+    assert.deepStrictEqual(result.automatic[0]?.reasons, [
       'Module "utilities" changed.',
     ])
   })
@@ -326,7 +337,7 @@ describe('chooseFixtures', () => {
         selectors: [['pathable-button', 'pathable-card']],
       },
     ]
-    assert.deepEqual(ids(choose({ modules })), [])
+    assert.deepStrictEqual(ids(choose({ modules })), [])
   })
 
   it('chooses by modulesFor for a module with no selectors', () => {
@@ -334,11 +345,11 @@ describe('chooseFixtures', () => {
       modules: [{ name: 'button', selectors: null }],
     })
     // The group requires the button module.
-    assert.deepEqual(ids(result), [
+    assert.deepStrictEqual(ids(result), [
       'button-group/default.html',
       'button/default.html',
     ])
-    assert.deepEqual(
+    assert.deepStrictEqual(
       ids(choose({ modules: [{ name: 'card', selectors: null }] })),
       ['card/default.html'],
     )
@@ -352,13 +363,13 @@ describe('chooseFixtures', () => {
         head: { modules: manifest.modules.filter((m) => m.name !== 'card') },
       },
     })
-    assert.deepEqual(ids(result), ['card/default.html'])
+    assert.deepStrictEqual(ids(result), ['card/default.html'])
   })
 
   it('chooses every head fixture for everyFixture', () => {
     const result = choose({ everyFixture: 'Everything.' })
-    assert.equal(result.automatic.length, 4)
-    assert.deepEqual(result.automatic[0].reasons, ['Everything.'])
+    assert.strictEqual(result.automatic.length, 4)
+    assert.deepStrictEqual(result.automatic[0]?.reasons, ['Everything.'])
   })
 
   it('chooses changed and new HTML', () => {
@@ -366,13 +377,16 @@ describe('chooseFixtures', () => {
       base: fixtures.slice(1),
       changedFixtures: new Set(['card/default.html', 'button/default.html']),
     })
-    assert.deepEqual(ids(result), ['button/default.html', 'card/default.html'])
-    assert.deepEqual(result.automatic[0], {
+    assert.deepStrictEqual(ids(result), [
+      'button/default.html',
+      'card/default.html',
+    ])
+    assert.deepStrictEqual(result.automatic[0], {
       fixture: 'button/default.html',
       new: true,
       reasons: ['New fixture file.', 'Its HTML changed.'],
     })
-    assert.deepEqual(result.automatic[1].reasons, ['Its HTML changed.'])
+    assert.deepStrictEqual(result.automatic[1]?.reasons, ['Its HTML changed.'])
   })
 
   it('lists removed fixtures and never chooses them', () => {
@@ -381,19 +395,19 @@ describe('chooseFixtures', () => {
       base: [...fixtures, { fixture: 'alert/default.html', html: '<p></p>' }],
       everyFixture: 'Everything.',
     })
-    assert.deepEqual(result.removed, [
+    assert.deepStrictEqual(result.removed, [
       'alert/default.html',
       'card/default.html',
       'prose/default.html',
     ])
-    assert.deepEqual(ids(result), [
+    assert.deepStrictEqual(ids(result), [
       'button-group/default.html',
       'button/default.html',
     ])
   })
 
   it('chooses nothing for a diff that touches no module or fixture', () => {
-    assert.deepEqual(choose(), { automatic: [], removed: [] })
+    assert.deepStrictEqual(choose(), { automatic: [], removed: [] })
   })
 
   it('lists one reason per matching cause', () => {
@@ -403,7 +417,7 @@ describe('chooseFixtures', () => {
         { name: 'button-group', selectors: null },
       ],
     })
-    assert.deepEqual(result.automatic[0].reasons, [
+    assert.deepStrictEqual(result.automatic[0]?.reasons, [
       'Module "button" changed.',
       'Module "button-group" changed.',
     ])
@@ -412,20 +426,25 @@ describe('chooseFixtures', () => {
 
 describe('conditions and viewports', () => {
   it('captures default plus the diff conditions, then focus and 200% text', () => {
-    assert.deepEqual(stageOneConditions([]), ['default'])
-    assert.deepEqual(stageOneConditions(['forced-colors']), [
+    assert.deepStrictEqual(stageOneConditions([]), ['default'])
+    assert.deepStrictEqual(stageOneConditions(['forced-colors']), [
       'default',
       'forced-colors',
     ])
-    assert.deepEqual(stageTwoConditions(['default']), ['focus', 'text-200'])
+    assert.deepStrictEqual(stageTwoConditions(['default']), [
+      'focus',
+      'text-200',
+    ])
   })
 
   it('leaves out of stage two what stage one already captured', () => {
-    assert.deepEqual(stageTwoConditions(['default', 'focus']), ['text-200'])
+    assert.deepStrictEqual(stageTwoConditions(['default', 'focus']), [
+      'text-200',
+    ])
   })
 
   it('names three viewports', () => {
-    assert.deepEqual(VIEWPORTS, {
+    assert.deepStrictEqual(VIEWPORTS, {
       mobile: { width: 375, height: 812 },
       tablet: { width: 768, height: 1024 },
       desktop: { width: 1280, height: 900 },
@@ -434,93 +453,103 @@ describe('conditions and viewports', () => {
 })
 
 describe('captureVerdict', () => {
-  const pair = (status) => ({ status })
+  const pair = (status: string) => ({ status })
 
   it('is review for an error, a different pair or a new pair', () => {
-    assert.equal(
+    assert.strictEqual(
       captureVerdict({ errors: [{ step: 'x' }], pairs: [pair('same')] }),
       'review',
     )
-    assert.equal(
+    assert.strictEqual(
       captureVerdict({ errors: [], pairs: [pair('different')] }),
       'review',
     )
-    assert.equal(
+    assert.strictEqual(
       captureVerdict({ errors: [], pairs: [pair('same'), pair('new')] }),
       'review',
     )
   })
 
   it('is no-difference when every pair matches, and with no pairs', () => {
-    assert.equal(
+    assert.strictEqual(
       captureVerdict({ errors: [], pairs: [pair('same'), pair('same')] }),
       'no-difference',
     )
-    assert.equal(captureVerdict({ errors: [], pairs: [] }), 'no-difference')
+    assert.strictEqual(
+      captureVerdict({ errors: [], pairs: [] }),
+      'no-difference',
+    )
   })
 })
 
 describe('contrast maths', () => {
   it('parses computed colours', () => {
-    assert.deepEqual(parseCssColor('rgb(0, 0, 0)'), [0, 0, 0, 1])
-    assert.deepEqual(parseCssColor('rgba(255, 0, 0, 0.5)'), [255, 0, 0, 0.5])
-    assert.equal(parseCssColor('oklch(0.5 0.1 200)'), null)
+    assert.deepStrictEqual(parseCssColor('rgb(0, 0, 0)'), [0, 0, 0, 1])
+    assert.deepStrictEqual(
+      parseCssColor('rgba(255, 0, 0, 0.5)'),
+      [255, 0, 0, 0.5],
+    )
+    assert.strictEqual(parseCssColor('oklch(0.5 0.1 200)'), null)
   })
 
   it('computes WCAG ratios', () => {
-    assert.equal(contrastRatio([0, 0, 0], [255, 255, 255]), 21)
-    assert.equal(contrastRatio([255, 255, 255], [255, 255, 255]), 1)
-    assert.equal(contrastRatio([118, 118, 118], [255, 255, 255]), 4.54)
+    assert.strictEqual(contrastRatio([0, 0, 0], [255, 255, 255]), 21)
+    assert.strictEqual(contrastRatio([255, 255, 255], [255, 255, 255]), 1)
+    assert.strictEqual(contrastRatio([118, 118, 118], [255, 255, 255]), 4.54)
   })
 
   it('blends translucent colours over the background', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       composite([0, 0, 0, 0.5], [255, 255, 255, 1]),
       [127.5, 127.5, 127.5, 1],
     )
   })
 
   it('classifies large text', () => {
-    assert.equal(isLargeText(24, 400), true)
-    assert.equal(isLargeText(19, 700), true)
-    assert.equal(isLargeText(19, 400), false)
+    assert.strictEqual(isLargeText(24, 400), true)
+    assert.strictEqual(isLargeText(19, 700), true)
+    assert.strictEqual(isLargeText(19, 400), false)
   })
 
   it('injects into a page as self-contained source', () => {
-    assert.equal(typeof collectContrast.toString(), 'string')
+    assert.strictEqual(typeof collectContrast.toString(), 'string')
     assert.match(collectContrast.toString(), /^function collectContrast\(\)/)
   })
 })
 
 describe('collectContrast in a page', () => {
-  let browser
-  let page
-  before(async () => {
+  let browser: Browser | undefined
+  let page: Page
+  beforeAll(async () => {
     browser = await chromium.launch()
     page = await browser.newPage()
-  })
-  after(async () => {
+  }, 60_000)
+  afterAll(async () => {
     await browser?.close()
   })
 
-  const collect = async (html) => {
+  const collect = async (html: string) => {
     await page.setContent(`<body style="background:#fff">${html}</body>`)
     await page.addScriptTag({
       content: `globalThis.__collect = ${collectContrast.toString()}`,
     })
-    return page.evaluate(() => globalThis.__collect())
+    return page.evaluate(() =>
+      (
+        globalThis as unknown as { __collect: () => Array<ContrastRow> }
+      ).__collect(),
+    )
   }
 
   it('marks text under element or ancestor opacity for sampling', async () => {
     const own = await collect('<p style="color:#000;opacity:0.2">Faded</p>')
-    assert.equal(own[0].ratio, 21)
-    assert.equal(own[0].needsSample, true)
+    assert.strictEqual(own[0]?.ratio, 21)
+    assert.strictEqual(own[0]?.needsSample, true)
     const ancestor = await collect(
       '<div style="opacity:0.5"><div style="background:#fff"><p style="color:#000">Faded</p></div></div>',
     )
-    assert.equal(ancestor[0].needsSample, true)
+    assert.strictEqual(ancestor[0]?.needsSample, true)
     const plain = await collect('<p style="color:#000">Plain</p>')
-    assert.equal(plain[0].needsSample, false)
+    assert.strictEqual(plain[0]?.needsSample, false)
   })
 
   it('measures form-control values and placeholders', async () => {
@@ -529,34 +558,35 @@ describe('collectContrast in a page', () => {
         '<input placeholder="Search" style="background:#fff">' +
         '<style>input::placeholder{color:#767676}</style>',
     )
-    const value = rows.find((row) => row.example.text === 'Read only')
+    const value = rows.find((row) => row.example?.text === 'Read only')
     const placeholder = rows.find((row) => row.kind === 'placeholder')
-    assert.equal(value.ratio, 21)
-    assert.equal(placeholder.foreground, '#767676')
-    assert.equal(placeholder.ratio, 4.54)
+    assert.strictEqual(value?.ratio, 21)
+    assert.strictEqual(placeholder?.foreground, '#767676')
+    assert.strictEqual(placeholder?.ratio, 4.54)
   })
 })
 
 describe('diffRgba', () => {
-  const pixels = (...colours) => new Uint8ClampedArray(colours.flat())
+  const pixels = (...colours: Array<Array<number>>) =>
+    new Uint8ClampedArray(colours.flat())
 
   it('counts pixels past the threshold and paints them red', () => {
     const a = pixels([255, 255, 255, 255], [0, 0, 0, 255])
     const b = pixels([255, 255, 255, 255], [255, 255, 255, 255])
     const out = new Uint8ClampedArray(8)
-    assert.equal(diffRgba(a, b, out, 2, 1, 0.01), 1)
-    assert.deepEqual([...out.slice(4)], [255, 0, 0, 255])
+    assert.strictEqual(diffRgba(a, b, out, 2, 1, 0.01), 1)
+    assert.deepStrictEqual([...out.slice(4)], [255, 0, 0, 255])
   })
 
   it('ignores a shift below the threshold', () => {
     const a = pixels([100, 100, 100, 255])
     const b = pixels([101, 100, 100, 255])
-    assert.equal(diffRgba(a, b, new Uint8ClampedArray(4), 1, 1, 0.01), 0)
+    assert.strictEqual(diffRgba(a, b, new Uint8ClampedArray(4), 1, 1, 0.01), 0)
   })
 
   it('treats fully transparent pixels as white', () => {
     const a = pixels([0, 0, 0, 0])
     const b = pixels([255, 255, 255, 255])
-    assert.equal(diffRgba(a, b, new Uint8ClampedArray(4), 1, 1, 0.01), 0)
+    assert.strictEqual(diffRgba(a, b, new Uint8ClampedArray(4), 1, 1, 0.01), 0)
   })
 })

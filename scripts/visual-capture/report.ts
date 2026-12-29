@@ -4,9 +4,69 @@
  * manifest's own, relative to the output directory.
  */
 
+/** One captured pair, as far as the report reads it. */
+export interface ReportPair {
+  readonly fixture: string
+  readonly viewport?: string | null
+  readonly condition?: string | null
+  readonly status: string
+  readonly base?: string | null
+  readonly head?: string | null
+  readonly diff?: string | null
+  readonly differingPixels?: number | null
+  readonly sizeMismatch?: boolean | null
+  readonly error?: string
+}
+
+/** One failed step. */
+export interface ReportError {
+  readonly step: string
+  readonly detail?: string
+  readonly log?: string
+  readonly tail?: string
+}
+
+/** The automatic and captured fixture files. */
+export interface ReportSelection {
+  readonly automatic?: ReadonlyArray<{
+    readonly fixture: string
+    readonly new?: boolean
+    readonly reasons?: ReadonlyArray<string>
+  }>
+  readonly captured?: ReadonlyArray<string>
+  readonly viewports?: ReadonlyArray<string>
+  readonly requested?: {
+    readonly fixtures?: ReadonlyArray<string> | null
+    readonly viewports?: ReadonlyArray<string> | null
+  }
+}
+
+/** The capture manifest, typed as far as the report takes it. */
+export interface ReportManifest {
+  readonly schemaVersion?: number
+  readonly outputs?: unknown
+  readonly diffConditions?: ReadonlyArray<string>
+  readonly verdict?: string
+  readonly baseSha?: string
+  readonly headSha?: string
+  readonly createdAt?: string
+  readonly threshold?: number
+  readonly revisions?: {
+    readonly source?: string
+    readonly base?: string
+    readonly head?: string
+  }
+  readonly gate?: { readonly required?: boolean; readonly reason?: string }
+  readonly precheck?: { readonly status?: string; readonly reason?: string }
+  readonly selection?: ReportSelection
+  readonly removedFixtures?: ReadonlyArray<string>
+  readonly pairs?: ReadonlyArray<ReportPair>
+  readonly errors?: ReadonlyArray<ReportError>
+}
+
 const VIEWPORT_ORDER = ['mobile', 'tablet', 'desktop']
 
-const VERDICT_TEXT = {
+const VERDICT_TEXT: Readonly<Record<string, string>> = {
   'not-required':
     'No changed path can lead to a capture, so nothing was built or captured.',
   'no-render-change':
@@ -38,7 +98,7 @@ img{max-width:100%;height:auto;border:1px solid var(--line)}
 `
 
 /** Escape a value for HTML text and attributes. */
-function esc(value) {
+function esc(value: string | number | null | undefined): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -48,7 +108,7 @@ function esc(value) {
 }
 
 /** True for a plain relative path: not absolute, no URL scheme. */
-function isRelative(path) {
+function isRelative(path: string | null | undefined): path is string {
   return (
     typeof path === 'string' &&
     path !== '' &&
@@ -60,7 +120,7 @@ function isRelative(path) {
   )
 }
 
-function image(path, label, alt) {
+function image(path: string | null | undefined, label: string, alt: string) {
   if (!isRelative(path)) {
     return `<figure><figcaption>${esc(label)}</figcaption><div class="absent">${esc(label)}: not available</div></figure>`
   }
@@ -68,16 +128,16 @@ function image(path, label, alt) {
   return `<figure><figcaption>${esc(label)}</figcaption><a href="${href}"><img src="${href}" alt="${esc(alt)}" loading="lazy"></a></figure>`
 }
 
-function absent(label) {
+function absent(label: string) {
   return `<figure><figcaption>${esc(label)}</figcaption><div class="absent">${esc(label)}: none (new fixture file)</div></figure>`
 }
 
-const viewportRank = (name) => {
-  const index = VIEWPORT_ORDER.indexOf(name)
+const viewportRank = (name: string | null | undefined) => {
+  const index = VIEWPORT_ORDER.indexOf(name ?? '')
   return index === -1 ? VIEWPORT_ORDER.length : index
 }
 
-function comparePairs(a, b) {
+function comparePairs(a: ReportPair, b: ReportPair) {
   return (
     viewportRank(a.viewport) - viewportRank(b.viewport) ||
     String(a.viewport ?? '').localeCompare(String(b.viewport ?? '')) ||
@@ -85,10 +145,10 @@ function comparePairs(a, b) {
   )
 }
 
-const where = (pair) =>
+const where = (pair: ReportPair) =>
   [pair.viewport, pair.condition].filter((part) => part != null).join(' / ')
 
-function pairHtml(pair) {
+function pairHtml(pair: ReportPair) {
   const name = `${pair.fixture} ${where(pair)}`
   const facts = [
     `viewport ${pair.viewport ?? 'n/a'}`,
@@ -115,7 +175,7 @@ function pairHtml(pair) {
   return `<div class="pair">${caption}<div class="images">${base}${head}${diff}</div></div>`
 }
 
-function band(pairs) {
+function band(pairs: ReadonlyArray<ReportPair>) {
   if (
     pairs.some((pair) => pair.status === 'different' || pair.status === 'new')
   ) {
@@ -124,12 +184,13 @@ function band(pairs) {
   return pairs.some((pair) => pair.status === 'error') ? 1 : 2
 }
 
-function groupHtml(fixture, pairs) {
+function groupHtml(fixture: string, pairs: ReadonlyArray<ReportPair>) {
   const shown = pairs
     .filter((pair) => pair.status !== 'same')
     .sort(
       (a, b) =>
-        (a.status === 'error') - (b.status === 'error') || comparePairs(a, b),
+        Number(a.status === 'error') - Number(b.status === 'error') ||
+        comparePairs(a, b),
     )
   const same = pairs.filter((pair) => pair.status === 'same').sort(comparePairs)
   const sameLine = same.length
@@ -138,17 +199,17 @@ function groupHtml(fixture, pairs) {
   return `<section class="group"><h3><code>${esc(fixture)}</code></h3>${shown.map(pairHtml).join('')}${sameLine}</section>`
 }
 
-function list(items) {
+function list(items: ReadonlyArray<string>) {
   return `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`
 }
 
-function codeList(items) {
+function codeList(items: ReadonlyArray<string>) {
   return items.length
     ? list(items.map((item) => `<code>${esc(item)}</code>`))
     : '<p>none</p>'
 }
 
-function errorsHtml(errors) {
+function errorsHtml(errors: ReadonlyArray<ReportError>) {
   if (!errors.length) return ''
   const items = errors.map((error) => {
     const text = error.detail ?? error.log ?? ''
@@ -158,7 +219,10 @@ function errorsHtml(errors) {
   return `<section><h2>Errors</h2><ul class="bad">${items.join('')}</ul></section>`
 }
 
-function selectionHtml(selection, removed) {
+function selectionHtml(
+  selection: ReportSelection,
+  removed: ReadonlyArray<string>,
+) {
   const automatic = selection.automatic ?? []
   const captured = selection.captured ?? []
   const requested = selection.requested ?? {}
@@ -173,22 +237,27 @@ function selectionHtml(selection, removed) {
   const table = rows.length
     ? `<table><thead><tr><th>Fixture file</th><th>New</th><th>Reasons</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     : '<p>none</p>'
-  const asList = (value) =>
-    Array.isArray(value) && value.length ? value.join(', ') : 'none'
+  const asList = (value: ReadonlyArray<string> | null | undefined) =>
+    value?.length ? value.join(', ') : 'none'
   return `<section><h2>Selection</h2><h3>Automatic</h3>${table}<h3>Captured</h3>${codeList(captured)}${differs ? '<p class="muted">The captured selection differs from the automatic selection.</p>' : ''}<p>Viewports: ${esc(asList(selection.viewports))}</p><p>Requested fixtures: ${esc(asList(requested.fixtures))}; requested viewports: ${esc(asList(requested.viewports))}</p><h2>Removed fixture files</h2>${codeList(removed)}</section>`
 }
 
 /** Render the manifest (as written to JSON) as a self-contained HTML page. */
-export function renderReport(manifest) {
+export function renderReport(manifest: ReportManifest): string {
   const pairs = manifest.pairs ?? []
   const errors = manifest.errors ?? []
-  const counts = { different: 0, new: 0, same: 0, error: 0 }
+  const counts: Record<string, number> = {
+    different: 0,
+    new: 0,
+    same: 0,
+    error: 0,
+  }
   for (const pair of pairs) counts[pair.status] = (counts[pair.status] ?? 0) + 1
 
-  const byFixture = new Map()
+  const byFixture = new Map<string, Array<ReportPair>>()
   for (const pair of pairs) {
     if (!byFixture.has(pair.fixture)) byFixture.set(pair.fixture, [])
-    byFixture.get(pair.fixture).push(pair)
+    byFixture.get(pair.fixture)!.push(pair)
   }
   const groups = [...byFixture.entries()].sort(
     ([idA, a], [idB, b]) =>
@@ -200,7 +269,7 @@ export function renderReport(manifest) {
     .map((reason) => `<p>${esc(reason)}</p>`)
     .join('')
   const explanation =
-    VERDICT_TEXT[manifest.verdict] ??
+    VERDICT_TEXT[manifest.verdict ?? ''] ??
     'See the errors and the manifest for details.'
   const buildNote = errors.length
     ? '<p>A build or capture failed: see the errors below.</p>'

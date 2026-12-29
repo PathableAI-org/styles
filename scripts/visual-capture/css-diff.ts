@@ -6,14 +6,54 @@
 
 import { createRequire } from 'node:module'
 
-// postcss is a devDependency of @pathableai/styles, not of the repository root.
+/** The parts of a PostCSS node this module reads. */
+type CssNode =
+  | {
+      readonly type: 'decl'
+      readonly prop: string
+      readonly value: string
+      readonly important?: boolean
+    }
+  | {
+      readonly type: 'rule'
+      readonly selector: string
+      readonly selectors: ReadonlyArray<string>
+      readonly nodes?: ReadonlyArray<CssNode>
+    }
+  | {
+      readonly type: 'atrule'
+      readonly name: string
+      readonly params: string
+      readonly nodes?: ReadonlyArray<CssNode>
+    }
+  | { readonly type: 'comment' }
+
+/** One rule-like entry of a stylesheet. */
+interface Entry {
+  readonly context: ReadonlyArray<string>
+  readonly selectors: ReadonlyArray<string> | null
+  readonly selector: string
+  readonly declarations: ReadonlyArray<string>
+}
+
+/** A rule that differs between two stylesheets. */
+export interface ChangedRule {
+  readonly context: ReadonlyArray<string>
+  readonly selectors: ReadonlyArray<string> | null
+  readonly properties: ReadonlyArray<string>
+}
+
+// postcss is a devDependency of @pathableai/styles, not of the repository root,
+// so neither an `import` nor its types resolve from here.
 const postcss = createRequire(
   createRequire(import.meta.url).resolve('@pathableai/styles/package.json'),
-)('postcss')
+)('postcss') as {
+  parse: (css: string) => { readonly nodes?: ReadonlyArray<CssNode> }
+}
 
-const squash = (text) => text.replace(/\s+/gu, ' ').trim()
+const squash = (text: string) => text.replace(/\s+/gu, ' ').trim()
 
-const declarationsOf = (node) =>
+const declarationsOf = (node: { readonly nodes?: ReadonlyArray<CssNode> }) =>
   (node.nodes ?? [])
     .filter((child) => child.type === 'decl')
     .map(
@@ -21,10 +61,13 @@ const declarationsOf = (node) =>
         `${decl.prop}:${squash(decl.value)}${decl.important ? '!important' : ''}`,
     )
 
-/** Every rule-like entry of a stylesheet, as `{ context, selectors, selector, declarations }`. */
-function entriesOf(css) {
-  const entries = []
-  const visit = (node, context) => {
+/** Every rule-like entry of a stylesheet. */
+function entriesOf(css: string): Array<Entry> {
+  const entries: Array<Entry> = []
+  const visit = (
+    node: { readonly nodes?: ReadonlyArray<CssNode> },
+    context: ReadonlyArray<string>,
+  ) => {
     for (const child of node.nodes ?? []) {
       if (child.type === 'rule') {
         const inKeyframes = context.some((item) =>
@@ -59,7 +102,7 @@ function entriesOf(css) {
   return entries
 }
 
-const keyOf = (entry) =>
+const keyOf = (entry: Entry) =>
   JSON.stringify([entry.context, entry.selector, entry.declarations])
 
 /**
@@ -68,10 +111,13 @@ const keyOf = (entry) =>
  * for an at-rule that holds declarations or no body, and for a rule inside
  * `@keyframes`.
  */
-export function changedRules(baseCss, headCss) {
-  const counts = new Map()
-  const sample = new Map()
-  const tally = (css, step) => {
+export function changedRules(
+  baseCss: string,
+  headCss: string,
+): Array<ChangedRule> {
+  const counts = new Map<string, number>()
+  const sample = new Map<string, Entry>()
+  const tally = (css: string, step: number) => {
     for (const entry of entriesOf(css)) {
       const key = keyOf(entry)
       counts.set(key, (counts.get(key) ?? 0) + step)
@@ -80,9 +126,9 @@ export function changedRules(baseCss, headCss) {
   }
   tally(baseCss, -1)
   tally(headCss, 1)
-  const changed = []
+  const changed: Array<ChangedRule> = []
   for (const [key, count] of counts) {
-    const entry = sample.get(key)
+    const entry = sample.get(key)!
     for (let i = 0; i < Math.abs(count); i++) {
       changed.push({
         context: entry.context,
@@ -97,7 +143,7 @@ export function changedRules(baseCss, headCss) {
 }
 
 /** Remove `:not(…)`, `:is(…)`, `:where(…)` and `:has(…)`, parentheses balanced. */
-function withoutNegations(selector) {
+function withoutNegations(selector: string): string {
   const opener = /:(?:not|is|where|has)\(/giu
   let text = selector
   for (;;) {
@@ -119,13 +165,13 @@ function withoutNegations(selector) {
  * The class names a selector requires, as a Set, unescaped to equal the raw
  * class attribute value (`.tablet\:grid-col` gives `tablet:grid-col`).
  */
-export function selectorClasses(selector) {
+export function selectorClasses(selector: string): Set<string> {
   const text = withoutNegations(selector).replace(/\[[^\]]*\]/gu, '')
-  const classes = new Set()
+  const classes = new Set<string>()
   for (const found of text.matchAll(
     /\.((?:\\.|[A-Za-z0-9_-]|[^\0-\x7f])+)/gu,
   )) {
-    classes.add(found[1].replace(/\\(.)/gu, '$1'))
+    classes.add(found[1]!.replace(/\\(.)/gu, '$1'))
   }
   return classes
 }
@@ -135,8 +181,10 @@ export function selectorClasses(selector) {
  * or any selector requires no class (it could affect any fixture), otherwise
  * one class array per distinct selector.
  */
-export function moduleTouch(rules) {
-  const touched = new Map()
+export function moduleTouch(
+  rules: ReadonlyArray<ChangedRule>,
+): Array<Array<string>> | null {
+  const touched = new Map<string, Array<string>>()
   for (const rule of rules) {
     if (rule.selectors === null) return null
     for (const selector of rule.selectors) {
@@ -155,8 +203,10 @@ const COLOUR_PROPERTY =
  * The extra capture conditions changed rules call for, in the order
  * `focus`, `forced-colors`, `reduced-motion`.
  */
-export function conditionsForRules(rules) {
-  const conditions = []
+export function conditionsForRules(
+  rules: ReadonlyArray<ChangedRule>,
+): Array<string> {
+  const conditions: Array<string> = []
   if (
     rules.some((rule) =>
       (rule.selectors ?? []).some((selector) => selector.includes(':focus')),
@@ -164,7 +214,10 @@ export function conditionsForRules(rules) {
   ) {
     conditions.push('focus')
   }
-  const some = (test) =>
+  const some = (test: {
+    property: (property: string) => boolean
+    context: (item: string) => boolean
+  }) =>
     rules.some(
       (rule) =>
         rule.properties.some((property) => test.property(property)) ||
