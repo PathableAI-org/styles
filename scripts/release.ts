@@ -182,7 +182,7 @@ export const releaseLayer = <E, R>(checkout: Layer.Layer<Checkout, E, R>) =>
 
 /**
  * Runs a command, passing its output through, and returns its exit code: 1
- * when it could not start or a signal ended it.
+ * when a signal ended it, or when it could not start, which it reports.
  */
 const runCommand = Effect.fn('runCommand')(
   function* (
@@ -199,8 +199,7 @@ const runCommand = Effect.fn('runCommand')(
         stderr: 'inherit',
       }),
     )
-    // Passed on as it arrives: `changesets/action` reads the published
-    // packages from this program's stdout.
+    // Passed on as it arrives, so the command's output shows in the job log.
     const [, status] = yield* Effect.all(
       [
         Stream.run(handle.stdout, stdio.stdout({ endOnDone: false })),
@@ -211,7 +210,12 @@ const runCommand = Effect.fn('runCommand')(
     return status._tag === 'Exited' ? Number(status.code) : 1
   },
   Effect.scoped,
-  Effect.catchTag('PlatformError', () => Effect.succeed(1)),
+  (effect, command) =>
+    Effect.catchTag(effect, 'PlatformError', (error) =>
+      Console.error(`${command} could not run: ${error.message}`).pipe(
+        Effect.as(1),
+      ),
+    ),
 )
 
 const field = (value: unknown, key: string): unknown =>
@@ -363,7 +367,9 @@ const assetUrl = Effect.fn('assetUrl')(function* (tag: string) {
       Effect.catchTag('GitHubCliCommandError', (error) =>
         Console.error(error.stderr.trimEnd()).pipe(Effect.as(undefined)),
       ),
-      Effect.orElseSucceed(() => undefined),
+      Effect.catch((error) =>
+        Console.error(error.message).pipe(Effect.as(undefined)),
+      ),
     )
 })
 

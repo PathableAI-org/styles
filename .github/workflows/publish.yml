@@ -178,6 +178,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STYLES_VERSION: ${{ inputs.version }}
-        # Tags from before the port to TypeScript hold only the .mjs program.
+        # Tags from 0.8.0 up to the port to TypeScript hold only the .mjs program.
         run: |
           if [ -f scripts/release.ts ]; then node scripts/release.ts reattach; else node scripts/release.mjs reattach; fi

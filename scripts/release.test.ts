@@ -311,6 +311,7 @@ describe('release: publish gate', () => {
         })
         assert.strictEqual(yield* run, 1)
       }
+      assert.match(yield* errorText, /^pnpm could not run: /mu)
     }),
   )
 
@@ -742,9 +743,21 @@ describe('release: attach', () => {
   it.effect('gives up after three attempts and says how to repair', () =>
     Effect.gen(function* () {
       const url = 'https://example.com/x.json'
-      const { code, calls, errors } = yield* attachWith({ url })
-      assert.strictEqual(code, 1)
-      assert.strictEqual(calls.filter((call) => isUpload(call.argv)).length, 3)
+      const { calls, run } = yield* attachHarness({ url })
+      const uploads = () => calls.filter((call) => isUpload(call.argv)).length
+      const fiber = yield* Effect.forkChild(run)
+      // Two waits, of 10 and then 20 seconds, and none after the last attempt.
+      yield* errorsReach(1)
+      yield* TestClock.adjust('9 seconds')
+      assert.strictEqual(uploads(), 1)
+      yield* TestClock.adjust('1 second')
+      yield* errorsReach(2)
+      yield* TestClock.adjust('19 seconds')
+      assert.strictEqual(uploads(), 2)
+      yield* TestClock.adjust('1 second')
+      assert.strictEqual(yield* Fiber.join(fiber), 1)
+      assert.strictEqual(uploads(), 3)
+      const errors = yield* errorText
       const failure = `The report's download URL is ${url}, not ${reportUrl}, the URL the entry point links to`
       assert.strictEqual(
         errors,
