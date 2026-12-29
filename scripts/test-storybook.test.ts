@@ -53,6 +53,16 @@ const builds = [
 const testCommand = `pnpm --filter @pathable/storybook exec test-storybook --url ${url} --index-json`
 const filterMessage = 'Error: --filter requires a registered story-id prefix.'
 
+/** The message `JSON.parse` rejects `text` with. */
+const parserMessage = (text: string) => {
+  try {
+    JSON.parse(text)
+  } catch (error) {
+    return (error as Error).message
+  }
+  return assert.fail(`${text} is valid JSON`)
+}
+
 const filtered: Target = {
   ...styles,
   fixtures: { open: 'accordion--open', closed: 'accordion--closed' },
@@ -348,7 +358,7 @@ describe('a failing run', () => {
   const failures: ReadonlyArray<{
     readonly name: string
     readonly options: Options
-    readonly message: string | RegExp
+    readonly message: string
     readonly events: ReadonlyArray<string>
   }> = [
     {
@@ -387,7 +397,7 @@ describe('a failing run', () => {
     {
       name: 'an index that is not JSON',
       options: { index: '{' },
-      message: /has no readable built Storybook index at /u,
+      message: `Target "styles" has no readable built Storybook index at ${join(staticDirectory, 'index.json')}: ${parserMessage('{')}`,
       events: builds,
     },
     {
@@ -455,12 +465,10 @@ describe('a failing run', () => {
         assert.strictEqual(result.code, 1)
         assert.deepStrictEqual(result.events, events)
         assert.strictEqual(result.stderr.length, 1)
-        const written = String(result.stderr[0])
-        if (typeof message === 'string') {
-          assert.strictEqual(written, `\nStorybook target failed: ${message}`)
-        } else {
-          assert.match(written, message)
-        }
+        assert.strictEqual(
+          result.stderr[0],
+          `\nStorybook target failed: ${message}`,
+        )
       }),
     )
   }

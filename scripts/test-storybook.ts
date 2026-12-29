@@ -123,6 +123,12 @@ export class CatalogError extends Schema.TaggedError<CatalogError>()(
   { message: Schema.String },
 ) {}
 
+/** A file's text is not JSON; the message is the parser's. */
+class JsonSyntaxError extends Schema.TaggedError<JsonSyntaxError>()(
+  'JsonSyntaxError',
+  { message: Schema.String },
+) {}
+
 /** The static server did not start or did not become ready. */
 export class ServerError extends Schema.TaggedError<ServerError>()(
   'ServerError',
@@ -157,7 +163,10 @@ export class StaticServer extends Context.Service<
     readonly serve: (
       options: ServeOptions,
     ) => Effect.Effect<void, ServerError, Scope.Scope>
-    /** True when `url` answers with a success or a 301. */
+    /**
+     * True when `url`, following redirects, ends in a success response or in a
+     * 301 that names no location.
+     */
     readonly probe: (url: string) => Effect.Effect<boolean>
   }
 >()('scripts/test-storybook/StaticServer') {
@@ -293,12 +302,20 @@ const Entries = Schema.Record(
   Schema.Struct({ tags: Schema.optional(Schema.Array(Schema.String)) }),
 )
 
-const CatalogIndex = Schema.fromJsonString(
-  Schema.Struct({
-    entries: Schema.optional(Schema.NullOr(Entries)),
-    stories: Schema.optional(Schema.NullOr(Entries)),
-  }),
-)
+const CatalogIndex = Schema.Struct({
+  entries: Schema.optional(Schema.NullOr(Entries)),
+  stories: Schema.optional(Schema.NullOr(Entries)),
+})
+
+// Not `Schema.fromJsonString`: its message leaves out where the syntax is wrong.
+const parseJson = (text: string) =>
+  Effect.try({
+    try: (): unknown => JSON.parse(text),
+    catch: (cause) =>
+      new JsonSyntaxError({
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+  })
 
 const getFilterTag = Effect.fnUntraced(function* (
   target: Target,
@@ -328,7 +345,10 @@ const validateCatalog = Effect.fnUntraced(function* (
     'index.json',
   )
   const index = yield* fs.readFileString(indexPath).pipe(
-    Effect.flatMap((text) => Schema.decodeUnknownEffect(CatalogIndex)(text)),
+    Effect.flatMap(parseJson),
+    Effect.flatMap((parsed) =>
+      Schema.decodeUnknownEffect(CatalogIndex)(parsed),
+    ),
     Effect.mapError(
       (error) =>
         new CatalogError({
