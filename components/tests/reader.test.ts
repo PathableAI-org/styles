@@ -1,11 +1,11 @@
 // Tests of the component pages reader.
 
-import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+
+import { afterAll, assert, it } from '@effect/vitest'
 
 import {
   parseFrontMatter,
@@ -14,12 +14,12 @@ import {
   readPages,
   readPagesAt,
   readReactSources,
-} from '../index.mjs'
+} from '../index.ts'
 
 const scratch = mkdtempSync(join(tmpdir(), 'component-pages-'))
-after(() => rmSync(scratch, { recursive: true, force: true }))
+afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
-const git = (repo, ...args) =>
+const git = (repo: string, ...args: ReadonlyArray<string>) =>
   execFileSync(
     'git',
     [
@@ -34,7 +34,7 @@ const git = (repo, ...args) =>
     { cwd: repo, encoding: 'utf8' },
   )
 
-function commitRepo(name, files) {
+function commitRepo(name: string, files: Record<string, string>) {
   const repo = join(scratch, name)
   mkdirSync(repo, { recursive: true })
   for (const [path, text] of Object.entries(files)) {
@@ -47,7 +47,7 @@ function commitRepo(name, files) {
   return repo
 }
 
-test('reads the pages of a directory and of a git ref', () => {
+it('reads the pages of a directory and of a git ref', () => {
   const text = '---\nname: Widget\nkind: static\n---\n\n# Widget\n'
   const repo = commitRepo('repo', {
     'components/pages/widget.md': text,
@@ -62,24 +62,24 @@ test('reads the pages of a directory and of a git ref', () => {
       body: '\n# Widget\n',
     },
   ]
-  assert.deepEqual(readPages(join(repo, 'components', 'pages')), expected)
-  assert.deepEqual(readPagesAt('HEAD', repo), expected)
+  assert.deepStrictEqual(readPages(join(repo, 'components', 'pages')), expected)
+  assert.deepStrictEqual(readPagesAt('HEAD', repo), expected)
 })
 
-test('front matter parsing and line endings', () => {
+it('front matter parsing and line endings', () => {
   const { data, body } = parseFrontMatter(
     '---\r\nkind: static\r\n---\r\nText\r\n',
   )
-  assert.deepEqual(data, { kind: 'static' })
-  assert.equal(body, 'Text\n')
-  assert.equal(
+  assert.deepStrictEqual(data, { kind: 'static' })
+  assert.strictEqual(body, 'Text\n')
+  assert.strictEqual(
     parseFrontMatterDocument('---\n# note\nkind: static\n---\n').toString(),
     '# note\nkind: static\n',
   )
   assert.throws(() => parseFrontMatter('# none\n'), /missing or not closed/u)
 })
 
-test('the real pages, entry point and React sources read', () => {
+it('the real pages, entry point and React sources read', () => {
   assert.ok(readPages().length > 0)
   assert.match(readEntryPoint(), /\S/u)
   const sources = Object.keys(readReactSources())

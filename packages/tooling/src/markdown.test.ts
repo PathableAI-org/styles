@@ -1,6 +1,7 @@
 import { NodeFileSystem } from '@effect/platform-node'
 import { assert, describe, it, layer } from '@effect/vitest'
 import { Effect, FileSystem, Schema } from 'effect'
+import { isScalar } from 'yaml'
 import { Markdown } from './markdown.ts'
 
 const page = '---\ntitle: Button\norder: 2\n---\n\n# Button\n'
@@ -106,6 +107,58 @@ describe('Markdown', () => {
         const markdown = yield* Markdown
         const error = yield* Effect.flip(markdown.read('pages/broken.md'))
         assert.strictEqual(error._tag, 'FrontMatterInvalidYaml')
+      }),
+    )
+
+    it.effect.each([
+      ['LF', '---\ntitle: a\n---\n\n# Button\n'],
+      ['CRLF', '---\r\ntitle: a\r\n---\r\n\r\n# Button\r\n'],
+    ] as const)('parses a tree whose positions index %s text', ([, text]) =>
+      Effect.gen(function* () {
+        const markdown = yield* Markdown
+        const tree = yield* markdown.parseTree(text)
+        assert.deepStrictEqual(
+          tree.children.map((node) =>
+            text.slice(node.position?.start.offset, node.position?.end.offset),
+          ),
+          [text.slice(0, text.lastIndexOf('---') + 3), '# Button'],
+        )
+        assert.deepStrictEqual(
+          tree.children.map((node) => node.type),
+          ['yaml', 'heading'],
+        )
+      }),
+    )
+
+    it.effect('parses front matter as Markdown when it is turned off', () =>
+      Effect.gen(function* () {
+        const markdown = yield* Markdown
+        const tree = yield* markdown.parseTree(page, { frontMatter: false })
+        assert.deepStrictEqual(
+          tree.children.map((node) => node.type),
+          ['thematicBreak', 'heading', 'heading'],
+        )
+      }),
+    )
+
+    it.effect('keeps the comments of a front matter document', () =>
+      Effect.gen(function* () {
+        const markdown = yield* Markdown
+        const { document, body } = yield* markdown.parseDocument(
+          '---\ntitle: Button # shown\n---\nText\n',
+        )
+        const title = document.get('title', true)
+        assert.isTrue(isScalar(title))
+        assert.strictEqual(isScalar(title) && title.comment, ' shown')
+        assert.strictEqual(body, 'Text\n')
+      }),
+    )
+
+    it.effect('fails when there is no front matter document', () =>
+      Effect.gen(function* () {
+        const markdown = yield* Markdown
+        const error = yield* Effect.flip(markdown.parseDocument('# Button\n'))
+        assert.strictEqual(error._tag, 'FrontMatterMissing')
       }),
     )
   })

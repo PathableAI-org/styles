@@ -17,6 +17,13 @@ mapping.
 - `decodeFrontMatter(text, schema)` also decodes the front matter with an Effect
   `Schema`.
 - `read(path)` reads a file and parses it.
+- `parseTree(text, { frontMatter })` returns the syntax tree (mdast root) of the
+  text as given, with positions into it and line endings unchanged; a leading
+  byte order mark is not counted. YAML front matter is a `yaml` node, unless
+  `frontMatter` is `false`.
+- `parseDocument(text)` returns `{ document, body }`, the front matter as a
+  `yaml` `Document`, which keeps comments. It splits as `parse` does and fails
+  with `FrontMatterMissing` when there is no front matter.
 
 Each failure is a tagged error. `Markdown.layer` reads from disk,
 `Markdown.layerTest(files)` reads from a map of path to text, and

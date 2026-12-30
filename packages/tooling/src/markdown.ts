@@ -1,4 +1,4 @@
-/** Markdown documents that open with a YAML front-matter mapping. */
+/** Markdown documents, and the YAML front-matter mapping that opens one. */
 
 import { NodeFileSystem } from '@effect/platform-node'
 import {
@@ -13,7 +13,11 @@ import {
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import { parse as parseYaml } from 'yaml'
+import {
+  type Document,
+  parseDocument as parseYamlDocument,
+  parse as parseYaml,
+} from 'yaml'
 
 /** There is no front matter, or no `---` line closes it. */
 export class FrontMatterMissing extends Schema.TaggedError<FrontMatterMissing>()(
@@ -51,8 +55,31 @@ export interface MarkdownDocument<FrontMatter = Record<PropertyKey, unknown>> {
 }
 
 const parser = unified().use(remarkParse).use(remarkFrontmatter, ['yaml'])
+const plainParser = unified().use(remarkParse)
 
-const parse = Effect.fn('Markdown.parse')(function* (text: string) {
+/** A Markdown syntax tree: the mdast root node. */
+export type MarkdownTree = ReturnType<typeof parser.parse>
+
+/** How `parseTree` reads a text. */
+export interface ParseTreeOptions {
+  /** Whether front matter is its own `yaml` node. Defaults to `true`. */
+  readonly frontMatter?: boolean
+}
+
+/** A Markdown text split into its front matter document and its body. */
+export interface MarkdownYamlDocument {
+  /** The front matter as a `yaml` document, which keeps comments. */
+  readonly document: Document
+  readonly body: string
+}
+
+const parseTree = (text: string, options: ParseTreeOptions = {}) =>
+  Effect.sync((): MarkdownTree =>
+    ((options.frontMatter ?? true) ? parser : plainParser).parse(text),
+  )
+
+/** The YAML text of the front matter and the body, with LF line endings. */
+const split = Effect.fnUntraced(function* (text: string) {
   // The parser drops a byte order mark, which would shift its offsets.
   const normalised = text.replace(/^\u{FEFF}/u, '').replace(/\r\n?/gu, '\n')
   const node = parser.parse(normalised).children[0]
@@ -60,17 +87,29 @@ const parse = Effect.fn('Markdown.parse')(function* (text: string) {
   if (node?.type !== 'yaml' || end === undefined) {
     return yield* new FrontMatterMissing()
   }
+  return { yaml: node.value, body: normalised.slice(end).replace(/^\n/u, '') }
+})
+
+const parse = Effect.fn('Markdown.parse')(function* (text: string) {
+  const { yaml, body } = yield* split(text)
   const frontMatter: unknown = yield* Effect.try({
-    try: (): unknown => parseYaml(node.value),
+    try: (): unknown => parseYaml(yaml),
     catch: (cause) => new FrontMatterInvalidYaml({ cause }),
   })
   if (!Predicate.isObject(frontMatter)) {
     return yield* new FrontMatterNotMapping()
   }
+  return { frontMatter, body } satisfies MarkdownDocument
+})
+
+const parseDocument = Effect.fn('Markdown.parseDocument')(function* (
+  text: string,
+) {
+  const { yaml, body } = yield* split(text)
   return {
-    frontMatter,
-    body: normalised.slice(end).replace(/^\n/u, ''),
-  } satisfies MarkdownDocument
+    document: parseYamlDocument(yaml),
+    body,
+  } satisfies MarkdownYamlDocument
 })
 
 const decodeFrontMatter = Effect.fn('Markdown.decodeFrontMatter')(function* <A>(
@@ -97,6 +136,22 @@ export class Markdown extends Context.Service<
       MarkdownDocument<A>,
       FrontMatterError | FrontMatterDecodeError
     >
+    /**
+     * The syntax tree of the text as given: line endings are not normalised,
+     * and positions index `text`, except that a leading byte order mark is
+     * not counted.
+     */
+    readonly parseTree: (
+      text: string,
+      options?: ParseTreeOptions,
+    ) => Effect.Effect<MarkdownTree>
+    /**
+     * Splits the text as `parse` does, without requiring valid YAML or a
+     * mapping: YAML errors are in the document's `errors`.
+     */
+    readonly parseDocument: (
+      text: string,
+    ) => Effect.Effect<MarkdownYamlDocument, FrontMatterMissing>
     /** Reads a file and parses it. */
     readonly read: (
       path: string,
@@ -116,7 +171,13 @@ export class Markdown extends Context.Service<
           )
         return yield* parse(text)
       })
-      return Markdown.of({ parse, decodeFrontMatter, read })
+      return Markdown.of({
+        parse,
+        decodeFrontMatter,
+        parseTree,
+        parseDocument,
+        read,
+      })
     }),
   )
 

@@ -73,7 +73,7 @@
  * `classes` on a further export. Its React page prints no Class column in the
  * variants table, puts the Props section before `## Variants` (or before
  * `## Guarantees` when it has none) and replaces `<!-- behaviour -->` with
- * the Behaviour section generated from `sources.behaviour` (behaviour.mjs);
+ * the Behaviour section generated from `sources.behaviour` (behaviour.ts);
  * the React target throws ComponentDocsError when that is missing. The styles
  * target writes no page for it.
  * The styles target does not show them: it removes the top-level `react` front
@@ -92,18 +92,27 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { headingRange } from 'mdast-util-heading-range'
-import remarkFrontmatter from 'remark-frontmatter'
-import remarkParse from 'remark-parse'
-import { unified } from 'unified'
-import { isMap, isScalar, isSeq, parse, parseDocument } from 'yaml'
+import {
+  isMap,
+  isNode,
+  isScalar,
+  isSeq,
+  type Pair,
+  parse,
+  parseDocument,
+  type YAMLMap,
+} from 'yaml'
 
 import {
   FAMILIES,
   accessibilityProblems as schemaAccessibilityProblems,
   reactProblems,
   variantProblems,
-} from '../declaration.mjs'
+} from '../declaration.ts'
+import type { Page } from '../front-matter.ts'
 import {
+  type ImplementationsPage,
+  isMapping,
   clientOnlyStates,
   isInteractiveIn,
   isInternalOnly,
@@ -112,28 +121,71 @@ import {
   isStaticPublic,
   notesReactBehaviour,
   showsReactBehaviour,
-} from '../implementations.mjs'
-import { renderBehaviour } from './behaviour.mjs'
-import { ComponentDocsError, findPlaceholders, segment } from './segments.mjs'
+} from '../implementations.ts'
+import { type MarkdownTree, markdownTree, positionOf } from '../markdown.ts'
+import { type Behaviour, renderBehaviour } from './behaviour.ts'
+import { arrayOf, member, optionalMember, textOf } from './narrow.ts'
+import {
+  ComponentDocsError,
+  findPlaceholders,
+  type Segment,
+  segment,
+} from './segments.ts'
 
-export const TARGETS = ['styles', 'react', 'storybook']
+export const TARGETS = ['styles', 'react', 'storybook'] as const
+
+/** An output target of the renderers. */
+export type Target = (typeof TARGETS)[number]
+
+/** What the renderers read of a page record. */
+export type RenderPage = Pick<Page, 'slug' | 'markdown' | 'data'>
+
+/** One fixture state of a component. */
+export interface Fixture {
+  readonly description?: string | undefined
+  readonly html: string
+}
+
+/** The sources of one page, as the module comment describes them. */
+export interface PageSources {
+  readonly fixtures: ReadonlyMap<string, Fixture>
+  readonly examples?: ReadonlyMap<string, string> | undefined
+  readonly covered?: ReadonlySet<string> | undefined
+  readonly guarantees?: string | undefined
+  readonly stylesPage?: string | undefined
+  readonly titles?: ReadonlyMap<string, string> | undefined
+  readonly cssFiles?: ReadonlyArray<string> | undefined
+  readonly behaviour?: Behaviour | undefined
+  readonly storybookBlocks?: string | undefined
+  /** What the rules that gathered the sources found. */
+  readonly problems?: Array<string> | undefined
+}
+
+/** The Storybook output of one page. */
+export interface StorybookOutput {
+  mdx: string
+  stories: string | undefined
+}
 
 /**
  * Whether a page is for the Storybook only. A settings page documents how the
  * build configures USWDS, which is not consumer API, so the styles package and
  * the React guidance do not ship it.
  */
-export const storybookOnly = (page) => page.data?.kind === 'settings'
+export const storybookOnly = (page: {
+  readonly data?: Record<string, unknown> | undefined
+}): boolean => page.data?.['kind'] === 'settings'
 
 /**
  * Whether a page is a component page whose implementations are all
  * internal. Nothing of it is consumer API, so no styles page, Storybook page
  * or catalog index line is written for it.
  */
-export const internalOnly = isInternalOnly
+export const internalOnly: (page: ImplementationsPage) => boolean =
+  isInternalOnly
 
 /** `no-actions` to `No actions`, for a state's heading. */
-export const stateTitle = (state) =>
+export const stateTitle = (state: string): string =>
   state.charAt(0).toUpperCase() + state.slice(1).replace(/-/gu, ' ')
 
 /**
@@ -141,7 +193,7 @@ export const stateTitle = (state) =>
  * with a digit (`2-up`), which an identifier cannot, so such a name gets a
  * `State` prefix (`State2Up`).
  */
-export const storyName = (state) => {
+export const storyName = (state: string): string => {
   const name = state
     .split('-')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -157,9 +209,12 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
  * and `foo1` both become `Foo1`). Throws ComponentDocsError naming the
  * states, before any file is written.
  */
-export function storyNames(slug, states) {
-  const problems = []
-  const byName = new Map()
+export function storyNames(
+  slug: string,
+  states: Iterable<string>,
+): Map<string, string> {
+  const problems: Array<string> = []
+  const byName = new Map<string, string>()
   for (const state of states) {
     const name = storyName(state)
     if (!IDENTIFIER.test(name)) {
@@ -184,12 +239,12 @@ export function storyNames(slug, states) {
  * without semicolons, and a line starting with `<` needs one before it), but
  * an example copied on its own needs none.
  */
-function shownExample(source) {
+function shownExample(source: string) {
   return source.replace(/^;(?=<)/mu, '')
 }
 
 /** A fenced code block whose fence is longer than any backtick run inside. */
-export function fence(language, code) {
+export function fence(language: string, code: string): string {
   const longest = Math.max(
     2,
     ...[...code.matchAll(/`+/gu)].map((match) => match[0].length),
@@ -198,24 +253,30 @@ export function fence(language, code) {
   return `${marks}${language}\n${code.replace(/\n+$/u, '')}\n${marks}`
 }
 
-const parser = unified().use(remarkParse).use(remarkFrontmatter, ['yaml'])
-
 /**
- * The page's front matter: the `yaml` node remark-frontmatter finds, with the
+ * The page's front matter: the `yaml` node the parser finds, with the
  * offset just past the line break that follows the closing fence. Undefined
  * when the text has no front matter closed by a line break.
  */
-function frontMatterOf(markdown) {
-  const node = parser.parse(markdown).children[0]
+function frontMatterOf(markdown: string) {
+  const node = markdownTree(markdown).children[0]
   if (node?.type !== 'yaml') return undefined
-  const end = node.position.end.offset
+  const end = positionOf(node).end.offset
   if (markdown[end] !== '\n') return undefined
   return { value: node.value, after: end + 1 }
 }
 
-const stripFrontMatter = (markdown) => {
+const stripFrontMatter = (markdown: string) => {
   const front = frontMatterOf(markdown)
   return front ? markdown.slice(front.after) : markdown
+}
+
+type TreeNode = MarkdownTree['children'][number]
+
+interface Section {
+  start: TreeNode
+  between: ReadonlyArray<unknown>
+  end: TreeNode | undefined
 }
 
 /**
@@ -224,8 +285,8 @@ const stripFrontMatter = (markdown) => {
  * after it and the heading that ends it. Undefined when there is no such
  * section.
  */
-function sectionOf(tree, name) {
-  let found
+function sectionOf(tree: MarkdownTree, name: string) {
+  let found: Section | undefined
   headingRange(
     tree,
     (value, node) => node.depth === 2 && value === name,
@@ -236,11 +297,18 @@ function sectionOf(tree, name) {
   return found
 }
 
+type ExampleSegment = Extract<Segment, { type: 'example' | 'examples' }>
+
 /**
  * Resolves the states a placeholder names against the sources, collecting
  * problems instead of stopping at the first.
  */
-function resolveStates(item, slug, sources, problems) {
+function resolveStates(
+  item: ExampleSegment,
+  slug: string,
+  sources: PageSources,
+  problems: Array<string>,
+): Array<string> {
   const states =
     item.type === 'example' ? [item.state] : [...sources.fixtures.keys()]
   if (item.type === 'examples' && sources.fixtures.size === 0) {
@@ -264,13 +332,18 @@ function resolveStates(item, slug, sources, problems) {
  * not show; Storybook shows the styles blocks, and the React blocks when the
  * folder has React examples.
  */
-function resolveAll(segments, slug, target, sources) {
-  const problems = []
-  const resolved = new Map()
-  const shows = (block) =>
+function resolveAll(
+  segments: ReadonlyArray<Segment>,
+  slug: string,
+  target: Target,
+  sources: PageSources,
+) {
+  const problems: Array<string> = []
+  const resolved = new Map<Segment, Array<string>>()
+  const shows = (block: Extract<Segment, { type: 'package' }>) =>
     block.name === (target === 'storybook' ? 'styles' : target) ||
     (target === 'storybook' && block.name === 'react' && !!sources.examples)
-  const visit = (items) => {
+  const visit = (items: ReadonlyArray<Segment>) => {
     for (const item of items) {
       if (item.type === 'package' && shows(item)) visit(item.segments)
       if (item.type === 'example' || item.type === 'examples') {
@@ -294,7 +367,7 @@ function resolveAll(segments, slug, target, sources) {
 }
 
 /** The `@import` block `<!-- css-files -->` renders on the styles page. */
-const cssFilesBlock = (cssFiles) =>
+const cssFilesBlock = (cssFiles: ReadonlyArray<string>) =>
   [
     'To load only the CSS this component needs instead of the whole bundle, import these files in this order:',
     fence(
@@ -306,10 +379,14 @@ const cssFilesBlock = (cssFiles) =>
   ].join('\n\n')
 
 /** Problems with the page's `<!-- css-files -->` placeholders (styles only). */
-function cssFilesProblems(page, segments, sources) {
+function cssFilesProblems(
+  page: RenderPage,
+  segments: ReadonlyArray<Segment>,
+  sources: PageSources,
+) {
   const found = segments.filter((item) => item.type === 'css-files')
   const isStatic = isStaticPublic(page, 'styles')
-  const problems = []
+  const problems: Array<string> = []
   if (isStatic && found.length !== 1) {
     problems.push(
       `a static page needs exactly one "<!-- css-files -->"; found ${found.length}`,
@@ -317,24 +394,35 @@ function cssFilesProblems(page, segments, sources) {
   }
   if (!isStatic && found.length > 0) {
     problems.push(
-      `line ${found[0].line}: "<!-- css-files -->" is only for static pages`,
+      `line ${found[0]?.line}: "<!-- css-files -->" is only for static pages`,
     )
   }
-  if (found.length > 0 && !(sources.cssFiles?.length > 0)) {
+  if (found.length > 0 && !sources.cssFiles?.length) {
     problems.push(
-      `line ${found[0].line}: "<!-- css-files -->" but no CSS module files are known for this page (it needs fixtures and a built styles package)`,
+      `line ${found[0]?.line}: "<!-- css-files -->" but no CSS module files are known for this page (it needs fixtures and a built styles package)`,
     )
   }
   return problems
 }
 
 /** The variant axes of a page, or none when the front matter has no list. */
-const variantAxes = (page) =>
-  Array.isArray(page.data?.variants) ? page.data.variants : []
+const variantAxes = (page: {
+  readonly data?: Record<string, unknown> | undefined
+}): ReadonlyArray<unknown> => {
+  const variants = page.data?.['variants']
+  return Array.isArray(variants) ? variants : []
+}
+
+/** The values of a variant axis that has passed the variant rules. */
+const valuesOf = (axis: unknown) => arrayOf(member(axis, 'values'))
+
+/** `prop` or `value` of a variant value's React binding. */
+const binding = (entry: unknown, key: 'prop' | 'value') =>
+  member(member(entry, 'react'), key)
 
 /** The lines of `<!-- variants -->` placeholders not under `## Variants`. */
-function placeholdersOutsideVariants(markdown) {
-  const tree = parser.parse(markdown)
+function placeholdersOutsideVariants(markdown: string) {
+  const tree = markdownTree(markdown)
   const inside = new Set(sectionOf(tree, 'Variants')?.between)
   return tree.children
     .filter(
@@ -343,17 +431,17 @@ function placeholdersOutsideVariants(markdown) {
         /^<!--\s*variants\s*-->$/u.test(node.value.trim()) &&
         !inside.has(node),
     )
-    .map((node) => node.position.start.line)
+    .map((node) => positionOf(node).start.line)
 }
 
 /** Problems with the page's variant values and `<!-- variants -->` placeholders. */
-function variantsProblems(page, segments) {
+function variantsProblems(page: RenderPage, segments: ReadonlyArray<Segment>) {
   const found = segments.filter((item) => item.type === 'variants')
   const isStatic = isStaticPublic(page, 'styles')
   // A React-only page may have variants; its React page shows them too.
   const showsVariants = isStatic || isReactOnly(page)
   const axes = variantAxes(page)
-  const problems = []
+  const problems: Array<string> = []
   if (showsVariants && axes.length > 0 && found.length !== 1) {
     problems.push(
       `a ${isStatic ? 'static' : 'React-only'} page with variants needs exactly one "<!-- variants -->"; found ${found.length}`,
@@ -361,7 +449,7 @@ function variantsProblems(page, segments) {
   }
   if (!showsVariants && found.length > 0) {
     problems.push(
-      `line ${found[0].line}: "<!-- variants -->" is only for static pages`,
+      `line ${found[0]?.line}: "<!-- variants -->" is only for static pages`,
     )
   }
   for (const line of placeholdersOutsideVariants(page.markdown)) {
@@ -377,10 +465,10 @@ function variantsProblems(page, segments) {
   return problems
 }
 
-const escapeCell = (text) => text.replace(/\|/gu, '\\|')
+const escapeCell = (text: string) => text.replace(/\|/gu, '\\|')
 
 /** The Markdown table `<!-- variants -->` renders; the react target adds a React column. */
-function variantsTable(page, target) {
+function variantsTable(page: RenderPage, target: Target) {
   const react = target === 'react'
   // A React-only page's output prints no class: its styles implementation is
   // internal. The Storybook page shows the same table as its React page.
@@ -388,13 +476,13 @@ function variantsTable(page, target) {
     return reactOnlyVariantsTable(page)
   }
   const rows = variantAxes(page).flatMap((axis) =>
-    axis.values.map((entry) => {
-      const binding =
-        entry.styles === 'none' ? 'none' : `\`${entry.styles.trim()}\``
+    valuesOf(axis).map((entry) => {
+      const styles = member(entry, 'styles')
+      const cell = styles === 'none' ? 'none' : `\`${textOf(styles).trim()}\``
       const reactCell = react
-        ? ` ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} |`
+        ? ` ${escapeCell(`\`${binding(entry, 'prop')}="${binding(entry, 'value')}"\``)} |`
         : ''
-      return `| ${axis.axis} | \`${entry.value}\` | ${binding} |${reactCell} ${escapeCell(entry.description.trim())} |`
+      return `| ${member(axis, 'axis')} | \`${member(entry, 'value')}\` | ${cell} |${reactCell} ${escapeCell(textOf(member(entry, 'description')).trim())} |`
     }),
   )
   return [
@@ -407,15 +495,15 @@ function variantsTable(page, target) {
 }
 
 /** The variants table of a React-only page's React page: no Class column. */
-function reactOnlyVariantsTable(page) {
+function reactOnlyVariantsTable(page: RenderPage) {
   const rows = variantAxes(page).flatMap((axis) =>
-    axis.values.map((entry) => {
-      if (entry.react === undefined) {
+    valuesOf(axis).map((entry) => {
+      if (member(entry, 'react') === undefined) {
         throw new ComponentDocsError([
-          `${page.slug}: variant "${axis.axis}=${entry.value}" has no react binding: every variant value of a React-only page needs one`,
+          `${page.slug}: variant "${member(axis, 'axis')}=${member(entry, 'value')}" has no react binding: every variant value of a React-only page needs one`,
         ])
       }
-      return `| ${axis.axis} | \`${entry.value}\` | ${escapeCell(`\`${entry.react.prop}="${entry.react.value}"\``)} | ${escapeCell(entry.description.trim())} |`
+      return `| ${member(axis, 'axis')} | \`${member(entry, 'value')}\` | ${escapeCell(`\`${binding(entry, 'prop')}="${binding(entry, 'value')}"\``)} | ${escapeCell(textOf(member(entry, 'description')).trim())} |`
     }),
   )
   return [
@@ -426,8 +514,8 @@ function reactOnlyVariantsTable(page) {
 }
 
 /** The lines of `<!-- accessibility -->` placeholders not last in `## Guarantees`. */
-function misplacedAccessibility(markdown) {
-  const tree = parser.parse(markdown)
+function misplacedAccessibility(markdown: string) {
+  const tree = markdownTree(markdown)
   const between = sectionOf(tree, 'Guarantees')?.between ?? []
   return tree.children
     .filter(
@@ -436,7 +524,7 @@ function misplacedAccessibility(markdown) {
         /^<!--\s*accessibility\s*-->$/u.test(node.value.trim()) &&
         node !== between.at(-1),
     )
-    .map((node) => node.position.start.line)
+    .map((node) => positionOf(node).start.line)
 }
 
 /** What a styles page shows where its source has the behaviour marker. */
@@ -447,7 +535,7 @@ const REACT_BEHAVIOUR_NOTE =
  * Problems of a page that shows a Behaviour section: it needs the behaviour
  * specification the generator read, and one marker for it to replace.
  */
-function behaviourProblems(page, sources) {
+function behaviourProblems(page: RenderPage, sources: PageSources) {
   const found = behaviourMarkers(page.markdown).length
   const subject = isReactOnly(page)
     ? 'a React-only page'
@@ -465,16 +553,23 @@ function behaviourProblems(page, sources) {
 }
 
 /** The page's Behaviour section, saying which implementations it is verified in. */
-const behaviourSectionOf = (page, sources) =>
-  renderBehaviour(page.slug, sources.behaviour, {
+const behaviourSectionOf = (page: RenderPage, sources: PageSources) => {
+  if (sources.behaviour === undefined) {
+    throw new TypeError(`no behaviour specification was read for ${page.slug}`)
+  }
+  return renderBehaviour(page.slug, sources.behaviour, {
     reactOnlyVerified: notesReactBehaviour(page),
   })
+}
 
 /** Problems with the page's `<!-- accessibility -->` placeholders. */
-function accessibilityProblems(page, segments) {
+function accessibilityProblems(
+  page: RenderPage,
+  segments: ReadonlyArray<Segment>,
+) {
   const found = segments.filter((item) => item.type === 'accessibility')
-  const enrolled = page.data?.accessibility !== undefined
-  const problems = []
+  const enrolled = page.data['accessibility'] !== undefined
+  const problems: Array<string> = []
   if (enrolled) {
     for (const problem of schemaAccessibilityProblems(page, {
       depth: 'render',
@@ -489,7 +584,7 @@ function accessibilityProblems(page, segments) {
   }
   if (!enrolled && found.length > 0) {
     problems.push(
-      `line ${found[0].line}: "<!-- accessibility -->" is only for pages with an "accessibility" front matter declaration`,
+      `line ${found[0]?.line}: "<!-- accessibility -->" is only for pages with an "accessibility" front matter declaration`,
     )
   }
   for (const line of misplacedAccessibility(page.markdown)) {
@@ -501,13 +596,16 @@ function accessibilityProblems(page, segments) {
 }
 
 /** The `## Accessibility` section: what the page claims, without how it is checked. */
-function accessibilitySection(page) {
-  const { families } = page.data.accessibility
-  const claimed = FAMILIES.filter((family) => families[family.id]?.cases)
+function accessibilitySection(page: RenderPage) {
+  const families = member(page.data['accessibility'], 'families')
+  const of = (id: string, key: string) =>
+    optionalMember(member(families, id), key)
+  const claimed = FAMILIES.filter((family) => of(family.id, 'cases'))
   const notClaimed = FAMILIES.filter(
-    (family) => families[family.id]?.['not-applicable'] !== undefined,
+    (family) => of(family.id, 'not-applicable') !== undefined,
   )
-  const titles = (cases) => cases.map(stateTitle)
+  const titles = (cases: unknown) =>
+    arrayOf(cases).map((state) => stateTitle(textOf(state)))
   const parts = [
     '## Accessibility',
     'Each release of this package checks these claims on the examples on this page, in Chromium only, and is not published when one fails. The claims say nothing about Firefox, Safari or other browser engines. The accessibility report attached to each release lists the results. The claims cover the examples as shown; what the application adds around them is in The consumer owns.',
@@ -516,16 +614,16 @@ function accessibilitySection(page) {
       '| --- | --- | --- |',
       ...claimed.map(
         (family) =>
-          `| ${escapeCell(family.name)} | ${escapeCell(family.criteria)} | ${escapeCell(titles(families[family.id].cases).join(', '))} |`,
+          `| ${escapeCell(family.name)} | ${escapeCell(family.criteria)} | ${escapeCell(titles(of(family.id, 'cases')).join(', '))} |`,
       ),
     ].join('\n'),
   ]
-  const cues = families['colour-alone']?.cues
-  if (families['colour-alone']?.cases && cues) {
+  const cues = of('colour-alone', 'cues')
+  if (of('colour-alone', 'cases') && cues) {
     parts.push(
       'Each state is shown by more than colour:',
-      Object.entries(cues)
-        .map(([state, cue]) => `- ${stateTitle(state)}: ${plain(cue)}`)
+      Object.entries(Object(cues))
+        .map(([state, cue]) => `- ${stateTitle(state)}: ${plain(textOf(cue))}`)
         .join('\n'),
     )
   }
@@ -535,7 +633,7 @@ function accessibilitySection(page) {
       notClaimed
         .map(
           (family) =>
-            `- ${family.name}: ${plain(families[family.id]['not-applicable'])}`,
+            `- ${family.name}: ${plain(textOf(of(family.id, 'not-applicable')))}`,
         )
         .join('\n'),
     )
@@ -543,7 +641,7 @@ function accessibilitySection(page) {
   return parts.join('\n\n')
 }
 
-const plain = (text) => text.replace(/\s+/gu, ' ').trim()
+const plain = (text: string) => text.replace(/\s+/gu, ' ').trim()
 
 /**
  * Problems with a static page's `react` declaration. `required` is true for a
@@ -551,18 +649,21 @@ const plain = (text) => text.replace(/\s+/gu, ' ').trim()
  * `react` and bind every variant value; otherwise only the shape of what the
  * page declares is checked.
  */
-export function reactDeclarationProblems(page, required) {
+export function reactDeclarationProblems(
+  page: Pick<Page, 'slug' | 'data'>,
+  required: boolean,
+): Array<string> {
   return reactProblems(page, { required }).map(
     (problem) => `${page.slug}: ${problem.message}`,
   )
 }
 
 /** One export's props table; `variantRows` adds a row per bound variant axis. */
-function propsTable(props, variantRows) {
+function propsTable(props: unknown, variantRows: ReadonlyArray<string>) {
   const rows = [
-    ...props.map(
+    ...arrayOf(props).map(
       (prop) =>
-        `| \`${prop.name.trim()}\` | — | ${escapeCell(plain(prop.description))} |`,
+        `| \`${textOf(member(prop, 'name')).trim()}\` | — | ${escapeCell(plain(textOf(member(prop, 'description'))))} |`,
     ),
     ...variantRows,
   ]
@@ -574,96 +675,99 @@ function propsTable(props, variantRows) {
 }
 
 /** The generated `## Props` section of a covered static page. */
-function propsSection(page) {
-  const { export: name, props } = page.data.react
-  const variantRows = []
+function propsSection(page: RenderPage) {
+  const declared = page.data['react']
+  const variantRows: Array<string> = []
   for (const axis of variantAxes(page)) {
-    const bound = axis.values.filter((entry) => entry.react)
+    const bound = valuesOf(axis).filter((entry) => member(entry, 'react'))
     if (bound.length === 0) continue
-    const values = bound.map((entry) => `\`'${entry.react.value}'\``).join(', ')
-    const fallback = bound.find((entry) => entry.value === axis.default)
-    const initial = fallback ? ` (default \`'${fallback.react.value}'\`)` : ''
+    const values = bound
+      .map((entry) => `\`'${binding(entry, 'value')}'\``)
+      .join(', ')
+    const fallback = bound.find(
+      (entry) => member(entry, 'value') === member(axis, 'default'),
+    )
+    const initial = fallback
+      ? ` (default \`'${binding(fallback, 'value')}'\`)`
+      : ''
     variantRows.push(
-      `| \`${bound[0].react.prop}\` | ${escapeCell(`${values}${initial}`)} | The \`${axis.axis}\` variant; see Variants. |`,
+      `| \`${binding(bound[0], 'prop')}\` | ${escapeCell(`${values}${initial}`)} | The \`${member(axis, 'axis')}\` variant; see Variants. |`,
     )
   }
+  const exported = (entry: unknown) =>
+    `\`${textOf(member(entry, 'export')).trim()}\` from \`@pathableai/react\`.`
   return [
     '## Props',
-    `\`${name.trim()}\` from \`@pathableai/react\`.`,
-    propsTable(props, variantRows),
-    ...(page.data.react['additional-exports'] ?? []).flatMap((extra) => [
-      `\`${extra.export.trim()}\` from \`@pathableai/react\`.`,
-      propsTable(extra.props, []),
-    ]),
+    exported(declared),
+    propsTable(member(declared, 'props'), variantRows),
+    ...arrayOf(member(declared, 'additional-exports') ?? []).flatMap(
+      (extra) => [exported(extra), propsTable(member(extra, 'props'), [])],
+    ),
   ].join('\n\n')
 }
 
-const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
+const trimNewlines = (text: string) => text.replace(/^\n+|\n+$/gu, '')
 
-const hasReactDeclaration = (data) =>
-  data?.react !== undefined ||
-  variantAxes({ data }).some(
-    (axis) =>
-      Array.isArray(axis?.values) &&
-      axis.values.some((entry) => entry?.react !== undefined),
-  )
+/** Whether some value of some variant axis of `data` passes `test`. */
+const someValue = (
+  data: Record<string, unknown>,
+  test: (entry: unknown) => boolean,
+) =>
+  variantAxes({ data }).some((axis) => {
+    const values = optionalMember(axis, 'values')
+    return Array.isArray(values) && values.some(test)
+  })
 
-/** The page's data without its React declarations. */
-function withoutReactDeclarations(data) {
-  const { react: _declared, ...rest } = data
-  if (!Array.isArray(rest.variants)) return rest
+const hasReactDeclaration = (data: Record<string, unknown>) =>
+  data['react'] !== undefined ||
+  someValue(data, (entry) => optionalMember(entry, 'react') !== undefined)
+
+/** `data` with `change` applied to every variant value that is an object. */
+function withValues(
+  data: Record<string, unknown>,
+  change: (entry: Record<string, unknown>) => Record<string, unknown>,
+): Record<string, unknown> {
+  const variants = data['variants']
+  if (!Array.isArray(variants)) return data
   return {
-    ...rest,
-    variants: rest.variants.map((axis) =>
-      Array.isArray(axis?.values)
+    ...data,
+    variants: variants.map((axis: unknown) =>
+      isMapping(axis) && Array.isArray(axis['values'])
         ? {
             ...axis,
-            values: axis.values.map((entry) => {
-              if (entry === null || typeof entry !== 'object') return entry
-              const { react: _bound, ...others } = entry
-              return others
-            }),
+            values: axis['values'].map((entry: unknown) =>
+              entry === null || typeof entry !== 'object'
+                ? entry
+                : change({ ...entry }),
+            ),
           }
         : axis,
     ),
   }
 }
 
+/** The page's data without its React declarations. */
+function withoutReactDeclarations(data: Record<string, unknown>) {
+  const { react: _declared, ...rest } = data
+  return withValues(rest, ({ react: _bound, ...others }) => others)
+}
+
 /** The page's data without the `accessibility` and `implementations` declarations. */
-function withoutStrippedDeclarations(data) {
+function withoutStrippedDeclarations(data: Record<string, unknown>) {
   const { accessibility: _declared, implementations: _packages, ...rest } = data
   return rest
 }
 
 /** Whether a variant value of the page declares a `styles` binding. */
-const hasStylesBinding = (data) =>
-  variantAxes({ data }).some(
-    (axis) =>
-      Array.isArray(axis?.values) &&
-      axis.values.some(
-        (entry) =>
-          entry !== null && typeof entry === 'object' && 'styles' in entry,
-      ),
+const hasStylesBinding = (data: Record<string, unknown>) =>
+  someValue(
+    data,
+    (entry) => entry !== null && typeof entry === 'object' && 'styles' in entry,
   )
 
 /** The page's data without each variant value's `styles` binding. */
-function withoutStylesBindings(data) {
-  if (!Array.isArray(data.variants)) return data
-  return {
-    ...data,
-    variants: data.variants.map((axis) =>
-      Array.isArray(axis?.values)
-        ? {
-            ...axis,
-            values: axis.values.map((entry) => {
-              if (entry === null || typeof entry !== 'object') return entry
-              const { styles: _bound, ...others } = entry
-              return others
-            }),
-          }
-        : axis,
-    ),
-  }
+function withoutStylesBindings(data: Record<string, unknown>) {
+  return withValues(data, ({ styles: _bound, ...others }) => others)
 }
 
 /**
@@ -677,15 +781,24 @@ function withoutStylesBindings(data) {
  * in a list item) is left, so the caller's parse-and-compare guard rejects it.
  */
 function declarationRanges(
-  text,
-  { dropReact, dropAccessibility, dropImplementations, dropStyles },
+  text: string,
+  {
+    dropReact,
+    dropAccessibility,
+    dropImplementations,
+    dropStyles,
+  }: Record<
+    'dropReact' | 'dropAccessibility' | 'dropImplementations' | 'dropStyles',
+    boolean
+  >,
 ) {
   const root = parseDocument(text).contents
   if (!isMap(root)) return []
-  const pairs = []
+  const pairs: Array<Pair | undefined> = []
   // The `styles` bindings are scalars (a class or `none`); the others are blocks.
-  const scalarPairs = new Set()
-  const find = (map, key) => map.items.find((pair) => pair.key?.value === key)
+  const scalarPairs = new Set<Pair>()
+  const find = (map: YAMLMap, key: string) =>
+    map.items.find((pair) => isScalar(pair.key) && pair.key.value === key)
   if (dropReact) pairs.push(find(root, 'react'))
   if (dropAccessibility) pairs.push(find(root, 'accessibility'))
   if (dropImplementations) pairs.push(find(root, 'implementations'))
@@ -710,19 +823,24 @@ function declarationRanges(
       }
     }
   }
-  const ranges = []
+  const ranges: Array<[number, number]> = []
   for (const pair of pairs) {
     if (!pair) continue
-    const { value } = pair
+    const { key, value } = pair
     const empty = isScalar(value) && value.value === null && value.source === ''
     const scalar = scalarPairs.has(pair) && isScalar(value)
     if (!empty && !scalar && !((isMap(value) || isSeq(value)) && !value.flow)) {
       continue
     }
-    const keyStart = pair.key.range[0]
+    // A parsed key is a node with a range.
+    if (!isNode(key) || !key.range) continue
+    const keyStart = key.range[0]
     const lineStart = text.lastIndexOf('\n', keyStart - 1) + 1
     if (text.slice(lineStart, keyStart).trim() !== '') continue
-    const valueEnd = Math.max(pair.key.range[1], value?.range?.[1] ?? 0)
+    const valueEnd = Math.max(
+      key.range[1],
+      (isNode(value) ? value.range?.[1] : undefined) ?? 0,
+    )
     const newline = text.indexOf('\n', valueEnd - 1)
     let end = newline === -1 ? text.length : newline + 1
     // Also drop the deeper-indented lines after the value (comments included),
@@ -747,7 +865,7 @@ function declarationRanges(
  * `text` without the ranges. A range at the end of a `text` that does not end
  * in a line break also takes the line break before it.
  */
-function withoutRanges(text, ranges) {
+function withoutRanges(text: string, ranges: Array<[number, number]>) {
   let result = text
   for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) {
     const atEnd = to >= result.length && !text.endsWith('\n')
@@ -769,14 +887,14 @@ function withoutRanges(text, ranges) {
  * strip throws ComponentDocsError.
  */
 function stripDeclarations(
-  page,
-  markdown = page.markdown,
+  page: RenderPage,
+  markdown: string = page.markdown,
   { react = false, styles = false } = {},
 ) {
   const dropReact = react && hasReactDeclaration(page.data)
   const dropStyles = styles && hasStylesBinding(page.data)
-  const dropAccessibility = page.data?.accessibility !== undefined
-  const dropImplementations = page.data?.implementations !== undefined
+  const dropAccessibility = page.data['accessibility'] !== undefined
+  const dropImplementations = page.data['implementations'] !== undefined
   if (!dropReact && !dropStyles && !dropAccessibility && !dropImplementations) {
     return markdown
   }
@@ -787,7 +905,7 @@ function stripDeclarations(
     ...(dropImplementations ? ['"implementations"'] : []),
   ].join(' and ')
   const front = frontMatterOf(markdown)
-  const fail = (why) =>
+  const fail = (why: string) =>
     new ComponentDocsError([
       `${page.slug}: the page cannot drop the ${names} front matter declarations (${why}); write ${names} in block form, not in flow style and not first in a list item`,
     ])
@@ -801,8 +919,10 @@ function stripDeclarations(
       dropStyles,
     }),
   )
-  let parsed
+  let parsed: unknown
   try {
+    // `stripped` is bare YAML with no `---` lines, so the shared front matter
+    // parser in ../markdown.ts does not apply.
     parsed = parse(stripped)
   } catch {
     throw fail('the stripped front matter does not parse')
@@ -822,10 +942,24 @@ function stripDeclarations(
   return `---\n${stripped}\n---\n${markdown.slice(front.after)}`
 }
 
+/** The fixture of a state a placeholder resolved to. */
+function fixtureOf(sources: PageSources, state: string) {
+  const fixture = sources.fixtures.get(state)
+  if (!fixture) throw new TypeError(`no fixture was read for "${state}"`)
+  return fixture
+}
+
+/** The React example of a state. */
+const exampleOf = (sources: PageSources, state: string) =>
+  textOf(sources.examples?.get(state))
+
 /** The Markdown targets: styles (HTML examples) and react (JSX examples). */
-function renderMarkdown(source, target, sources) {
-  const page = source
-  const finish = (text) =>
+function renderMarkdown(
+  page: RenderPage,
+  target: 'styles' | 'react',
+  sources: PageSources,
+): string {
+  const finish = (text: string) =>
     stripDeclarations(page, text, {
       react: target === 'styles',
       // A React-only page's styles implementation is internal: its React page
@@ -860,19 +994,21 @@ function renderMarkdown(source, target, sources) {
   // leaves it out.
   const omitted = new Set(target === 'react' ? clientOnlyStates(page) : [])
 
-  const code = (state) =>
+  const code = (state: string) =>
     target === 'react'
-      ? fence('jsx', shownExample(sources.examples.get(state)))
-      : fence('html', sources.fixtures.get(state).html)
+      ? fence('jsx', shownExample(exampleOf(sources, state)))
+      : fence('html', fixtureOf(sources, state).html)
 
-  const blocks = (items) =>
+  const blocks = (items: ReadonlyArray<Segment>): Array<string> =>
     items.flatMap((item) => {
       if (item.type === 'markdown') return [trimNewlines(item.text)]
       if (item.type === 'package') {
         return item.name === target ? blocks(item.segments) : []
       }
       if (item.type === 'css-files') {
-        return target === 'styles' ? [cssFilesBlock(sources.cssFiles)] : []
+        return target === 'styles'
+          ? [cssFilesBlock(sources.cssFiles ?? [])]
+          : []
       }
       if (item.type === 'variants') return [variantsTable(page, target)]
       if (item.type === 'accessibility') {
@@ -881,11 +1017,10 @@ function renderMarkdown(source, target, sources) {
       if (item.type === 'example') {
         return omitted.has(item.state) ? [] : [code(item.state)]
       }
-      return resolved
-        .get(item)
+      return (resolved.get(item) ?? [])
         .filter((state) => !omitted.has(state))
         .flatMap((state) => {
-          const { description } = sources.fixtures.get(state)
+          const { description } = fixtureOf(sources, state)
           return [
             `### ${stateTitle(state)}`,
             ...(description ? [description] : []),
@@ -908,14 +1043,14 @@ function renderMarkdown(source, target, sources) {
  * section, before the next heading of depth 2 or less. Throws ComponentDocsError when the
  * page has no such section.
  */
-function insertGuarantees(output, block) {
-  const section = sectionOf(parser.parse(output), 'Guarantees')
+function insertGuarantees(output: string, block: string) {
+  const section = sectionOf(markdownTree(output), 'Guarantees')
   if (!section) {
     throw new ComponentDocsError([
       'the React page has no "## Guarantees" section to hold the React guarantees',
     ])
   }
-  const at = section.end?.position.start.offset ?? output.length
+  const at = section.end ? positionOf(section.end).start.offset : output.length
   const before = output.slice(0, at).replace(/\n+$/u, '')
   const after = output.slice(at)
   return `${before}\n\n${trimNewlines(block)}\n${after === '' ? '' : `\n${after}`}`
@@ -927,17 +1062,22 @@ function insertGuarantees(output, block) {
  * followed by the page's path inside the styles package. Fenced code is not
  * touched.
  */
-export function rewriteReactLinks(text, covered = new Set()) {
+export function rewriteReactLinks(
+  text: string,
+  covered: ReadonlySet<string> = new Set(),
+): string {
   const link = /\[([^\]]*)\]\((?:\.\/)?([a-z0-9][a-z0-9-]*)\.md(#[^)\s]*)?\)/gu
   return text
     .split(/(^```[\s\S]*?^```$)/gmu)
     .map((part, index) =>
       index % 2 === 1
         ? part
-        : part.replace(link, (whole, label, slug, anchor = '') =>
-            covered.has(slug)
-              ? whole
-              : `${label} (\`@pathableai/styles/components/${slug}.md${anchor}\`)`,
+        : part.replace(
+            link,
+            (whole, label: string, slug: string, anchor: string = '') =>
+              covered.has(slug)
+                ? whole
+                : `${label} (\`@pathableai/styles/components/${slug}.md${anchor}\`)`,
           ),
     )
     .join('')
@@ -947,8 +1087,12 @@ export function rewriteReactLinks(text, covered = new Set()) {
  * Inserts the generated Props section immediately before the page's
  * `## Variants` heading. Throws ComponentDocsError when the page has none.
  */
-function insertProps(output, block, { reactOnly = false } = {}) {
-  const tree = parser.parse(output)
+function insertProps(
+  output: string,
+  block: string,
+  { reactOnly = false } = {},
+) {
+  const tree = markdownTree(output)
   // A React-only page may have no Variants: its Props go before Guarantees then.
   const section =
     sectionOf(tree, 'Variants') ??
@@ -960,30 +1104,28 @@ function insertProps(output, block, { reactOnly = false } = {}) {
         : 'the React page has no "## Variants" heading to put the generated "## Props" section before',
     ])
   }
-  const at = section.start.position.start.offset
+  const at = positionOf(section.start).start.offset
   return `${output.slice(0, at)}${block}\n\n${output.slice(at)}`
 }
 
 const BEHAVIOUR_MARKER = /^<!--\s*behaviour\s*-->$/u
 
 /** The top-level `<!-- behaviour -->` marker nodes of the Markdown `output`. */
-const behaviourMarkers = (output) =>
-  parser
-    .parse(output)
-    .children.filter(
-      (node) =>
-        node.type === 'html' && BEHAVIOUR_MARKER.test(node.value.trim()),
-    )
+const behaviourMarkers = (output: string) =>
+  markdownTree(output).children.filter(
+    (node) => node.type === 'html' && BEHAVIOUR_MARKER.test(node.value.trim()),
+  )
 
 /** Replaces the page's `<!-- behaviour -->` marker with the generated Behaviour section. */
-function insertBehaviour(output, block) {
+function insertBehaviour(output: string, block: string) {
   const [marker] = behaviourMarkers(output)
   if (!marker) {
     throw new ComponentDocsError([
       'the React page has no "<!-- behaviour -->" to replace with the Behaviour section',
     ])
   }
-  return `${output.slice(0, marker.position.start.offset)}${block}${output.slice(marker.position.end.offset)}`
+  const { start, end } = positionOf(marker)
+  return `${output.slice(0, start.offset)}${block}${output.slice(end.offset)}`
 }
 
 /**
@@ -996,8 +1138,11 @@ function insertBehaviour(output, block) {
 const INTERACTIVE_BLOCK =
   /\n+<!-- interactive -->\n+([\s\S]*?)\n+<!-- \/interactive -->\n+/gu
 
-export function guaranteesFor(page, block) {
-  const kept = block.replace(INTERACTIVE_BLOCK, (_, inner) =>
+export function guaranteesFor(
+  page: ImplementationsPage,
+  block: string,
+): string {
+  const kept = block.replace(INTERACTIVE_BLOCK, (_, inner: string) =>
     isInteractiveIn(page, 'react') ? `\n${inner}\n` : '\n',
   )
   if (/<!-- \/?interactive -->/u.test(kept)) {
@@ -1009,13 +1154,13 @@ export function guaranteesFor(page, block) {
 }
 
 /** The React page: Props, shared Guarantees block, links and styles-page section. */
-function reactPage(page, output, sources) {
+function reactPage(page: RenderPage, output: string, sources: PageSources) {
   const reactOnly = isReactOnly(page)
   const withBehaviour = showsReactBehaviour(page)
     ? insertBehaviour(output, behaviourSectionOf(page, sources))
     : output
   const withProps =
-    isPublicIn(page, 'react') && page.data.react
+    isPublicIn(page, 'react') && page.data['react']
       ? insertProps(withBehaviour, propsSection(page), { reactOnly })
       : withBehaviour
   const withGuarantees = insertGuarantees(
@@ -1030,7 +1175,7 @@ function reactPage(page, output, sources) {
 }
 
 /** A JavaScript string literal for generated code. */
-const literal = (value) => JSON.stringify(value)
+const literal = (value: unknown) => JSON.stringify(value)
 
 /**
  * The CSF file: one story per fixture, rendering its markup. It only backs
@@ -1043,7 +1188,7 @@ const literal = (value) => JSON.stringify(value)
  * layout (1rem) clips the bar. rem keeps the gutter growing with the reader's
  * root font size. The HTML tab keeps the bare fixture markup.
  */
-function renderStories(page, sources) {
+function renderStories(page: RenderPage, sources: PageSources) {
   const lines = [
     `// Generated by scripts/component-docs from fixtures/${page.slug}/. Do not edit.`,
     '',
@@ -1066,9 +1211,7 @@ function renderStories(page, sources) {
       '    componentDocs: {',
       `      html: ${literal(fixture.html)},`,
       ...(sources.examples && !clientOnly.has(state)
-        ? [
-            `      react: ${literal(shownExample(sources.examples.get(state)))},`,
-          ]
+        ? [`      react: ${literal(shownExample(exampleOf(sources, state)))},`]
         : []),
       '    },',
       '  },',
@@ -1086,18 +1229,19 @@ const IMPORT_STATEMENT =
  * its JSX expression. Throws ComponentDocsError when it has no JSX after the
  * imports.
  */
-function splitExample(slug, state, source) {
-  const imports = new Map()
+function splitExample(slug: string, state: string, source: string) {
+  const imports = new Map<string, Array<string>>()
   let at = 0
   for (;;) {
     IMPORT_STATEMENT.lastIndex = at
     const match = IMPORT_STATEMENT.exec(source)
     if (!match) break
-    const names = imports.get(match[3]) ?? []
-    for (const name of match[1].split(',').map((part) => part.trim())) {
+    const [, specifiers = '', , module = ''] = match
+    const names = imports.get(module) ?? []
+    for (const name of specifiers.split(',').map((part) => part.trim())) {
       if (name && !names.includes(name)) names.push(name)
     }
-    imports.set(match[3], names)
+    imports.set(module, names)
     at = IMPORT_STATEMENT.lastIndex
   }
   // The fixture format opens its one expression with `;`, which is not an
@@ -1118,14 +1262,14 @@ function splitExample(slug, state, source) {
  * code panel shows only the JSX (`componentDocs.react`). Classic JSX with a
  * `React` import, so Storybook's Vite needs no React plugin.
  */
-function renderReactStories(page, sources) {
+function renderReactStories(page: RenderPage, sources: PageSources) {
   if (!sources.examples) {
     throw new ComponentDocsError([
       `${page.slug}: a React-only page needs React examples (fixtures/${page.slug}/*.jsx) for its live stories, and none was read`,
     ])
   }
-  const parts = new Map()
-  const merged = new Map()
+  const parts = new Map<string, string>()
+  const merged = new Map<string, Array<string>>()
   const clientOnly = new Set(clientOnlyStates(page))
   for (const state of sources.fixtures.keys()) {
     if (clientOnly.has(state)) continue
@@ -1194,7 +1338,7 @@ function renderReactStories(page, sources) {
       '    ),',
       '  parameters: {',
       '    componentDocs: {',
-      `      react: ${literal(shownExample(sources.examples.get(state)))},`,
+      `      react: ${literal(shownExample(exampleOf(sources, state)))},`,
       '    },',
       '  },',
       '}',
@@ -1224,17 +1368,25 @@ function renderReactStories(page, sources) {
  * utilities and settings have their own sections, ahead of the component
  * pages (.storybook/preview.js sorts them in that order).
  */
-export const storybookSection = (kind) =>
-  ({ token: 'Design tokens', utility: 'Utilities', settings: 'Settings' })[
-    kind
-  ] ?? 'Component pages'
+export const storybookSection = (kind: unknown): string => {
+  switch (kind) {
+    case 'token':
+      return 'Design tokens'
+    case 'utility':
+      return 'Utilities'
+    case 'settings':
+      return 'Settings'
+    default:
+      return 'Component pages'
+  }
+}
 
 /**
  * Storybook's id for a title, as its `sanitize` makes it: lower case, every
  * character that is not a letter or digit becomes a dash, dashes collapse and
  * are trimmed. `Utilities/Border` gives `utilities-border`.
  */
-export const storybookId = (title) =>
+export const storybookId = (title: string): string =>
   title
     .toLowerCase()
     .replace(/[^a-z0-9]/gu, '-')
@@ -1246,11 +1398,15 @@ export const storybookId = (title) =>
  * into a link on the top window (`/docs/<id>` becomes `./?path=/docs/<id>`
  * with `target="_top"`, so it leaves the preview iframe).
  */
-export const storybookDocsPath = (title) => `/docs/${storybookId(title)}--docs`
+export const storybookDocsPath = (title: string): string =>
+  `/docs/${storybookId(title)}--docs`
 
 /** The sidebar title `renderMdx` gives a page. */
-export const storybookTitle = (page) =>
-  `${storybookSection(page.data?.kind)}/${page.data?.name ?? page.slug}`
+export const storybookTitle = (page: {
+  readonly slug: string
+  readonly data?: Record<string, unknown> | undefined
+}): string =>
+  `${storybookSection(page.data?.['kind'])}/${page.data?.['name'] ?? page.slug}`
 
 /**
  * Rewrites a relative link to another component page (`foo.md`,
@@ -1258,7 +1414,10 @@ export const storybookTitle = (page) =>
  * slug to its Storybook title; a link to a page with no Storybook page, or to
  * anything else, is left as written. Fenced code is not touched.
  */
-export function rewritePageLinks(text, titles) {
+export function rewritePageLinks(
+  text: string,
+  titles?: ReadonlyMap<string, string>,
+): string {
   if (!titles || titles.size === 0) return text
   const link = /\]\((?:\.\/)?([a-z0-9][a-z0-9-]*)\.md(#[^)\s]*)?\)/gu
   return text
@@ -1266,11 +1425,12 @@ export function rewritePageLinks(text, titles) {
     .map((part, index) =>
       index % 2 === 1
         ? part
-        : part.replace(link, (whole, slug, anchor = '') =>
-            titles.has(slug)
-              ? `](${storybookDocsPath(titles.get(slug))}${anchor})`
-              : whole,
-          ),
+        : part.replace(link, (whole, slug: string, anchor: string = '') => {
+            const title = titles.get(slug)
+            return title === undefined
+              ? whole
+              : `](${storybookDocsPath(title)}${anchor})`
+          }),
     )
     .join('')
 }
@@ -1280,15 +1440,16 @@ export function rewritePageLinks(text, titles) {
  * package, in declaration order, with its visibility and behaviour. It names
  * no class.
  */
-function visibilityNote(page) {
-  const parts = Object.entries(page.data.implementations).map(
-    ([name, { visibility, behaviour }]) =>
-      `\`@pathableai/${name}\` is ${visibility} and ${behaviour}${
-        name === 'styles' && visibility === 'internal'
-          ? ', so it has no public classes'
-          : ''
-      }`,
-  )
+function visibilityNote(page: RenderPage) {
+  const implementations = Object(page.data['implementations'])
+  const parts = Object.entries(implementations).map(([name, entry]) => {
+    const visibility = member(entry, 'visibility')
+    return `\`@pathableai/${name}\` is ${visibility} and ${member(entry, 'behaviour')}${
+      name === 'styles' && visibility === 'internal'
+        ? ', so it has no public classes'
+        : ''
+    }`
+  })
   return `Packages: ${parts.join('; ')}.`
 }
 
@@ -1296,8 +1457,8 @@ function visibilityNote(page) {
  * `text` (Markdown) with the visibility note directly after the page's title
  * and the paragraph that opens it. Throws ComponentDocsError when it has none.
  */
-function insertVisibilityNote(page, text) {
-  const { children } = parser.parse(text)
+function insertVisibilityNote(page: RenderPage, text: string) {
+  const { children } = markdownTree(text)
   const title = children.findIndex(
     (node) => node.type === 'heading' && node.depth === 1,
   )
@@ -1307,12 +1468,12 @@ function insertVisibilityNote(page, text) {
       `${page.slug}: the Storybook page of a React-only page needs a paragraph directly after its title to put the package note after`,
     ])
   }
-  const at = opening.position.end.offset
+  const at = positionOf(opening).end.offset
   return `${text.slice(0, at)}\n\n${visibilityNote(page)}${text.slice(at)}`
 }
 
 /** The MDX page: the shared prose, with each example as a live preview. */
-function renderMdx(page, name, sources) {
+function renderMdx(page: RenderPage, name: unknown, sources: PageSources) {
   // Segment the whole page, so problems cite source line numbers, then drop
   // the front matter from the first segment; the page does not show it.
   const segments = segment(page.markdown)
@@ -1340,11 +1501,11 @@ function renderMdx(page, name, sources) {
   const behaviourSection = showsReactBehaviour(page)
     ? behaviourSectionOf(page, sources)
     : undefined
-  const withBehaviour = (text) =>
+  const withBehaviour = (text: string) =>
     behaviourSection === undefined
       ? text
       : text.replace(/^<!--\s*behaviour\s*-->$/mu, () => behaviourSection)
-  const markdown = (text) =>
+  const markdown = (text: string) =>
     trimNewlines(text)
       ? [
           `<Markdown>{${literal(rewritePageLinks(trimNewlines(withBehaviour(text)), sources.titles))}}</Markdown>`,
@@ -1353,8 +1514,8 @@ function renderMdx(page, name, sources) {
   // Each story is previewed once per page: a second live preview of the same
   // fixture would repeat its ids, and its ID references could resolve to the
   // first copy. A state shown again gets its code tabs only.
-  const previewed = new Set()
-  const example = (state) => {
+  const previewed = new Set<string>()
+  const example = (state: string) => {
     const tabs = `<CodeTabs of={Stories.${storyName(state)}} />`
     if (previewed.has(state)) {
       return [
@@ -1369,7 +1530,7 @@ function renderMdx(page, name, sources) {
     ]
   }
 
-  const blocks = (items) =>
+  const blocks = (items: ReadonlyArray<Segment>): Array<string> =>
     items.flatMap((item) => {
       if (item.type === 'markdown') return markdown(item.text)
       if (item.type === 'package') {
@@ -1393,11 +1554,10 @@ function renderMdx(page, name, sources) {
       if (item.type === 'example') {
         return omitted.has(item.state) ? [] : example(item.state)
       }
-      return resolved
-        .get(item)
+      return (resolved.get(item) ?? [])
         .filter((state) => !omitted.has(state))
         .flatMap((state) => {
-          const { description } = sources.fixtures.get(state)
+          const { description } = fixtureOf(sources, state)
           return [
             ...markdown(
               [`### ${stateTitle(state)}`, description]
@@ -1425,7 +1585,7 @@ function renderMdx(page, name, sources) {
         ]
       : []),
     '',
-    `<Meta title=${literal(`${storybookSection(page.data?.kind)}/${name}`)} />`,
+    `<Meta title=${literal(`${storybookSection(page.data['kind'])}/${name}`)} />`,
     '',
     blocks(segments).join('\n\n'),
     '',
@@ -1437,7 +1597,11 @@ function renderMdx(page, name, sources) {
  * coverage does not depend on which states happen to share markup. Throws
  * ComponentDocsError when a placeholder does not resolve.
  */
-export function shownStates(page, target, sources) {
+export function shownStates(
+  page: Pick<Page, 'slug' | 'markdown'>,
+  target: Target,
+  sources: PageSources,
+): Set<string> {
   const resolved = resolveAll(
     segment(page.markdown),
     page.slug,
@@ -1452,14 +1616,33 @@ export function shownStates(page, target, sources) {
  * The storybook target writes `sources.storybookBlocks` as the docs blocks
  * import unchecked: renderTarget requires it, and a direct caller passes it.
  */
-export function render(page, target, sources) {
+export function render(
+  page: RenderPage,
+  target: 'styles' | 'react',
+  sources: PageSources,
+): string
+export function render(
+  page: RenderPage,
+  target: 'storybook',
+  sources: PageSources,
+): StorybookOutput
+export function render(
+  page: RenderPage,
+  target: Target,
+  sources: PageSources,
+): string | StorybookOutput
+export function render(
+  page: RenderPage,
+  target: Target,
+  sources: PageSources,
+): string | StorybookOutput {
   if (target === 'styles' || target === 'react') {
     return renderMarkdown(page, target, sources)
   }
   if (target === 'storybook') {
     storyNames(page.slug, sources.fixtures.keys())
     return {
-      mdx: renderMdx(page, page.data?.name ?? page.slug, sources),
+      mdx: renderMdx(page, page.data['name'] ?? page.slug, sources),
       // A page with no fixtures has no stories file.
       stories:
         sources.fixtures.size === 0

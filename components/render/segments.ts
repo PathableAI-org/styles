@@ -31,13 +31,51 @@
  *   { type: 'package', name, segments, line }
  */
 
-import { fromMarkdown } from 'mdast-util-from-markdown'
+import { type MarkdownNode, markdownTree, positionOf } from '../markdown.ts'
 
-export const PACKAGES = ['styles', 'react']
+const fromMarkdown = (text: string) =>
+  markdownTree(text, { frontMatter: false })
+
+export const PACKAGES = ['styles', 'react'] as const
+
+/** A package a `<!-- package -->` block may name. */
+export type PackageName = (typeof PACKAGES)[number]
+
+const isPackageName = (name: unknown): name is PackageName =>
+  PACKAGES.some((candidate) => candidate === name)
+
+/** A segment of a placeholder that takes no argument, one for each `T`. */
+type Marker<T extends string> = T extends string
+  ? { type: T; line: number }
+  : never
+
+/** A segment of a page, as described above. */
+export type Segment =
+  | { type: 'markdown'; text: string }
+  | { type: 'example'; state: string; line: number }
+  | Marker<'examples' | 'css-files' | 'variants' | 'accessibility'>
+  | PackageSegment
+
+/** A `<!-- package -->` block. */
+export interface PackageSegment {
+  type: 'package'
+  name: PackageName
+  segments: Array<Segment>
+  line: number
+}
+
+/** What a placeholder comment says. */
+type Placeholder =
+  | { type: 'example'; state: string }
+  | { type: 'examples' | 'css-files' | 'variants' | 'accessibility' }
+  | { type: 'open'; name: PackageName }
+  | { type: 'close' }
 
 /** Thrown when a page's placeholders are malformed or do not resolve. */
 export class ComponentDocsError extends Error {
-  constructor(problems) {
+  readonly problems: Array<string>
+
+  constructor(problems: Array<string>) {
     super(problems.join('\n'))
     this.problems = problems
   }
@@ -51,10 +89,12 @@ const STATE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
  * that is not a placeholder, or { error } for one that starts like a
  * placeholder but is malformed.
  */
-export function readPlaceholder(value) {
+export function readPlaceholder(
+  value: string,
+): (Placeholder & { error?: undefined }) | { error: string } | undefined {
   const comment = value.trim().match(COMMENT)
   if (!comment) return undefined
-  const text = comment[1].trim()
+  const text = (comment[1] ?? '').trim()
   const [keyword] = text.split(/[\s:]/u)
 
   if (keyword === 'examples') {
@@ -90,7 +130,7 @@ export function readPlaceholder(value) {
   }
   if (keyword === 'package') {
     const name = text.match(/^package:\s*(\S+)$/u)?.[1]
-    if (!PACKAGES.includes(name)) {
+    if (!isPackageName(name)) {
       return {
         error: `expected "<!-- package: styles -->" or "<!-- package: react -->"; found "${value}"`,
       }
@@ -106,51 +146,58 @@ export function readPlaceholder(value) {
 }
 
 /** Every node of the tree with its parent, depth first. */
-function* walk(node, parent) {
+function* walk(
+  node: MarkdownNode,
+  parent?: MarkdownNode,
+): Generator<{ node: MarkdownNode; parent: MarkdownNode | undefined }> {
   yield { node, parent }
-  for (const child of node.children ?? []) yield* walk(child, node)
+  if ('children' in node) {
+    for (const child of node.children) yield* walk(child, node)
+  }
 }
 
 /**
  * The span a placeholder occupies: from the start of its line through the end
  * of its line, plus the blank lines after it, so removing it leaves no gap.
  */
-function lineSpan(markdown, start, end) {
+function lineSpan(markdown: string, start: number, end: number) {
   const from = markdown.lastIndexOf('\n', start - 1) + 1
   let to = markdown.indexOf('\n', end)
   to = to === -1 ? markdown.length : to + 1
-  const rest = markdown.slice(to).match(/^(?:[ \t]*\n)*/u)[0]
+  const rest = markdown.slice(to).match(/^(?:[ \t]*\n)*/u)?.[0] ?? ''
   return { from, to: to + rest.length }
 }
 
 /** Finds every placeholder in the page, in document order. */
-export function findPlaceholders(markdown) {
-  const placeholders = []
-  const problems = []
+export function findPlaceholders(markdown: string): {
+  placeholders: Array<Placeholder & { line: number; from: number; to: number }>
+  problems: Array<string>
+} {
+  const placeholders: Array<
+    Placeholder & { line: number; from: number; to: number }
+  > = []
+  const problems: Array<string> = []
 
   for (const { node, parent } of walk(fromMarkdown(markdown))) {
     if (node.type !== 'html') continue
     const placeholder = readPlaceholder(node.value)
     if (!placeholder) continue
-    const line = node.position.start.line
-    if (placeholder.error) {
+    const { start, end } = positionOf(node)
+    const { line } = start
+    if (placeholder.error !== undefined) {
       problems.push(`line ${line}: ${placeholder.error}`)
       continue
     }
-    if (parent.type !== 'root') {
+    if (parent?.type !== 'root') {
       problems.push(
-        `line ${line}: a placeholder must be on its own line at the top level of the page, not inside a ${parent.type}`,
+        `line ${line}: a placeholder must be on its own line at the top level of the page, not inside a ${parent?.type}`,
       )
       continue
     }
     placeholders.push({
       ...placeholder,
       line,
-      ...lineSpan(
-        markdown,
-        node.position.start.offset,
-        node.position.end.offset,
-      ),
+      ...lineSpan(markdown, start.offset, end.offset),
     })
   }
   return { placeholders, problems }
@@ -160,14 +207,14 @@ export function findPlaceholders(markdown) {
  * Splits the page into segments. Throws ComponentDocsError when a package
  * block is not closed, is closed without being opened, or is nested.
  */
-export function segment(markdown) {
+export function segment(markdown: string): Array<Segment> {
   const { placeholders, problems } = findPlaceholders(markdown)
-  const root = []
+  const root: Array<Segment> = []
   let current = root
-  let open
+  let open: PackageSegment | undefined
   let cursor = 0
 
-  const text = (until) => {
+  const text = (until: number) => {
     if (until > cursor) {
       current.push({ type: 'markdown', text: markdown.slice(cursor, until) })
     }
@@ -198,7 +245,7 @@ export function segment(markdown) {
       open = undefined
       current = root
     } else {
-      const { type, state } = placeholder
+      const { type } = placeholder
       if (
         (type === 'css-files' ||
           type === 'variants' ||
@@ -210,7 +257,11 @@ export function segment(markdown) {
         )
         continue
       }
-      current.push(type === 'example' ? { type, state, line } : { type, line })
+      current.push(
+        placeholder.type === 'example'
+          ? { type: placeholder.type, state: placeholder.state, line }
+          : { type: placeholder.type, line },
+      )
     }
   }
   text(markdown.length)
@@ -228,7 +279,10 @@ export function segment(markdown) {
  * The example and examples placeholders a target shows: those outside
  * package blocks and those in the target's own blocks.
  */
-export function exampleSegments(segments, target) {
+export function exampleSegments(
+  segments: ReadonlyArray<Segment>,
+  target: string,
+): Array<Extract<Segment, { type: 'example' | 'examples' }>> {
   return segments.flatMap((item) => {
     if (item.type === 'package') {
       return item.name === target ? exampleSegments(item.segments, target) : []
@@ -242,8 +296,8 @@ export function exampleSegments(segments, target) {
  * the Markdown parser, so a fence of any length (three or more backticks or
  * tildes) is recognised as the generator writes it.
  */
-export function codeBlocks(markdown, language) {
-  const blocks = []
+export function codeBlocks(markdown: string, language: string): Array<string> {
+  const blocks: Array<string> = []
   for (const { node } of walk(fromMarkdown(markdown))) {
     if (node.type === 'code' && node.lang === language) blocks.push(node.value)
   }
@@ -254,7 +308,10 @@ export function codeBlocks(markdown, language) {
  * The source Markdown a target shows, before placeholders are expanded: the
  * text outside package blocks and the text in the target's own blocks.
  */
-export function visibleMarkdown(segments, target) {
+export function visibleMarkdown(
+  segments: ReadonlyArray<Segment>,
+  target: string,
+): string {
   return segments
     .flatMap((item) => {
       if (item.type === 'markdown') return [item.text]

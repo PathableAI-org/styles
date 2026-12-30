@@ -5,24 +5,56 @@
  * "Rendering from code") and writes the files.
  */
 
+import { renderIndex, ENTRY_POINT_OUTPUT, INDEX_FILE } from './catalog-index.ts'
 import {
-  renderIndex,
-  ENTRY_POINT_OUTPUT,
-  INDEX_FILE,
-} from './catalog-index.mjs'
-import { CLASS_NAME_PAGE, renderClassNamePage } from './class-name-page.mjs'
-import { isReactOnly } from '../implementations.mjs'
-import { renderComponentIndex, renderEntryPoint } from './entry-point.mjs'
-import { internalOnly, render, storybookOnly, storybookTitle } from './page.mjs'
-import { ComponentDocsError } from './segments.mjs'
+  CLASS_NAME_PAGE,
+  type RenderedExample,
+  renderClassNamePage,
+} from './class-name-page.ts'
+import type { Page } from '../front-matter.ts'
+import { isReactOnly } from '../implementations.ts'
+import { renderComponentIndex, renderEntryPoint } from './entry-point.ts'
+import { arrayOf, optionalMember } from './narrow.ts'
+import {
+  internalOnly,
+  type PageSources,
+  render,
+  storybookOnly,
+  storybookTitle,
+  type Target,
+} from './page.ts'
+import { ComponentDocsError } from './segments.ts'
 
 /** How a problem with the entry point source is named in an error. */
-const ENTRY_POINT_PROBLEM = (problem) => `components/entry-point.md: ${problem}`
+const ENTRY_POINT_PROBLEM = (problem: string) =>
+  `components/entry-point.md: ${problem}`
 
-const NO_SOURCES = { fixtures: new Map() }
+const NO_SOURCES: PageSources = { fixtures: new Map() }
+
+/** What `renderTarget` takes of a page: a page record, whose body it does not read. */
+type TargetPage = Pick<Page, 'file' | 'slug' | 'markdown' | 'data'>
+
+/** The inputs of `renderTarget`, as its comment describes them. */
+export interface TargetInputs {
+  readonly pages: ReadonlyArray<TargetPage>
+  readonly sources?: ReadonlyMap<string, PageSources> | undefined
+  readonly covered?: Iterable<string> | undefined
+  readonly reactSources?: Readonly<Record<string, string>> | undefined
+  readonly storybookBlocks?: string | undefined
+  readonly entryPoint?: string | undefined
+  readonly versions?: { readonly styles?: string | undefined } | undefined
+  readonly peerDependencies?: Readonly<Record<string, string>> | undefined
+  readonly renderedExamples?:
+    | {
+        readonly rendered?:
+          ReadonlyMap<string, ReadonlyArray<RenderedExample>> | undefined
+        readonly problems?: Array<string> | undefined
+      }
+    | undefined
+}
 
 /** The text of a React guidance source; throws, naming the file, when missing. */
-function reactSource(reactSources, file) {
+function reactSource(reactSources: TargetInputs['reactSources'], file: string) {
   const text = reactSources?.[file]
   if (text === undefined) {
     throw new Error(`components/react/${file}: React guidance source not found`)
@@ -31,7 +63,11 @@ function reactSource(reactSources, file) {
 }
 
 /** Runs `step`; a ComponentDocsError's problems are added to `problems`. */
-function collect(problems, prefix, step) {
+function collect(
+  problems: Array<string>,
+  prefix: (problem: string) => string,
+  step: () => void,
+) {
   try {
     step()
   } catch (error) {
@@ -44,12 +80,20 @@ function collect(problems, prefix, step) {
  * Renders every page for the target. `files` takes each page's output, keyed
  * by `fileOf`; `problems` takes each page's problems prefixed with its file.
  */
-function renderPages(target, inputs, files, problems) {
-  const { sources = new Map(), covered = new Set() } = inputs
+function renderPages(
+  target: Target,
+  inputs: TargetInputs,
+  files: Map<string, string>,
+  problems: Array<string>,
+) {
+  const {
+    sources = new Map<string, PageSources>(),
+    covered = new Set<string>(),
+  } = inputs
   // A page whose implementations are all internal is nobody's documentation.
   const pages = inputs.pages.filter((page) => !internalOnly(page))
-  const coverage = target === 'styles' ? new Set() : new Set(covered)
-  const sourcesOf = (page) => sources.get(page.slug) ?? NO_SOURCES
+  const coverage = new Set(target === 'styles' ? [] : covered)
+  const sourcesOf = (page: TargetPage) => sources.get(page.slug) ?? NO_SOURCES
   const titles =
     target === 'storybook'
       ? new Map(
@@ -90,7 +134,7 @@ function renderPages(target, inputs, files, problems) {
         } else if (target === 'react') {
           if (pageSources.examples) {
             files.set(`${page.slug}.md`, render(page, 'react', pageSources))
-          } else if (gathered.problems?.length > 0) {
+          } else if (gathered.problems && gathered.problems.length > 0) {
             throw new ComponentDocsError(gathered.problems)
           }
         } else if (target === 'storybook') {
@@ -115,22 +159,28 @@ function renderPages(target, inputs, files, problems) {
 }
 
 /** The React component index's pages: each covered page's export names. */
-function componentIndexPages({ pages, covered }) {
+function componentIndexPages({ pages, covered }: TargetInputs) {
   const coverage = new Set(covered)
   return pages
     .filter((page) => coverage.has(page.slug) && !storybookOnly(page))
-    .flatMap((page) => [
-      {
-        slug: page.slug,
-        name: page.data.name,
-        export: page.data.react?.export ?? page.data.name,
-      },
-      ...(page.data.react?.['additional-exports'] ?? []).map((extra) => ({
-        slug: page.slug,
-        name: page.data.name,
-        export: extra.export,
-      })),
-    ])
+    .flatMap((page) => {
+      const name = String(page.data['name'])
+      const declared = page.data['react']
+      return [
+        {
+          slug: page.slug,
+          name,
+          export: String(optionalMember(declared, 'export') ?? name),
+        },
+        ...arrayOf(optionalMember(declared, 'additional-exports') ?? []).map(
+          (extra) => ({
+            slug: page.slug,
+            name,
+            export: String(optionalMember(extra, 'export')),
+          }),
+        ),
+      ]
+    })
 }
 
 /**
@@ -165,22 +215,26 @@ function componentIndexPages({ pages, covered }) {
  *   needs each static page's `cssFiles` then. The page also credits the
  *   classes of each covered page's client-only fixtures, read from `sources`.
  */
-export function renderTarget(target, inputs) {
+export function renderTarget(
+  target: Target,
+  inputs: TargetInputs,
+): Map<string, string> {
   if (target === 'storybook' && typeof inputs.storybookBlocks !== 'string') {
     throw new Error(
       'renderTarget("storybook") needs `storybookBlocks`, the module specifier of the Storybook docs blocks',
     )
   }
-  const files = new Map()
-  const problems = []
+  const files = new Map<string, string>()
+  const problems: Array<string> = []
 
   renderPages(target, inputs, files, problems)
 
-  if (target === 'styles' && inputs.entryPoint !== undefined) {
+  const { entryPoint } = inputs
+  if (target === 'styles' && entryPoint !== undefined) {
     collect(problems, ENTRY_POINT_PROBLEM, () => {
       files.set(
         ENTRY_POINT_OUTPUT,
-        renderEntryPoint(inputs.entryPoint, 'styles', {
+        renderEntryPoint(entryPoint, 'styles', {
           version: inputs.versions?.styles,
         }),
       )
@@ -195,12 +249,12 @@ export function renderTarget(target, inputs) {
     if (inputs.renderedExamples !== undefined) {
       files.set('../class-name.md', renderReactClassNamePage(inputs))
     }
-    if (inputs.entryPoint !== undefined) {
-      const entry = []
+    if (entryPoint !== undefined) {
+      const entry: Array<string> = []
       collect(entry, ENTRY_POINT_PROBLEM, () => {
         files.set(
           '../../SKILL.md',
-          renderEntryPoint(inputs.entryPoint, 'react', {
+          renderEntryPoint(entryPoint, 'react', {
             peerDependencies: inputs.peerDependencies ?? {},
           }),
         )
@@ -219,13 +273,16 @@ export function renderTarget(target, inputs) {
  * The React `className` page: the styles pages rendered in memory (without
  * the entry point), then the class index over them.
  */
-function renderReactClassNamePage(inputs) {
-  const { problems, rendered } = inputs.renderedExamples
-  const styles = new Map()
-  const stylesProblems = []
+function renderReactClassNamePage(inputs: TargetInputs) {
+  const {
+    problems,
+    rendered = new Map<string, ReadonlyArray<RenderedExample>>(),
+  } = inputs.renderedExamples ?? {}
+  const styles = new Map<string, string>()
+  const stylesProblems: Array<string> = []
   renderPages('styles', inputs, styles, stylesProblems)
   if (stylesProblems.length > 0) throw new ComponentDocsError(stylesProblems)
-  if (problems?.length > 0) throw new ComponentDocsError(problems)
+  if (problems && problems.length > 0) throw new ComponentDocsError(problems)
   return renderClassNamePage({
     prose: reactSource(inputs.reactSources, CLASS_NAME_PAGE),
     stylesPages: styles,

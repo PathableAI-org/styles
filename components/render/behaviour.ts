@@ -9,12 +9,28 @@
  * The text with CommonMark's emphasis and code characters escaped, so that the
  * rendered Markdown reads exactly as the specification does.
  */
-const literal = (text) => text.replace(/[\\*_`]/gu, String.raw`\$&`)
+const literal = (text: string) => text.replace(/[\\*_`]/gu, String.raw`\$&`)
 
-const stepLines = (steps) =>
+/** One scenario or invariant of a behaviour specification. */
+export interface BehaviourEntry {
+  readonly name: string
+  readonly steps: ReadonlyArray<{
+    readonly keyword: string
+    readonly text: string
+  }>
+}
+
+/** A behaviour specification, as far as the section reads it. */
+export interface Behaviour {
+  readonly scenarios?: ReadonlyArray<BehaviourEntry> | undefined
+  readonly invariants?: ReadonlyArray<BehaviourEntry> | undefined
+  readonly deviations?: ReadonlyArray<string> | undefined
+}
+
+const stepLines = (steps: BehaviourEntry['steps']) =>
   steps.map((step) => `  - ${step.keyword} ${literal(step.text)}`)
 
-const entries = (items) =>
+const entries = (items: ReadonlyArray<BehaviourEntry>) =>
   items.flatMap((item) => [
     `- **${literal(item.name)}**`,
     ...stepLines(item.steps),
@@ -28,10 +44,10 @@ const entries = (items) =>
  * implementation is static and outside the specification.
  */
 export function renderBehaviour(
-  slug,
-  behaviour,
-  { reactOnlyVerified = false } = {},
-) {
+  slug: string,
+  behaviour: Behaviour,
+  { reactOnlyVerified = false }: { reactOnlyVerified?: boolean } = {},
+): string {
   const verified = reactOnlyVerified
     ? 'the `@pathableai/react` implementation is'
     : "each package's implementation is"

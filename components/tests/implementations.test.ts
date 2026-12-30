@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { after } from 'node:test'
+
+import { afterAll, assert, it } from '@effect/vitest'
 
 import {
   CLASS_INDEX_PLACEHOLDER,
@@ -26,48 +26,56 @@ import {
   renderIndex,
   notesReactBehaviour,
   showsReactBehaviour,
-} from '../index.mjs'
+  type Page,
+} from '../index.ts'
+import type { ImplementationsPage } from '../implementations.ts'
 
-const entry = (behaviour, visibility) => ({ behaviour, visibility })
-const withImplementations = (implementations) => ({
+const entry = (behaviour: string, visibility: string) => ({
+  behaviour,
+  visibility,
+})
+type Entry = ReturnType<typeof entry>
+const withImplementations = (implementations: Record<string, Entry>) => ({
   data: { kind: 'component', implementations },
 })
 
-test('the helpers answer for one package at a time', () => {
+it('the helpers answer for one package at a time', () => {
   const mixed = withImplementations({
     styles: entry('static', 'public'),
     react: entry('interactive', 'public'),
   })
-  assert.deepEqual(
+  assert.deepStrictEqual(
     implementationOf(mixed, 'react'),
     entry('interactive', 'public'),
   )
-  assert.equal(implementationOf(mixed, 'vue'), undefined)
-  assert.equal(isStaticPublic(mixed, 'styles'), true)
-  assert.equal(isStaticPublic(mixed, 'react'), false)
-  assert.equal(isInteractiveIn(mixed, 'react'), true)
-  assert.equal(isInteractiveIn(mixed, 'styles'), false)
-  assert.equal(isInteractiveAnywhere(mixed), true)
-  assert.deepEqual(interactivePackages(mixed), ['react'])
-  assert.equal(isInternalOnly(mixed), false)
-  assert.equal(isComponentPage(mixed), true)
+  assert.strictEqual(implementationOf(mixed, 'vue'), undefined)
+  assert.strictEqual(isStaticPublic(mixed, 'styles'), true)
+  assert.strictEqual(isStaticPublic(mixed, 'react'), false)
+  assert.strictEqual(isInteractiveIn(mixed, 'react'), true)
+  assert.strictEqual(isInteractiveIn(mixed, 'styles'), false)
+  assert.strictEqual(isInteractiveAnywhere(mixed), true)
+  assert.deepStrictEqual(interactivePackages(mixed), ['react'])
+  assert.strictEqual(isInternalOnly(mixed), false)
+  assert.strictEqual(isComponentPage(mixed), true)
 
   const internal = withImplementations({
     styles: entry('interactive', 'internal'),
   })
-  assert.equal(isStaticPublic(internal, 'styles'), false)
-  assert.equal(isInternalOnly(internal), true)
+  assert.strictEqual(isStaticPublic(internal, 'styles'), false)
+  assert.strictEqual(isInternalOnly(internal), true)
 
   const staticInternal = withImplementations({
     styles: entry('static', 'internal'),
   })
-  assert.equal(isStaticPublic(staticInternal, 'styles'), false)
+  assert.strictEqual(isStaticPublic(staticInternal, 'styles'), false)
 })
 
-test('a public, interactive React implementation shows its behaviour, noted on a static public styles page', () => {
+it('a public, interactive React implementation shows its behaviour, noted on a static public styles page', () => {
   const styles = entry('static', 'public')
   const react = entry('interactive', 'public')
-  const cases = [
+  const cases: ReadonlyArray<
+    readonly [Record<string, Entry>, boolean, boolean]
+  > = [
     [{ styles, react }, true, true],
     [{ styles: entry('static', 'internal'), react }, true, false],
     [{ styles: entry('interactive', 'public'), react }, true, false],
@@ -79,13 +87,13 @@ test('a public, interactive React implementation shows its behaviour, noted on a
   for (const [implementations, shows, notes] of cases) {
     const page = withImplementations(implementations)
     const label = JSON.stringify(implementations)
-    assert.equal(showsReactBehaviour(page), shows, label)
-    assert.equal(notesReactBehaviour(page), notes, label)
+    assert.strictEqual(showsReactBehaviour(page), shows, label)
+    assert.strictEqual(notesReactBehaviour(page), notes, label)
   }
 })
 
-test('the helpers are safe on malformed data and other kinds', () => {
-  const malformed = [
+it('the helpers are safe on malformed data and other kinds', () => {
+  const malformed: ReadonlyArray<ImplementationsPage> = [
     undefined,
     {},
     { data: null },
@@ -103,23 +111,23 @@ test('the helpers are safe on malformed data and other kinds', () => {
   ]
   for (const page of malformed) {
     for (const pkg of IMPLEMENTATION_PACKAGES) {
-      assert.equal(implementationOf(page, pkg), undefined)
-      assert.equal(isStaticPublic(page, pkg), false)
-      assert.equal(isInteractiveIn(page, pkg), false)
+      assert.strictEqual(implementationOf(page, pkg), undefined)
+      assert.strictEqual(isStaticPublic(page, pkg), false)
+      assert.strictEqual(isInteractiveIn(page, pkg), false)
     }
-    assert.equal(isInteractiveAnywhere(page), false)
-    assert.equal(isInternalOnly(page), false)
-    assert.equal(showsReactBehaviour(page), false)
-    assert.equal(notesReactBehaviour(page), false)
+    assert.strictEqual(isInteractiveAnywhere(page), false)
+    assert.strictEqual(isInternalOnly(page), false)
+    assert.strictEqual(showsReactBehaviour(page), false)
+    assert.strictEqual(notesReactBehaviour(page), false)
   }
-  assert.equal(isComponentPage({ data: { kind: 'static' } }), false)
-  assert.equal(isComponentPage(undefined), false)
+  assert.strictEqual(isComponentPage({ data: { kind: 'static' } }), false)
+  assert.strictEqual(isComponentPage(undefined), false)
 })
 
 // ---------------------------------------------------------------------------
 // A page static and public in styles and interactive in React
 
-const front = (implementationsText, extra = '') => `---
+const front = (implementationsText: string, extra = '') => `---
 name: Widget
 slug: widget
 kind: component
@@ -134,19 +142,23 @@ accessibility:
 ${extra}---
 `
 
-const impl = (styles, react) =>
-  `implementations:\n${[
-    ['styles', styles],
-    ['react', react],
-  ]
-    .filter(([, value]) => value)
-    .map(
-      ([name, [behaviour, visibility]]) =>
-        `  ${name}:\n    behaviour: ${behaviour}\n    visibility: ${visibility}\n`,
+type Declared = readonly [behaviour: string, visibility: string]
+
+const impl = (styles: Declared, react?: Declared) =>
+  `implementations:\n${(
+    [
+      ['styles', styles],
+      ['react', react],
+    ] as const
+  )
+    .map(([name, value]) =>
+      value
+        ? `  ${name}:\n    behaviour: ${value[0]}\n    visibility: ${value[1]}\n`
+        : '',
     )
     .join('')}`
 
-const body = (marker) => `
+const body = (marker: string) => `
 # Widget
 
 A test widget. It does little.
@@ -161,24 +173,25 @@ ${REQUIRED_SECTIONS.map(
 \`\`\`
 `
 
-const record = (markdown) => ({
+const record = (markdown: string): Page => ({
   file: 'widget.md',
   slug: 'widget',
   markdown,
   ...parseFrontMatter(markdown),
 })
 
-const messages = (page) => pageProblems([page]).map((item) => item.message)
+const messages = (page: Page) =>
+  pageProblems([page]).map((item) => item.message)
 
 const MIXED = impl(['static', 'public'], ['interactive', 'public'])
 
-test('a page static and public in styles and interactive in React passes the page rules and is counted by the static checks', () => {
+it('a page static and public in styles and interactive in React passes the page rules and is counted by the static checks', () => {
   const page = record(front(MIXED) + body('<!-- behaviour -->\n'))
-  assert.deepEqual(messages(page), [])
-  assert.deepEqual(fieldsProblems(page), [])
-  assert.deepEqual(accessibilityProblems(page, { depth: 'presence' }), [])
+  assert.deepStrictEqual(messages(page), [])
+  assert.deepStrictEqual(fieldsProblems(page), [])
+  assert.deepStrictEqual(accessibilityProblems(page, { depth: 'presence' }), [])
   // The static checks count it.
-  assert.equal(isStaticPublic(page, 'styles'), true)
+  assert.strictEqual(isStaticPublic(page, 'styles'), true)
   assert.match(renderIndex([page]), /## Components\n\n- \[Widget/u)
   // Another styles page documents the same class: the mixed page is its owner
   // because it is in the static set, so only widget.md is named.
@@ -194,11 +207,12 @@ test('a page static and public in styles and interactive in React passes the pag
   const row = rendered
     .split('\n')
     .find((line) => line.includes('`pathable-widget`'))
+  assert.ok(row)
   assert.match(row, /components\/widget\.md/u)
-  assert.doesNotMatch(row, /other\.md/u)
+  assert.notMatch(row, /other\.md/u)
 })
 
-test('such a page needs its behaviour marker and its .feature file', () => {
+it('such a page needs its behaviour marker and its .feature file', () => {
   const without = record(front(MIXED) + body(''))
   assert.ok(
     messages(without).some((message) =>
@@ -208,14 +222,16 @@ test('such a page needs its behaviour marker and its .feature file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'implementations-'))
   dirs.push(dir)
   const problems = behaviourFileProblems([without], dir)
-  assert.equal(problems.length, 1)
-  assert.match(problems[0].message, /widget\.feature/u)
-  assert.match(problems[0].message, /\(react\)/u)
+  assert.strictEqual(problems.length, 1)
+  const [problem] = problems
+  assert.ok(problem)
+  assert.match(problem.message, /widget\.feature/u)
+  assert.match(problem.message, /\(react\)/u)
   writeFileSync(join(dir, 'widget.feature'), 'Feature: Widget\n')
-  assert.deepEqual(behaviourFileProblems([without], dir), [])
+  assert.deepStrictEqual(behaviourFileProblems([without], dir), [])
 })
 
-test('a behaviour marker without an interactive implementation fails', () => {
+it('a behaviour marker without an interactive implementation fails', () => {
   const page = record(
     front(impl(['static', 'public'], ['static', 'public'])) +
       body('<!-- behaviour -->\n'),
@@ -227,8 +243,8 @@ test('a behaviour marker without an interactive implementation fails', () => {
   )
 })
 
-const dirs = []
-after(() =>
+const dirs: Array<string> = []
+afterAll(() =>
   dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })),
 )
 
@@ -237,11 +253,11 @@ after(() =>
 
 const REACT_FIELD = 'react:\n  export: Widget\n  props: []\n'
 
-test('a page naming only styles passes, and a react field on it fails', () => {
+it('a page naming only styles passes, and a react field on it fails', () => {
   const styles = impl(['static', 'public'], undefined)
   const page = record(front(styles) + body(''))
-  assert.deepEqual(messages(page), [])
-  assert.deepEqual(reactProblems(page), [])
+  assert.deepStrictEqual(messages(page), [])
+  assert.deepStrictEqual(reactProblems(page), [])
   const declared = record(front(styles, REACT_FIELD) + body(''))
   assert.ok(
     fieldsProblems(declared).some((problem) =>
@@ -251,10 +267,10 @@ test('a page naming only styles passes, and a react field on it fails', () => {
   const covered = record(
     front(MIXED, REACT_FIELD) + body('<!-- behaviour -->\n'),
   )
-  assert.deepEqual(fieldsProblems(covered), [])
+  assert.deepStrictEqual(fieldsProblems(covered), [])
 })
 
-test('an interactive component page needs a public React implementation', () => {
+it('an interactive component page needs a public React implementation', () => {
   const problem =
     'an interactive component page must declare its React implementation "visibility: public"'
   // Interactive in React only, where React is internal: a page with no other problem.
@@ -262,14 +278,14 @@ test('an interactive component page needs a public React implementation', () => 
     front(impl(['static', 'public'], ['interactive', 'internal'])) +
       body('<!-- behaviour -->\n'),
   )
-  assert.deepEqual(messages(internalReact), [problem])
+  assert.deepStrictEqual(messages(internalReact), [problem])
   // Interactive in styles with no React implementation: the rule adds exactly
   // one problem to those of the same page with a public, static React one.
-  const styles = ['interactive', 'internal']
+  const styles = ['interactive', 'internal'] as const
   const others = messages(
     record(front(impl(styles, ['static', 'public'])) + body('')),
   )
-  assert.deepEqual(messages(record(front(impl(styles)) + body(''))), [
+  assert.deepStrictEqual(messages(record(front(impl(styles)) + body(''))), [
     problem,
     ...others,
   ])

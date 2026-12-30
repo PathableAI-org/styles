@@ -618,7 +618,7 @@ accessibility:
 ### Validation
 
 The shape of a declaration is the page declaration schema's, in
-`@pathableai/component-pages` (`components/declaration.mjs`): its keys, the
+`@pathableai/component-pages` (`components/declaration.ts`): its keys, the
 families and their entries, region keys and widths, ids, `cases`, `distinct`,
 `cues` and the `field-boundary` that needs a family measuring it. Read the
 schema for those rules and the exact messages; this guide does not restate
