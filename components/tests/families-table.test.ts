@@ -1,12 +1,12 @@
 // The families table of the accessibility claims guide lists exactly the
 // exported family ids, in order.
 
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { test } from 'node:test'
 
-import { FAMILY_IDS } from '../index.mjs'
+import { assert, it } from '@effect/vitest'
+
+import { FAMILY_IDS } from '../index.ts'
 
 const repoRoot = join(import.meta.dirname, '..', '..')
 const guide = readFileSync(
@@ -15,7 +15,7 @@ const guide = readFileSync(
 )
 
 /** The ids in the first column of the table under "## Families". */
-function tableIds(markdown) {
+function tableIds(markdown: string) {
   const section = markdown
     .split(/^## /mu)
     .find((part) => part.startsWith('Families\n'))
@@ -27,6 +27,6 @@ function tableIds(markdown) {
     .filter(Boolean)
 }
 
-test('the families table of the claims guide lists the exported family ids in order', () => {
-  assert.deepEqual(tableIds(guide), [...FAMILY_IDS])
+it('the families table of the claims guide lists the exported family ids in order', () => {
+  assert.deepStrictEqual(tableIds(guide), [...FAMILY_IDS])
 })

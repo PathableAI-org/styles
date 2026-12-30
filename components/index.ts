@@ -5,7 +5,7 @@
  *
  * The renderers (render/) are pure: see README.md, "Rendering from code".
  * Everything is synchronous and reads no environment variable. A page record
- * is `{ file, slug, markdown, data, body }`: `markdown` is the page with line
+ * (`Page`) is `{ file, slug, markdown, data, body }`: `markdown` is the page with line
  * endings normalised to "\n", `data` its front matter as a plain mapping and
  * `body` the Markdown after the front matter.
  */
@@ -14,12 +14,17 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
+import { Result } from 'effect'
+
 import {
-  frontMatterOrProblem,
-  normalise,
+  type Page,
   parseFrontMatter,
   parseFrontMatterDocument,
-} from './front-matter.mjs'
+  toPages,
+} from './front-matter.ts'
+
+export type { Problem } from './declaration.ts'
+export type { Page }
 
 export {
   FAMILIES,
@@ -43,7 +48,7 @@ export {
   regionList,
   regionWidths,
   variantProblems,
-} from './declaration.mjs'
+} from './declaration.ts'
 
 export {
   clientOnlyStates,
@@ -59,13 +64,13 @@ export {
   needsReactExamples,
   notesReactBehaviour,
   showsReactBehaviour,
-} from './implementations.mjs'
-export { renderBehaviour } from './render/behaviour.mjs'
+} from './implementations.ts'
+export { renderBehaviour } from './render/behaviour.ts'
 export {
   ENTRY_POINT_OUTPUT,
   INDEX_FILE,
   renderIndex,
-} from './render/catalog-index.mjs'
+} from './render/catalog-index.ts'
 export {
   CLASS_INDEX_PLACEHOLDER,
   CLASS_NAME_PAGE,
@@ -75,13 +80,13 @@ export {
   pathableClasses,
   renderClassNamePage,
   renderedClasses,
-} from './render/class-name-page.mjs'
+} from './render/class-name-page.ts'
 export {
   ENTRY_POINT_FRONT_MATTER,
   REPORT_ASSET_NAME,
   releaseLinks,
   renderEntryPoint,
-} from './render/entry-point.mjs'
+} from './render/entry-point.ts'
 export {
   TARGETS,
   fence,
@@ -97,7 +102,7 @@ export {
   storybookDocsPath,
   storybookOnly,
   storybookTitle,
-} from './render/page.mjs'
+} from './render/page.ts'
 export {
   ComponentDocsError,
   codeBlocks,
@@ -105,15 +110,15 @@ export {
   findPlaceholders,
   segment,
   visibleMarkdown,
-} from './render/segments.mjs'
-export { renderTarget } from './render/target.mjs'
+} from './render/segments.ts'
+export { renderTarget } from './render/target.ts'
 export { parseFrontMatter, parseFrontMatterDocument }
-export { linkProblems } from './link-rules.mjs'
+export { linkProblems } from './link-rules.ts'
 export {
   BEHAVIOUR_EXTENSION,
   behaviourFileProblems,
   behaviourSpecificationPaths,
-} from './behaviour-file.mjs'
+} from './behaviour-file.ts'
 export {
   INTERACTIVE_SECTIONS,
   REQUIRED_SECTIONS,
@@ -123,37 +128,29 @@ export {
   UTILITY_SECTIONS,
   frontMatterProblems,
   pageProblems,
-} from './page-rules.mjs'
+} from './page-rules.ts'
 
 const componentsRoot = import.meta.dirname
 export const pagesDir = join(componentsRoot, 'pages')
 const reactDir = join(componentsRoot, 'react')
 
-/** Builds the records of `entries` ([file, markdown]); one error names every malformed page. */
-function toPages(entries) {
-  const problems = []
-  const pages = []
-  for (const [file, text] of entries) {
-    const markdown = normalise(text)
-    const { data, body, problem } = frontMatterOrProblem(markdown)
-    if (problem) problems.push(`${file}: ${problem}`)
-    else pages.push({ file, slug: basename(file, '.md'), markdown, data, body })
-  }
-  if (problems.length > 0) {
-    throw new Error(
-      `Cannot read the front matter of ${problems.length} component page${problems.length === 1 ? '' : 's'}:\n${problems.map((line) => `  ${line}`).join('\n')}`,
-    )
-  }
-  return pages
+/** The records of `entries` ([file, markdown]); one error names every malformed page. */
+function pagesOf(
+  entries: ReadonlyArray<readonly [string, string]>,
+): Array<Page> {
+  return Result.getOrThrowWith(
+    toPages(entries),
+    (message) => new Error(message),
+  )
 }
 
 /** Every Markdown file directly in the pages folder `dir`, sorted by file name. */
-export function readPages(dir = pagesDir) {
+export function readPages(dir: string = pagesDir): Array<Page> {
   const files = readdirSync(dir)
     .filter((file) => file.endsWith('.md'))
     .sort()
-  return toPages(
-    files.map((file) => [file, readFileSync(join(dir, file), 'utf8')]),
+  return pagesOf(
+    files.map((file) => [file, readFileSync(join(dir, file), 'utf8')] as const),
   )
 }
 
@@ -162,8 +159,8 @@ export function readPages(dir = pagesDir) {
  * with the error policy of readPages. Throws naming the ref when the ref has
  * no such folder.
  */
-export function readPagesAt(ref, repoRoot) {
-  const git = (...args) =>
+export function readPagesAt(ref: string, repoRoot: string): Array<Page> {
+  const git = (...args: Array<string>) =>
     execFileSync('git', args, {
       cwd: repoRoot,
       encoding: 'utf8',
@@ -175,21 +172,21 @@ export function readPagesAt(ref, repoRoot) {
   if (paths.length === 0) {
     throw new Error(`${ref} has no components/pages/ folder to read`)
   }
-  return toPages(
+  return pagesOf(
     paths
       .filter((path) => path.endsWith('.md'))
       .sort()
-      .map((path) => [basename(path), git('show', `${ref}:${path}`)]),
+      .map((path) => [basename(path), git('show', `${ref}:${path}`)] as const),
   )
 }
 
 /** The text of the consumer entry point's source, entry-point.md. */
-export function readEntryPoint() {
+export function readEntryPoint(): string {
   return readFileSync(join(componentsRoot, 'entry-point.md'), 'utf8')
 }
 
 /** The React guidance sources, react/*.md, as `{ file name: text }`. */
-export function readReactSources() {
+export function readReactSources(): Record<string, string> {
   return Object.fromEntries(
     readdirSync(reactDir)
       .filter((file) => file.endsWith('.md'))

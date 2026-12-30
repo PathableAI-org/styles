@@ -7,7 +7,7 @@
  * files.
  */
 
-import { ComponentDocsError, segment } from './segments.mjs'
+import { ComponentDocsError, type Segment, segment } from './segments.ts'
 
 /**
  * The Agent Skill front matter of each package's entry point, and the title
@@ -28,6 +28,11 @@ export const ENTRY_POINT_FRONT_MATTER = {
   },
 }
 
+type EntryPointTarget = keyof typeof ENTRY_POINT_FRONT_MATTER
+
+const isEntryPointTarget = (target: string): target is EntryPointTarget =>
+  Object.hasOwn(ENTRY_POINT_FRONT_MATTER, target)
+
 const TITLE_TOKEN = '{{title}}'
 const VERSIONS_TOKEN = '{{react-versions}}'
 const PAGES_TOKEN = '{{react-component-pages}}'
@@ -43,7 +48,10 @@ export const REPORT_ASSET_NAME = 'accessibility-claims-report.json'
  * release tag and the report asset URL. Shared
  * by the entry point renderer and the release script.
  */
-export function releaseLinks(version) {
+export function releaseLinks(version: string): {
+  tag: string
+  reportUrl: string
+} {
   const tag = `@pathableai/styles@${version}`
   const encoded = encodeURIComponent(tag)
   return {
@@ -52,9 +60,9 @@ export function releaseLinks(version) {
   }
 }
 
-const trimNewlines = (text) => text.replace(/^\n+|\n+$/gu, '')
+const trimNewlines = (text: string) => text.replace(/^\n+|\n+$/gu, '')
 
-const formatVersions = (peerDependencies) => {
+const formatVersions = (peerDependencies: Readonly<Record<string, string>>) => {
   const items = Object.entries(peerDependencies).map(
     ([name, range]) => `\`${name}\` \`${range}\``,
   )
@@ -62,17 +70,25 @@ const formatVersions = (peerDependencies) => {
   return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }
 
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const INDEX_PATH = 'references/component-index.md'
 
 // An export listed for more than one page names the page in each line.
 // The links are relative to the component index.
-const formatPages = (componentPages) => {
+/** One export of the React package and the page that documents it. */
+export interface ComponentIndexPage {
+  readonly slug: string
+  readonly export: string
+  readonly name: string
+}
+
+const formatPages = (componentPages: ReadonlyArray<ComponentIndexPage>) => {
   if (componentPages.length === 0) {
     return 'No component has a page in this version.'
   }
-  const counts = new Map()
+  const counts = new Map<string, number>()
+  const shared = (exportName: string) => (counts.get(exportName) ?? 0) > 1
   for (const { export: exportName } of componentPages) {
     counts.set(exportName, (counts.get(exportName) ?? 0) + 1)
   }
@@ -80,13 +96,12 @@ const formatPages = (componentPages) => {
     .sort(
       (a, b) =>
         compare(a.export, b.export) ||
-        (counts.get(a.export) > 1 ? compare(a.name, b.name) : 0),
+        (shared(a.export) ? compare(a.name, b.name) : 0),
     )
     .map(({ slug, export: exportName, name }) => {
-      const label =
-        counts.get(exportName) > 1
-          ? `\`${exportName}\` (${name})`
-          : `\`${exportName}\``
+      const label = shared(exportName)
+        ? `\`${exportName}\` (${name})`
+        : `\`${exportName}\``
       return `- [${label}](components/${slug}.md)`
     })
     .join('\n')
@@ -97,13 +112,15 @@ const formatPages = (componentPages) => {
  * `componentPages: [{ slug, export, name }]`, or a sentence saying there is
  * none.
  */
-export function renderComponentIndex(componentPages) {
+export function renderComponentIndex(
+  componentPages: ReadonlyArray<ComponentIndexPage>,
+): string {
   return `# Component index\n\n[Back to SKILL.md](../SKILL.md)\n\n${formatPages(componentPages)}\n`
 }
 
 /** The problems with the `{{…}}` tokens of the rendered text for `target`. */
-function tokenProblems(text, target) {
-  const problems = []
+function tokenProblems(text: string, target: EntryPointTarget) {
+  const problems: Array<string> = []
   const found = text.match(/\{\{[^{}\n]*\}\}/gu) ?? []
   const known =
     target === 'react'
@@ -134,11 +151,15 @@ function tokenProblems(text, target) {
  * pages one with a link to the component index; the styles target requires `facts = { version }`
  * and replaces `{{accessibility-report}}` with a link to that version's report.
  */
-export function renderEntryPoint(markdown, target, facts) {
-  const meta = Object.hasOwn(ENTRY_POINT_FRONT_MATTER, target)
-    ? ENTRY_POINT_FRONT_MATTER[target]
-    : undefined
-  if (!meta) {
+export function renderEntryPoint(
+  markdown: string,
+  target: string,
+  facts?: {
+    readonly version?: string | undefined
+    readonly peerDependencies?: Readonly<Record<string, string>> | undefined
+  },
+): string {
+  if (!isEntryPointTarget(target)) {
     throw new ComponentDocsError([
       `no entry point is defined for target "${target}"; expected ${Object.keys(ENTRY_POINT_FRONT_MATTER).join(', ')}`,
     ])
@@ -153,9 +174,10 @@ export function renderEntryPoint(markdown, target, facts) {
       'the styles entry point needs facts: { version }',
     ])
   }
+  const meta = ENTRY_POINT_FRONT_MATTER[target]
   const segments = segment(markdown)
-  const problems = []
-  const visit = (items) => {
+  const problems: Array<string> = []
+  const visit = (items: ReadonlyArray<Segment>) => {
     for (const item of items) {
       if (item.type === 'package') visit(item.segments)
       else if (item.type !== 'markdown') {
@@ -168,10 +190,12 @@ export function renderEntryPoint(markdown, target, facts) {
   visit(segments)
   if (problems.length > 0) throw new ComponentDocsError(problems)
 
-  const blocks = (items) =>
+  const blocks = (items: ReadonlyArray<Segment>): Array<string> =>
     items.flatMap((item) => {
       if (item.type === 'markdown') return [trimNewlines(item.text)]
-      return item.name === target ? blocks(item.segments) : []
+      return item.type === 'package' && item.name === target
+        ? blocks(item.segments)
+        : []
     })
   const body = blocks(segments).filter(Boolean).join('\n\n')
   const tokens = tokenProblems(body, target)
@@ -181,12 +205,14 @@ export function renderEntryPoint(markdown, target, facts) {
   const text =
     target === 'react'
       ? titled
-          .replace(VERSIONS_TOKEN, () => formatVersions(facts.peerDependencies))
+          .replace(VERSIONS_TOKEN, () =>
+            formatVersions(facts?.peerDependencies ?? {}),
+          )
           .replace(PAGES_TOKEN, () => `[Component index](${INDEX_PATH})`)
       : titled.replace(
           REPORT_TOKEN,
           () =>
-            `[accessibility claims report for ${facts.version}](${releaseLinks(facts.version).reportUrl})`,
+            `[accessibility claims report for ${facts?.version}](${releaseLinks(String(facts?.version)).reportUrl})`,
         )
   const frontMatter = [
     '---',

@@ -74,7 +74,7 @@ jobs:
               - 'fixtures/**/*.mjs'
               - 'fixtures/**/*.jsx'
               - 'harness/**/*.mjs'
-              - 'components/**/*.mjs'
+              - 'components/**/*.ts'
               - '**/package.json'
               - 'scripts/**'
               - '*.js'
@@ -120,7 +120,7 @@ jobs:
               - 'apps/storybook/**/*.cjs'
             js_root_scripts:
               - 'scripts/**'
-              - 'components/**/*.mjs'
+              - 'components/**/*.ts'
               - '.github/**'
               - '*.js'
               - '*.mjs'
@@ -178,6 +178,7 @@ jobs:
               - 'scripts/component-docs/**'
               - 'scripts/check-agent-guidance*'
               - 'scripts/packed-packages.ts'
+              - 'packages/tooling/src/markdown.ts'
               - 'packages/tooling/src/packed-package.ts'
               - 'packages/tooling/src/process.ts'
               - 'packages/tooling/package.json'
@@ -234,9 +235,13 @@ jobs:
               - '.github/actions/setup/**'
               - '.node-version'
               - '.github/workflows/ci-full.yml'
-            # The component pages workspace: its reader, tests and manifest.
+            # The component pages workspace: its reader, tests and manifest,
+            # and the shared Markdown service it parses pages with.
             component_pages:
               - 'components/**'
+              - 'packages/tooling/src/markdown.ts'
+              - 'packages/tooling/package.json'
+              - 'packages/tooling/tsconfig.json'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -294,8 +299,10 @@ jobs:
               - 'components/*.md'
               - 'components/pages/*.md'
               - 'packages/styles/scripts/check-component-pages.mjs'
-              - 'components/**/*.mjs'
+              - 'components/**/*.ts'
               - 'components/package.json'
+              - 'packages/tooling/src/markdown.ts'
+              - 'packages/tooling/package.json'
               - 'packages/styles/scripts/build-css-modules.mjs'
               - 'packages/styles/scripts/build-css-modules.test.mjs'
               - 'packages/styles/scripts/strip-usa-selectors.mjs'

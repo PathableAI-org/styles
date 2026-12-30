@@ -57,7 +57,7 @@ interface Page {
 
 const load = createRequire(import.meta.url)
 
-// The package is plain JavaScript without type declarations.
+// The package is TypeScript; this types only what the program uses.
 const { REPORT_ASSET_NAME, isStaticPublic, readPages, releaseLinks } = load(
   '@pathableai/component-pages',
 ) as ComponentPages

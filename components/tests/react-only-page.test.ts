@@ -1,9 +1,15 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { assert, it } from '@effect/vitest'
 
-import { isReactOnly, pageProblems, parseFrontMatter } from '../index.mjs'
+import {
+  isReactOnly,
+  pageProblems,
+  parseFrontMatter,
+  type Page,
+} from '../index.ts'
 
-const implementations = (styles, react) =>
+type Declared = readonly [behaviour: string, visibility: string]
+
+const implementations = (styles: Declared, react: Declared) =>
   `implementations:\n  styles:\n    behaviour: ${styles[0]}\n    visibility: ${styles[1]}\n  react:\n    behaviour: ${react[0]}\n    visibility: ${react[1]}\n`
 
 const REACT_ONLY = implementations(
@@ -57,7 +63,7 @@ Text.
 Text.
 `
 
-const page = (extra) => {
+const page = (extra: string): Page => {
   const markdown = `---
 name: Widget
 slug: widget
@@ -73,12 +79,13 @@ ${body}`
   }
 }
 
-const messages = (record) => pageProblems([record]).map((p) => p.message)
-const includes = (list, text) => list.some((message) => message.includes(text))
+const messages = (record: Page) => pageProblems([record]).map((p) => p.message)
+const includes = (list: ReadonlyArray<string>, text: string) =>
+  list.some((message) => message.includes(text))
 
-test('isReactOnly is true only for a public interactive React page with internal styles', () => {
-  assert.equal(isReactOnly(page(REACT_ONLY)), true)
-  assert.equal(
+it('isReactOnly is true only for a public interactive React page with internal styles', () => {
+  assert.strictEqual(isReactOnly(page(REACT_ONLY)), true)
+  assert.strictEqual(
     isReactOnly(
       page(
         implementations(['interactive', 'public'], ['interactive', 'public']),
@@ -86,7 +93,7 @@ test('isReactOnly is true only for a public interactive React page with internal
     ),
     false,
   )
-  assert.equal(
+  assert.strictEqual(
     isReactOnly(
       page(
         implementations(
@@ -98,7 +105,7 @@ test('isReactOnly is true only for a public interactive React page with internal
     false,
   )
   // Static public React with internal styles is not React-only.
-  assert.equal(
+  assert.strictEqual(
     isReactOnly(
       page(implementations(['interactive', 'internal'], ['static', 'public'])),
     ),
@@ -106,12 +113,12 @@ test('isReactOnly is true only for a public interactive React page with internal
   )
 })
 
-test('a React-only page may declare variants with a react binding', () => {
-  assert.deepEqual(messages(page(REACT_ONLY + VARIANTS + REACT())), [])
-  assert.deepEqual(messages(page(REACT_ONLY + VARIANTS)), [])
+it('a React-only page may declare variants with a react binding', () => {
+  assert.deepStrictEqual(messages(page(REACT_ONLY + VARIANTS + REACT())), [])
+  assert.deepStrictEqual(messages(page(REACT_ONLY + VARIANTS)), [])
 })
 
-test('a React-only page that declares react binds every variant value', () => {
+it('a React-only page that declares react binds every variant value', () => {
   const unbound = VARIANTS.replace(
     '        react:\n          prop: size\n          value: large\n',
     '',
@@ -124,7 +131,7 @@ test('a React-only page that declares react binds every variant value', () => {
   )
 })
 
-test('a React-only page reports a variant value with no react binding, with or without react declared', () => {
+it('a React-only page reports a variant value with no react binding, with or without react declared', () => {
   const unbound = VARIANTS.replace(
     '        react:\n          prop: size\n          value: large\n',
     '',
@@ -139,7 +146,7 @@ test('a React-only page reports a variant value with no react binding, with or w
   }
 })
 
-test('a React-only variant value binds styles to none or a pathable-* class', () => {
+it('a React-only variant value binds styles to none or a pathable-* class', () => {
   const bad = VARIANTS.replace('styles: pathable-widget--large', 'styles: .big')
   assert.ok(
     includes(
@@ -147,10 +154,10 @@ test('a React-only variant value binds styles to none or a pathable-* class', ()
       'variant "size=large": the styles binding ".big" must be none or a pathable-* class name',
     ),
   )
-  assert.deepEqual(messages(page(REACT_ONLY + VARIANTS)), [])
+  assert.deepStrictEqual(messages(page(REACT_ONLY + VARIANTS)), [])
 })
 
-test('variants stay rejected on an internal-only interactive page', () => {
+it('variants stay rejected on an internal-only interactive page', () => {
   const internalOnly = implementations(
     ['interactive', 'internal'],
     ['interactive', 'internal'],
@@ -163,7 +170,7 @@ test('variants stay rejected on an internal-only interactive page', () => {
   )
 })
 
-test('a further export of a React-only page declaring classes is rejected', () => {
+it('a further export of a React-only page declaring classes is rejected', () => {
   const problems = messages(
     page(
       REACT_ONLY + REACT('      classes:\n        - pathable-widget-item\n'),
@@ -177,11 +184,11 @@ test('a further export of a React-only page declaring classes is rejected', () =
   )
 })
 
-test('a further export of a React-only page needs no classes', () => {
-  assert.deepEqual(messages(page(REACT_ONLY + REACT())), [])
+it('a further export of a React-only page needs no classes', () => {
+  assert.deepStrictEqual(messages(page(REACT_ONLY + REACT())), [])
 })
 
-test('a further export of a static page still needs classes', () => {
+it('a further export of a static page still needs classes', () => {
   const staticPage = implementations(['static', 'public'], ['static', 'public'])
   const problems = messages(page(staticPage + REACT()))
   assert.ok(

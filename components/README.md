@@ -790,7 +790,7 @@ The React-only text is shared by every React page and lives in
   (the page static and public in styles whose `styles-class` is the class or its block,
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
-  (`components/render/class-name-page.mjs` renders the page and
+  (`components/render/class-name-page.ts` renders the page and
   `scripts/component-docs/class-name-page.mjs` gathers the examples). The one `<!-- utility-index -->`
   line, under a `## Utility classes` heading, becomes a second table: one row
   per pattern in each `kind: utility` page's `classes` (as declared, such as
@@ -869,7 +869,8 @@ synchronous, reads no environment variable and exports:
 Each page record from `readPages` and `readPagesAt` has the same shape:
 `{ file, slug, markdown, data, body }`. `markdown` has its line endings
 normalised to `\n`, `data` is the front matter as a plain mapping and `body` is
-the Markdown after it.
+the Markdown after it. Front matter and Markdown are parsed by
+`@pathableai/tooling/markdown`.
 
 Error policy, the same for a directory and a ref: the reader reads every page
 and, when any has unreadable front matter (missing or not closed, not valid
@@ -923,10 +924,10 @@ and then the entry point's are thrown only when the pages had none.
 ## Validating pages from code
 
 The rules that decide a page's front matter from the page record alone are one
-Zod 4 schema in this workspace, `declaration.mjs`, exported from the package
-root. Code outside the folder calls these checks and keeps no copy of a rule.
+set of Effect Schemas in this workspace, `declaration.ts`, exported from the
+package root. Code outside the folder calls these checks and keeps no copy of a rule.
 A page is `{ file?, slug, data }`; `file` defaults to `<slug>.md`. Every check
-is synchronous, never throws and returns problems shaped `{ file, message }`.
+is synchronous and returns problems shaped `{ file, message }`.
 A message starts with the field path and says what is wrong; the caller adds
 the prefix its own output carries.
 
@@ -953,8 +954,8 @@ the prefix its own output carries.
   schema's rules use, for a caller that needs the same decision.
 - `FAMILIES`, `FAMILY_IDS` and `REGION_WIDTHS`: the closed list of
   accessibility families (id, name and criteria), their ids and the region
-  widths. `areaId`, `regionList`, `regionWidths` and `distinctGroup` are the
-  schemas of an id and of the lists a family declares.
+  widths. `areaId`, `regionList`, `regionWidths` and `distinctGroup` check an
+  id and the lists a family declares: call `safeParse(value).success`.
 
 Each caller runs the parts it needs. The component page check
 (`check-component-pages.mjs`) runs the page-only rules through `pageProblems`,
@@ -970,7 +971,11 @@ its own rules on the fixtures.
 
 `pnpm --filter @pathableai/component-pages check` runs every page-only rule
 over every page, prints each problem as `<file>: <message>` and exits 1 when
-there is one. It needs no build and reads nothing but the pages.
+there is one. It also exits 1, with a message and no count of pages, when the
+pages folder or a page's front matter cannot be read. It needs no build and
+reads nothing but the pages folder. It is an Effect program,
+`scripts/check.ts`, that reads the folder through its `PagesFolder` service
+(`pages-folder.ts`).
 
 A rule is page-only when the page record alone decides it: it reads no CSS or
 SCSS, fixture, React source, build output, rendered output or git history.
@@ -983,8 +988,8 @@ The package exports the rules as three checks, each returning problems shaped
   reported and its body rules skipped.
 - `frontMatterProblems(page)`: the front matter problems alone. They are the
   declaration schema (`fieldsProblems`, `reactProblems` for a page with a React implementation and
-  `guaranteesProblems`) and the claim that YAML cuts short where a space is
-  followed by `#`.
+  `guaranteesProblems`), the claim that YAML cuts short where a space is
+  followed by `#` and the rule that a page starts with no byte order mark.
 - `linkProblems(pages)`: async, and separate from `pageProblems`, which stays
   synchronous. Every relative link in a page must resolve to another page and
   every `#anchor` to a heading in its target, which
@@ -993,7 +998,7 @@ The package exports the rules as three checks, each returning problems shaped
   fails; external links are not checked. A page whose front matter has problems
   has no link problems reported, and still counts as a link target.
 
-The body rules are markdownlint custom rules (`page-rules.mjs`), run through
+The body rules are markdownlint custom rules (`page-rules.ts`), run through
 markdownlint's library API on the text the styles page shows, so headings,
 sections and code blocks come from its Markdown parser. They are the title and
 the summary paragraph under it, the sections of the kind and their order, the

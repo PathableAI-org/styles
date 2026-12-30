@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { after } from 'node:test'
+
+import { afterAll, assert, it } from '@effect/vitest'
 
 import {
   INTERACTIVE_SECTIONS,
@@ -10,11 +10,16 @@ import {
   behaviourSpecificationPaths,
   pageProblems,
   parseFrontMatter,
-} from '../index.mjs'
+  type Page,
+} from '../index.ts'
 
 const INTERNAL_STYLES =
   'implementations:\n  styles:\n    behaviour: interactive\n    visibility: internal\n'
-const implementations = (...entries) =>
+const implementations = (
+  ...entries: ReadonlyArray<
+    readonly [name: string, behaviour: string, visibility: string]
+  >
+) =>
   `implementations:\n${entries
     .map(
       ([name, behaviour, visibility]) =>
@@ -26,7 +31,7 @@ const WELL_FORMED = implementations(
   ['react', 'interactive', 'public'],
 )
 
-const front = (extra = WELL_FORMED, kind) =>
+const front = (extra = WELL_FORMED, kind?: string) =>
   `---
 name: Widget
 slug: widget
@@ -35,7 +40,7 @@ summary: A test widget.
 ${extra}---
 `
 
-const sectionsWith = (marker) =>
+const sectionsWith = (marker: string) =>
   INTERACTIVE_SECTIONS.map(
     (name) =>
       `## ${name}\n\nText.\n${name === 'Guarantees' ? `\n${marker}` : ''}`,
@@ -48,26 +53,27 @@ A test widget. It does little.
 
 ${sectionsWith(marker)}`
 
-const page = (markdown = front() + bodyWith()) => ({
+const page = (markdown = front() + bodyWith()): Page => ({
   file: 'widget.md',
   slug: 'widget',
   markdown,
   ...parseFrontMatter(markdown),
 })
 
-const messages = (record) => pageProblems([record]).map((p) => p.message)
-const includes = (list, text) => list.some((message) => message.includes(text))
+const messages = (record: Page) => pageProblems([record]).map((p) => p.message)
+const includes = (list: ReadonlyArray<string>, text: string) =>
+  list.some((message) => message.includes(text))
 
-test('a page interactive in styles has no page-only problem only with a public React implementation', () => {
+it('a page interactive in styles has no page-only problem only with a public React implementation', () => {
   const noPublicReact = [
     'an interactive component page must declare its React implementation "visibility: public"',
   ]
-  assert.deepEqual(messages(page()), [])
-  assert.deepEqual(
+  assert.deepStrictEqual(messages(page()), [])
+  assert.deepStrictEqual(
     messages(page(front(INTERNAL_STYLES) + bodyWith())),
     noPublicReact,
   )
-  assert.deepEqual(
+  assert.deepStrictEqual(
     messages(
       page(
         front(
@@ -80,7 +86,7 @@ test('a page interactive in styles has no page-only problem only with a public R
     ),
     noPublicReact,
   )
-  assert.deepEqual(
+  assert.deepStrictEqual(
     messages(
       page(
         front(
@@ -95,7 +101,7 @@ test('a page interactive in styles has no page-only problem only with a public R
   )
 })
 
-test('an unknown kind is rejected', () => {
+it('an unknown kind is rejected', () => {
   assert.ok(
     includes(
       messages(page(front('', 'dynamic') + bodyWith())),
@@ -104,7 +110,7 @@ test('an unknown kind is rejected', () => {
   )
 })
 
-test('kind: static and kind: interactive are rejected, naming kind: component', () => {
+it('kind: static and kind: interactive are rejected, naming kind: component', () => {
   for (const retired of ['static', 'interactive']) {
     assert.ok(
       includes(
@@ -116,8 +122,8 @@ test('kind: static and kind: interactive are rejected, naming kind: component', 
   }
 })
 
-test('implementations is required and well formed on a component page', () => {
-  const failsWith = (extra, text) =>
+it('implementations is required and well formed on a component page', () => {
+  const failsWith = (extra: string, text: string) =>
     assert.ok(
       includes(messages(page(front(extra) + bodyWith())), text),
       `${extra} -> ${text}`,
@@ -156,7 +162,7 @@ test('implementations is required and well formed on a component page', () => {
   )
 })
 
-test('implementations is forbidden on every other kind', () => {
+it('implementations is forbidden on every other kind', () => {
   const settings = `# Widget
 
 A test widget. It does little.
@@ -195,7 +201,7 @@ Text.
   )
 })
 
-test('a component page that is not static and public in styles has no static-page field', () => {
+it('a component page that is not static and public in styles has no static-page field', () => {
   assert.ok(
     includes(
       messages(page(front(`${INTERNAL_STYLES}variants: []\n`) + bodyWith())),
@@ -204,7 +210,7 @@ test('a component page that is not static and public in styles has no static-pag
   )
 })
 
-test('the behaviour marker is required exactly once', () => {
+it('the behaviour marker is required exactly once', () => {
   assert.ok(
     includes(
       messages(page(front() + bodyWith(''))),
@@ -221,7 +227,7 @@ test('the behaviour marker is required exactly once', () => {
   )
 })
 
-test('the behaviour marker must sit inside the Guarantees section', () => {
+it('the behaviour marker must sit inside the Guarantees section', () => {
   const elsewhere = `${front()}
 # Widget
 
@@ -236,10 +242,10 @@ ${INTERACTIVE_SECTIONS.map((name) => `## ${name}\n\nText.\n`).join('\n')}
       'must be inside the "## Guarantees" section',
     ),
   )
-  assert.deepEqual(messages(page()), [])
+  assert.deepStrictEqual(messages(page()), [])
 })
 
-test('the behaviour marker is rejected on a page of another kind', () => {
+it('the behaviour marker is rejected on a page of another kind', () => {
   const markdown = `---
 name: Settings
 slug: settings
@@ -257,7 +263,7 @@ Text.
 
 <!-- behaviour -->
 `
-  const settings = {
+  const settings: Page = {
     file: 'settings.md',
     slug: 'settings',
     markdown,
@@ -269,7 +275,7 @@ Text.
       'only for a page with an interactive implementation',
     ),
   )
-  assert.deepEqual(
+  assert.deepStrictEqual(
     messages({
       ...settings,
       body: settings.body.replace('<!-- behaviour -->', ''),
@@ -278,17 +284,17 @@ Text.
   )
 })
 
-test('an interactive page needs its sections, and not the static ones', () => {
+it('an interactive page needs its sections, and not the static ones', () => {
   const without = front() + bodyWith().replace('## Guarantees', '## Promises')
   assert.ok(
     includes(messages(page(without)), 'missing section "## Guarantees"'),
   )
   // No Example, Variants or Composition section and no html example needed.
-  assert.deepEqual(messages(page()), [])
+  assert.deepStrictEqual(messages(page()), [])
 })
 
-const dirs = []
-after(() =>
+const dirs: Array<string> = []
+afterAll(() =>
   dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })),
 )
 const folder = () => {
@@ -297,13 +303,15 @@ const folder = () => {
   return dir
 }
 
-test('the behaviour specification file must exist beside an interactive page', () => {
+it('the behaviour specification file must exist beside an interactive page', () => {
   const dir = folder()
   const problems = behaviourFileProblems([page()], dir)
-  assert.equal(problems.length, 1)
-  assert.match(problems[0].message, /widget\.feature/u)
+  assert.strictEqual(problems.length, 1)
+  const [problem] = problems
+  assert.ok(problem)
+  assert.match(problem.message, /widget\.feature/u)
   writeFileSync(join(dir, 'widget.feature'), 'Feature: Widget\n')
-  assert.deepEqual(behaviourFileProblems([page()], dir), [])
+  assert.deepStrictEqual(behaviourFileProblems([page()], dir), [])
 })
 
 const STATIC_ALL = implementations(
@@ -313,16 +321,16 @@ const STATIC_ALL = implementations(
 const STATIC_FIELDS =
   'styles-class: pathable-widget\nvariants: []\nguarantees: []\n'
 
-test('a page with no interactive implementation needs no behaviour specification file', () => {
+it('a page with no interactive implementation needs no behaviour specification file', () => {
   const stat = page(front(STATIC_ALL + STATIC_FIELDS) + bodyWith(''))
-  assert.deepEqual(behaviourFileProblems([stat], folder()), [])
+  assert.deepStrictEqual(behaviourFileProblems([stat], folder()), [])
 })
 
-test('behaviourSpecificationPaths names <slug>.feature for pages interactive anywhere only', () => {
+it('behaviourSpecificationPaths names <slug>.feature for pages interactive anywhere only', () => {
   const dir = folder()
   const stat = page(front(STATIC_ALL + STATIC_FIELDS) + bodyWith(''))
   const found = behaviourSpecificationPaths([page(), stat], dir)
-  assert.deepEqual(
+  assert.deepStrictEqual(
     found.map((each) => each.path),
     [join(dir, 'widget.feature')],
   )

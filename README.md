@@ -56,7 +56,9 @@ file, tests included:
 The declared dependencies form no cycle: no workspace other than the root
 depends on `@pathableai/harness`, and the docs generator, `@pathableai/component-docs`,
 depends only on the component pages, the fixture data and the behaviour
-specification reader, a leaf that depends on no workspace.
+specification reader, a leaf that depends on no workspace. The component pages
+workspace, `@pathableai/component-pages`, depends on `@pathableai/tooling`,
+also a leaf, and is TypeScript source.
 `@pathableai/behaviour-harness` depends on `@pathableai/component-docs`
 (`markup-contract.mjs` imports `@pathableai/component-docs/css-modules`),
 which keeps the graph acyclic because the docs generator depends on no
