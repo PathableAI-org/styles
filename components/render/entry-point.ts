@@ -74,8 +74,6 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const INDEX_PATH = 'references/component-index.md'
 
-// An export listed for more than one page names the page in each line.
-// The links are relative to the component index.
 /** One export of the React package and the page that documents it. */
 export interface ComponentIndexPage {
   readonly slug: string
@@ -83,6 +81,8 @@ export interface ComponentIndexPage {
   readonly name: string
 }
 
+// An export listed for more than one page names the page in each line.
+// The links are relative to the component index.
 const formatPages = (componentPages: ReadonlyArray<ComponentIndexPage>) => {
   if (componentPages.length === 0) {
     return 'No component has a page in this version.'

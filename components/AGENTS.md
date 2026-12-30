@@ -40,6 +40,9 @@ React consumer guidance and the Storybook docs are built from.
   JavaScript code calls them. The program that runs `check` is the only Effect
   program here, with one exception: [`markdown.ts`](markdown.ts) runs the
   shared `Markdown` service synchronously for those functions. Parse Markdown
-  and front matter only through it.
+  and front matter only through it. Two places cannot: the link check in
+  [`link-rules.ts`](link-rules.ts) gives `unified-engine` a processor, and
+  [`render/page.ts`](render/page.ts) parses front matter text it has already
+  cut from the page as bare YAML.
 - The workspace depends on no other workspace in this repository except
   `@pathableai/tooling`, which holds none of its rules.

@@ -162,6 +162,7 @@ jobs:
               - 'harness/**'
               - 'scripts/component-docs/**'
               - 'components/**'
+              - 'packages/tooling/src/markdown.ts'
               - 'packages/behaviour-harness/target.mjs'
               - 'packages/behaviour-harness/targets.mjs'
               - 'packages/behaviour-harness/targets/**'
@@ -208,11 +209,13 @@ jobs:
               - '.node-version'
               - '.github/workflows/ci-full.yml'
             # The React source and component pages the inventory is read
-            # from, the README it is written into, and its generator.
+            # from, the parser that reads the pages, the README it is written
+            # into, and its generator.
             react_inventory:
               - 'packages/react/src/**'
               - 'packages/react/README.md'
               - 'components/**'
+              - 'packages/tooling/src/markdown.ts'
               - 'scripts/react-inventory.mjs'
               - 'package.json'
               - 'pnpm-lock.yaml'

@@ -3,7 +3,9 @@
  *
  * Effect runs the checks of a Struct only when every field decodes, so a part
  * that reports all its problems at once puts field shapes and cross-field rules
- * side by side as checks on a schema that accepts anything.
+ * side by side as checks on a schema that accepts anything. A shape that a
+ * schema could state alone is a check too, because every problem carries a
+ * message written for page authors, in a fixed order.
  */
 
 import { Cause, Exit, Schema, SchemaIssue } from 'effect'

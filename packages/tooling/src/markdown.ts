@@ -60,11 +60,13 @@ const plainParser = unified().use(remarkParse)
 /** A Markdown syntax tree: the mdast root node. */
 export type MarkdownTree = ReturnType<typeof parser.parse>
 
+/** How `parseTree` reads a text. */
 export interface ParseTreeOptions {
   /** Whether front matter is its own `yaml` node. Defaults to `true`. */
   readonly frontMatter?: boolean
 }
 
+/** A Markdown text split into its front matter document and its body. */
 export interface MarkdownYamlDocument {
   /** The front matter as a `yaml` document, which keeps comments. */
   readonly document: Document

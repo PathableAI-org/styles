@@ -28,6 +28,8 @@ import { frontMatterProblems } from './page-rules.ts'
 
 const virtualDir = '/component-pages-virtual'
 
+// unified-engine runs a processor, not a parsed tree, so this check cannot use
+// the shared parser in markdown.ts. Keep these plugins the same as that one's.
 const processor = () => unified().use(remarkParse).use(remarkFrontmatter)
 
 type UrlNode = Extract<MarkdownNode, { type: 'link' | 'definition' | 'image' }>

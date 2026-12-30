@@ -86,7 +86,10 @@ function renderPages(
   files: Map<string, string>,
   problems: Array<string>,
 ) {
-  const { sources = new Map(), covered = new Set() } = inputs
+  const {
+    sources = new Map<string, PageSources>(),
+    covered = new Set<string>(),
+  } = inputs
   // A page whose implementations are all internal is nobody's documentation.
   const pages = inputs.pages.filter((page) => !internalOnly(page))
   const coverage = new Set(target === 'styles' ? [] : covered)
@@ -271,7 +274,10 @@ export function renderTarget(
  * the entry point), then the class index over them.
  */
 function renderReactClassNamePage(inputs: TargetInputs) {
-  const { problems, rendered = new Map() } = inputs.renderedExamples ?? {}
+  const {
+    problems,
+    rendered = new Map<string, ReadonlyArray<RenderedExample>>(),
+  } = inputs.renderedExamples ?? {}
   const styles = new Map<string, string>()
   const stylesProblems: Array<string> = []
   renderPages('styles', inputs, styles, stylesProblems)

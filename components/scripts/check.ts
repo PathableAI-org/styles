@@ -7,6 +7,7 @@
  *   pnpm --filter @pathableai/component-pages check
  */
 
+import { realpathSync } from 'node:fs'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -125,7 +126,11 @@ export const main = program.pipe(
 
 // Not `import.meta.main`: the root's engines allow Node 24.0 and 24.1, which
 // lack it, and there the program would check nothing and exit 0.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// `argv[1]` keeps a symlink that `import.meta.url` resolves.
+if (
+  process.argv[1] !== undefined &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   main.pipe(
     Effect.provide(Layer.mergeAll(PagesFolder.layer, NodeServices.layer)),
     NodeRuntime.runMain({ disableErrorReporting: true }),

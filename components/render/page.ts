@@ -73,7 +73,7 @@
  * `classes` on a further export. Its React page prints no Class column in the
  * variants table, puts the Props section before `## Variants` (or before
  * `## Guarantees` when it has none) and replaces `<!-- behaviour -->` with
- * the Behaviour section generated from `sources.behaviour` (behaviour.mjs);
+ * the Behaviour section generated from `sources.behaviour` (behaviour.ts);
  * the React target throws ComponentDocsError when that is missing. The styles
  * target writes no page for it.
  * The styles target does not show them: it removes the top-level `react` front
@@ -921,6 +921,8 @@ function stripDeclarations(
   )
   let parsed: unknown
   try {
+    // `stripped` is bare YAML with no `---` lines, so the shared front matter
+    // parser in ../markdown.ts does not apply.
     parsed = parse(stripped)
   } catch {
     throw fail('the stripped front matter does not parse')
