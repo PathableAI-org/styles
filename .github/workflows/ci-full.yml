@@ -275,6 +275,10 @@ jobs:
             # React targets load, the docs generator that writes its stories,
             # and the workflow and actions that run them. Every target runs
             # when any of these changes, because they share the specification.
+            # One input is left out on purpose: packages/tooling/src/markdown.ts,
+            # which parses the component pages. The component pages, React
+            # parity and agent guidance jobs run on a change to it, and the
+            # merge queue always runs every walk.
             conformance:
               - 'packages/behaviour-harness/**'
               - 'packages/behaviour-specification/**'
