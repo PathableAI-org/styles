@@ -511,4 +511,25 @@ describe('react inventory outcomes', () => {
         assert.strictEqual(yield* Ref.get(readme), unwritten)
       }),
   )
+
+  it.effect('exits 1 on a circular re-export', () =>
+    Effect.gen(function* () {
+      const readme = yield* Ref.make(unwritten)
+      assert.deepStrictEqual(
+        yield* observe(['--check'], readme, {
+          modules: {
+            [indexFile]: "export { Box } from './components/Box.js'\n",
+            [componentFile]: "export { Box } from '../index.js'\n",
+          },
+        }),
+        {
+          code: 1,
+          stdout: [],
+          stderr: [
+            `${indexFile}: the re-exports of Box are circular, so no module defines it.`,
+          ],
+        },
+      )
+    }),
+  )
 })
