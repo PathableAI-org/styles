@@ -299,22 +299,32 @@ const reExports = (source: ts.SourceFile) =>
       }))
   })
 
-/** Follows `export { Name } from` re-exports to the module defining Name. */
-const definingModule = (
+/**
+ * Follows `export { Name } from` re-exports to the module defining Name. Fails
+ * when they lead back to where they have been, which would never end.
+ */
+const definingModule = Effect.fnUntraced(function* (
   read: Read,
-  file: string,
+  start: string,
   name: string,
-): Effect.Effect<string | undefined, SourceUnreadable, FileSystem.FileSystem> =>
-  Effect.gen(function* () {
-    const found = reExports(yield* read(file)).find(
-      (element) => element.name === name,
-    )
-    if (!found) return file
-    const target = yield* resolveModule(file, found.specifier)
-    return target
-      ? yield* definingModule(read, target, found.imported)
-      : undefined
+) {
+  const seen = new Set<string>()
+  let at = { file: start, name }
+  while (!seen.has(`${at.file}#${at.name}`)) {
+    seen.add(`${at.file}#${at.name}`)
+    const source = yield* read(at.file)
+    const found = reExports(source).find((element) => element.name === at.name)
+    if (!found) return at.file
+    const target = yield* resolveModule(at.file, found.specifier)
+    if (!target) return undefined
+    at = { file: target, name: found.imported }
+  }
+  return yield* new InventoryProblems({
+    problems: [
+      `${start}: the re-exports of ${name} are circular, so no module defines it.`,
+    ],
   })
+})
 
 /** Relative modules a module imports or re-exports, type-only ones excluded. */
 const relativeDependencies = Effect.fnUntraced(function* (
