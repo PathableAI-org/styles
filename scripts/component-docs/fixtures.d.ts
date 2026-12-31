@@ -1,4 +1,7 @@
-/** Types for the plain JavaScript workspace fixtures/, as far as this workspace uses it. */
+/**
+ * Types for the plain JavaScript workspace fixtures/, as far as this workspace
+ * uses it. Each function is documented where it is defined, in fixtures/checks/.
+ */
 declare module '@pathableai/fixtures' {
   /** The records of one component folder, as the reader returns them. */
   export interface FixtureRecord {

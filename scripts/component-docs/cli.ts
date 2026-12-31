@@ -105,7 +105,8 @@ const command = root.pipe(
 )
 
 // No built-in flags: `--help` and `--version` are usage errors like any other
-// unknown option. The parser prints nothing, since `main` reports its errors.
+// unknown option. The parser prints nothing, since `main` turns its errors into
+// `UsageError`.
 const parsing = Layer.mergeAll(
   CliConfig.layer({ builtIns: [] }),
   CliOutput.layerPresenter({ present: () => Effect.void }),
@@ -115,9 +116,10 @@ const parsing = Layer.mergeAll(
 const SPACED_OPTIONS = new Set(['--out', '--manifest', '--cache'])
 
 /**
- * `argv` as the parser is to read it, or undefined for the two forms it reads
- * otherwise than documented here: a next-argument value that starts with "-"
- * (other than "-" itself) is not a value, and a target may follow "--".
+ * `argv` as the parser is to read it: "--" is dropped and the targets after it
+ * are read like any other argument. Undefined, for a usage error, when the
+ * argument after an option starts with "-" (other than "-" itself) or when
+ * anything but a target follows "--".
  */
 const parserArguments = (argv: ReadonlyArray<string>) => {
   const end = argv.indexOf('--')
