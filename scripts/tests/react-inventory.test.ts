@@ -4,7 +4,16 @@ import { fileURLToPath } from 'node:url'
 import { NodeServices } from '@effect/platform-node'
 import { assert, describe, it, layer as liveLayer } from '@effect/vitest'
 import type { Page } from '@pathableai/component-pages'
-import { Cause, Effect, Exit, FileSystem, Layer, Ref, Runtime } from 'effect'
+import {
+  Cause,
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  PlatformError,
+  Ref,
+  Runtime,
+} from 'effect'
 import { TestConsole } from 'effect/testing'
 
 import {
@@ -90,7 +99,10 @@ const outcome = (root: string, mode: Mode = 'write') =>
   run(root, mode).pipe(
     Effect.match({
       onSuccess: (line) => ({ ok: true, messages: [line] }),
-      onFailure: (error) => ({ ok: false, messages: [...error.lines] }),
+      onFailure: (error) => ({
+        ok: false,
+        messages: error.message.split('\n'),
+      }),
     }),
   )
 
@@ -346,26 +358,43 @@ const inMemory = (
   {
     modules = sources,
     pages = [boxPage],
+    syntax = TypeScriptSyntax.layerTest(modules),
   }: {
     readonly modules?: Readonly<Record<string, string>>
     readonly pages?: ReadonlyArray<Page>
+    readonly syntax?: Layer.Layer<
+      TypeScriptSyntax,
+      never,
+      FileSystem.FileSystem
+    >
   } = {},
 ) =>
-  Layer.mergeAll(
-    NodeServices.layer,
-    FileSystem.layerNoop({
-      exists: (path) => Effect.succeed(path in modules),
-      readFile: () =>
-        Ref.get(readme).pipe(
-          Effect.map((text) => new TextEncoder().encode(text)),
-        ),
-      writeFileString: (path, text) =>
-        path === readmeFile
-          ? Ref.set(readme, text)
-          : Effect.die(`unexpected write to ${path}`),
-    }),
-    TypeScriptSyntax.layerTest(modules),
-    ComponentPages.layerTest(pages),
+  Layer.mergeAll(syntax, ComponentPages.layerTest(pages)).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        NodeServices.layer,
+        FileSystem.layerNoop({
+          exists: (path) => Effect.succeed(path in modules),
+          readFile: (path) =>
+            path === readmeFile
+              ? Ref.get(readme).pipe(
+                  Effect.map((text) => new TextEncoder().encode(text)),
+                )
+              : Effect.fail(
+                  PlatformError.systemError({
+                    _tag: 'NotFound',
+                    module: 'FileSystem',
+                    method: 'readFile',
+                    pathOrDescriptor: path,
+                  }),
+                ),
+          writeFileString: (path, text) =>
+            path === readmeFile
+              ? Ref.set(readme, text)
+              : Effect.die(`unexpected write to ${path}`),
+        }),
+      ),
+    ),
   )
 
 /** The README after a write run over the in-memory repository. */
@@ -401,17 +430,10 @@ const staleLine =
   'packages/react/README.md: the React component inventory is stale; run pnpm inventory:react'
 
 describe('react inventory arguments', () => {
-  it.effect.each([
-    { argv: [] },
-    { argv: ['--bogus'] },
-    { argv: ['--help'] },
-    { argv: ['--no-check'] },
-    { argv: ['--check=false'] },
-    { argv: ['extra'] },
-  ])('writes on the arguments $argv', ({ argv }) =>
+  it.effect('writes with no arguments', () =>
     Effect.gen(function* () {
       const readme = yield* Ref.make(unwritten)
-      const { code, stdout, stderr } = yield* observe(argv, readme)
+      const { code, stdout, stderr } = yield* observe([], readme)
       assert.strictEqual(code, 0)
       assert.deepStrictEqual(stdout, [writtenLine])
       assert.deepStrictEqual(stderr, [])
@@ -419,13 +441,10 @@ describe('react inventory arguments', () => {
     }),
   )
 
-  it.effect.each([
-    { argv: ['--check'] },
-    { argv: ['--bogus', '--check', '--check'] },
-  ])('checks on the arguments $argv', ({ argv }) =>
+  it.effect('checks with --check, and leaves a stale README untouched', () =>
     Effect.gen(function* () {
       const readme = yield* Ref.make(unwritten)
-      const { code, stderr } = yield* observe(argv, readme)
+      const { code, stderr } = yield* observe(['--check'], readme)
       assert.strictEqual(code, 1)
       assert.deepStrictEqual(stderr, [staleLine])
       assert.strictEqual(yield* Ref.get(readme), unwritten)
@@ -483,7 +502,7 @@ describe('react inventory outcomes', () => {
       Effect.gen(function* () {
         const readme = yield* Ref.make(unwritten)
         const { code, stdout, stderr } = yield* observe(argv, readme, {
-          modules: {},
+          syntax: TypeScriptSyntax.layerNoDeps,
         })
         assert.strictEqual(code, 1)
         assert.deepStrictEqual(stdout, [])

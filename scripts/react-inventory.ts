@@ -41,7 +41,7 @@ import {
   Schema,
   SchemaTransformation,
 } from 'effect'
-import { CliConfig, Command, Flag } from 'effect/cli'
+import { Command, Flag } from 'effect/cli'
 import prettier from 'prettier'
 import ts from 'typescript'
 
@@ -64,9 +64,6 @@ export class SourceUnreadable extends Schema.TaggedError<SourceUnreadable>()(
   override get message(): string {
     return `cannot read ${this.path}: ${reasonOf(this.cause)}`
   }
-  get lines(): ReadonlyArray<string> {
-    return [this.message]
-  }
 }
 
 /** The component pages cannot be read. */
@@ -76,9 +73,6 @@ export class PagesUnreadable extends Schema.TaggedError<PagesUnreadable>()(
 ) {
   override get message(): string {
     return `cannot read the component pages of ${this.root}: ${reasonOf(this.cause)}`
-  }
-  get lines(): ReadonlyArray<string> {
-    return [this.message]
   }
 }
 
@@ -90,9 +84,6 @@ export class ReadmeUnavailable extends Schema.TaggedError<ReadmeUnavailable>()(
   override get message(): string {
     return `cannot ${this.operation} ${README}: ${reasonOf(this.cause)}`
   }
-  get lines(): ReadonlyArray<string> {
-    return [this.message]
-  }
 }
 
 /** Prettier cannot format the README. */
@@ -102,9 +93,6 @@ export class ReadmeFormatFailed extends Schema.TaggedError<ReadmeFormatFailed>()
 ) {
   override get message(): string {
     return `cannot format ${README}: ${reasonOf(this.cause)}`
-  }
-  get lines(): ReadonlyArray<string> {
-    return [this.message]
   }
 }
 
@@ -116,9 +104,6 @@ export class InventoryProblems extends Schema.TaggedError<InventoryProblems>()(
   override get message(): string {
     return this.problems.join('\n')
   }
-  get lines(): ReadonlyArray<string> {
-    return this.problems
-  }
 }
 
 /** The committed inventory differs from the generated one. */
@@ -128,9 +113,6 @@ export class InventoryStale extends Schema.TaggedError<InventoryStale>()(
 ) {
   override get message(): string {
     return `${README}: the React component inventory is stale; run pnpm inventory:react`
-  }
-  get lines(): ReadonlyArray<string> {
-    return [this.message]
   }
 }
 
@@ -662,9 +644,6 @@ const command = (root: string) =>
       run(root, mode).pipe(Effect.flatMap((line) => Console.log(line))),
   )
 
-// No built-in flags: `--help` would exit 0 without reading the inventory.
-const cli = CliConfig.layer({ builtIns: [] })
-
 const isExpected = Schema.is(
   Schema.Union([
     SourceUnreadable,
@@ -676,14 +655,12 @@ const isExpected = Schema.is(
   ]),
 )
 
-/** Writes a failure to standard error: an expected one as its lines alone. */
+/** Writes a failure to standard error: an expected one as its message alone. */
 const report = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause)
   if (!Runtime.getErrorReported(error)) return Effect.void
   return isExpected(error)
-    ? Effect.forEach(error.lines, (line) => Console.error(line), {
-        discard: true,
-      })
+    ? Console.error(error.message)
     : Effect.logError(cause)
 }
 
@@ -697,7 +674,6 @@ export const main = (argv: ReadonlyArray<string>, root: string = repoRoot) =>
   Command.runWith(command(root), { version: '0.0.0' })(
     argv.includes('--check') ? ['--check'] : [],
   ).pipe(
-    Effect.provide(cli),
     Effect.tapCause(report),
     Effect.provideService(Logger.LogToStderr, true),
   )
