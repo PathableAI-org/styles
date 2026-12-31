@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict'
+import { afterAll, assert, describe, expect, it } from '@effect/vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, describe, it } from 'node:test'
 
-import { checkReactProps } from './react-props.mjs'
+import { checkReactProps } from './react-props.ts'
 import { ComponentDocsError } from '@pathableai/component-pages'
 
 const STATIC_PUBLIC = {
@@ -13,10 +12,10 @@ const STATIC_PUBLIC = {
 }
 
 const root = mkdtempSync(join(tmpdir(), 'react-props-'))
-after(() => rmSync(root, { recursive: true, force: true }))
+afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 /** A fake package: dist/index.d.ts plus DOM attributes outside dist/. */
-function fixturePackage(name, declarations) {
+function fixturePackage(name: string, declarations: string) {
   const dir = join(root, name)
   mkdirSync(join(dir, 'dist'), { recursive: true })
   mkdirSync(join(dir, 'vendor'), { recursive: true })
@@ -39,7 +38,7 @@ export declare function Widget(
 ): null
 `
 
-const variants = (...values) => [
+const variants = (...values: ReadonlyArray<string>) => [
   {
     axis: 'tone',
     default: 'plain',
@@ -49,7 +48,10 @@ const variants = (...values) => [
     })),
   },
 ]
-const page = (react = {}, axes = variants('plain', 'loud')) => ({
+const page = (
+  react: Record<string, unknown> = {},
+  axes: Array<unknown> = variants('plain', 'loud'),
+) => ({
   slug: 'widget',
   file: 'widget.md',
   data: {
@@ -65,7 +67,7 @@ const page = (react = {}, axes = variants('plain', 'loud')) => ({
 })
 const coverage = new Map([['widget', new Set()]])
 
-function problems(entry, widget = page()) {
+function problems(entry: string, widget = page()): ReadonlyArray<string> {
   try {
     checkReactProps({ pages: [widget], coverage, entry })
     return []
@@ -74,13 +76,14 @@ function problems(entry, widget = page()) {
     return error.problems
   }
 }
-const names = (list, text) => list.filter((item) => item.includes(text))
+const names = (list: ReadonlyArray<string>, text: string) =>
+  list.filter((item) => item.includes(text))
 
 describe('react props check', () => {
   const entry = fixturePackage('matching', MATCHING)
 
   it('passes when the declarations match the built types', () => {
-    assert.deepEqual(problems(entry), [])
+    expect(problems(entry)).toStrictEqual([])
   })
 
   it('fails a declared prop the types do not export', () => {
@@ -93,7 +96,7 @@ describe('react props check', () => {
         })),
       }),
     )
-    assert.deepEqual(found, [
+    expect(found).toStrictEqual([
       'components/widget.md: declares prop `ghost`, which `Widget` does not export',
     ])
   })
@@ -108,8 +111,8 @@ describe('react props check', () => {
         })),
       }),
     )
-    assert.equal(names(found, '`className`').length, 1)
-    assert.equal(names(found, '`children`').length, 1)
+    assert.strictEqual(names(found, '`className`').length, 1)
+    assert.strictEqual(names(found, '`children`').length, 1)
   })
 
   it('fails a variant prop the types do not export', () => {
@@ -140,7 +143,7 @@ describe('react props check', () => {
       entry,
       page({ props: [{ name: 'label', description: 'x' }] }),
     )
-    assert.deepEqual(found, [
+    expect(found).toStrictEqual([
       'components/widget.md: `Widget` exports prop `multi`, which the page does not declare: add it to react.props, or bind it to a variant value',
     ])
   })
@@ -159,7 +162,7 @@ describe('react props check', () => {
 export declare function WidgetGroup(props: { items: string; children?: never }): null
 `,
     )
-    const extra = (props) => ({
+    const extra = (props: Array<unknown>) => ({
       'additional-exports': [
         { export: 'WidgetGroup', classes: ['pathable-widget-group'], props },
       ],
@@ -167,11 +170,11 @@ export declare function WidgetGroup(props: { items: string; children?: never }):
     const items = [{ name: 'items', description: 'x' }]
 
     it('checks an additional export like the main one, without variants', () => {
-      assert.deepEqual(problems(withGroup, page(extra(items))), [])
+      expect(problems(withGroup, page(extra(items)))).toStrictEqual([])
     })
 
     it('fails an exported prop the additional export does not declare', () => {
-      assert.deepEqual(problems(withGroup, page(extra([]))), [
+      expect(problems(withGroup, page(extra([])))).toStrictEqual([
         'components/widget.md: `WidgetGroup` exports prop `items`, which the page does not declare: add it to the props of react.additional-exports[0]',
       ])
     })

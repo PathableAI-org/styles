@@ -11,9 +11,9 @@ import process from 'node:process'
 import { groupByFolder } from '@pathableai/component-pages'
 import { REACT_PACKAGE, readFixtures } from '@pathableai/fixtures'
 
-import { renderExamples } from './react-render.mjs'
+import { type RenderedReactExample, renderExamples } from './react-render.ts'
 
-const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
  * Renders the examples of the records to static markup. The compiled modules
@@ -23,7 +23,11 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
  * where `rendered` lists `{ where, imports, html }` for each example that
  * rendered.
  */
-async function renderRecords(records, packageDir, cache) {
+async function renderRecords(
+  records: ReturnType<typeof readFixtures>,
+  packageDir: string,
+  cache: string | undefined,
+) {
   const examples = records.flatMap(({ folder, examples: states }) =>
     [...states].map(([state, { source }]) => ({
       folder,
@@ -38,6 +42,9 @@ async function renderRecords(records, packageDir, cache) {
   return { errors, rendered }
 }
 
+/** A rendered example, with its source once that is found. */
+type SourcedExample = RenderedReactExample & { source?: string }
+
 /**
  * The `renderedExamples` input of the react target: `{ rendered }`, a Map of
  * folder (page slug) to `[{ where, html, source }]`, or `{ problems }` when an
@@ -50,16 +57,22 @@ async function renderRecords(records, packageDir, cache) {
  * must not be inside node_modules, so `@pathableai/react` resolves from it.
  */
 export async function buildRenderedExamples(
-  coverage,
-  dir,
-  packageDir = process.cwd(),
-  cache,
-) {
+  coverage: ReadonlyMap<string, unknown>,
+  dir?: string,
+  packageDir: string = process.cwd(),
+  cache?: string,
+): Promise<
+  | { problems: Array<string>; rendered?: undefined }
+  | {
+      problems?: undefined
+      rendered: Map<string, Array<SourcedExample>>
+    }
+> {
   const folders = [...coverage.keys()].sort(byText)
   const records = readFixtures(dir, { folders })
   const result = await renderRecords(records, packageDir, cache)
   if (result.errors.length > 0) return { problems: result.errors }
-  const rendered = groupByFolder(result.rendered)
+  const rendered = groupByFolder<SourcedExample>(result.rendered)
   const empty = folders.filter((folder) => !rendered.has(folder))
   if (empty.length > 0) {
     return {

@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { assert, describe, expect, it } from '@effect/vitest'
 
 import {
   ComponentDocsError,
@@ -16,17 +15,18 @@ const STATIC_PUBLIC = {
 
 const prose =
   'Intro\n\n<!-- class-index -->\n\n## Utility classes\n\n<!-- utility-index -->\n'
-const pages = [
-  {
-    file: 'button.md',
-    slug: 'button',
-    data: {
-      kind: 'component',
-      implementations: STATIC_PUBLIC,
-      'styles-class': 'pathable-button',
-      react: { export: 'Button' },
-    },
+const button = {
+  file: 'button.md',
+  slug: 'button',
+  data: {
+    kind: 'component',
+    implementations: STATIC_PUBLIC,
+    'styles-class': 'pathable-button',
+    react: { export: 'Button' },
   },
+}
+const pages = [
+  button,
   {
     file: 'utilities-color.md',
     slug: 'utilities-color',
@@ -40,9 +40,9 @@ const stylesPages = new Map([
     'Use `pathable-text-primary`; see pathable-button--big.',
   ],
 ])
-const example = (html) =>
+const example = (html: string) =>
   new Map([['button', [{ where: 'button/default.jsx', html }]]])
-const build = (html) =>
+const build = (html: string) =>
   renderClassNamePage({ prose, stylesPages, pages, rendered: example(html) })
 
 describe('class index', () => {
@@ -100,7 +100,7 @@ describe('class index', () => {
     })
     assert.match(out, /`pathable-button--big` \| \[`ButtonGroup`\]/u)
     assert.match(out, /`pathable-button` \| \[`Button`\]/u)
-    assert.doesNotMatch(out, /`pathable-button--big` \| \[`Button`\]/u)
+    assert.notMatch(out, /`pathable-button--big` \| \[`Button`\]/u)
   })
 
   it('fails an additional export class that no example renders', () => {
@@ -136,9 +136,9 @@ describe('class index', () => {
   it("credits a client-only state's class to the export, not to className", () => {
     const clientOnly = [
       {
-        ...pages[0],
+        ...button,
         data: {
-          ...pages[0].data,
+          ...button.data,
           react: { export: 'Button', 'client-only': ['open'] },
         },
       },
@@ -161,9 +161,9 @@ describe('class index', () => {
   it("does not credit a client-only state's class the examples apply through className", () => {
     const clientOnly = [
       {
-        ...pages[0],
+        ...button,
         data: {
-          ...pages[0].data,
+          ...button.data,
           react: { export: 'Button', 'client-only': ['open'] },
         },
       },
@@ -205,25 +205,20 @@ describe('class index', () => {
   })
 
   it('reads class names from text and attributes', () => {
-    assert.deepEqual(
-      [...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x')],
-      ['pathable-a', 'pathable-b__c'],
-    )
-    assert.deepEqual(
-      [...renderedClasses('<a class="pathable-x foo pathable-y--z"></a>')],
-      ['pathable-x', 'pathable-y--z'],
-    )
+    expect([
+      ...pathableClasses('pathable-a-, hover:pathable-b__c pathable- x'),
+    ]).toStrictEqual(['pathable-a', 'pathable-b__c'])
+    expect([
+      ...renderedClasses('<a class="pathable-x foo pathable-y--z"></a>'),
+    ]).toStrictEqual(['pathable-x', 'pathable-y--z'])
   })
 
   it('skips custom properties and path segments', () => {
-    assert.deepEqual(
-      [
-        ...pathableClasses(
-          '`--pathable-color-bg`, var(--pathable-color-link), agent-guidance/pathable-react/SKILL.md pathable-x.md',
-        ),
-      ],
-      [],
-    )
+    expect([
+      ...pathableClasses(
+        '`--pathable-color-bg`, var(--pathable-color-link), agent-guidance/pathable-react/SKILL.md pathable-x.md',
+      ),
+    ]).toStrictEqual([])
   })
 
   it('lists utility patterns in a second table', () => {
@@ -240,8 +235,8 @@ describe('class index', () => {
       { where: 'card/a.jsx', html: '' },
       { where: 'button/b.jsx', html: '' },
     ])
-    assert.deepEqual([...grouped.keys()], ['button', 'card'])
-    assert.equal(grouped.get('button').length, 2)
+    expect([...grouped.keys()]).toStrictEqual(['button', 'card'])
+    assert.strictEqual(grouped.get('button')?.length, 2)
   })
 
   it('lists the component that renders a class, and follows the example', () => {
@@ -257,7 +252,7 @@ describe('class index', () => {
     const changed = build(
       '<button class="pathable-button pathable-button--big">x</button>',
     )
-    assert.notEqual(changed, page)
+    assert.notStrictEqual(changed, page)
     assert.match(changed, /\| `pathable-button--big` \| \[`Button`\]/u)
   })
 
@@ -282,7 +277,7 @@ describe('class index', () => {
       page,
       /`pathable-button--big` \| [^|]+ \| `@pathableai\/styles\/components\/button\.md` \|/u,
     )
-    assert.doesNotMatch(page, /button--big` \|[^\n]*utilities-color/u)
+    assert.notMatch(page, /button--big` \|[^\n]*utilities-color/u)
     const shared = renderClassNamePage({
       prose,
       stylesPages: new Map([
@@ -299,11 +294,8 @@ describe('class index', () => {
   })
 
   it('fails on a rendered class no styles page documents', () => {
-    assert.throws(
-      () => build('<button class="pathable-nope"></button>'),
-      (error) =>
-        error instanceof ComponentDocsError &&
-        /button\/default\.jsx renders `pathable-nope`/u.test(error.message),
-    )
+    const render = () => build('<button class="pathable-nope"></button>')
+    assert.throws(render, ComponentDocsError)
+    assert.throws(render, /button\/default\.jsx renders `pathable-nope`/u)
   })
 })

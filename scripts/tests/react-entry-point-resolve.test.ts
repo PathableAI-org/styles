@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import { assert, describe, it } from '@effect/vitest'
 import { execFileSync } from 'node:child_process'
 import {
   mkdirSync,
@@ -12,28 +12,27 @@ import {
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { describe, it } from 'node:test'
 
 import { readEntryPoint, renderEntryPoint } from '@pathableai/component-pages'
 
 const source = readEntryPoint()
-const peerDependencies = JSON.parse(
+const { peerDependencies } = JSON.parse(
   readFileSync(
     createRequire(import.meta.url).resolve('@pathableai/react/package.json'),
     'utf8',
   ),
-).peerDependencies
+) as { peerDependencies: Record<string, string> }
 
 const entryPoint = renderEntryPoint(source, 'react', { peerDependencies })
 const command = entryPoint.match(/```sh\n([\s\S]*?)\n```/u)?.[1]
 
-const writeJson = (file, value) => {
+const writeJson = (file: string, value: unknown) => {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, JSON.stringify(value))
 }
 
 /** A fake @pathableai/react package folder. */
-const fakeReact = (dir) =>
+const fakeReact = (dir: string) =>
   writeJson(join(dir, 'package.json'), {
     name: '@pathableai/react',
     version: '0.0.0',
@@ -41,7 +40,7 @@ const fakeReact = (dir) =>
   })
 
 /** A fake @pathableai/styles package folder with its entry point. */
-const fakeStyles = (dir) => {
+const fakeStyles = (dir: string) => {
   writeJson(join(dir, 'package.json'), {
     name: '@pathableai/styles',
     version: '0.0.0',
@@ -55,14 +54,14 @@ const fakeStyles = (dir) => {
 }
 
 const layouts = {
-  'the npm nested layout': (app) => {
+  'the npm nested layout': (app: string) => {
     const modules = join(app, 'node_modules/@pathableai')
     fakeReact(join(modules, 'react'))
     const styles = join(modules, 'react/node_modules/@pathableai/styles')
     fakeStyles(styles)
     return styles
   },
-  'the pnpm layout': (app) => {
+  'the pnpm layout': (app: string) => {
     const modules = join(app, 'node_modules/@pathableai')
     const store = join(app, 'node_modules/.pnpm/x/node_modules/@pathableai')
     fakeReact(join(store, 'react'))
@@ -83,6 +82,7 @@ describe('the React entry point resolve instruction', () => {
     it(`finds the styles copy react resolves in ${name}`, () => {
       const app = mkdtempSync(join(tmpdir(), 'react-resolve-'))
       try {
+        assert.isDefined(command)
         const expected = build(app)
         // A different top-level copy that a wrong resolution would find.
         fakeStyles(join(app, 'node_modules/@pathableai/styles'))
@@ -90,7 +90,7 @@ describe('the React entry point resolve instruction', () => {
           cwd: app,
           encoding: 'utf8',
         }).trim()
-        assert.equal(
+        assert.strictEqual(
           realpathSync(printed),
           realpathSync(join(expected, 'components/SKILL.md')),
         )

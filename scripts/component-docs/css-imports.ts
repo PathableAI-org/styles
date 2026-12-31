@@ -5,15 +5,15 @@
 
 import { registerHooks } from 'node:module'
 
-const cssImports = new Set()
-const importGraph = new Map()
+const cssImports = new Set<string>()
+const importGraph = new Map<string, Set<string>>()
 let hooksRegistered = false
 
 /**
  * Makes a `.css` import resolve to an empty module and records its URL, so a
  * built package that imports its CSS still loads in Node.
  */
-export function registerCssHooks() {
+export function registerCssHooks(): void {
   if (hooksRegistered) return
   hooksRegistered = true
   registerHooks({
@@ -23,7 +23,7 @@ export function registerCssHooks() {
         if (!importGraph.has(context.parentURL)) {
           importGraph.set(context.parentURL, new Set())
         }
-        importGraph.get(context.parentURL).add(result.url)
+        importGraph.get(context.parentURL)?.add(result.url)
       }
       return result
     },
@@ -42,11 +42,11 @@ export function registerCssHooks() {
 }
 
 /** Every import edge resolved so far: a Map from parent URL to a Set of child URLs. */
-export function recordedImportGraph() {
+export function recordedImportGraph(): Map<string, Set<string>> {
   return importGraph
 }
 
 /** The CSS files imported so far by the packages the examples use, sorted URLs. */
-export function recordedCssImports() {
+export function recordedCssImports(): Array<string> {
   return [...cssImports].sort()
 }

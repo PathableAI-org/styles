@@ -21,18 +21,36 @@ import {
   analyseReactExample,
   parseReactExample,
 } from '@pathableai/fixtures'
+import { Predicate, Schema } from 'effect'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
-import { registerCssHooks } from './css-imports.mjs'
+import { registerCssHooks } from './css-imports.ts'
+import { thrownMessage } from './thrown.ts'
 
-export { recordedCssImports, registerCssHooks } from './css-imports.mjs'
+export { recordedCssImports, registerCssHooks } from './css-imports.ts'
+
+/** What is read of a package.json to find a package's entry. */
+const decodeManifest = Schema.decodeUnknownSync(
+  Schema.Struct({
+    name: Schema.optional(Schema.Unknown),
+    exports: Schema.optional(Schema.Unknown),
+  }),
+)
+
+const readPackageManifest = (path: string) =>
+  decodeManifest(JSON.parse(readFileSync(path, 'utf8')))
+
+/** The member `key` of a conditions object. */
+const member = (value: unknown, key: string): unknown =>
+  Predicate.hasProperty(value, key) ? value[key] : undefined
 
 /** The file a package's `exports["."]` names for `import`, or undefined. */
-function importTarget(exportsField) {
-  let target = exportsField?.['.'] ?? exportsField
+function importTarget(exportsField: unknown) {
+  let target = member(exportsField, '.') ?? exportsField
   while (target && typeof target === 'object') {
-    target = target.import ?? target.default
+    target = member(target, 'import') ?? member(target, 'default')
   }
   return typeof target === 'string' ? target : undefined
 }
@@ -43,18 +61,15 @@ function importTarget(exportsField) {
  * missing. A folder that is the package itself resolves it by package
  * self-reference; any other folder finds it in its `node_modules`.
  */
-export function findBuiltPackageEntry(moduleDir) {
+export function findBuiltPackageEntry(moduleDir: string): string | undefined {
   for (let dir = resolve(moduleDir); ; dir = dirname(dir)) {
     const own = join(dir, 'package.json')
     const manifest =
-      existsSync(own) &&
-      JSON.parse(readFileSync(own, 'utf8')).name === REACT_PACKAGE
+      existsSync(own) && readPackageManifest(own).name === REACT_PACKAGE
         ? own
         : join(dir, 'node_modules', REACT_PACKAGE, 'package.json')
     if (existsSync(manifest)) {
-      const target = importTarget(
-        JSON.parse(readFileSync(manifest, 'utf8')).exports,
-      )
+      const target = importTarget(readPackageManifest(manifest).exports)
       if (!target) return undefined
       const entry = resolve(dirname(manifest), target)
       return existsSync(entry) ? entry : undefined
@@ -68,7 +83,11 @@ export function findBuiltPackageEntry(moduleDir) {
  * the imports as written, then `export default (<expression>)`, compiled by
  * the TypeScript compiler. Returns `{ code }` or `{ errors }`.
  */
-export function compileReactExample(source) {
+export function compileReactExample(
+  source: string,
+):
+  | { code: string; errors?: undefined }
+  | { code?: undefined; errors: Array<string> } {
   const { errors, file, statement } = analyseReactExample(source)
   if (errors.length > 0 || !statement) return { errors }
   const rewritten = `${source.slice(0, statement.getStart(file))}export default (${statement.expression.getText(file)})\n`
@@ -94,14 +113,21 @@ export function compileReactExample(source) {
  * Writes compiled example `code` to `<dir>/<fileName>` and imports it: the
  * element it exports as default. Its imports resolve from `dir`.
  */
-export async function importCompiledExample(dir, fileName, code) {
+export async function importCompiledExample(
+  dir: string,
+  fileName: string,
+  code: string,
+): Promise<ReactNode> {
   const path = join(dir, fileName)
   writeFileSync(path, code)
-  return (await import(pathToFileURL(path).href)).default
+  const loaded = (await import(pathToFileURL(path).href)) as {
+    default: ReactNode
+  }
+  return loaded.default
 }
 
 /** The value of an attribute in a start tag's text, or undefined. */
-function attributeOf(tag, name) {
+function attributeOf(tag: string, name: string) {
   const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`, 'u'))
   return match?.[1]
 }
@@ -113,9 +139,9 @@ function attributeOf(tag, name) {
  * an `<img>` whose `src` is exactly X. A preload link with no such image stays,
  * so it still fails the comparison.
  */
-function withoutHoistedImagePreloads(html) {
+function withoutHoistedImagePreloads(html: string) {
   let rest = html
-  const kept = []
+  const kept: Array<string> = []
   for (;;) {
     const link = rest.match(/^<link\s[^>]*>/u)
     if (!link) break
@@ -137,8 +163,15 @@ function withoutHoistedImagePreloads(html) {
 }
 
 /** The static markup of a React element, without hoisted image preloads. */
-export function render(element) {
+export function render(element: ReactNode): string {
   return withoutHoistedImagePreloads(renderToStaticMarkup(element))
+}
+
+/** An example that rendered. */
+export interface RenderedReactExample {
+  where: string
+  imports: Array<string>
+  html: string
 }
 
 /**
@@ -155,10 +188,39 @@ export function render(element) {
  * `{ built, checked, errors, rendered }`, where `rendered` lists `{ where, imports,
  * html }` for each example that rendered.
  */
-export async function renderExamples(
-  examples,
-  { base, packageBuilt, notBuilt, visit },
-) {
+export async function renderExamples<
+  E extends {
+    readonly folder: string
+    readonly file: string
+    readonly source: string
+  },
+>(
+  examples: ReadonlyArray<E>,
+  {
+    base,
+    packageBuilt,
+    notBuilt,
+    visit,
+  }: {
+    readonly base: string
+    readonly packageBuilt?: boolean | undefined
+    readonly notBuilt: string
+    readonly visit?:
+      | ((
+          rendered: E & {
+            where: string
+            element: ReactNode
+            load: (source: string, name: string) => Promise<ReactNode>
+          },
+        ) => ReadonlyArray<string> | Promise<ReadonlyArray<string>>)
+      | undefined
+  },
+): Promise<{
+  built: boolean
+  checked: number
+  errors: Array<string>
+  rendered: Array<RenderedReactExample>
+}> {
   if (examples.length === 0) {
     return { built: true, checked: 0, errors: [], rendered: [] }
   }
@@ -171,31 +233,33 @@ export async function renderExamples(
 
   registerCssHooks()
   const dir = mkdtempSync(join(base, 'run-'))
-  const errors = []
-  const rendered = []
+  const errors: Array<string> = []
+  const rendered: Array<RenderedReactExample> = []
   let checked = 0
   try {
-    for (const { folder, file, source, ...more } of examples) {
+    for (const example of examples) {
+      const { folder, file, source } = example
       const where = `${folder}/${file}`
       const name = `${folder}--${file.replace(/\.jsx$/u, '')}`
       const compiled = compileReactExample(source)
       if (!compiled.code) {
-        for (const error of compiled.errors) errors.push(`${where}: ${error}`)
+        for (const error of compiled.errors ?? [])
+          errors.push(`${where}: ${error}`)
         continue
       }
-      let element
+      let element: ReactNode
       try {
         element = await importCompiledExample(dir, `${name}.mjs`, compiled.code)
       } catch (error) {
-        errors.push(`${where}: cannot render: ${error.message}`)
+        errors.push(`${where}: cannot render: ${thrownMessage(error)}`)
         continue
       }
       checked += 1
-      let html
+      let html: string
       try {
         html = render(element)
       } catch (error) {
-        errors.push(`${where}: cannot render: ${error.message}`)
+        errors.push(`${where}: cannot render: ${thrownMessage(error)}`)
         continue
       }
       rendered.push({
@@ -203,20 +267,17 @@ export async function renderExamples(
         imports: [...new Set(parseReactExample(source).imports)],
         html,
       })
-      const load = async (otherSource, suffix) => {
+      const load = async (otherSource: string, suffix: string) => {
         const copy = compileReactExample(otherSource)
-        if (!copy.code) throw new Error(copy.errors.join('; '))
+        if (!copy.code) throw new Error(copy.errors?.join('; '))
         return importCompiledExample(dir, `${name}-${suffix}.mjs`, copy.code)
       }
       errors.push(
         ...((await visit?.({
+          ...example,
           where,
-          folder,
-          file,
-          source,
           element,
           load,
-          ...more,
         })) ?? []),
       )
     }

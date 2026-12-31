@@ -7,7 +7,7 @@
 import { readFixtures } from '@pathableai/fixtures'
 
 /** The reader's record for one folder, or undefined when there is none. */
-function folderRecord(slug, dir) {
+function folderRecord(slug: string, dir: string | undefined) {
   return readFixtures(dir).find(({ folder }) => folder === slug)
 }
 
@@ -16,7 +16,10 @@ function folderRecord(slug, dir) {
  * the markup after the description comment verbatim. `dir` is the fixtures
  * folder (default: the reader's own).
  */
-export function fixturesOf(slug, dir) {
+export function fixturesOf(
+  slug: string,
+  dir?: string,
+): Map<string, { description: string | undefined; html: string }> {
   const record = folderRecord(slug, dir)
   return new Map(
     [...(record?.fixtures ?? [])].map(([state, { description, html }]) => [
@@ -30,7 +33,7 @@ export function fixturesOf(slug, dir) {
  * The React examples of one component folder: state name to the source of
  * `fixtures/<slug>/<state>.jsx`, verbatim.
  */
-export function examplesOf(slug, dir) {
+export function examplesOf(slug: string, dir?: string): Map<string, string> {
   const record = folderRecord(slug, dir)
   return new Map(
     [...(record?.examples ?? [])].map(([state, { source }]) => [state, source]),
@@ -41,10 +44,10 @@ export function examplesOf(slug, dir) {
  * The React package's coverage: every fixture folder (page slug) that holds at
  * least one `.jsx` React example, as a Map of slug to {}.
  */
-export function coverageOf(dir) {
+export function coverageOf(dir?: string): Map<string, Record<string, never>> {
   return new Map(
     readFixtures(dir)
       .filter(({ examples }) => examples.size > 0)
-      .map(({ folder }) => [folder, {}]),
+      .map(({ folder }) => [folder, {}] as const),
   )
 }

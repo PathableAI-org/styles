@@ -75,7 +75,7 @@ Markdown link to the accessibility claims report attached to the GitHub release
 of the `@pathableai/styles` version in `packages/styles/package.json`.
 
 The React checks are `pnpm check:agent-guidance`, which checks the guidance in
-the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.mjs`, which
+the packed packages and fails until both packages are built, and `scripts/tests/react-entry-point-resolve.test.ts`, which
 runs the instruction that resolves the styles guidance.
 
 Edit only the source pages here. Never edit built output.
@@ -754,7 +754,7 @@ export (`` `TextInput` from `@pathableai/react` ``) and a table of the
 declared `props` followed by one row per variant axis with its React prop, its
 values and its default. A covered page with no `## Variants` heading fails.
 The Variants table gains the React column. The React build then runs the props
-check (`scripts/component-docs/react-props.mjs`), which compares the
+check (`scripts/component-docs/react-props.ts`), which compares the
 declarations with the built type declarations of `@pathableai/react` and
 fails on a declared export, prop or value the types do not export, and on a
 public prop or value the page does not declare or bind. Inherited HTML
@@ -791,7 +791,7 @@ The React-only text is shared by every React page and lives in
   otherwise every page naming it). A rendered class no styles page names, or an
   example that does not compile or render, fails the build
   (`components/render/class-name-page.ts` renders the page and
-  `scripts/component-docs/class-name-page.mjs` gathers the examples). The one `<!-- utility-index -->`
+  `scripts/component-docs/class-name-page.ts` gathers the examples). The one `<!-- utility-index -->`
   line, under a `## Utility classes` heading, becomes a second table: one row
   per pattern in each `kind: utility` page's `classes` (as declared, such as
   `bg-<token>`), with that page's path in the styles package, sorted, with no

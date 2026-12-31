@@ -1,6 +1,6 @@
 /**
  * Verifies the accessibility claims a static or an interactive component page declares in its
- * `accessibility` front matter (claims-declaration.mjs): the structural
+ * `accessibility` front matter (claims-declaration.ts): the structural
  * families here and the visual ones (claims-visual.mjs).
  *
  *   node harness/claims.mjs [--base <git ref>] [--shard <id> | --declarations-only]

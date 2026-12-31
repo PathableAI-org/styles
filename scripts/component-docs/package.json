@@ -5,12 +5,14 @@
   "description": "Gathers what @pathableai/component-pages renders from (the source pages, the HTML fixtures and the React examples in fixtures/<slug>/<state>.jsx) and writes it where its caller says. The caller passes the CSS manifest and the output folder; the package builds no path into another workspace. It is also the shared home of the pure modules the harness and the styles checks use.",
   "type": "module",
   "scripts": {
-    "test": "node --test \"*.test.mjs\""
+    "test": "vitest run"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@pathableai/behaviour-specification": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
     "@pathableai/fixtures": "workspace:*",
+    "effect": "catalog:",
     "jsdom": "^31.0.1",
     "parse5": "^8.1.1",
     "postcss": "^8.5.33",
@@ -21,20 +23,26 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "vitest": "catalog:",
     "yaml": "^2.9.1"
   },
   "exports": {
-    "./claims-declaration": "./claims-declaration.mjs",
-    "./css-imports": "./css-imports.mjs",
-    "./css-modules": "./css-modules.mjs",
-    "./react-only": "./react-only.mjs",
-    "./react-props": "./react-props.mjs",
-    "./react-render": "./react-render.mjs",
-    "./sources": "./sources.mjs",
-    "./utilities": "./utilities.mjs",
-    "./write": "./write.mjs"
+    "./claims-declaration": "./claims-declaration.ts",
+    "./css-imports": "./css-imports.ts",
+    "./css-modules": "./css-modules.ts",
+    "./react-only": "./react-only.ts",
+    "./react-props": "./react-props.ts",
+    "./react-render": "./react-render.ts",
+    "./sources": "./sources.ts",
+    "./utilities": "./utilities.ts",
+    "./write": "./write.ts"
   },
   "bin": {
-    "component-docs": "./cli.mjs"
+    "component-docs": "./cli.ts"
   }
 }

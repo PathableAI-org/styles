@@ -33,8 +33,25 @@ component-docs <styles|react|storybook> --out <dir> [--manifest <specifier>] [--
   `node_modules`.
 
 The generator builds no path into another workspace: every path comes from the
-caller's arguments and current folder. A bad command line fails with a
-`usage: cli.mjs` message.
+caller's arguments and current folder. A bad command line, `--help` included,
+prints a `usage: cli.mjs` message to standard error, exits 1 and writes
+nothing. Any other failure prints one line for each problem and exits 1.
+
+## Code
+
+The code is TypeScript that Node runs from its source, with no build step.
+Follow the [Effect conventions](../../.agents/effect.md) and the
+[tooling conventions](../../packages/tooling/AGENTS.md).
+
+- The exported functions are plain functions that return or throw, because
+  JavaScript code calls them.
+- [`cli.ts`](cli.ts) is the only Effect program here. It reaches the outside
+  world through three services, each with a live and a test layer: `Sources`
+  gathers a target's inputs, `OutputFolder` writes the files, and
+  `TypeScriptProject` opens the TypeScript project the React props check reads.
+  Its expected failures are the tagged errors of [`errors.ts`](errors.ts).
+- `pnpm --filter @pathableai/component-docs test` runs the tests, which need no
+  build. The root `pnpm typecheck:tooling` type-checks the code.
 
 ## Shared exports
 

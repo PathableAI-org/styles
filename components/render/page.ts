@@ -8,7 +8,7 @@
  *
  * `page` is { slug, markdown, data }, as readPages() returns it. `sources` is
  * { fixtures, examples, covered, guarantees, stylesPage, titles, cssFiles }:
- * `fixtures` maps state to { description, html } (see sources.mjs);
+ * `fixtures` maps state to { description, html } (see sources.ts);
  * `examples` maps state to the React example source
  * (fixtures/<slug>/<state>.jsx, verbatim), or is undefined when the React
  * package does not cover the component. A covered folder needs an example for
@@ -63,7 +63,7 @@
  * schema's shape rules to an uncovered page that declares `react`), and inserts a generated `## Props`
  * section (the export, the declared props and one row per bound variant axis)
  * immediately before the page's `## Variants` heading. The props check
- * (react-props.mjs) compares the declarations with the built types.
+ * (react-props.ts) compares the declarations with the built types.
  * An optional `react.additional-exports` list declares further public exports
  * that render part of the component's examples, such as `AccordionItem` beside
  * `Accordion` or `CardGroup` around `Card` (each `{ export, classes, props }`,
@@ -85,7 +85,7 @@
  *
  * A page with no placeholder renders to itself, byte for byte, for the
  * Markdown targets. A settings page (`kind: settings`) has no fixtures and
- * renders for the Storybook target only (write.mjs skips it for the others);
+ * renders for the Storybook target only (write.ts skips it for the others);
  * its `stories` is undefined.
  */
 
