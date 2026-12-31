@@ -1,7 +1,8 @@
 import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 
-const list = (value) => (Array.isArray(value) ? value : [])
+const list = (value: unknown): ReadonlyArray<unknown> =>
+  Array.isArray(value) ? value : []
 
 /**
  * The PathAble utility classes in compiled utilities CSS: classes that begin
@@ -9,7 +10,7 @@ const list = (value) => (Array.isArray(value) ? value : [])
  * pseudo-class argument, so `.pathable-button` inside `:not(:where(...))` is a
  * component class and does not count.
  */
-export function readUtilityClasses(css) {
+export function readUtilityClasses(css: string): Set<string> {
   return new Set(
     [...readSelectorClasses(css)].filter((name) =>
       /^(?:[a-z-]+:)?pathable-/u.test(name),
@@ -21,8 +22,8 @@ export function readUtilityClasses(css) {
  * Every class in a selector of `css` outside any pseudo-class argument,
  * unescaped, so `.mobile-lg\:grid-col-6` reads as `mobile-lg:grid-col-6`.
  */
-export function readSelectorClasses(css) {
-  const classes = new Set()
+export function readSelectorClasses(css: string): Set<string> {
+  const classes = new Set<string>()
   postcss.parse(css).walkRules((rule) => {
     selectorParser((selectors) => {
       selectors.walkClasses((node) => {
@@ -38,10 +39,17 @@ export function readSelectorClasses(css) {
  * The patterns the pages declare for PathAble utility classes: every entry of
  * a page's `classes` that contains `pathable-`. `<name>` matches `[a-z0-9-]+`.
  */
-export function utilityPatterns(pages) {
+export function utilityPatterns(
+  pages: ReadonlyArray<{
+    readonly data?: Record<string, unknown> | undefined
+  }>,
+): Array<RegExp> {
   return pages
-    .flatMap((page) => list(page.data?.classes))
-    .filter((entry) => typeof entry === 'string' && entry.includes('pathable-'))
+    .flatMap((page) => list(page.data?.['classes']))
+    .filter(
+      (entry): entry is string =>
+        typeof entry === 'string' && entry.includes('pathable-'),
+    )
     .map(
       (entry) =>
         new RegExp(
@@ -58,11 +66,15 @@ export function utilityPatterns(pages) {
  * The classes among `cited` that are PathAble utility classes (in `utilities`)
  * no pattern declares.
  */
-export const undeclaredUtilityClasses = (cited, utilities, patterns) =>
+export const undeclaredUtilityClasses = (
+  cited: Iterable<string>,
+  utilities: ReadonlySet<string>,
+  patterns: ReadonlyArray<RegExp>,
+): Array<string> =>
   [...cited].filter(
     (name) =>
       utilities.has(name) && !patterns.some((pattern) => pattern.test(name)),
   )
 
-export const undeclaredUtilityMessage = (name) =>
+export const undeclaredUtilityMessage = (name: string): string =>
   `.${name} is a PathAble utility class no page declares: a page may cite only a \`pathable-\` utility that a page's \`classes\` front matter declares`

@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
+import { assert, describe, expect, it } from '@effect/vitest'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
 
 import { renderTarget } from '@pathableai/component-docs/write'
 import {
@@ -19,9 +18,9 @@ const reactFolder = join(
 
 describe('component docs: the real source', () => {
   const real = readEntryPoint()
-  const peerDependencies = JSON.parse(
+  const { peerDependencies } = JSON.parse(
     readFileSync(join(reactFolder, 'package.json'), 'utf8'),
-  ).peerDependencies
+  ) as { peerDependencies: Record<string, string> }
 
   it('renders react under 8 KiB with the real peer ranges', () => {
     const out = renderEntryPoint(real, 'react', { peerDependencies })
@@ -44,6 +43,7 @@ describe('component docs: the real source', () => {
       reactSources: { 'guarantees.md': '', 'styles-page.md': '' },
       peerDependencies,
     }).get('../component-index.md')
+    assert.isDefined(index)
     assert.match(
       index,
       /- \[`Card`\]\(components\/card\.md\)\n- \[`CardGroup`\]\(components\/card\.md\)\n/u,
@@ -53,23 +53,23 @@ describe('component docs: the real source', () => {
       .join(' and ')
     assert.ok(out.includes(statement))
     assert.ok(Buffer.byteLength(out) < 8 * 1024)
-    assert.deepEqual(
-      out
-        .match(/^---\n([\s\S]*?)\n---\n/u)[1]
-        .split('\n')
-        .map((line) => line.split(':')[0]),
-      ['name', 'description'],
-    )
+    const front = /^---\n([\s\S]*?)\n---\n/u.exec(out)?.[1]
+    assert.isDefined(front)
+    expect(front.split('\n').map((line) => line.split(':')[0])).toStrictEqual([
+      'name',
+      'description',
+    ])
     assert.ok(!out.includes('{{'))
   })
 })
 
 describe('component docs: the real repository', () => {
-  it('renders the text-input React page', async () => {
+  it('renders the text-input React page', { timeout: 60_000 }, async () => {
     const files = await renderTarget('react', { packageDir: reactFolder })
     assert.ok(files.has('text-input.md'))
     assert.ok(!files.has('index.md'))
     const output = files.get('text-input.md')
+    assert.isDefined(output)
     assert.ok(output.includes('```jsx\n'))
     assert.ok(output.includes('### React guarantees'))
     assert.ok(output.includes('`@pathableai/styles/components/text-input.md`'))

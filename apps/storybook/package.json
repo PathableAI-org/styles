@@ -5,25 +5,34 @@
   "scripts": {
     "generate": "component-docs storybook --out generated",
     "storybook": "pnpm --filter @pathableai/react build && pnpm generate && storybook dev -p 6006",
-    "build-storybook": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
-    "build": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.mjs",
-    "test-storybook": "test-storybook"
+    "build-storybook": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.ts",
+    "build": "pnpm --filter @pathable/storybook-contracts build && pnpm --filter @pathableai/react build && pnpm generate && storybook build && node scripts/copy-icons.ts",
+    "test-storybook": "test-storybook",
+    "test:tooling": "vitest run --config scripts/vitest.config.ts",
+    "typecheck": "tsc -p scripts/tsconfig.json && effect-language-service diagnostics --project scripts/tsconfig.json --severity error,warning --strict"
   },
   "dependencies": {
     "@pathableai/react": "workspace:*",
     "@pathableai/styles": "workspace:*"
   },
   "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
     "@pathable/storybook-contracts": "workspace:*",
     "@pathableai/component-docs": "workspace:*",
     "@storybook/addon-a11y": "^11.0.0",
     "@storybook/addon-docs": "^11.0.0",
     "@storybook/html-vite": "^11.0.0",
     "@storybook/test-runner": "^0.26.0",
+    "@types/node": "^26.6.6",
     "axe-playwright": "^2.2.2",
+    "effect": "catalog:",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sass": "^2.0.0",
-    "storybook": "^11.0.0"
+    "storybook": "^11.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "catalog:"
   }
 }

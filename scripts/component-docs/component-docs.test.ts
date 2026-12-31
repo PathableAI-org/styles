@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import { assert, describe, expect, it } from '@effect/vitest'
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,8 +8,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
 
+import { Effect } from 'effect'
 import { stringify } from 'yaml'
 
 import {
@@ -27,6 +27,7 @@ import {
   renderTarget as renderFiles,
   rewritePageLinks,
   rewriteReactLinks,
+  type Page,
   segment,
   stateTitle,
   storyName,
@@ -34,8 +35,8 @@ import {
   storybookDocsPath,
   storybookOnly,
 } from '@pathableai/component-pages'
-import { main as runCli } from './cli.mjs'
-import { coverageOf, examplesOf } from './sources.mjs'
+import { layer as cliLayer, main as cliMain } from './cli.ts'
+import { coverageOf, examplesOf } from './sources.ts'
 import {
   behaviourOfPage,
   cssFilesFor,
@@ -43,7 +44,43 @@ import {
   reactRuleProblems,
   renderTarget,
   writeFiles,
-} from './write.mjs'
+} from './write.ts'
+
+/** The value, asserted to be there. */
+function defined<T>(value: T | null | undefined): T {
+  assert.exists(value)
+  return value
+}
+
+/** The CLI's typed failure on `argv`; the test fails when it succeeds. */
+const cliFailure = (argv: ReadonlyArray<string>) =>
+  cliMain(argv).pipe(Effect.provide(cliLayer), Effect.flip)
+
+type PageSources = Parameters<typeof render>[2]
+
+/** A Storybook render of a page that has a stories file. */
+const withStories = (
+  source: Parameters<typeof render>[0],
+  target: 'storybook',
+  sources: PageSources,
+) => {
+  const { mdx, stories } = render(source, target, sources)
+  return { mdx, stories: defined(stories) }
+}
+
+/** One variant value, loose on purpose: tests write malformed bindings. */
+interface Value {
+  value: string
+  description: string
+  styles: string
+  react?: unknown
+}
+
+interface Axis {
+  axis: string
+  default: string
+  values: [Value, Value]
+}
 
 const STATIC_PUBLIC = {
   styles: { behaviour: 'static', visibility: 'public' },
@@ -51,31 +88,40 @@ const STATIC_PUBLIC = {
 }
 
 const frontMatter = '---\nname: Widget\nslug: widget\n---\n\n'
-const page = (body) => ({
+const page = (body: string): Page => ({
   slug: 'widget',
   file: 'widget.md',
   markdown: `${frontMatter}${body}`,
+  body,
   data: { name: 'Widget' },
 })
 
 /** The front matter block of `data`, as the page's Markdown starts. */
-const matterOf = (data) => `---\n${stringify(data)}---\n\n`
+const matterOf = (data: unknown) => `---\n${stringify(data)}---\n\n`
 
 /** A page whose Markdown front matter is `data`, as readPages() makes one. */
-const pageWith = (body, data) => ({
+const pageWith = (body: string, data: Record<string, unknown>): Page => ({
   ...page(body),
   markdown: `${matterOf(data)}${body}`,
   data,
 })
 
 /** `data` without `implementations`: no target ships it. */
-const withoutImplementations = ({ implementations: _declared, ...data }) => data
+const withoutImplementations = ({
+  implementations: _declared,
+  ...data
+}: Record<string, unknown>) => data
 
 /** `data` without the React declarations: the front matter of the styles page. */
-const withoutReact = ({ react: _declared, ...data }) => ({
+const withoutReact = ({
+  react: _declared,
+  ...data
+}: Record<string, unknown>): Record<string, unknown> => ({
   ...data,
-  ...(data.variants && {
-    variants: data.variants.map((axis) => ({
+  ...(data['variants'] !== undefined && {
+    variants: (
+      data['variants'] as Array<{ values: Array<Record<string, unknown>> }>
+    ).map((axis) => ({
       ...axis,
       values: axis.values.map(({ react: _bound, ...entry }) => entry),
     })),
@@ -94,7 +140,7 @@ const examples = new Map([
   ['quiet', "import { W } from 'w'\n\n;<W>Hi</W>\n"],
 ])
 /** An example as readers see it: without the `;` Prettier opens it with. */
-const shown = (source) => source.replace('\n;<', '\n<')
+const shown = (source: string) => source.replace('\n;<', '\n<')
 const guarantees =
   '### React guarantees\n\nShared guarantees.\n\n- **One**: a.\n'
 const stylesPage =
@@ -109,7 +155,7 @@ const covered = {
 }
 
 /** The problems a render reports, or [] when it succeeds. */
-function problems(fn) {
+function problems(fn: () => unknown): ReadonlyArray<string> {
   try {
     fn()
     return []
@@ -122,13 +168,13 @@ function problems(fn) {
 describe('component docs: unconverted pages', () => {
   it('renders a page with no placeholder to itself, byte for byte', () => {
     const source = page('# Widget\n\n```html\n<p class="w">Hi</p>\n```\n\n\n')
-    assert.equal(render(source, 'styles', stylesOnly), source.markdown)
+    assert.strictEqual(render(source, 'styles', stylesOnly), source.markdown)
   })
 
-  it('renders every source page without placeholders to itself', async () => {
-    for (const source of await readPages()) {
+  it('renders every source page without placeholders to itself', () => {
+    for (const source of readPages()) {
       if (findPlaceholders(source.markdown).placeholders.length > 0) continue
-      assert.equal(
+      assert.strictEqual(
         render(source, 'styles', stylesOnly),
         source.markdown,
         source.file,
@@ -142,7 +188,7 @@ describe('component docs: placeholders', () => {
     '# Widget\n\nIntro.\n\n<!-- example: loud -->\n\n## States\n\n<!-- examples -->\n\n## End\n'
 
   it('puts the fixture in an html block for the styles package', () => {
-    assert.equal(
+    assert.strictEqual(
       render(page(body), 'styles', stylesOnly),
       `${frontMatter}# Widget\n\nIntro.\n\n\`\`\`html\n<p class="w w--loud">Hi</p>\n\`\`\`\n\n## States\n\n### Loud\n\nThe loud one.\n\n\`\`\`html\n<p class="w w--loud">Hi</p>\n\`\`\`\n\n### Quiet\n\n\`\`\`html\n<p class="w">Hi</p>\n\`\`\`\n\n## End\n`,
     )
@@ -177,11 +223,11 @@ describe('component docs: placeholders', () => {
 
   it('leaves other HTML comments alone', () => {
     const source = page('# Widget\n\n<!-- a note for authors -->\n')
-    assert.equal(render(source, 'styles', stylesOnly), source.markdown)
+    assert.strictEqual(render(source, 'styles', stylesOnly), source.markdown)
   })
 
   it('fails on a placeholder naming a missing fixture', () => {
-    assert.deepEqual(
+    expect(
       problems(() =>
         render(
           page('# Widget\n\n<!-- example: gone -->\n'),
@@ -189,16 +235,15 @@ describe('component docs: placeholders', () => {
           stylesOnly,
         ),
       ),
-      [
-        'line 8: "<!-- example: gone -->" names no fixture: fixtures/widget/gone.html does not exist',
-      ],
-    )
+    ).toStrictEqual([
+      'line 8: "<!-- example: gone -->" names no fixture: fixtures/widget/gone.html does not exist',
+    ])
   })
 
   it("fails when a covered folder lacks one state's .jsx", () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
     const source = page('# Widget\n\n<!-- example: loud -->\n\n## Guarantees\n')
-    assert.deepEqual(
+    expect(
       problems(() =>
         render(source, 'react', {
           ...partial,
@@ -209,15 +254,14 @@ describe('component docs: placeholders', () => {
           ),
         }),
       ),
-      [
-        'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
-      ],
-    )
+    ).toStrictEqual([
+      'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
+    ])
   })
 
   it('fails on <!-- examples --> with no fixtures', () => {
     const none = { fixtures: new Map(), examples: undefined }
-    assert.equal(
+    assert.strictEqual(
       problems(() => render(page('<!-- examples -->\n'), 'styles', none))
         .length,
       1,
@@ -236,12 +280,18 @@ describe('component docs: placeholders', () => {
   })
 
   it('fails on a malformed placeholder', () => {
-    assert.equal(
+    assert.strictEqual(
       problems(() => segment('<!-- example: Loud State -->\n')).length,
       1,
     )
-    assert.equal(problems(() => segment('<!-- examples all -->\n')).length, 1)
-    assert.equal(problems(() => segment('<!-- package: vue -->\n')).length, 1)
+    assert.strictEqual(
+      problems(() => segment('<!-- examples all -->\n')).length,
+      1,
+    )
+    assert.strictEqual(
+      problems(() => segment('<!-- package: vue -->\n')).length,
+      1,
+    )
   })
 })
 
@@ -250,11 +300,11 @@ describe('component docs: package blocks', () => {
     '# Widget\n\nShared.\n\n<!-- package: styles -->\n\nStyles only.\n\n<!-- /package -->\n\n<!-- package: react -->\n\nReact only.\n\n<!-- /package -->\n\n## Guarantees\n\nAfter.\n'
 
   it('keeps a block for its own package and drops the other', () => {
-    assert.equal(
+    assert.strictEqual(
       render(page(body), 'styles', stylesOnly),
       `${frontMatter}# Widget\n\nShared.\n\nStyles only.\n\n## Guarantees\n\nAfter.\n`,
     )
-    assert.equal(
+    assert.strictEqual(
       render(page(body), 'react', {
         ...covered,
         guarantees: 'G.',
@@ -265,19 +315,17 @@ describe('component docs: package blocks', () => {
   })
 
   it('fails on a block that is never closed', () => {
-    assert.deepEqual(
+    expect(
       problems(() => segment('<!-- package: react -->\n\nA\n')),
-      [
-        'line 1: "<!-- package: react -->" is never closed with "<!-- /package -->"',
-      ],
-    )
+    ).toStrictEqual([
+      'line 1: "<!-- package: react -->" is never closed with "<!-- /package -->"',
+    ])
   })
 
   it('fails on a close with no open block', () => {
-    assert.deepEqual(
-      problems(() => segment('A\n\n<!-- /package -->\n')),
-      ['line 3: "<!-- /package -->" closes no open package block'],
-    )
+    expect(problems(() => segment('A\n\n<!-- /package -->\n'))).toStrictEqual([
+      'line 3: "<!-- /package -->" closes no open package block',
+    ])
   })
 
   it('fails on nested blocks', () => {
@@ -292,7 +340,7 @@ describe('component docs: Storybook', () => {
     '# Widget\n\n<!-- example: loud -->\n\n<!-- package: react -->\n\nR.\n\n<!-- /package -->\n'
 
   it('writes one hidden story per fixture with its verbatim HTML and no React when the folder has no React examples', () => {
-    const { stories } = render(page(body), 'storybook', stylesOnly)
+    const { stories } = withStories(page(body), 'storybook', stylesOnly)
     assert.ok(!stories.includes('Fixtures/'))
     assert.ok(stories.includes('title: "Component examples/widget"'))
     assert.ok(stories.includes("tags: ['!autodocs', '!dev']"))
@@ -302,10 +350,10 @@ describe('component docs: Storybook', () => {
   })
 
   it("adds each state's React example, without Prettier's opening `;`, after its HTML when the folder has React examples", () => {
-    const { stories } = render(page(body), 'storybook', covered)
+    const { stories } = withStories(page(body), 'storybook', covered)
     for (const [state, source] of examples) {
       const name = state === 'loud' ? 'Loud' : 'Quiet'
-      const html = JSON.stringify(fixtures.get(state).html)
+      const html = JSON.stringify(defined(fixtures.get(state)).html)
       assert.ok(
         stories.includes(
           `export const ${name} = {\n  render: () => ${html},\n  parameters: {\n    componentDocs: {\n      html: ${html},\n      react: ${JSON.stringify(shown(source))},\n    },`,
@@ -316,7 +364,7 @@ describe('component docs: Storybook', () => {
 
   it('fails naming the missing example when a state has no React example', () => {
     const partial = { ...covered, examples: new Map([['loud', 'x']]) }
-    assert.deepEqual(
+    expect(
       problems(() =>
         render(page(body), 'storybook', {
           ...partial,
@@ -327,25 +375,24 @@ describe('component docs: Storybook', () => {
           ),
         }),
       ),
-      [
-        'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
-      ],
-    )
+    ).toStrictEqual([
+      'fixtures/widget/quiet.html: no quiet.jsx React example; a folder with any React example needs one for every fixture',
+    ])
   })
 
   it('renders each story in a fullscreen layout with a 1.25rem gutter', () => {
-    const { stories } = render(page(body), 'storybook', covered)
+    const { stories } = withStories(page(body), 'storybook', covered)
     assert.ok(stories.includes("parameters: { layout: 'fullscreen' }"))
     assert.ok(stories.includes('<div style="padding: 1.25rem">'))
-    const html = [...stories.matchAll(/ {6}html: (".*"),\n/gu)].map((m) =>
-      JSON.parse(m[1]),
+    const html = [...stories.matchAll(/ {6}html: (".*"),\n/gu)].map(
+      (m) => JSON.parse(defined(m[1])) as string,
     )
     assert.ok(html.length > 0)
     for (const markup of html) assert.ok(!markup.includes('padding: 1.25rem'))
   })
 
   it('leaves stories and page without React content when the folder has no React examples', () => {
-    const { mdx, stories } = render(page(body), 'storybook', stylesOnly)
+    const { mdx, stories } = withStories(page(body), 'storybook', stylesOnly)
     assert.ok(!stories.includes('react'))
     assert.ok(!mdx.includes('<PackageNote'))
     assert.ok(!mdx.includes('R.'))
@@ -353,11 +400,11 @@ describe('component docs: Storybook', () => {
 
   // Expected output captured from the renderer at base commit 0fb5804.
   it('renders a page without React examples byte for byte as the base renderer did', () => {
-    const { mdx, stories } = render(page(body), 'storybook', {
+    const { mdx, stories } = withStories(page(body), 'storybook', {
       ...stylesOnly,
       storybookBlocks: '../.storybook/component-docs-blocks',
     })
-    assert.equal(
+    assert.strictEqual(
       mdx,
       [
         '{/* Generated by scripts/component-docs from components/widget.md. Do not edit. */}',
@@ -376,7 +423,7 @@ describe('component docs: Storybook', () => {
         '',
       ].join('\n'),
     )
-    assert.equal(
+    assert.strictEqual(
       stories,
       [
         '// Generated by scripts/component-docs from fixtures/widget/. Do not edit.',
@@ -413,7 +460,7 @@ describe('component docs: Storybook', () => {
   })
 
   it('resolves placeholders inside a React block only when the folder has React examples', () => {
-    const inReact = (inner) =>
+    const inReact = (inner: string) =>
       `# Widget\n\n<!-- package: react -->\n\n${inner}\n\n<!-- /package -->\n`
     const { mdx } = render(
       page(inReact('<!-- example: loud -->')),
@@ -459,16 +506,16 @@ describe('component docs: Storybook', () => {
 describe('component docs: Storybook sections', () => {
   it('puts each kind of page in its own section', () => {
     const body = '<!-- example: loud -->\n'
-    const titleOf = (kind) =>
+    const titleOf = (kind: string) =>
       render(
         { ...page(body), data: { name: 'Widget', kind } },
         'storybook',
         stylesOnly,
-      ).mdx.match(/<Meta title="([^"]*)"/u)[1]
-    assert.equal(titleOf('token'), 'Design tokens/Widget')
-    assert.equal(titleOf('utility'), 'Utilities/Widget')
-    assert.equal(titleOf('static'), 'Component pages/Widget')
-    assert.equal(titleOf('settings'), 'Settings/Widget')
+      ).mdx.match(/<Meta title="([^"]*)"/u)?.[1]
+    assert.strictEqual(titleOf('token'), 'Design tokens/Widget')
+    assert.strictEqual(titleOf('utility'), 'Utilities/Widget')
+    assert.strictEqual(titleOf('static'), 'Component pages/Widget')
+    assert.strictEqual(titleOf('settings'), 'Settings/Widget')
   })
 })
 
@@ -478,6 +525,7 @@ describe('component docs: settings pages', () => {
     file: 'settings-widget.md',
     markdown:
       '---\nname: Widget\nslug: settings-widget\nkind: settings\n---\n\n# Widget\n\nSee [Overview](settings.md).\n',
+    body: '# Widget\n\nSee [Overview](settings.md).\n',
     data: { name: 'Widget', kind: 'settings' },
   }
   const overview = {
@@ -490,7 +538,7 @@ describe('component docs: settings pages', () => {
 
   it('renders an MDX page with no stories file, imports or previews', () => {
     const { mdx, stories } = render(settings, 'storybook', noSources)
-    assert.equal(stories, undefined)
+    assert.strictEqual(stories, undefined)
     assert.ok(mdx.includes('<Meta title="Settings/Widget" />'))
     assert.ok(!mdx.includes('Canvas'))
     assert.ok(!mdx.includes('Stories'))
@@ -508,17 +556,19 @@ describe('component docs: settings pages', () => {
     assert.ok(storybookOnly(settings))
     assert.ok(!storybookOnly(page('Text.\n')))
     const options = { pages: [settings, overview], coverage: new Map() }
-    assert.deepEqual([...(await renderTarget('styles', options)).keys()], [])
-    assert.deepEqual([...(await renderTarget('react', options)).keys()], [])
+    expect([...(await renderTarget('styles', options)).keys()]).toStrictEqual(
+      [],
+    )
+    expect([...(await renderTarget('react', options)).keys()]).toStrictEqual([])
     const storybook = await renderTarget('storybook', options)
-    assert.deepEqual([...storybook.keys()].sort(), [
+    expect([...storybook.keys()].sort()).toStrictEqual([
       'settings-widget.mdx',
       'settings.mdx',
     ])
     assert.ok(
-      storybook
-        .get('settings-widget.mdx')
-        .includes('/docs/settings-overview--docs'),
+      defined(storybook.get('settings-widget.mdx')).includes(
+        '/docs/settings-overview--docs',
+      ),
     )
   })
 })
@@ -531,11 +581,11 @@ describe('component docs: links between pages in Storybook', () => {
   ])
 
   it('turns a title into the docs id Storybook gives it', () => {
-    assert.equal(
+    assert.strictEqual(
       storybookDocsPath('Utilities/Border'),
       '/docs/utilities-border--docs',
     )
-    assert.equal(
+    assert.strictEqual(
       storybookDocsPath('Design tokens/Color state tokens'),
       '/docs/design-tokens-color-state-tokens--docs',
     )
@@ -544,7 +594,7 @@ describe('component docs: links between pages in Storybook', () => {
   it('rewrites relative page links, with or without an anchor', () => {
     const text =
       '[a](utilities-border.md), [b](./button.md#variants), [c](tokens-color-state-tokens.md#x-y)'
-    assert.equal(
+    assert.strictEqual(
       rewritePageLinks(text, titles),
       '[a](/docs/utilities-border--docs), [b](/docs/component-pages-button--docs#variants), [c](/docs/design-tokens-color-state-tokens--docs#x-y)',
     )
@@ -558,7 +608,7 @@ describe('component docs: links between pages in Storybook', () => {
       '[a](utilities-border.md)',
       '```',
     ].join('\n')
-    assert.equal(rewritePageLinks(text, titles), text)
+    assert.strictEqual(rewritePageLinks(text, titles), text)
   })
 
   it('rewrites in the Storybook page only, and keeps .md for the styles page', () => {
@@ -575,12 +625,12 @@ describe('component docs: links between pages in Storybook', () => {
 
 describe('component docs: helpers', () => {
   it('names states and stories from file names', () => {
-    assert.equal(stateTitle('no-actions'), 'No actions')
-    assert.equal(storyName('no-actions'), 'NoActions')
+    assert.strictEqual(stateTitle('no-actions'), 'No actions')
+    assert.strictEqual(storyName('no-actions'), 'NoActions')
   })
 
   it('uses a fence longer than any backtick run in the code', () => {
-    assert.equal(fence('md', 'a ``` b\n'), '````md\na ``` b\n````')
+    assert.strictEqual(fence('md', 'a ``` b\n'), '````md\na ``` b\n````')
   })
 
   it('writes files and removes stale ones', () => {
@@ -589,8 +639,11 @@ describe('component docs: helpers', () => {
       writeFileSync(join(dir, 'old.md'), 'old')
       writeFileSync(join(dir, 'keep.txt'), 'not ours')
       writeFiles(dir, new Map([['a.md', 'A\n']]), /\.md$/u)
-      assert.equal(readFileSync(join(dir, 'a.md'), 'utf8'), 'A\n')
-      assert.equal(readFileSync(join(dir, 'keep.txt'), 'utf8'), 'not ours')
+      assert.strictEqual(readFileSync(join(dir, 'a.md'), 'utf8'), 'A\n')
+      assert.strictEqual(
+        readFileSync(join(dir, 'keep.txt'), 'utf8'),
+        'not ours',
+      )
       assert.throws(() => readFileSync(join(dir, 'old.md')))
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -631,7 +684,7 @@ describe('component docs: pre-push review fixes', () => {
   })
 
   it('gives a state that starts with a digit a valid story name', () => {
-    assert.equal(storyName('2-up'), 'State2Up')
+    assert.strictEqual(storyName('2-up'), 'State2Up')
   })
 })
 
@@ -642,20 +695,22 @@ describe('component docs: one live preview per story', () => {
       'storybook',
       covered,
     )
-    assert.equal(mdx.match(/<Canvas of=\{Stories\.Loud\}/gu).length, 1)
-    assert.equal(mdx.match(/<CodeTabs of=\{Stories\.Loud\} \/>/gu).length, 2)
+    assert.strictEqual(mdx.match(/<Canvas of=\{Stories\.Loud\}/gu)?.length, 1)
+    assert.strictEqual(
+      mdx.match(/<CodeTabs of=\{Stories\.Loud\} \/>/gu)?.length,
+      2,
+    )
   })
 })
 
 describe('component docs: story export names', () => {
   it('fails on two states that give the same story name, naming both', () => {
-    assert.deepEqual(
+    expect(
       problems(() => storyNames('widget', ['foo-1', 'foo1'])),
-      [
-        'fixtures/widget/foo-1.html and foo1.html both give the story name "Foo1"; rename one',
-      ],
-    )
-    assert.equal(
+    ).toStrictEqual([
+      'fixtures/widget/foo-1.html and foo1.html both give the story name "Foo1"; rename one',
+    ])
+    assert.strictEqual(
       problems(() => storyNames('widget', ['2-up', 'state-2-up'])).length,
       1,
     )
@@ -685,7 +740,7 @@ describe('component docs: story export names', () => {
 })
 
 describe('component docs: variants placeholder', () => {
-  const variants = [
+  const variants: [Axis] = [
     {
       axis: 'tone',
       default: 'plain',
@@ -709,7 +764,11 @@ describe('component docs: variants placeholder', () => {
     export: 'Widget',
     props: [{ name: 'label', description: 'The label | text.' }],
   }
-  const staticPage = (body, overrides = variants, react = declaration) =>
+  const staticPage = (
+    body: string,
+    overrides: unknown = variants,
+    react: unknown = declaration,
+  ) =>
     pageWith(body, {
       name: 'Widget',
       kind: 'component',
@@ -725,7 +784,7 @@ describe('component docs: variants placeholder', () => {
     '| Axis | Value | Class | React | What it is for |\n| --- | --- | --- | --- | --- |\n| tone | `plain` | none | `tone="plain"` | Most places. |\n| tone | `loud` | `w--loud` | `tone="loud"` | Shouting \\| and more. |'
   const propsSection =
     "## Props\n\n`Widget` from `@pathableai/react`.\n\n| Prop | Values | Description |\n| --- | --- | --- |\n| `label` | — | The label \\| text. |\n| `tone` | `'plain'`, `'loud'` (default `'plain'`) | The `tone` variant; see Variants. |"
-  const withValues = (values) => [{ ...variants[0], values }]
+  const withValues = (values: Array<unknown>) => [{ ...variants[0], values }]
 
   it('renders the table on the styles, react and storybook targets', () => {
     const sources = {
@@ -741,18 +800,18 @@ describe('component docs: variants placeholder', () => {
         cssFiles: ['base.css'],
       }).startsWith(expected),
     )
-    assert.equal(
+    assert.strictEqual(
       render(staticPage(`${body}\n## Guarantees\n`), 'react', sources),
       `${matterOf(withoutImplementations(staticPage(body).data))}# Widget\n\n${propsSection}\n\n## Variants\n\n${reactTable}\n\n## End\n\n## Guarantees\n\nG.\n`,
     )
     const { mdx } = render(staticPage(body), 'storybook', stylesOnly)
     assert.match(mdx, /\| tone \| `plain` \| none \| Most places\. \|/u)
-    assert.doesNotMatch(mdx, /<!-- variants -->/u)
+    assert.notMatch(mdx, /<!-- variants -->/u)
   })
 
   it('fails a value with no description', () => {
     const values = withValues([{ value: 'plain', styles: 'none' }])
-    for (const target of ['styles', 'react', 'storybook']) {
+    for (const target of ['styles', 'react', 'storybook'] as const) {
       assert.match(
         problems(() =>
           render(staticPage(body, values), target, {
@@ -852,7 +911,7 @@ describe('component docs: variants placeholder', () => {
 })
 
 describe('component docs: react declarations', () => {
-  const variants = [
+  const variants: [Axis] = [
     {
       axis: 'tone',
       default: 'plain',
@@ -877,7 +936,7 @@ describe('component docs: react declarations', () => {
     props: [{ name: 'label', description: 'The label.' }],
   }
   const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n\n## Guarantees\n'
-  const renderReact = (data, text = body) =>
+  const renderReact = (data: Record<string, unknown>, text = body) =>
     render(
       pageWith(text, {
         name: 'Widget',
@@ -890,9 +949,9 @@ describe('component docs: react declarations', () => {
       'react',
       covered,
     )
-  const failure = (data, text) =>
+  const failure = (data: Record<string, unknown>, text?: string) =>
     problems(() => renderReact(data, text)).join('\n')
-  const withBinding = (react, which = 1) => [
+  const withBinding = (react: unknown, which = 1) => [
     {
       ...variants[0],
       values: variants[0].values.map((entry, index) =>
@@ -933,18 +992,19 @@ describe('component docs: react declarations', () => {
       failure({ react: { export: 'Widget' } }),
       /react\.props must be a list/u,
     )
-    assert.deepEqual(
+    expect(
       problems(() =>
         renderReact({
           react: { export: 'Widget', props: [] },
         }),
       ),
-      [],
-    )
+    ).toStrictEqual([])
   })
 
   it('fails a prop with no name or description, and a duplicate', () => {
-    const props = (list) => ({ react: { export: 'Widget', props: list } })
+    const props = (list: unknown) => ({
+      react: { export: 'Widget', props: list },
+    })
     assert.match(
       failure(props([{ description: 'x' }])),
       /needs a non-empty "name"/u,
@@ -1014,11 +1074,11 @@ describe('component docs: react declarations', () => {
       props,
       /`Widget` from `@pathableai\/react`\.[\s\S]*\| `tone` [\s\S]*`WidgetGroup` from `@pathableai\/react`\.\n\n\| Prop \| Values \| Description \|\n\| --- \| --- \| --- \|\n\| `items` \| — \| The items\. \|/u,
     )
-    assert.equal(props.split('| `tone` ').length, 2)
+    assert.strictEqual(props.split('| `tone` ').length, 2)
   })
 
   it('fails a malformed additional export, a duplicate prop or a repeated export name', () => {
-    const additional = (list) => ({
+    const additional = (list: unknown) => ({
       react: { ...declaration, 'additional-exports': list },
     })
     assert.match(
@@ -1078,7 +1138,7 @@ describe('component docs: react declarations', () => {
       ),
       /the export "Widget" is declared twice on the page/u,
     )
-    assert.deepEqual(
+    expect(
       problems(() =>
         renderReact(
           additional([
@@ -1086,8 +1146,7 @@ describe('component docs: react declarations', () => {
           ]),
         ),
       ),
-      [],
-    )
+    ).toStrictEqual([])
   })
 
   it('leaves the styles and storybook tables without the React column', () => {
@@ -1193,7 +1252,11 @@ variants:
         styles: w--loud
 ---
 `
-  const source = (body, markdown = text, extra = {}) => ({
+  const source = (
+    body: string,
+    markdown = text,
+    extra: Record<string, unknown> = {},
+  ) => ({
     slug: 'widget',
     file: 'widget.md',
     markdown: `${markdown}${body}`,
@@ -1205,22 +1268,21 @@ variants:
     const body =
       '# Widget\n\n<!-- example: gone -->\n\n## Variants\n\n<!-- variants -->\n\n<!-- css-files -->\n'
     const line = text.split('\n').length - 1 + 3
-    assert.deepEqual(
+    expect(
       problems(() => render(source(body), 'styles', withFiles)),
-      [
-        `line ${line}: "<!-- example: gone -->" names no fixture: fixtures/widget/gone.html does not exist`,
-      ],
-    )
+    ).toStrictEqual([
+      `line ${line}: "<!-- example: gone -->" names no fixture: fixtures/widget/gone.html does not exist`,
+    ])
   })
 
   it('keeps the rest byte for byte, with a placeholder and without', () => {
     const plain = 'No placeholder.\n\n\n'
-    const utility = (markdown) =>
+    const utility = (markdown: string) =>
       markdown.replace(
         /kind: component\nimplementations:\n(?: {2}.*\n)+/u,
         'kind: utility\n',
       )
-    assert.equal(
+    assert.strictEqual(
       render(
         source(plain, utility(text), { kind: 'utility' }),
         'styles',
@@ -1239,7 +1301,7 @@ variants:
       'styles',
       withFiles,
     )
-    assert.equal(stripped, expected)
+    assert.strictEqual(stripped, expected)
     assert.ok(!stripped.includes('react'))
   })
 
@@ -1254,7 +1316,7 @@ variants:
       ),
       data: { ...withoutImplementations(withoutReact(data)), kind: 'utility' },
     }
-    assert.equal(render(none, 'styles', stylesOnly), none.markdown)
+    assert.strictEqual(render(none, 'styles', stylesOnly), none.markdown)
     const body = '# Widget\n\n## Variants\n\n<!-- variants -->\n'
     const react = render(source(`${body}\n## Guarantees\n`), 'react', {
       ...covered,
@@ -1276,7 +1338,7 @@ variants:
       '      - react:\n          prop: tone\n          value: loud\n        value: loud\n        description: Shouting.\n        styles: w--loud',
     )
     for (const markdown of [flow, first]) {
-      assert.notEqual(markdown, text)
+      assert.notStrictEqual(markdown, text)
       assert.match(
         problems(() =>
           render(
@@ -1301,19 +1363,19 @@ describe('component docs: css-files placeholder', () => {
     implementations: STATIC_PUBLIC,
     react: { export: 'Widget', props: [] },
   }
-  const staticPage = (body) => pageWith(body, data)
+  const staticPage = (body: string) => pageWith(body, data)
   const body = '# Widget\n\nIntro.\n\n<!-- css-files -->\n\n## End\n'
   const cssFiles = ['base.css', 'tag.css', 'utilities.css']
 
   it('lists one @import per file on the styles page', () => {
-    assert.equal(
+    assert.strictEqual(
       render(staticPage(body), 'styles', { ...stylesOnly, cssFiles }),
       `${matterOf(withoutImplementations(withoutReact(data)))}# Widget\n\nIntro.\n\nTo load only the CSS this component needs instead of the whole bundle, import these files in this order:\n\n\`\`\`css\n@import '@pathableai/styles/css/base.css';\n@import '@pathableai/styles/css/tag.css';\n@import '@pathableai/styles/css/utilities.css';\n\`\`\`\n\n## End\n`,
     )
   })
 
   it('renders nothing for it on the react page', () => {
-    assert.equal(
+    assert.strictEqual(
       render(
         staticPage(`${body}\n## Variants\n\nHand.\n\n## Guarantees\n`),
         'react',
@@ -1328,12 +1390,12 @@ describe('component docs: css-files placeholder', () => {
       ...stylesOnly,
       cssFiles,
     })
-    assert.doesNotMatch(mdx, /css-files|@import/u)
+    assert.notMatch(mdx, /css-files|@import/u)
   })
 
   it('does not treat it as an example', () => {
-    const { stories } = render(staticPage(body), 'storybook', stylesOnly)
-    assert.doesNotMatch(stories, /CssFiles/u)
+    const { stories } = withStories(staticPage(body), 'storybook', stylesOnly)
+    assert.notMatch(stories, /CssFiles/u)
   })
 
   it('requires exactly one on a static page', () => {
@@ -1394,7 +1456,7 @@ describe('component docs: css-files placeholder', () => {
   })
 
   it('counts as a placeholder', () => {
-    assert.equal(findPlaceholders(body).placeholders.length, 1)
+    assert.strictEqual(findPlaceholders(body).placeholders.length, 1)
   })
 
   it('takes the union of the fixtures modules in manifest order', () => {
@@ -1420,13 +1482,13 @@ describe('component docs: css-files placeholder', () => {
       ['one', { html: '<p class="pathable-b">x</p>' }],
       ['two', { html: '<p class="pathable-a">x</p>' }],
     ])
-    assert.deepEqual(cssFilesFor(pageFixtures, manifest), [
+    expect(cssFilesFor(pageFixtures, manifest)).toStrictEqual([
       'base.css',
       'a.css',
       'b.css',
       'utilities.css',
     ])
-    assert.deepEqual(cssFilesFor(new Map(), manifest), [])
+    expect(cssFilesFor(new Map(), manifest)).toStrictEqual([])
   })
 })
 
@@ -1438,7 +1500,7 @@ describe('component docs: manifest loading', () => {
         throw new Error('the manifest must not be read')
       },
     })
-    assert.deepEqual([...files.keys()], ['widget.md'])
+    expect([...files.keys()]).toStrictEqual(['widget.md'])
   })
 })
 
@@ -1492,12 +1554,9 @@ describe('component docs: consumer entry point', () => {
       '# Title\n\n{{accessibility-report}}\n',
       '# {{title}}\n\n# {{title}}\n\n{{accessibility-report}}\n',
     ]) {
-      assert.throws(
-        () => renderEntryPoint(text, 'styles', stylesFacts),
-        (error) =>
-          error instanceof ComponentDocsError &&
-          /\{\{title\}\}/u.test(error.message),
-      )
+      const rendered = () => renderEntryPoint(text, 'styles', stylesFacts)
+      assert.throws(rendered, ComponentDocsError)
+      assert.throws(rendered, /\{\{title\}\}/u)
     }
   })
 
@@ -1541,13 +1600,17 @@ describe('component docs: consumer entry point', () => {
   })
 
   describe('the react target', () => {
-    const facts = (peerDependencies) => ({ peerDependencies })
+    const facts = (peerDependencies: Record<string, string>) => ({
+      peerDependencies,
+    })
     const tokens =
       'Versions: {{react-versions}}.\n\n{{react-component-pages}}\n'
-    const reactSource = (text) =>
+    const reactSource = (text: string) =>
       `# {{title}}\n\n<!-- package: react -->\n\n${text}\n<!-- /package -->\n`
-    const render = (text, given) =>
-      renderEntryPoint(reactSource(text), 'react', given)
+    const render = (
+      text: string,
+      given: Parameters<typeof renderEntryPoint>[2],
+    ) => renderEntryPoint(reactSource(text), 'react', given)
     const peers = { react: '^19.0.0', 'react-dom': '^19.0.0' }
 
     it('keeps the react blocks, drops the styles blocks, front matter has name and description only', () => {
@@ -1559,16 +1622,21 @@ describe('component docs: consumer entry point', () => {
       assert.ok(out.includes('React only.'))
       assert.ok(out.includes('Both.'))
       assert.ok(!out.includes('Styles only'))
-      const front = out.match(/^---\n([\s\S]*?)\n---\n/u)[1]
-      assert.deepEqual(
-        front.split('\n').map((line) => line.split(':')[0]),
+      const front = defined(/^---\n([\s\S]*?)\n---\n/u.exec(out)?.[1])
+      expect(front.split('\n').map((line) => line.split(':')[0])).toStrictEqual(
         ['name', 'description'],
       )
       assert.ok(front.startsWith('name: pathable-react\n'))
     })
 
     /** The react target's file map for covered pages given as `{ slug, name, export }`. */
-    const reactFiles = (componentPages) =>
+    interface CoveredPage {
+      slug: string
+      name?: string
+      export: string
+      summary?: string
+    }
+    const reactFiles = (componentPages: ReadonlyArray<CoveredPage>) =>
       renderFiles('react', {
         pages: componentPages.map(
           ({ slug, name = slug, export: exportName, summary }) => ({
@@ -1583,13 +1651,13 @@ describe('component docs: consumer entry point', () => {
         reactSources: { 'guarantees.md': '', 'styles-page.md': '' },
         peerDependencies: peers,
       })
-    const indexOf = (componentPages) =>
-      reactFiles(componentPages).get('../component-index.md')
+    const indexOf = (componentPages: ReadonlyArray<CoveredPage>) =>
+      defined(reactFiles(componentPages).get('../component-index.md'))
     const INDEX_HEAD =
       '# Component index\n\n[Back to SKILL.md](../SKILL.md)\n\n'
 
     it('names the page on each line of an export listed for more than one page', () => {
-      assert.equal(
+      assert.strictEqual(
         indexOf([
           { slug: 'text-input', export: 'TextInput', name: 'Text input' },
           { slug: 'alert', export: 'Alert', name: 'Alert' },
@@ -1614,12 +1682,12 @@ describe('component docs: consumer entry point', () => {
       const skills = [[], many.slice(0, 1), many].map((componentPages) =>
         reactFiles(componentPages).get('../../SKILL.md'),
       )
-      assert.equal(skills[1], skills[0])
-      assert.equal(skills[2], skills[0])
+      assert.strictEqual(skills[1], skills[0])
+      assert.strictEqual(skills[2], skills[0])
       assert.ok(
-        skills[0].includes('[Component index](references/component-index.md)'),
+        skills[0]?.includes('[Component index](references/component-index.md)'),
       )
-      assert.ok(!skills[0].includes('references/components/'))
+      assert.ok(!skills[0]?.includes('references/components/'))
     })
 
     it('lists every covered page in the index, with its export and link', () => {
@@ -1660,7 +1728,7 @@ describe('component docs: consumer entry point', () => {
         ),
       )
       assert.ok(!index.includes('An action.') && !index.includes('A field.'))
-      assert.equal(
+      assert.strictEqual(
         indexOf([]),
         `${INDEX_HEAD}No component has a page in this version.\n`,
       )
@@ -1677,6 +1745,7 @@ describe('component docs: consumer entry point', () => {
         assert.throws(
           () => render(text, facts(peers)),
           ComponentDocsError,
+          undefined,
           text,
         )
       }
@@ -1726,9 +1795,9 @@ describe('component docs: React coverage and examples', () => {
       writeFileSync(join(root, 'a', 'one.html'), '<p>1</p>\n')
       writeFileSync(join(root, 'a', 'one.jsx'), '<A />\n')
       writeFileSync(join(root, 'b', 'one.html'), '<p>1</p>\n')
-      assert.deepEqual([...coverageOf(root).keys()], ['a'])
-      assert.deepEqual([...examplesOf('a', root)], [['one', '<A />\n']])
-      assert.equal(examplesOf('b', root).size, 0)
+      expect([...coverageOf(root).keys()]).toStrictEqual(['a'])
+      expect([...examplesOf('a', root)]).toStrictEqual([['one', '<A />\n']])
+      assert.strictEqual(examplesOf('b', root).size, 0)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -1741,7 +1810,7 @@ describe('component docs: shared React Guarantees block', () => {
 
   it('appears once at the end of the Guarantees section, on React only', () => {
     const react = render(page(body), 'react', covered)
-    assert.equal(react.split('### React guarantees').length, 2)
+    assert.strictEqual(react.split('### React guarantees').length, 2)
     assert.ok(
       react.includes(
         '```\n\n### React guarantees\n\nShared guarantees.\n\n- **One**: a.\n\n## The consumer owns',
@@ -1782,7 +1851,7 @@ describe('component docs: links on the React page', () => {
   const links = '[A](a.md#x), [B](./b.md), [C `x`](c.md#y)'
 
   it('keeps a link to a covered page and rewrites any other', () => {
-    assert.equal(
+    assert.strictEqual(
       rewriteReactLinks(links, new Set(['a'])),
       '[A](a.md#x), B (`@pathableai/styles/components/b.md`), C `x` (`@pathableai/styles/components/c.md#y`)',
     )
@@ -1790,7 +1859,7 @@ describe('component docs: links on the React page', () => {
 
   it('leaves fenced code and other links alone', () => {
     const text = '[x](https://e.com/a.md) [y](#top)\n\n```md\n[a](a.md)\n```'
-    assert.equal(rewriteReactLinks(text, new Set()), text)
+    assert.strictEqual(rewriteReactLinks(text, new Set()), text)
   })
 
   it('rewrites links in a rendered React page only', () => {
@@ -1818,16 +1887,17 @@ describe('component docs: every official component has a React page', () => {
   }
 
   it('fails for an uncovered static page', async () => {
-    await assert.rejects(
-      renderTarget('react', {
-        pages: [staticPage],
-        coverage: new Map(),
-      }),
-      (error) =>
-        error instanceof ComponentDocsError &&
-        /components\/widget\.md: widget\/: an official component folder needs a React example/u.test(
-          error.problems[0],
-        ),
+    const error = await renderTarget('react', {
+      pages: [staticPage],
+      coverage: new Map(),
+    }).then(
+      () => undefined,
+      (cause: unknown) => cause,
+    )
+    assert.instanceOf(error, ComponentDocsError)
+    assert.match(
+      defined(error.problems[0]),
+      /components\/widget\.md: widget\/: an official component folder needs a React example/u,
     )
   })
 
@@ -1836,29 +1906,42 @@ describe('component docs: every official component has a React page', () => {
       pages: [{ ...staticPage, data: { name: 'Widget', kind: 'utility' } }],
       coverage: new Map(),
     })
-    assert.equal(files.size, 0)
+    assert.strictEqual(files.size, 0)
   })
 })
 
 describe('component docs: command line', () => {
-  it('rejects an argument after the target', async () => {
-    await assert.rejects(runCli(['react', '--check']), /usage: cli\.mjs/u)
-  })
+  it.effect('rejects an argument after the target', () =>
+    Effect.gen(function* () {
+      const error = yield* cliFailure(['react', '--check'])
+      assert.strictEqual(error._tag, 'UsageError')
+      assert.match(error.message, /usage: cli\.mjs/u)
+    }),
+  )
 
-  it('rejects an unknown target', async () => {
-    await assert.rejects(runCli(['nope']), /usage: cli\.mjs/u)
-  })
+  it.effect('rejects an unknown target', () =>
+    Effect.gen(function* () {
+      const error = yield* cliFailure(['nope'])
+      assert.strictEqual(error._tag, 'UsageError')
+      assert.match(error.message, /usage: cli\.mjs/u)
+    }),
+  )
 
-  it('rejects a missing --out', async () => {
-    await assert.rejects(runCli(['styles']), /usage: cli\.mjs/u)
-  })
+  it.effect('rejects a missing --out', () =>
+    Effect.gen(function* () {
+      const error = yield* cliFailure(['styles'])
+      assert.strictEqual(error._tag, 'UsageError')
+      assert.match(error.message, /usage: cli\.mjs/u)
+    }),
+  )
 
-  it('rejects an extra positional after the target', async () => {
-    await assert.rejects(
-      runCli(['styles', 'extra', '--out', 'somewhere']),
-      /usage: cli\.mjs/u,
-    )
-  })
+  it.effect('rejects an extra positional after the target', () =>
+    Effect.gen(function* () {
+      const error = yield* cliFailure(['styles', 'extra', '--out', 'somewhere'])
+      assert.strictEqual(error._tag, 'UsageError')
+      assert.match(error.message, /usage: cli\.mjs/u)
+    }),
+  )
 })
 
 describe('component docs: accessibility placeholder', () => {
@@ -1904,20 +1987,20 @@ describe('component docs: accessibility placeholder', () => {
   it('renders the section after Guarantees on the styles page', () => {
     const out = render(source(body), 'styles', styles)
     assert.ok(out.includes(`- One.\n\n${section}\n\n## The consumer owns`))
-    assert.doesNotMatch(out, /accessibility:|<!-- accessibility/u)
-    assert.doesNotMatch(out, /selector|focus-order|distinct/u)
+    assert.notMatch(out, /accessibility:|<!-- accessibility/u)
+    assert.notMatch(out, /selector|focus-order|distinct/u)
   })
 
   it('renders it in the Storybook page', () => {
     const { mdx } = render(source(body), 'storybook', styles)
     assert.ok(mdx.includes('## Accessibility'))
     assert.ok(mdx.includes('Each state is shown by more than colour:'))
-    assert.doesNotMatch(mdx, /<!-- accessibility/u)
+    assert.notMatch(mdx, /<!-- accessibility/u)
   })
 
   it('renders nothing on the react page and drops the declaration', () => {
     const out = render(source(body), 'react', withFiles)
-    assert.doesNotMatch(out, /Accessibility|accessibility|Not claimed/u)
+    assert.notMatch(out, /Accessibility|accessibility|Not claimed/u)
     assert.ok(out.startsWith('---\nname: Widget\nkind: utility\n---\n'))
   })
 
@@ -1926,8 +2009,8 @@ describe('component docs: accessibility placeholder', () => {
       ['styles', styles],
       ['react', withFiles],
       ['storybook', styles],
-    ]
-    const cases = [
+    ] as const
+    const cases: ReadonlyArray<readonly [unknown, string]> = [
       [null, 'accessibility: must be a mapping with "families"'],
       [{ states: [] }, 'accessibility: missing "families"'],
       [
@@ -1957,8 +2040,8 @@ describe('component docs: accessibility placeholder', () => {
       ['styles', styles],
       ['react', withFiles],
       ['storybook', styles],
-    ]
-    const cases = [
+    ] as const
+    const cases: ReadonlyArray<readonly [unknown, string]> = [
       [
         { 'text-contrast': { cases: 'loud' } },
         'accessibility family "text-contrast": "cases" must be a non-empty list',
@@ -2011,7 +2094,7 @@ describe('component docs: accessibility placeholder', () => {
     for (const [target, sources] of [
       ['styles', styles],
       ['react', withFiles],
-    ]) {
+    ] as const) {
       assert.doesNotThrow(() =>
         render(source(body, { accessibility: { families } }), target, sources),
       )
@@ -2024,7 +2107,7 @@ describe('component docs: accessibility placeholder', () => {
     }
     const out = render(source(body, { accessibility: small }), 'styles', styles)
     assert.ok(out.includes('| Text contrast | WCAG 2.2 1.4.3 | Loud |'))
-    assert.doesNotMatch(out, /Not claimed|more than colour/u)
+    assert.notMatch(out, /Not claimed|more than colour/u)
   })
 
   it('drops the accessibility key from the front matter of every target', () => {
@@ -2080,8 +2163,8 @@ other: kept
     for (const [text, found] of [
       [none, 0],
       [two, 2],
-    ]) {
-      for (const target of ['styles', 'react', 'storybook']) {
+    ] as const) {
+      for (const target of ['styles', 'react', 'storybook'] as const) {
         assert.match(
           problems(() =>
             render(
@@ -2101,7 +2184,7 @@ other: kept
 
   it('refuses the placeholder on a page without the declaration', () => {
     const plain = { name: 'Widget', kind: 'utility' }
-    for (const target of ['styles', 'react', 'storybook']) {
+    for (const target of ['styles', 'react', 'storybook'] as const) {
       assert.match(
         problems(() =>
           render(
@@ -2167,7 +2250,7 @@ describe('component docs: interactive pages', () => {
     'Text.',
     '',
   ].join('\n')
-  const interactiveWith = (implementations) => ({
+  const interactiveWith = (implementations: Record<string, string>) => ({
     ...pageWith(interactiveBody, {
       name: 'Tabs',
       slug: 'tabs',
@@ -2209,9 +2292,9 @@ describe('component docs: interactive pages', () => {
     ['styles', ['widget.md']],
     ['react', []],
     ['storybook', []],
-  ]) {
+  ] as const) {
     it(`writes no ${target} file for an all-internal page`, () => {
-      assert.deepEqual([...renderFiles(target, options).keys()], expected)
+      expect([...renderFiles(target, options).keys()]).toStrictEqual(expected)
     })
   }
 
@@ -2225,7 +2308,7 @@ describe('component docs: interactive pages', () => {
     const index = renderIndex([token, internal])
     assert.ok(index.includes('[Colour]'))
     assert.ok(!index.includes('Tabs'))
-    assert.equal(renderIndex([token]), index)
+    assert.strictEqual(renderIndex([token]), index)
   })
 
   it('writes the styles index without the page when the entry point is rendered', async () => {
@@ -2235,7 +2318,7 @@ describe('component docs: interactive pages', () => {
       packageDir: join(import.meta.dirname, '../../packages/styles'),
     })
     assert.ok(!files.has('tabs.md'))
-    assert.ok(!files.get('index.md').includes('Tabs'))
+    assert.ok(!defined(files.get('index.md')).includes('Tabs'))
   })
 })
 
@@ -2244,7 +2327,7 @@ describe('component docs: React-only pages', () => {
     styles: { behaviour: 'interactive', visibility: 'internal' },
     react: { behaviour: 'interactive', visibility: 'public' },
   }
-  const variants = [
+  const variants: [Axis] = [
     {
       axis: 'tone',
       default: 'plain',
@@ -2304,7 +2387,7 @@ describe('component docs: React-only pages', () => {
     }),
   })
   const sources = { ...covered, behaviour }
-  const output = (page = reactOnly(), given = sources) =>
+  const output = (page = reactOnly(), given: PageSources = sources) =>
     render(page, 'react', given)
 
   it('prints no Class column in the variants table of its React page', () => {
@@ -2315,7 +2398,9 @@ describe('component docs: React-only pages', () => {
     )
     assert.ok(!output().includes('Class'))
     assert.ok(
-      !output().split('## Variants')[1].includes('pathable-internal-loud'),
+      !defined(output().split('## Variants')[1]).includes(
+        'pathable-internal-loud',
+      ),
     )
   })
 
@@ -2478,7 +2563,7 @@ describe('component docs: React-only pages', () => {
   it('shows a renamed scenario in the Behaviour section', () => {
     const renamed = {
       ...behaviour,
-      scenarios: [{ ...behaviour.scenarios[0], name: 'It expands' }],
+      scenarios: [{ ...defined(behaviour.scenarios[0]), name: 'It expands' }],
     }
     const before = output()
     const after = output(reactOnly(), { ...sources, behaviour: renamed })
@@ -2512,14 +2597,14 @@ describe('component docs: React-only pages', () => {
       packageDir: join(import.meta.dirname, '../../packages/styles'),
     })
     assert.ok(!files.has('widget.md'))
-    const index = files.get('index.md')
+    const index = defined(files.get('index.md'))
     const lines = index
       .split('\n')
       .filter((line) => line.startsWith('- Widget'))
-    assert.deepEqual(lines, [
+    expect(lines).toStrictEqual([
       '- Widget (component): A test widget. It is available only through `@pathableai/react`.',
     ])
-    assert.ok(!lines[0].includes('pathable-'))
+    assert.ok(!defined(lines[0]).includes('pathable-'))
     assert.ok(index.includes('## Available only through @pathableai/react'))
     assert.ok(
       !renderIndex([token]).includes(
@@ -2554,9 +2639,9 @@ describe('component docs: React-only pages', () => {
     const dir = mkdtempSync(join(tmpdir(), 'react-only-'))
     try {
       const page = reactOnly()
-      const feature = (scenario) =>
+      const feature = (scenario: string) =>
         `Feature: Widget\n\n  Scenario: ${scenario}\n    Given a closed widget\n    When the user activates it\n    Then it opens\n`
-      const rendered = async (scenario) => {
+      const rendered = async (scenario: string) => {
         writeFileSync(join(dir, 'widget.feature'), feature(scenario))
         const inputs = await gatherTarget('react', {
           pages: [page],
@@ -2565,11 +2650,12 @@ describe('component docs: React-only pages', () => {
           packageDir: join(import.meta.dirname, '../../packages/react'),
         })
         inputs.covered = new Set(['widget'])
-        inputs.sources.set('widget', {
-          ...inputs.sources.get('widget'),
+        const sources = new Map(defined(inputs.sources))
+        inputs.sources = sources.set('widget', {
+          ...defined(sources.get('widget')),
           ...covered,
         })
-        return renderFiles('react', inputs).get('widget.md')
+        return defined(renderFiles('react', inputs).get('widget.md'))
       }
       const before = await rendered('It opens')
       const after = await rendered('It expands')
@@ -2589,7 +2675,7 @@ describe('component docs: Storybook page of a React-only page', () => {
     react: { behaviour: 'interactive', visibility: 'public' },
     styles: { behaviour: 'interactive', visibility: 'internal' },
   }
-  const variants = [
+  const variants: [Axis] = [
     {
       axis: 'tone',
       default: 'plain',
@@ -2648,7 +2734,8 @@ describe('component docs: Storybook page of a React-only page', () => {
     behaviour,
     storybookBlocks: '../.storybook/component-docs-blocks',
   }
-  const stories = (given = sources) => render(reactOnly(), 'storybook', given)
+  const stories = (given: PageSources = sources) =>
+    withStories(reactOnly(), 'storybook', given)
 
   it('writes live TSX stories named after the examples, with only JSX in the code panel', () => {
     const { stories: text } = stories()
@@ -2660,7 +2747,7 @@ describe('component docs: Storybook page of a React-only page', () => {
       text.includes("import { createRoot, type Root } from 'react-dom/client'"),
     )
     assert.ok(text.includes('import { Button, Card } from "@pathableai/react"'))
-    assert.equal(text.match(/@pathableai\/react"/gu).length, 1)
+    assert.strictEqual(text.match(/@pathableai\/react"/gu)?.length, 1)
     assert.ok(text.includes('const roots = new Map<string, Root>()'))
     assert.ok(text.includes('roots.get(key)?.unmount()'))
     assert.ok(text.includes('roots.set(key, root)'))
@@ -2708,18 +2795,15 @@ describe('component docs: Storybook page of a React-only page', () => {
       implementations: REACT_ONLY,
       variants: unbound,
     })
-    assert.throws(
-      () => render(record, 'storybook', sources),
-      (error) =>
-        error instanceof ComponentDocsError &&
-        error.message.includes('widget') &&
-        error.message.includes('tone=loud'),
-    )
+    const rendered = () => render(record, 'storybook', sources)
+    assert.throws(rendered, ComponentDocsError)
+    assert.throws(rendered, /widget/u)
+    assert.throws(rendered, /tone=loud/u)
   })
 
   it('writes the stories file as .tsx for a React-only page and .ts for another', () => {
-    const files = (page, given) => {
-      const out = new Map()
+    const files = (page: Page, given: PageSources) => {
+      const out = new Map<string, number>()
       const inputs = {
         pages: [page],
         sources: new Map([['widget', given]]),
@@ -2733,7 +2817,7 @@ describe('component docs: Storybook page of a React-only page', () => {
       for (const [file] of renderFiles('storybook', inputs)) out.set(file, 1)
       return [...out.keys()].sort()
     }
-    assert.deepEqual(files(reactOnly(), sources), [
+    expect(files(reactOnly(), sources)).toStrictEqual([
       'widget.mdx',
       'widget.stories.tsx',
     ])
@@ -2742,7 +2826,10 @@ describe('component docs: Storybook page of a React-only page', () => {
       kind: 'component',
       implementations: STATIC_PUBLIC,
     })
-    assert.deepEqual(files(plain, covered), ['widget.mdx', 'widget.stories.ts'])
+    expect(files(plain, covered)).toStrictEqual([
+      'widget.mdx',
+      'widget.stories.ts',
+    ])
   })
 
   it('keeps the HTML and React code panels of another page', () => {
@@ -2751,7 +2838,7 @@ describe('component docs: Storybook page of a React-only page', () => {
       kind: 'component',
       implementations: STATIC_PUBLIC,
     })
-    const { stories: text } = render(plain, 'storybook', {
+    const { stories: text } = withStories(plain, 'storybook', {
       ...covered,
       storybookBlocks: '../.storybook/component-docs-blocks',
     })
@@ -2790,7 +2877,7 @@ describe('component docs: Storybook page of a React-only page', () => {
       behaviour,
     })
     assert.ok(!text.includes('pathable-internal-loud'))
-    assert.ok(!/^\s*styles:/mu.test(text.split('\n---\n')[0]))
+    assert.ok(!/^\s*styles:/mu.test(defined(text.split('\n---\n')[0])))
     assert.ok(text.startsWith('---\n'))
     assert.ok(text.includes('react:\n'))
   })
@@ -2892,7 +2979,7 @@ describe('component docs: React behaviour on a static styles page', () => {
 
   it('throws when the behaviour specification was not read', () => {
     const { behaviour: _read, ...without } = sources
-    for (const target of ['react', 'storybook']) {
+    for (const target of ['react', 'storybook'] as const) {
       assert.match(
         problems(() => render(record, target, without)).join('\n'),
         /needs its behaviour specification \(widget\.feature\)/u,

@@ -30,60 +30,83 @@
  * `components/<file>: `.
  */
 
-import { existsSync } from 'node:fs'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import process from 'node:process'
 
+import { Predicate } from 'effect'
 import ts from 'typescript'
 
 import { REACT_PACKAGE } from '@pathableai/fixtures'
-import { ComponentDocsError, isPublicIn } from '@pathableai/component-pages'
+import {
+  ComponentDocsError,
+  isPublicIn,
+  type Page,
+} from '@pathableai/component-pages'
 
-/**
- * The types entry of `@pathableai/react` as the package folder `folder`
- * resolves it (by dependency or, in the package itself, by self-reference).
- */
-export function resolveTypesEntry(folder) {
-  const { resolvedModule } = ts.resolveModuleName(
-    REACT_PACKAGE,
-    join(folder, 'package.json'),
-    {
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      module: ts.ModuleKind.ESNext,
-    },
-    ts.sys,
-  )
-  return resolvedModule?.resolvedFileName
+import { type ProjectHost, realProject } from './project.ts'
+
+export { resolveTypesEntry } from './project.ts'
+
+/** What the check reads of a source page. */
+export type PropsPage = Pick<Page, 'file' | 'slug' | 'data'>
+
+/** The arguments of the check, as the module comment describes them. */
+export interface PropsCheck {
+  readonly pages: ReadonlyArray<PropsPage>
+  readonly coverage: ReadonlyMap<string, unknown>
+  readonly entry?: string | undefined
+  readonly folder?: string | undefined
 }
 
-const list = (value) => (Array.isArray(value) ? value : [])
+/** A React declaration in front matter: its export and props. */
+interface ReactDeclaration {
+  readonly export?: unknown
+  readonly props?: unknown
+  readonly 'additional-exports'?: unknown
+}
+
+const list = (value: unknown): ReadonlyArray<unknown> =>
+  Array.isArray(value) ? value : []
+
+/** The member `key` of a front matter value, undefined unless it is an object. */
+const member = (value: unknown, key: string): unknown =>
+  Predicate.hasProperty(value, key) ? value[key] : undefined
 
 /**
  * The declared React side of an export: its name, props and bindings. Variant
  * bindings belong to the page's main export only.
  */
-function declarationOf(page, declared, withBindings) {
-  const props = list(declared.props).map((prop) => prop?.name)
-  const bindings = new Map()
-  for (const axis of withBindings ? list(page.data.variants) : []) {
-    for (const entry of list(axis?.values)) {
-      const { prop, value } = entry?.react ?? {}
+function declarationOf(
+  page: PropsPage,
+  declared: ReactDeclaration,
+  withBindings: boolean,
+) {
+  // The page schema makes each name a string.
+  const props = list(declared.props).map(
+    (prop) => member(prop, 'name') as string,
+  )
+  const bindings = new Map<string, Set<string>>()
+  for (const axis of withBindings ? list(page.data['variants']) : []) {
+    for (const entry of list(member(axis, 'values'))) {
+      const react = member(entry, 'react')
+      const prop = member(react, 'prop')
+      const value = member(react, 'value')
       if (typeof prop !== 'string' || typeof value !== 'string') continue
       if (!bindings.has(prop)) bindings.set(prop, new Set())
-      bindings.get(prop).add(value)
+      bindings.get(prop)?.add(value)
     }
   }
-  return { exportName: declared.export, props, bindings }
+  return { exportName: declared.export as string, props, bindings }
 }
 
 /**
  * The literal values of a prop's non-nullable type, and whether any
  * constituent is not a literal.
  */
-function literalValues(checker, type) {
-  const values = new Set()
+function literalValues(checker: ts.TypeChecker, type: ts.Type) {
+  const values = new Set<string>()
   let nonLiteral = false
-  const visit = (member) => {
+  const visit = (member: ts.Type) => {
     if (member.isUnion()) {
       member.types.forEach(visit)
     } else if (member.flags & ts.TypeFlags.Never) {
@@ -104,8 +127,13 @@ function literalValues(checker, type) {
  * The public props of a props type: name to { values, nonLiteral }. See the
  * header for what makes a property public.
  */
-function publicProps(checker, propsType, dir, sourceFile) {
-  const found = new Map()
+function publicProps(
+  checker: ts.TypeChecker,
+  propsType: ts.Type,
+  dir: string,
+  sourceFile: ts.SourceFile,
+) {
+  const found = new Map<string, ReturnType<typeof literalValues>>()
   const constituents = propsType.isUnion() ? propsType.types : [propsType]
   for (const constituent of constituents) {
     for (const property of checker.getPropertiesOfType(constituent)) {
@@ -120,7 +148,7 @@ function publicProps(checker, propsType, dir, sourceFile) {
       const nonNullable = checker.getNonNullableType(type)
       if (nonNullable.flags & ts.TypeFlags.Never) continue
       const entry = found.get(property.name) ?? {
-        values: new Set(),
+        values: new Set<string>(),
         nonLiteral: false,
       }
       const { values, nonLiteral } = literalValues(checker, type)
@@ -133,7 +161,12 @@ function publicProps(checker, propsType, dir, sourceFile) {
 }
 
 /** The props type of an export, or `{ problem }` saying why there is none. */
-function propsTypeOf(checker, moduleSymbol, sourceFile, exportName) {
+function propsTypeOf(
+  checker: ts.TypeChecker,
+  moduleSymbol: ts.Symbol,
+  sourceFile: ts.SourceFile,
+  exportName: string,
+): { type: ts.Type; problem?: undefined } | { problem: string } {
   const symbol = checker
     .getExportsOfModule(moduleSymbol)
     .find((candidate) => candidate.name === exportName)
@@ -164,24 +197,25 @@ function propsTypeOf(checker, moduleSymbol, sourceFile, exportName) {
 }
 
 function checkExport(
-  page,
-  declared,
-  withBindings,
-  program,
-  checker,
-  moduleSymbol,
-  entry,
+  page: PropsPage,
+  declared: ReactDeclaration,
+  withBindings: boolean,
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  moduleSymbol: ts.Symbol,
+  entry: string,
   label = 'react',
-) {
+): Array<string> {
   const { exportName, props, bindings } = declarationOf(
     page,
     declared,
     withBindings,
   )
-  const sourceFile = program.getSourceFile(entry)
+  // The program was opened for `entry`, so it holds the file.
+  const sourceFile = program.getSourceFile(entry) as ts.SourceFile
   const where = `components/${page.file}: `
   const result = propsTypeOf(checker, moduleSymbol, sourceFile, exportName)
-  if (result.problem) return [`${where}${result.problem}`]
+  if (result.problem !== undefined) return [`${where}${result.problem}`]
 
   const exported = publicProps(
     checker,
@@ -189,7 +223,7 @@ function checkExport(
     dirname(resolve(entry)),
     sourceFile,
   )
-  const problems = []
+  const problems: Array<string> = []
   for (const name of new Set([...props, ...bindings.keys()])) {
     if (!exported.has(name)) {
       problems.push(
@@ -235,18 +269,18 @@ function checkExport(
 }
 
 /** Checks the main export of a page and each of its additional exports. */
-function checkPage(page, program, checker, moduleSymbol, entry) {
+function checkPage(
+  page: PropsPage,
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  moduleSymbol: ts.Symbol,
+  entry: string,
+) {
+  // Only pages that declare `react` are checked.
+  const react = page.data['react'] as ReactDeclaration
   return [
-    checkExport(
-      page,
-      page.data.react,
-      true,
-      program,
-      checker,
-      moduleSymbol,
-      entry,
-    ),
-    ...list(page.data.react['additional-exports']).map((extra, index) =>
+    checkExport(page, react, true, program, checker, moduleSymbol, entry),
+    ...list(react['additional-exports']).map((extra, index) =>
       checkExport(
         page,
         extra ?? {},
@@ -261,39 +295,32 @@ function checkPage(page, program, checker, moduleSymbol, entry) {
   ].flat()
 }
 
-/** Throws ComponentDocsError when a covered page and the built types differ. */
-export function checkReactProps({
-  pages,
-  coverage,
-  entry,
-  folder = process.cwd(),
-}) {
+/**
+ * The check against a project: the real one for `checkReactProps`, or an
+ * in-memory one. Throws as `checkReactProps` does.
+ */
+export function checkReactPropsIn(
+  project: ProjectHost,
+  { pages, coverage, entry, folder = process.cwd() }: PropsCheck,
+): void {
   const covered = pages.filter(
     (page) =>
       isPublicIn(page, 'react') &&
-      page.data.react !== undefined &&
+      page.data['react'] !== undefined &&
       coverage.has(page.slug),
   )
   if (covered.length === 0) return
 
-  const typesEntry = entry ?? resolveTypesEntry(folder)
-  if (!typesEntry || !existsSync(typesEntry)) {
+  const typesEntry = entry ?? project.resolveTypesEntry(folder)
+  if (!typesEntry || !project.fileExists(typesEntry)) {
     throw new Error(
       `React pages declare props, but ${REACT_PACKAGE} has no built types entry to compare them with; run \`pnpm --filter @pathableai/react build\``,
     )
   }
-  const program = ts.createProgram([typesEntry], {
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ESNext,
-    jsx: ts.JsxEmit.ReactJSX,
-    skipLibCheck: true,
-    strict: true,
-    noEmit: true,
-  })
+  const program = project.openProgram(typesEntry)
   const checker = program.getTypeChecker()
   const moduleSymbol = checker.getSymbolAtLocation(
-    program.getSourceFile(typesEntry),
+    program.getSourceFile(typesEntry) as ts.SourceFile,
   )
   if (!moduleSymbol) {
     throw new Error(`${typesEntry} exports nothing`)
@@ -302,4 +329,9 @@ export function checkReactProps({
     checkPage(page, program, checker, moduleSymbol, typesEntry),
   )
   if (problems.length > 0) throw new ComponentDocsError(problems)
+}
+
+/** Throws ComponentDocsError when a covered page and the built types differ. */
+export function checkReactProps(check: PropsCheck): void {
+  checkReactPropsIn(realProject, check)
 }

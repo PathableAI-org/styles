@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict'
+import { assert, beforeAll, describe, it } from '@effect/vitest'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { before, describe, it } from 'node:test'
 
-import { renderTarget } from './write.mjs'
+import { renderTarget } from './write.ts'
 
 /**
  * The Storybook output of the real accordion page (V-010): its stories mount
@@ -13,13 +12,13 @@ import { renderTarget } from './write.mjs'
 const repoRoot = resolve(import.meta.dirname, '..', '..')
 
 describe('component docs: the real accordion page in the Storybook', () => {
-  let stories
-  let docs
+  let stories = ''
+  let docs = ''
 
-  before(async () => {
+  beforeAll(async () => {
     const files = await renderTarget('storybook')
-    stories = files.get('accordion.stories.tsx')
-    docs = files.get('accordion.mdx')
+    stories = files.get('accordion.stories.tsx') ?? ''
+    docs = files.get('accordion.mdx') ?? ''
   })
 
   const states = ['all-collapsed', 'bordered', 'default', 'multiple-open']
@@ -37,20 +36,21 @@ describe('component docs: the real accordion page in the Storybook', () => {
       /import \{ Accordion, AccordionItem \} from "@pathableai\/react"/u,
     )
     assert.match(stories, /createRoot\(container\)/u)
-    assert.equal(stories.match(/mount\(\s*"[a-z-]+",/gu)?.length, 4)
+    assert.strictEqual(stories.match(/mount\(\s*"[a-z-]+",/gu)?.length, 4)
     for (const state of states) {
       const fixture = readFileSync(
         join(repoRoot, 'fixtures', 'accordion', `${state}.jsx`),
         'utf8',
       )
-      const id = /id="(accordion-[a-z]+-eligibility)"/u.exec(fixture)[1]
+      const id = /id="(accordion-[a-z]+-eligibility)"/u.exec(fixture)?.[1]
+      assert.isDefined(id)
       assert.ok(stories.includes(`id="${id}"`), `${state} renders ${id}`)
     }
   })
 
   it("writes each example as an expression, without the fixture's leading semicolon", () => {
     assert.ok(!/mount\(\s*"[a-z-]+",\s*;/u.test(stories))
-    assert.equal(
+    assert.strictEqual(
       stories.match(/mount\(\s*"[a-z-]+",\s*<Accordion/gu)?.length,
       4,
     )
@@ -68,7 +68,7 @@ describe('component docs: the real accordion page in the Storybook', () => {
   })
 
   it('exports, for each state, the same JSX as its story renders', () => {
-    const squash = (text) => text.replace(/\s+/gu, ' ').trim()
+    const squash = (text: string) => text.replace(/\s+/gu, ' ').trim()
     for (const state of states) {
       const inline = new RegExp(
         `mount\\(\\s*"${state}",\\s*([\\s\\S]*?)\\s*\\),\\s*parameters:`,
@@ -79,7 +79,11 @@ describe('component docs: the real accordion page in the Storybook', () => {
         'mu',
       ).exec(stories)
       assert.ok(inline && exported, `${state} has both copies`)
-      assert.equal(squash(exported[1]), squash(inline[1]), state)
+      assert.strictEqual(
+        squash(exported[1] ?? ''),
+        squash(inline[1] ?? ''),
+        state,
+      )
     }
   })
 
@@ -87,11 +91,14 @@ describe('component docs: the real accordion page in the Storybook', () => {
     const panels = [
       ...stories.matchAll(/componentDocs: \{([\s\S]*?)\n {4}\}/gu),
     ]
-    assert.equal(panels.length, 4)
+    assert.strictEqual(panels.length, 4)
     for (const [, panel] of panels) {
+      assert.isDefined(panel)
       assert.match(panel, /^\s*react: "/u)
       assert.ok(!/\bhtml:/u.test(panel))
-      const code = JSON.parse(/react: ("(?:[^"\\]|\\.)*")/u.exec(panel)[1])
+      const literal = /react: ("(?:[^"\\]|\\.)*")/u.exec(panel)?.[1]
+      assert.isDefined(literal)
+      const code = JSON.parse(literal) as string
       assert.match(code, /^import \{ Accordion, AccordionItem \}/u)
       assert.ok(!code.includes('pathable-'))
       assert.ok(!/\bclass=/u.test(code))

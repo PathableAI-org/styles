@@ -1,14 +1,13 @@
-import assert from 'node:assert/strict'
+import { afterAll, assert, expect, it } from '@effect/vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { after } from 'node:test'
 
 import {
   declarationErrors,
   enrolled,
   removedDeclarations,
-} from './claims-declaration.mjs'
+} from './claims-declaration.ts'
 import { FAMILIES, REGION_WIDTHS } from '@pathableai/component-pages'
 
 const STATIC_PUBLIC = {
@@ -17,7 +16,7 @@ const STATIC_PUBLIC = {
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'claims-declaration-'))
-after(() => rmSync(scratch, { recursive: true, force: true }))
+afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
 const fixturesRoot = join(scratch, 'fixtures')
 mkdirSync(join(fixturesRoot, 'widget'), { recursive: true })
@@ -30,9 +29,40 @@ writeFileSync(
   '<div class="widget widget--checked"></div>',
 )
 
+type Item = Record<string, unknown>
+
+/** One family of a declaration, loose on purpose: tests write malformed values. */
+interface Entry {
+  cases?: unknown
+  cues?: Record<string, unknown> | undefined
+  distinct?: Array<unknown>
+  regions?: unknown
+  'not-applicable'?: unknown
+  'focus-order'?: unknown
+}
+
+type FamilyKey =
+  | 'colour-alone'
+  | 'forced-colours'
+  | 'keyboard'
+  | 'non-text-contrast'
+  | 'reflow'
+  | 'sparkle'
+  | 'text-contrast'
+  | 'text-spacing'
+
+type Change = (value: Declaration) => void
+
+interface Declaration {
+  [key: string]: unknown
+  states: [Item, ...Array<Item>]
+  regions: [Item, Item, Item, ...Array<Item>]
+  families: Record<FamilyKey, Entry>
+}
+
 /** A complete, valid declaration; `change` edits a copy of it. */
-const declaration = (change = () => {}) => {
-  const value = {
+const declaration = (change: Change = () => {}) => {
+  const value: Declaration = {
     states: [{ id: 'first-button', fixture: 'default', selector: '#first' }],
     regions: [
       { id: 'the-box', fixture: 'checked', selector: '.widget' },
@@ -41,7 +71,7 @@ const declaration = (change = () => {}) => {
     ],
     families: Object.fromEntries(
       FAMILIES.map(({ id }) => [id, { cases: ['default', 'first-button'] }]),
-    ),
+    ) as unknown as Record<FamilyKey, Entry>,
   }
   value.families.keyboard['focus-order'] = { default: ['#first', '#second'] }
   value.families['colour-alone'].cues = {
@@ -57,7 +87,7 @@ const declaration = (change = () => {}) => {
   return value
 }
 
-const page = (accessibility, kind = 'component') => ({
+const page = (accessibility: unknown, kind = 'component') => ({
   slug: 'widget',
   data: {
     kind,
@@ -65,12 +95,12 @@ const page = (accessibility, kind = 'component') => ({
     accessibility,
   },
 })
-const errorsOf = (change) =>
+const errorsOf = (change: Change) =>
   declarationErrors(page(declaration(change)), { fixturesRoot })
-const only = (errors, text) => {
-  assert.equal(errors.length, 1, errors.join('\n'))
-  assert.ok(errors[0].includes(text), errors[0])
-  assert.ok(errors[0].startsWith('widget.md: '), errors[0])
+const only = (errors: ReadonlyArray<string>, text: string) => {
+  assert.strictEqual(errors.length, 1, errors.join('\n'))
+  assert.ok(errors[0]?.includes(text), errors[0])
+  assert.ok(errors[0]?.startsWith('widget.md: '), errors[0])
 }
 
 /**
@@ -78,39 +108,36 @@ const only = (errors, text) => {
  * each family named, so those families stay covered at each region width.
  */
 const addUnscopedGroup = (
-  value,
-  families = ['colour-alone', 'forced-colours'],
+  value: Declaration,
+  families: ReadonlyArray<FamilyKey> = ['colour-alone', 'forced-colours'],
 ) => {
   value.regions.push(
     { id: 'free-a', fixture: 'default', selector: '#first' },
     { id: 'free-b', fixture: 'default', selector: '#second' },
   )
   for (const family of families) {
-    value.families[family].distinct.push(['free-a', 'free-b'])
+    value.families[family].distinct?.push(['free-a', 'free-b'])
   }
 }
 
-test('lists the twelve families, each with its criteria', () => {
-  assert.equal(FAMILIES.length, 12)
+it('lists the twelve families, each with its criteria', () => {
+  assert.strictEqual(FAMILIES.length, 12)
   for (const family of FAMILIES) {
     assert.ok(family.id && family.name && family.criteria)
-    assert.equal(family.checker, undefined)
+    assert.ok(!('checker' in family))
   }
 })
 
-test('a valid full declaration has no errors', () => {
-  assert.deepEqual(
-    errorsOf(() => {}),
-    [],
-  )
-  assert.equal(enrolled(page(declaration())), true)
+it('a valid full declaration has no errors', () => {
+  expect(errorsOf(() => {})).toStrictEqual([])
+  assert.strictEqual(enrolled(page(declaration())), true)
 })
 
-test('field-boundary: a selector around a field is accepted; anything else is an error', () => {
-  const key = (selector) => (value) => {
+it('field-boundary: a selector around a field is accepted; anything else is an error', () => {
+  const key = (selector: unknown) => (value: Declaration) => {
     value['field-boundary'] = selector
   }
-  assert.deepEqual(errorsOf(key('.wrap')), [])
+  expect(errorsOf(key('.wrap'))).toStrictEqual([])
   for (const bad of [5, '', '  ', ['.wrap']]) {
     only(errorsOf(key(bad)), '"field-boundary" must be a non-empty selector')
   }
@@ -141,23 +168,23 @@ test('field-boundary: a selector around a field is accepted; anything else is an
   )
 })
 
-test('a page without a declaration is not enrolled and has no declaration errors', () => {
+it('a page without a declaration is not enrolled and has no declaration errors', () => {
   const plain = {
     slug: 'widget',
     data: { kind: 'component', implementations: STATIC_PUBLIC },
   }
-  assert.equal(enrolled(plain), false)
-  assert.deepEqual(declarationErrors(plain, { fixturesRoot }), [])
+  assert.strictEqual(enrolled(plain), false)
+  expect(declarationErrors(plain, { fixturesRoot })).toStrictEqual([])
 })
 
-test('rejects a declaration on a page that is not a component page', () => {
+it('rejects a declaration on a page that is not a component page', () => {
   only(
     declarationErrors(page(declaration(), 'token'), { fixturesRoot }),
     'only a component page may declare accessibility claims',
   )
 })
 
-test('rejects a declaration that is not a mapping, an unknown key and missing families', () => {
+it('rejects a declaration that is not a mapping, an unknown key and missing families', () => {
   only(declarationErrors(page(['x']), { fixturesRoot }), 'must be a mapping')
   only(
     errorsOf((value) => {
@@ -167,13 +194,13 @@ test('rejects a declaration that is not a mapping, an unknown key and missing fa
   )
   only(
     errorsOf((value) => {
-      delete value.families
+      delete (value as Partial<Declaration>).families
     }),
     'missing "families"',
   )
 })
 
-test('rejects an unknown family', () => {
+it('rejects an unknown family', () => {
   only(
     errorsOf((value) => {
       value.families.sparkle = { cases: ['default'] }
@@ -182,16 +209,18 @@ test('rejects an unknown family', () => {
   )
 })
 
-test('rejects a family neither claimed nor not applicable', () => {
+it('rejects a family neither claimed nor not applicable', () => {
   only(
     errorsOf((value) => {
-      delete value.families['text-spacing']
+      delete (value.families as Partial<Declaration['families']>)[
+        'text-spacing'
+      ]
     }),
     'family "text-spacing" is neither claimed nor marked not applicable',
   )
 })
 
-test('rejects an empty or whitespace reason, and a reason with cases', () => {
+it('rejects an empty or whitespace reason, and a reason with cases', () => {
   for (const reason of ['', '   ']) {
     only(
       errorsOf((value) => {
@@ -211,7 +240,7 @@ test('rejects an empty or whitespace reason, and a reason with cases', () => {
   )
 })
 
-test('rejects reflow marked not applicable, whatever the reason', () => {
+it('rejects reflow marked not applicable, whatever the reason', () => {
   for (const reason of ['Two-dimensional content.', 'two-dimensional', 'x']) {
     only(
       errorsOf((value) => {
@@ -222,7 +251,7 @@ test('rejects reflow marked not applicable, whatever the reason', () => {
   }
 })
 
-test('rejects empty cases and a case that is neither a fixture nor a state', () => {
+it('rejects empty cases and a case that is neither a fixture nor a state', () => {
   only(
     errorsOf((value) => {
       value.families.reflow = { cases: [] }
@@ -249,11 +278,8 @@ test('rejects empty cases and a case that is neither a fixture nor a state', () 
   )
 })
 
-test('accepts a state inside a fixture and rejects zero or two matches', () => {
-  assert.deepEqual(
-    errorsOf(() => {}),
-    [],
-  )
+it('accepts a state inside a fixture and rejects zero or two matches', () => {
+  expect(errorsOf(() => {})).toStrictEqual([])
   only(
     errorsOf((value) => {
       value.states[0].selector = '.nothing'
@@ -274,7 +300,7 @@ test('accepts a state inside a fixture and rejects zero or two matches', () => {
   )
 })
 
-test('rejects a state whose fixture is missing, a bad or duplicate id, and an id equal to a fixture', () => {
+it('rejects a state whose fixture is missing, a bad or duplicate id, and an id equal to a fixture', () => {
   only(
     errorsOf((value) => {
       value.regions[0].fixture = 'ghost'
@@ -305,7 +331,7 @@ test('rejects a state whose fixture is missing, a bad or duplicate id, and an id
   )
 })
 
-test('rejects a bad focus-order', () => {
+it('rejects a bad focus-order', () => {
   only(
     errorsOf((value) => {
       value.families.keyboard['focus-order'] = { checked: ['#a'] }
@@ -332,7 +358,7 @@ test('rejects a bad focus-order', () => {
   )
 })
 
-test('rejects colour-alone without a cue for every case, with an empty cue or a cue for a non-case', () => {
+it('rejects colour-alone without a cue for every case, with an empty cue or a cue for a non-case', () => {
   only(
     errorsOf((value) => {
       delete value.families['colour-alone'].cues
@@ -341,19 +367,19 @@ test('rejects colour-alone without a cue for every case, with an empty cue or a 
   )
   only(
     errorsOf((value) => {
-      delete value.families['colour-alone'].cues['first-button']
+      delete value.families['colour-alone'].cues?.['first-button']
     }),
     'case "first-button"',
   )
   only(
     errorsOf((value) => {
-      value.families['colour-alone'].cues.default = ' '
+      value.families['colour-alone'].cues!['default'] = ' '
     }),
     'case "default"',
   )
   only(
     errorsOf((value) => {
-      value.families['colour-alone'].cues.checked = 'A tick.'
+      value.families['colour-alone'].cues!['checked'] = 'A tick.'
     }),
     'names "checked", which is not a case',
   )
@@ -365,14 +391,14 @@ test('rejects colour-alone without a cue for every case, with an empty cue or a 
   )
 })
 
-test('accepts the optional pseudo, inset and hide of a region and rejects bad values', () => {
-  const region = (extra) => (value) => {
+it('accepts the optional pseudo, inset and hide of a region and rejects bad values', () => {
+  const region = (extra: Item) => (value: Declaration) => {
     Object.assign(value.regions[0], extra)
   }
-  assert.deepEqual(errorsOf(region({ pseudo: 'before' })), [])
-  assert.deepEqual(errorsOf(region({ pseudo: 'after', inset: -2 })), [])
-  assert.deepEqual(errorsOf(region({ inset: 1.5, hide: 'image' })), [])
-  assert.deepEqual(errorsOf(region({ hide: 'element' })), [])
+  expect(errorsOf(region({ pseudo: 'before' }))).toStrictEqual([])
+  expect(errorsOf(region({ pseudo: 'after', inset: -2 }))).toStrictEqual([])
+  expect(errorsOf(region({ inset: 1.5, hide: 'image' }))).toStrictEqual([])
+  expect(errorsOf(region({ hide: 'element' }))).toStrictEqual([])
   only(
     errorsOf(region({ pseudo: 'marker' })),
     '"pseudo" must be "before" or "after"',
@@ -380,7 +406,7 @@ test('accepts the optional pseudo, inset and hide of a region and rejects bad va
   for (const inset of ['2px', null, Number.POSITIVE_INFINITY, Number.NaN]) {
     only(errorsOf(region({ inset })), '"inset" must be a finite number of px')
   }
-  assert.deepEqual(errorsOf(region({ hide: 'outline' })), [])
+  expect(errorsOf(region({ hide: 'outline' }))).toStrictEqual([])
   only(
     errorsOf(region({ hide: 'all' })),
     '"hide" must be "element", "image" or "outline"',
@@ -393,12 +419,12 @@ test('accepts the optional pseudo, inset and hide of a region and rejects bad va
   )
 })
 
-test('a family lists regions: declared, without repeats and measured', () => {
-  const regions = (list) => (value) => {
+it('a family lists regions: declared, without repeats and measured', () => {
+  const regions = (list: unknown) => (value: Declaration) => {
     value.families['non-text-contrast'].regions = list
   }
-  assert.deepEqual(errorsOf(regions(['first-region'])), [])
-  assert.deepEqual(errorsOf(regions(['first-region', 'second-region'])), [])
+  expect(errorsOf(regions(['first-region']))).toStrictEqual([])
+  expect(errorsOf(regions(['first-region', 'second-region']))).toStrictEqual([])
   for (const list of [[], 'first-region', [1]]) {
     only(
       errorsOf(regions(list)),
@@ -415,34 +441,34 @@ test('a family lists regions: declared, without repeats and measured', () => {
     '"first-button", which is not a declared region',
   )
   only(errorsOf(regions(['the-box'])), 'region "the-box" is never measured')
-  assert.deepEqual(
+  expect(
     errorsOf((value) => {
       value.families['non-text-contrast'] = {
         cases: ['checked'],
         regions: ['the-box'],
       }
     }),
-    [],
-  )
+  ).toStrictEqual([])
   only(
     errorsOf((value) => {
       value.families.reflow.regions = ['first-region']
     }),
     'unknown key "regions"',
   )
-  assert.deepEqual(
+  expect(
     errorsOf((value) => {
       value.families['forced-colours'].regions = ['first-region']
     }),
-    [],
-  )
+  ).toStrictEqual([])
 })
 
-test('distinct holds groups of at least two different declared regions', () => {
-  const distinct = (groups) => (value) => {
-    value.families['forced-colours'].distinct = groups
+it('distinct holds groups of at least two different declared regions', () => {
+  const distinct = (groups: unknown) => (value: Declaration) => {
+    value.families['forced-colours'].distinct = groups as Array<unknown>
   }
-  assert.deepEqual(errorsOf(distinct([['first-region', 'second-region']])), [])
+  expect(errorsOf(distinct([['first-region', 'second-region']]))).toStrictEqual(
+    [],
+  )
   for (const groups of [[], 'x']) {
     only(
       errorsOf(distinct(groups)),
@@ -472,15 +498,15 @@ test('distinct holds groups of at least two different declared regions', () => {
   )
 })
 
-test('a region may list the viewport widths it is drawn at', () => {
+it('a region may list the viewport widths it is drawn at', () => {
   // Unscoped regions keep every case covered at each width.
-  const widths = (list) => (value) => {
+  const widths = (list: unknown) => (value: Declaration) => {
     value.regions[1].widths = list
     addUnscopedGroup(value)
   }
-  assert.deepEqual(REGION_WIDTHS, [1280, 375])
+  expect(REGION_WIDTHS).toStrictEqual([1280, 375])
   for (const list of [[1280], [375], [1280, 375], [375, 1280]]) {
-    assert.deepEqual(errorsOf(widths(list)), [])
+    expect(errorsOf(widths(list))).toStrictEqual([])
   }
   for (const list of [[], 1280, '1280', [1280, '375'], null]) {
     only(
@@ -498,15 +524,15 @@ test('a region may list the viewport widths it is drawn at', () => {
   )
 })
 
-test('a distinct group needs a width all its regions share', () => {
+it('a distinct group needs a width all its regions share', () => {
   // Unscoped regions keep every case covered at each width.
-  const scoped = (first, second) => (value) => {
+  const scoped = (first: unknown, second: unknown) => (value: Declaration) => {
     value.regions[1].widths = first
     value.regions[2].widths = second
     addUnscopedGroup(value)
   }
-  assert.deepEqual(errorsOf(scoped([1280], [1280, 375])), [])
-  assert.deepEqual(errorsOf(scoped([1280], undefined)), [])
+  expect(errorsOf(scoped([1280], [1280, 375]))).toStrictEqual([])
+  expect(errorsOf(scoped([1280], undefined))).toStrictEqual([])
   const errors = errorsOf(scoped([1280], [375]))
   assert.ok(errors.length >= 1, 'a group sharing no width is rejected')
   for (const error of errors) {
@@ -514,17 +540,17 @@ test('a distinct group needs a width all its regions share', () => {
   }
 })
 
-test('a case needing a distinct group is covered at each region width', () => {
+it('a case needing a distinct group is covered at each region width', () => {
   const wide = ['first-region', 'second-region']
   const narrow = ['narrow-a', 'narrow-b']
-  const families = ['colour-alone', 'forced-colours']
+  const families = ['colour-alone', 'forced-colours'] as const
   // Each family is tested alone: the other one is covered at both widths, so
   // an error can only come from the family under test.
   for (const family of families) {
-    const other = families.find((id) => id !== family)
+    const other = family === 'colour-alone' ? 'forced-colours' : 'colour-alone'
     const scoped =
-      (groups, extra = () => {}) =>
-      (value) => {
+      (groups: Array<unknown>, extra: Change = () => {}) =>
+      (value: Declaration) => {
         // Colour-alone keeps only the state case, so each family has one case
         // needing coverage (forced-colours needs only its declared states).
         value.families['colour-alone'].cases = ['first-button']
@@ -554,25 +580,24 @@ test('a case needing a distinct group is covered at each region width', () => {
       errorsOf(scoped([wide])),
       `case "first-button" is not covered by any "distinct" group at 375 px`,
     )
-    assert.ok(errorsOf(scoped([wide]))[0].includes(family), family)
-    assert.deepEqual(errorsOf(scoped([wide, narrow])), [], family)
-    assert.deepEqual(
+    assert.ok(errorsOf(scoped([wide]))[0]?.includes(family), family)
+    expect(errorsOf(scoped([wide, narrow])), family).toStrictEqual([])
+    expect(
       errorsOf(
         scoped([wide], (value) => {
-          value.families[family].distinct.push(['free-c', 'free-d'])
+          value.families[family].distinct?.push(['free-c', 'free-d'])
           value.regions.push(
             { id: 'free-c', fixture: 'default', selector: '#first' },
             { id: 'free-d', fixture: 'default', selector: '#second' },
           )
         }),
       ),
-      [],
       family,
-    )
+    ).toStrictEqual([])
   }
 })
 
-test('a claimed colour-alone needs distinct groups covering every case', () => {
+it('a claimed colour-alone needs distinct groups covering every case', () => {
   only(
     errorsOf((value) => {
       delete value.families['colour-alone'].distinct
@@ -581,8 +606,8 @@ test('a claimed colour-alone needs distinct groups covering every case', () => {
   )
 })
 
-test('a distinct group must hold a region of each fixture case, and inside each state', () => {
-  const alone = (change) => (value) => {
+it('a distinct group must hold a region of each fixture case, and inside each state', () => {
+  const alone = (change: Entry) => (value: Declaration) => {
     Object.assign(value.families['colour-alone'], change)
   }
   // A region of a different fixture does not cover the default fixture.
@@ -593,7 +618,7 @@ test('a distinct group must hold a region of each fixture case, and inside each 
       distinct: [['the-box', 'first-region']],
     }),
   )
-  assert.deepEqual(errors, [])
+  expect(errors).toStrictEqual([])
   const uncovered = errorsOf((value) => {
     value.regions.push({
       id: 'other-box',
@@ -621,19 +646,18 @@ test('a distinct group must hold a region of each fixture case, and inside each 
   )
 })
 
-test('a claimed forced-colours with a declared state needs distinct covering it', () => {
+it('a claimed forced-colours with a declared state needs distinct covering it', () => {
   only(
     errorsOf((value) => {
       delete value.families['forced-colours'].distinct
     }),
     'a claimed forced-colours family with a declared state needs "distinct"',
   )
-  assert.deepEqual(
+  expect(
     errorsOf((value) => {
       value.families['forced-colours'] = { cases: ['default'] }
     }),
-    [],
-  )
+  ).toStrictEqual([])
   only(
     errorsOf((value) => {
       value.states[0].selector = '#second'
@@ -643,7 +667,7 @@ test('a claimed forced-colours with a declared state needs distinct covering it'
   )
 })
 
-test('a declared but invalid region reports only its own error', () => {
+it('a declared but invalid region reports only its own error', () => {
   only(
     errorsOf((value) => {
       value.regions[1].selector = '.nothing'
@@ -662,12 +686,13 @@ test('a declared but invalid region reports only its own error', () => {
   )
 })
 
-test('a region is measured by a whole fixture case or a state that holds it', () => {
-  const only_ = (cases, region) => (value) => {
-    value.families['non-text-contrast'] = { cases, regions: [region] }
-  }
-  assert.deepEqual(errorsOf(only_(['first-button'], 'first-region')), [])
-  assert.deepEqual(errorsOf(only_(['default'], 'second-region')), [])
+it('a region is measured by a whole fixture case or a state that holds it', () => {
+  const only_ =
+    (cases: ReadonlyArray<string>, region: string) => (value: Declaration) => {
+      value.families['non-text-contrast'] = { cases, regions: [region] }
+    }
+  expect(errorsOf(only_(['first-button'], 'first-region'))).toStrictEqual([])
+  expect(errorsOf(only_(['default'], 'second-region'))).toStrictEqual([])
   only(
     errorsOf(only_(['first-button'], 'second-region')),
     'region "second-region" is never measured',
@@ -676,7 +701,7 @@ test('a region is measured by a whole fixture case or a state that holds it', ()
 
 // --- Removed declarations -------------------------------------------------
 
-const claim = (...ids) => ({
+const claim = (...ids: ReadonlyArray<string>) => ({
   slug: 'widget',
   file: 'widget.md',
   data: {
@@ -698,23 +723,22 @@ const bare = {
   data: { kind: 'component', implementations: STATIC_PUBLIC },
 }
 
-test('a removed declaration or page is an error', () => {
+it('a removed declaration or page is an error', () => {
   only(removedDeclarations([claim('reflow')], [bare]), 'was removed')
   only(removedDeclarations([claim('reflow')], []), 'removed with the page')
 })
 
-test('a removed or turned-off family is an error', () => {
+it('a removed or turned-off family is an error', () => {
   only(
     removedDeclarations([claim('reflow', 'keyboard')], [claim('reflow')]),
     'family "keyboard"',
   )
 })
 
-test('a kept, added or never-declared claim is no error', () => {
-  assert.deepEqual(
+it('a kept, added or never-declared claim is no error', () => {
+  expect(
     removedDeclarations([claim('reflow')], [claim('reflow', 'keyboard')]),
-    [],
-  )
-  assert.deepEqual(removedDeclarations([bare], [claim('reflow')]), [])
-  assert.deepEqual(removedDeclarations([bare], []), [])
+  ).toStrictEqual([])
+  expect(removedDeclarations([bare], [claim('reflow')])).toStrictEqual([])
+  expect(removedDeclarations([bare], [])).toStrictEqual([])
 })

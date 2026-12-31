@@ -7,7 +7,7 @@
  */
 
 /** `text` as a regular expression that matches it literally. */
-export const escapeRegExp = (text) =>
+export const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/u
@@ -16,7 +16,7 @@ const MDX_MARKDOWN = /<Markdown>\{("(?:[^"\\]|\\.)*")\}<\/Markdown>/gu
 const STORY_SOURCE = /^\s*(html|react): ("(?:[^"\\]|\\.)*"),?\s*$/u
 
 /** The cells of a table row. */
-const cellsOf = (line) =>
+const cellsOf = (line: string) =>
   line
     .trim()
     .replace(/^\|/u, '')
@@ -25,9 +25,9 @@ const cellsOf = (line) =>
     .map((cell) => cell.trim())
 
 /** The Markdown of a Storybook page: the text of each `<Markdown>{"…"}</Markdown>` block. */
-const mdxMarkdown = (text) =>
+const mdxMarkdown = (text: string) =>
   [...text.matchAll(MDX_MARKDOWN)]
-    .map(([, literal]) => JSON.parse(literal))
+    .map(([, literal]) => JSON.parse(String(literal)) as string)
     .join('\n\n')
 
 /**
@@ -36,30 +36,30 @@ const mdxMarkdown = (text) =>
  * `{ panel, code }`; `panel` names it for a message. Table rows outside fences
  * are returned as `rows`.
  */
-function readOutput(text, isStories) {
-  const panels = []
-  const rows = []
+function readOutput(text: string, isStories: boolean) {
+  const panels: Array<{ panel: string; code: string }> = []
+  const rows: Array<string> = []
   if (isStories) {
     for (const line of text.split('\n')) {
       const match = STORY_SOURCE.exec(line)
       if (match) {
         panels.push({
           panel: `Storybook story ${match[1]} source`,
-          code: JSON.parse(match[2]),
+          code: JSON.parse(String(match[2])) as string,
         })
       }
     }
     return { panels, rows }
   }
-  let open
+  let open: { marker: string; panel: string; lines: Array<string> } | undefined
   for (const line of text.split('\n')) {
     const fence = FENCE.exec(line)
     if (open) {
       if (
         fence &&
-        fence[1][0] === open.marker[0] &&
-        fence[1].length >= open.marker.length &&
-        fence[2].trim() === ''
+        String(fence[1])[0] === open.marker[0] &&
+        String(fence[1]).length >= open.marker.length &&
+        String(fence[2]).trim() === ''
       ) {
         panels.push({ panel: open.panel, code: open.lines.join('\n') })
         open = undefined
@@ -67,9 +67,9 @@ function readOutput(text, isStories) {
         open.lines.push(line)
       }
     } else if (fence) {
-      const language = fence[2].trim().split(/\s+/u)[0]
+      const language = String(fence[2]).trim().split(/\s+/u)[0]
       open = {
-        marker: fence[1],
+        marker: String(fence[1]),
         panel: `${language || 'code'} code block`,
         lines: [],
       }
@@ -82,16 +82,16 @@ function readOutput(text, isStories) {
 }
 
 /** The header rows of the Markdown tables among `lines`, as cell lists. */
-function tableHeaders(lines) {
-  const headers = []
+function tableHeaders(lines: ReadonlyArray<string>) {
+  const headers: Array<Array<string>> = []
   for (let at = 0; at + 1 < lines.length; at += 1) {
     if (
-      lines[at].includes('|') &&
-      lines[at + 1].includes('|') &&
-      DELIMITER.test(lines[at + 1]) &&
-      lines[at + 1].includes('-')
+      lines[at]?.includes('|') &&
+      lines[at + 1]?.includes('|') &&
+      DELIMITER.test(String(lines[at + 1])) &&
+      lines[at + 1]?.includes('-')
     ) {
-      headers.push(cellsOf(lines[at]))
+      headers.push(cellsOf(String(lines[at])))
     }
   }
   return headers
@@ -104,16 +104,24 @@ function tableHeaders(lines) {
  * `componentDocs` source string of a Storybook story in a `.stories.ts` or `.stories.tsx` file;
  * a `.mdx` file's Markdown is the text of its `<Markdown>` blocks).
  *
- * @param {object} input
- * @param {string} input.file The output file, for the messages.
- * @param {string} input.slug The page's slug.
- * @param {string} input.text The rendered output.
- * @param {Iterable<string>} input.internalClasses The classes the styles
- *   package's internal stylesheets define.
- * @returns {string[]}
+ * @param input.file The output file, for the messages.
+ * @param input.slug The page's slug.
+ * @param input.text The rendered output.
+ * @param input.internalClasses The classes the styles package's internal
+ *   stylesheets define.
  */
-export function reactOnlyOutputProblems({ file, slug, text, internalClasses }) {
-  const problems = []
+export function reactOnlyOutputProblems({
+  file,
+  slug,
+  text,
+  internalClasses,
+}: {
+  readonly file: string
+  readonly slug: string
+  readonly text: string
+  readonly internalClasses: Iterable<string>
+}): Array<string> {
+  const problems: Array<string> = []
   const { panels, rows } = readOutput(
     file.endsWith('.mdx') ? mdxMarkdown(text) : text,
     /\.stories\.tsx?$/u.test(file),
@@ -137,16 +145,16 @@ export function reactOnlyOutputProblems({ file, slug, text, internalClasses }) {
 }
 
 /** The class names in the selectors of the rules of `css`, at-rule preludes aside. */
-export function selectorClasses(css) {
-  const classes = new Set()
+export function selectorClasses(css: string): Set<string> {
+  const classes = new Set<string>()
   const rules = css
     .replace(/\/\*[\s\S]*?\*\//gu, '')
     .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/gu, '""')
     .replace(/@[\w-]+[^;{}]*;/gu, '')
   for (const [, prelude] of rules.matchAll(/([^{}]+)\{/gu)) {
-    if (prelude.trim().startsWith('@')) continue
-    for (const [, name] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
-      classes.add(name)
+    if (String(prelude).trim().startsWith('@')) continue
+    for (const [, name] of String(prelude).matchAll(/\.(-?[_a-z][\w-]*)/giu)) {
+      classes.add(String(name))
     }
   }
   return classes
@@ -159,15 +167,16 @@ export function selectorClasses(css) {
  * references is not internal. The one computation both the guidance check and
  * the component page check use.
  *
- * @param {Iterable<[string, string]>} internalCss Each internal stylesheet's
- *   page slug and CSS text.
- * @param {Iterable<string>} publicCss The CSS text of every public stylesheet.
- * @returns {Map<string, Set<string>>}
+ * @param internalCss Each internal stylesheet's page slug and CSS text.
+ * @param publicCss The CSS text of every public stylesheet.
  */
-export function internalClassesBySlug(internalCss, publicCss) {
-  const bySlug = new Map()
+export function internalClassesBySlug(
+  internalCss: Iterable<readonly [string, string]>,
+  publicCss: Iterable<string>,
+): Map<string, Set<string>> {
+  const bySlug = new Map<string, Set<string>>()
   for (const [slug, css] of internalCss) {
-    const defined = bySlug.get(slug) ?? new Set()
+    const defined = bySlug.get(slug) ?? new Set<string>()
     for (const name of selectorClasses(css)) defined.add(name)
     bySlug.set(slug, defined)
   }
