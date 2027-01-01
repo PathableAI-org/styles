@@ -191,7 +191,8 @@ describe('component pages check', () => {
   it.effect('reports a link check that cannot finish, with no summary', () =>
     Effect.gen(function* () {
       // The link's URL starts with two backslashes and "[", which `new URL`
-      // rejects as a host.
+      // rejects as a host. That it stops the check is defect #1694; whoever
+      // fixes it finds this test another way to stop the link check.
       const link = String.raw`[x](\\\\\[)`
       const error = yield* run({
         'settings.md': settingsPage('settings', `\n${link}\n`),

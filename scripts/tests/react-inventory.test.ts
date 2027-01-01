@@ -431,7 +431,7 @@ const written = Effect.gen(function* () {
 })
 
 /** Runs the program and gives its exit and what it printed to each stream. */
-const observe = Effect.fnUntraced(function* (
+const runMain = Effect.fnUntraced(function* (
   argv: ReadonlyArray<string>,
   readme: Ref.Ref<string>,
   repository?: Parameters<typeof inMemory>[1],
@@ -441,30 +441,42 @@ const observe = Effect.fnUntraced(function* (
     Effect.exit,
   )
   return {
-    code: Exit.match(exit, {
-      onSuccess: () => 0,
-      onFailure: (cause) => Runtime.getErrorExitCode(Cause.squash(cause)) ?? 1,
-    }),
+    exit,
     stdout: yield* TestConsole.logLines,
     stderr: yield* TestConsole.errorLines,
   }
 })
 
-/** Runs the program, which must fail, and gives its failure and what it printed. */
+/** `runMain`, with the exit as the code the process would end with. */
+const observe = Effect.fnUntraced(function* (
+  argv: ReadonlyArray<string>,
+  readme: Ref.Ref<string>,
+  repository?: Parameters<typeof inMemory>[1],
+) {
+  const { exit, stdout, stderr } = yield* runMain(argv, readme, repository)
+  return {
+    code: Exit.match(exit, {
+      onSuccess: () => 0,
+      onFailure: (cause) => Runtime.getErrorExitCode(Cause.squash(cause)) ?? 1,
+    }),
+    stdout,
+    stderr,
+  }
+})
+
+/** `runMain` on a run that must fail, with its failure's tag and exit code. */
 const failureOf = Effect.fnUntraced(function* (
   argv: ReadonlyArray<string>,
   readme: Ref.Ref<string>,
   repository?: Parameters<typeof inMemory>[1],
 ) {
-  const error = yield* main(argv, root).pipe(
-    Effect.provide(inMemory(readme, repository)),
-    Effect.flip,
-  )
+  const { exit, stdout, stderr } = yield* runMain(argv, readme, repository)
+  const error = yield* Effect.flip(exit)
   return {
     tag: error._tag,
     code: Runtime.getErrorExitCode(error),
-    stdout: yield* TestConsole.logLines,
-    stderr: yield* TestConsole.errorLines,
+    stdout,
+    stderr,
   }
 })
 
