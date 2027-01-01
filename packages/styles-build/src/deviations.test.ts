@@ -164,6 +164,15 @@ describe('check-deviations', () => {
         /DEV-002: lacks the Component field/u,
       ),
     )
+
+    it.effect(`reads an entry's fields inside ${name}`, () =>
+      Effect.gen(function* () {
+        const [parsed] = yield* parse(
+          `## DEV-001: Title\n${open}\n- **Reason:** one\n  two\n${close}\n`,
+        )
+        assert.deepStrictEqual(parsed?.fields, { Reason: 'one two' })
+      }),
+    )
   }
 
   it.effect('joins the indented lines that directly follow a bullet', () =>

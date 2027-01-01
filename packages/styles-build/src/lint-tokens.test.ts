@@ -1,109 +1,14 @@
-// The token lint: on the live source of the styles package, and on test layers
-// for what it prints and fails with.
+// The token lint on test layers: what it prints and fails with. The root's
+// scripts/tests/styles-build.test.ts runs it on the live source.
 
-import { NodeServices } from '@effect/platform-node'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Path, Runtime } from 'effect'
+import { Cause, Effect, Layer, Path, Runtime } from 'effect'
 import { TestConsole } from 'effect/testing'
-import { spawnSync } from 'node:child_process'
-import { basename } from 'node:path'
-import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 
-import {
-  lintTokens,
-  listScannedFiles,
-  readDefinedTokens,
-} from './lint-tokens.ts'
+import { report } from './cli.ts'
+import { lintTokens } from './lint-tokens.ts'
 import { memoryFiles } from './memory-files.ts'
-import { stylesFolder } from './styles-folder.ts'
 import { StylesPackage } from './styles-package.ts'
-
-const live = Layer.mergeAll(
-  StylesPackage.layerTest(stylesFolder),
-  NodeServices.layer,
-)
-
-describe('lint-tokens defined token set', () => {
-  it.effect('defines exactly the declared design tokens', () =>
-    Effect.gen(function* () {
-      const definedTokens = yield* readDefinedTokens
-      const colorTokens = definedTokens.filter((token) =>
-        token.startsWith('--pathable-color-'),
-      )
-      assert.strictEqual(colorTokens.length, 17)
-      assert.deepStrictEqual(
-        definedTokens.filter((token) => !token.startsWith('--pathable-color-')),
-        [
-          '--pathable-brand-bright-blue-brooks',
-          '--pathable-brand-lived-in-lime',
-          '--pathable-brand-pathable-blue',
-          '--pathable-font-body',
-          '--pathable-font-heading',
-          '--pathable-font-weight-bold',
-          '--pathable-font-weight-normal',
-        ],
-      )
-      assert.strictEqual(definedTokens.length, 24)
-    }).pipe(Effect.provide(live)),
-  )
-
-  it.effect('defines no removed token family', () =>
-    Effect.gen(function* () {
-      const definedTokens = yield* readDefinedTokens
-      for (const prefix of [
-        '--space-',
-        '--radius-',
-        '--ui-',
-        '--pathable-space-',
-        '--pathable-font-size-',
-        '--pathable-bg-',
-        '--pathable-margin-',
-      ]) {
-        assert.deepStrictEqual(
-          definedTokens.filter((token) => token.startsWith(prefix)),
-          [],
-          `expected no defined ${prefix}* token`,
-        )
-      }
-    }).pipe(Effect.provide(live)),
-  )
-
-  it.effect('defines no --usa-* alias tokens', () =>
-    Effect.gen(function* () {
-      assert.deepStrictEqual(
-        (yield* readDefinedTokens).filter((token) =>
-          token.startsWith('--usa-'),
-        ),
-        [],
-      )
-    }).pipe(Effect.provide(live)),
-  )
-})
-
-describe('lint-tokens scanned files and entry point', () => {
-  it.effect('scans SCSS sources, and story files when src/stories exists', () =>
-    Effect.gen(function* () {
-      const { scssFiles, storyFiles } = yield* listScannedFiles
-      assert.isTrue(
-        scssFiles.some((file) => basename(file) === '_spacing.scss'),
-      )
-      // The hand-written styles stories were removed, so no story file is
-      // scanned today; the scan stays for any added back.
-      assert.deepStrictEqual(storyFiles, [])
-    }).pipe(Effect.provide(live)),
-  )
-
-  it('runs and reports when invoked as a script', () => {
-    const result = spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL('./cli.ts', import.meta.url)), 'lint-tokens'],
-      { cwd: stylesFolder, encoding: 'utf-8' },
-    )
-    assert.strictEqual(result.status, 0, result.stdout + result.stderr)
-    assert.match(result.stdout, /Defined tokens: \d+/)
-  })
-})
 
 const SEMANTIC = `$semantic-colors: (
   'text': black,
@@ -131,6 +36,8 @@ const run = (files: Record<string, string>, unreadable: Array<string> = []) =>
       Effect.as(undefined),
       Effect.catch((failure) => Effect.succeed(failure)),
     )
+    // As the bin does, so that a second print of a printed problem shows.
+    if (error) yield* report(Cause.fail(error))
     return {
       error,
       out: yield* TestConsole.logLines,

@@ -10,7 +10,9 @@ source. That package depends on this one.
 package. Arguments after the subcommand are ignored. A missing or unknown
 subcommand prints the usage on standard error and exits 1.
 
-A file that cannot be read prints one line on standard error and exits 1.
+A file that cannot be read prints one line on standard error and exits 1. The
+one exception is the token lint's search for source files, which skips a folder
+it cannot list and an entry it cannot inspect, such as a broken link.
 
 ### `lint-tokens`
 
@@ -35,5 +37,9 @@ give the USWDS version.
 
 - `pnpm --filter @pathableai/styles-build test`
 - `pnpm --filter @pathableai/styles-build typecheck`
+
+The tests here use made-up files. The repository root's
+`scripts/tests/styles-build.test.ts` runs the bin on the live source, since
+this workspace cannot declare the styles package.
 
 The styles package runs the bin as `lint:tokens` and `check:deviations`.

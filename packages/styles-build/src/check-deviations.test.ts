@@ -2,10 +2,11 @@
 
 import { assert, describe, it } from '@effect/vitest'
 import { Markdown } from '@pathableai/tooling/markdown'
-import { Effect, Layer, Path, Runtime } from 'effect'
+import { Cause, Effect, Layer, Path, Runtime } from 'effect'
 import { TestConsole } from 'effect/testing'
 
 import { checkDeviations } from './check-deviations.ts'
+import { report } from './cli.ts'
 import { memoryFiles } from './memory-files.ts'
 import { StylesPackage } from './styles-package.ts'
 
@@ -39,6 +40,8 @@ const run = (files: Record<string, string>, unreadable: Array<string> = []) =>
       Effect.as(undefined),
       Effect.catch((failure) => Effect.succeed(failure)),
     )
+    // As the bin does, so that a second print of a printed problem shows.
+    if (error) yield* report(Cause.fail(error))
     return {
       error,
       out: yield* TestConsole.logLines,

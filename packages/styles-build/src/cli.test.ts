@@ -20,10 +20,9 @@ import { fileURLToPath } from 'node:url'
 
 import { main, report } from './cli.ts'
 import { memoryFiles } from './memory-files.ts'
-import { stylesFolder } from './styles-folder.ts'
 import { StylesPackage } from './styles-package.ts'
 
-/** The services `effect/cli` asks for; the command uses none of them. */
+/** The services `effect/cli` asks for. The programs use only `Path`. */
 const terminal = Layer.mergeAll(
   Stdio.layerTest({ stdout: () => Sink.drain, stderr: () => Sink.drain }),
   Path.layer,
@@ -100,27 +99,15 @@ describe('styles-build', () => {
   }
 })
 
-const bin = (args: ReadonlyArray<string>, cwd: string) =>
-  spawnSync(
-    process.execPath,
-    [fileURLToPath(new URL('./cli.ts', import.meta.url)), ...args],
-    { cwd, encoding: 'utf8' },
-  )
-
 describe('styles-build as a process', () => {
   it('exits 1 with one line on standard error for a usage error', () => {
-    const { status, stdout, stderr } = bin(['nope'], stylesFolder)
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./cli.ts', import.meta.url)), 'nope'],
+      { encoding: 'utf8' },
+    )
     assert.strictEqual(status, 1)
     assert.strictEqual(stdout, '')
     assert.match(stderr, /^usage: styles-build [^\n]*\n$/u)
-  })
-
-  it('checks the deviations of the folder it runs in', () => {
-    const { status, stdout, stderr } = bin(['check-deviations'], stylesFolder)
-    assert.strictEqual(status, 0, stderr)
-    assert.match(
-      stdout,
-      /^check-deviations: \d+ deviation\(s\) registered and cited\n$/u,
-    )
   })
 })

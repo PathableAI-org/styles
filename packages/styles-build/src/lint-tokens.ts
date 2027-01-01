@@ -81,7 +81,7 @@ const walk = Effect.fnUntraced(function* (
 const isScss = (name: string) => name.endsWith('.scss')
 
 /** The tokens the token source files declare, sorted. */
-export const readDefinedTokens = Effect.gen(function* () {
+const readDefinedTokens = Effect.gen(function* () {
   const src = yield* sourceFolder
   const path = yield* Path.Path
   const contents = yield* Effect.forEach(TOKEN_SOURCES, (file) =>
@@ -91,10 +91,10 @@ export const readDefinedTokens = Effect.gen(function* () {
 })
 
 /**
- * The files the lint scans: every SCSS source file, and every JavaScript or
- * TypeScript file under `src/stories` (story files and their helpers).
+ * The files the lint scans: every SCSS source file, and every `.js` and
+ * `.ts` file under `src/stories` (story files and their helpers).
  */
-export const listScannedFiles = Effect.gen(function* () {
+const listScannedFiles = Effect.gen(function* () {
   const src = yield* sourceFolder
   const path = yield* Path.Path
   return {

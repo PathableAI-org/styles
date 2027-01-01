@@ -55,6 +55,7 @@
     "@pathableai/harness": "workspace:*",
     "@pathableai/react": "workspace:*",
     "@pathableai/styles": "workspace:*",
+    "@pathableai/styles-build": "workspace:*",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "eslint-plugin-import-x": "^4.19.0",

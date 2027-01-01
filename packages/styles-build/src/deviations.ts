@@ -53,10 +53,9 @@ const CITATION = /USWDS deviation (DEV-[a-z0-9]+(?:-[a-z0-9]+)*)/gu
 const SRC_PREFIX = 'packages/styles/src/'
 
 /**
- * The entries as written. The tree says which lines are top-level list items,
- * and the text comes from the lines themselves. A `## ` line starts an entry
- * in any block, a code block or comment included: read as an entry without
- * fields, it fails the check instead of hiding an entry.
+ * The entries as written. A `## ` line starts an entry and a `- **Name:**`
+ * line starts a field in any block, a code block or comment included: skipping
+ * one there would hide an entry from the check.
  */
 const writtenEntries = (text: string, tree: MarkdownTree) => {
   const lines = text.split('\n')
@@ -67,33 +66,36 @@ const writtenEntries = (text: string, tree: MarkdownTree) => {
     title: string
     fields: Record<string, string>
   }> = []
-  for (const node of tree.children) {
-    const start = indexOf(node.position?.start.offset)
-    const end = indexOf(node.position?.end.offset)
-    for (const line of lines.slice(start, end + 1)) {
+  let index = 0
+  for (const { position } of tree.children) {
+    const end = indexOf(position?.end.offset)
+    for (
+      index = Math.max(index, indexOf(position?.start.offset));
+      index <= end;
+      index++
+    ) {
+      const line = lines[index] ?? ''
       const heading = /^## (.*)$/u.exec(line)
-      if (!heading) continue
-      const [, id = '', title = ''] =
-        /^([^:]*):?\s*(.*)$/u.exec(heading[1] ?? '') ?? []
-      entries.push({ id: id.trim(), title, fields: {} })
-    }
-    const entry = entries.at(-1)
-    if (node.type !== 'list' || !entry) continue
-    for (const item of node.children) {
-      let index = indexOf(item.position?.start.offset)
-      const bullet = /^- \*\*(.+?):\*\*\s*(.*)$/u.exec(lines[index] ?? '')
-      if (!bullet) continue
-      const [, name = '', first = ''] = bullet
-      let value = first.trim()
-      // The indented lines directly after the bullet continue its value.
-      for (
-        let line = lines[++index];
-        line !== undefined && /^\s+\S/u.test(line);
-        line = lines[++index]
-      ) {
-        value = `${value} ${line.trim()}`.trim()
+      if (heading) {
+        const [, id = '', title = ''] =
+          /^([^:]*):?\s*(.*)$/u.exec(heading[1] ?? '') ?? []
+        entries.push({ id: id.trim(), title, fields: {} })
+        continue
       }
-      entry.fields[name] = value
+      const entry = entries.at(-1)
+      const bullet = /^- \*\*(.+?):\*\*\s*(.*)$/u.exec(line)
+      if (!entry || !bullet) continue
+      const [, name = '', first = ''] = bullet
+      // The indented lines directly after the bullet continue its value.
+      const rest = lines.slice(index + 1)
+      const stop = rest.findIndex((next) => !/^\s+\S/u.test(next))
+      entry.fields[name] = [
+        first,
+        ...rest.slice(0, stop < 0 ? undefined : stop),
+      ]
+        .map((part) => part.trim())
+        .join(' ')
+        .trim()
     }
   }
   return entries

@@ -25,22 +25,24 @@ import {
 import { lintTokens } from './lint-tokens.ts'
 import { FileUnreadable, StylesPackage } from './styles-package.ts'
 
-const SUBCOMMANDS = ['lint-tokens', 'check-deviations']
+const subcommands = [
+  Command.make('lint-tokens', {}, () => lintTokens),
+  Command.make('check-deviations', {}, () => checkDeviations),
+] as const
+
+const Subcommand = Schema.Literals(subcommands.map(({ name }) => name))
 
 /** The arguments name no subcommand. */
 export class UsageError extends Schema.TaggedError<UsageError>()('UsageError', {
   argv: Schema.Array(Schema.String),
 }) {
   override get message(): string {
-    return `usage: styles-build <${SUBCOMMANDS.join('|')}>; received "${this.argv.join(' ')}"`
+    return `usage: styles-build <${Subcommand.literals.join('|')}>; received "${this.argv.join(' ')}"`
   }
 }
 
 const command = Command.make('styles-build').pipe(
-  Command.withSubcommands([
-    Command.make('lint-tokens', {}, () => lintTokens),
-    Command.make('check-deviations', {}, () => checkDeviations),
-  ]),
+  Command.withSubcommands(subcommands),
 )
 
 // No built-in flags: `--help` would exit 0 without checking anything. The
@@ -56,15 +58,15 @@ const parsing = Layer.mergeAll(
  */
 export const main = (argv: ReadonlyArray<string>) => {
   const usage = new UsageError({ argv })
-  const [name] = argv
-  if (name === undefined || !SUBCOMMANDS.includes(name)) {
-    return Effect.fail(usage)
-  }
-  // The parser sees the subcommand alone: the programs ignore any other
-  // argument, so that a script's extra one never stops the check.
-  return Command.runWith(command, { version: '0.0.0', renderErrors: false })([
-    name,
-  ]).pipe(
+  const run = Command.runWith(command, {
+    version: '0.0.0',
+    renderErrors: false,
+  })
+  return Schema.decodeUnknownEffect(Subcommand)(argv[0]).pipe(
+    Effect.mapError(() => usage),
+    // The parser sees the subcommand alone: the programs ignore any other
+    // argument, so that a script's extra one never stops the check.
+    Effect.flatMap((name) => run([name])),
     Effect.catchIf(CliError.isCliError, () => Effect.fail(usage)),
     Effect.provide(parsing),
   )
