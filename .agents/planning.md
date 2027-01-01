@@ -184,8 +184,8 @@ guidance, and checks.
 
 ### No requirements
 
-This repository keeps no requirements and no operations expectations, so
-Delivery and Milestone grilling never park a decision for either. The session
+This repository keeps no requirements, of any classification, so Delivery and
+Milestone grilling never park a decision for one. The session
 settles each with the person, as the grilling skill's "Sorting and parking"
 says:
 
@@ -195,6 +195,6 @@ says:
 - How a component behaves belongs to its page in `components/`.
 - Any other decision goes to its owner in [Decisions](#decisions).
 
-It keeps no spec either, so no check is durable because it protects a spec claim
-([No spec](verification-harness.md#no-spec)). Settle durable or one-off for each
+It keeps no spec either, so no check is durable because it protects an accepted
+claim ([No spec](verification-harness.md#no-spec)). Settle durable or one-off for each
 check with the person.

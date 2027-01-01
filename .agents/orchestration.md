@@ -15,7 +15,7 @@ asks.
 
 ## Plugin version
 
-This guidance is written for `pathable-engineering` **1.18.0**. At the start of
+This guidance is written for `pathable-engineering` **2.1.0**. At the start of
 every task, right after you load the shared `orchestrate` skill, compare that
 with the version your session loaded: the `version` in
 `.claude-plugin/plugin.json`, two folders above the base directory the skill
