@@ -20,15 +20,23 @@ export const iconNames = (css: string): Array<string> => [
   ...new Set(Array.from(css.matchAll(ICON_URL), (match) => match[2] ?? '')),
 ]
 
-/** `css` with each USWDS icon URL replaced by a data URI; `read(name)` returns the icon's SVG text. */
+/**
+ * `css` with each USWDS icon URL replaced by a data URI. `read(name)` returns
+ * the icon's SVG text; an icon it has no text for keeps its URL, which
+ * `remainingUrls` then finds.
+ */
 export function inlineIcons(
   css: string,
-  read: (name: string) => string,
+  read: (name: string) => string | undefined,
 ): string {
   return css.replace(
     ICON_URL,
-    (_match, _quote, name: string) =>
-      `url("data:image/svg+xml,${encodeURIComponent(read(name).trim())}")`,
+    (match: string, _quote: string, name: string) => {
+      const svg = read(name)
+      return svg === undefined
+        ? match
+        : `url("data:image/svg+xml,${encodeURIComponent(svg.trim())}")`
+    },
   )
 }
 

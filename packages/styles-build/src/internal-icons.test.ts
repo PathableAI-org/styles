@@ -21,6 +21,14 @@ it('any other relative url is left, for the build to report', () => {
   assert.deepStrictEqual(remainingUrls(css), ['../img/other.svg'])
 })
 
+it('an icon with no text keeps its url, for the build to report', () => {
+  const css = inlineIcons(
+    'a { mask-image: url("../img/usa-icons/add.svg"); }',
+    () => undefined,
+  )
+  assert.deepStrictEqual(remainingUrls(css), ['../img/usa-icons/add.svg'])
+})
+
 describe('iconNames', () => {
   it('names each icon once', () => {
     assert.deepStrictEqual(

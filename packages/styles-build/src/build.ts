@@ -337,7 +337,7 @@ const inline = Effect.fnUntraced(function* (output: string) {
   for (const name of iconNames(source)) {
     icons.set(name, yield* readText(path.resolve(iconFolder, `${name}.svg`)))
   }
-  const css = inlineIcons(source, (name) => icons.get(name) ?? '')
+  const css = inlineIcons(source, (name) => icons.get(name))
   const urls = remainingUrls(css)
   if (urls.length > 0) {
     return yield* new RelativeUrlsLeft({ file: output, urls })

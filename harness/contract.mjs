@@ -33,9 +33,10 @@
  *
  * Classes are read by parsing each fixture: only `class` attributes of
  * elements count, not `data-class` or similar attributes, and not markup
- * inside comments. Page parsing and CSS reading are the component-page
- * check's own (packages/styles/scripts/), so the two checks read the same
- * facts.
+ * inside comments. Pages are read with `readPages` from
+ * `@pathableai/component-pages`, as the component-page check reads them, and
+ * the classes of the built CSS with `classesInCss` from
+ * `@pathableai/component-docs/css-modules`.
  */
 
 import { readFileSync } from 'node:fs'

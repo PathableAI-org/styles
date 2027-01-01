@@ -82,6 +82,17 @@ it('a class that only starts like the page slug is public', () => {
   )
 })
 
+it('every internal stylesheet may name a packed file, not only the first', () => {
+  const withUrl = (slug: string) =>
+    `.pathable-${slug} { mask-image: url("x.svg"); }\n`
+  const files = new Map([
+    ['dist/internal/a.css', withUrl('a')],
+    ['dist/internal/b.css', withUrl('b')],
+    ['dist/internal/x.svg', '<svg></svg>'],
+  ])
+  assert.deepStrictEqual(internalCssProblems(files, ['a', 'b']), [])
+})
+
 it('an internal stylesheet url that does not resolve in the package is a problem', () => {
   const css = `${internal}.pathable-accordion__button::after { mask-image: url("../../img/usa-icons/add.svg"); }\n`
   const files = packed({ 'dist/internal/accordion.css': css })

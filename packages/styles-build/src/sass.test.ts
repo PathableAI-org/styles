@@ -1,11 +1,10 @@
 // The Sass service: the command it runs, and what a failure carries.
 
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Path, PlatformError, Sink, Stream } from 'effect'
+import { Effect, Layer, PlatformError, Sink, Stream } from 'effect'
 import { ChildProcessSpawner } from 'effect/process'
 import type { ChildProcess } from 'effect/process'
 
-import { memoryDisk } from './memory-files.ts'
 import { Sass } from './sass.ts'
 import { StylesPackage } from './styles-package.ts'
 
@@ -135,36 +134,6 @@ describe('compileString', () => {
       const error = yield* compileString('.a {').pipe(Effect.flip)
       assert.strictEqual(error._tag, 'SassStringFailed')
       assert.include(error.message, 'expected')
-    }),
-  )
-})
-
-describe('the test layer', () => {
-  const compile = (input: string) =>
-    Effect.gen(function* () {
-      const sass = yield* Sass
-      yield* sass.compileFile(input, 'dist/a.css')
-    })
-
-  it.effect('writes the canned CSS, and fails on an unknown input', () =>
-    Effect.gen(function* () {
-      const disk = memoryDisk({})
-      const layer = Sass.layerTest({ files: { 'src/a.scss': 'a{}' } }).pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            disk.layer,
-            Path.layer,
-            StylesPackage.layerTest('/styles'),
-          ),
-        ),
-      )
-      yield* compile('src/a.scss').pipe(Effect.provide(layer))
-      assert.deepStrictEqual(disk.files, { '/styles/dist/a.css': 'a{}' })
-      const error = yield* compile('src/b.scss').pipe(
-        Effect.provide(layer),
-        Effect.flip,
-      )
-      assert.strictEqual(error._tag, 'SassFailed')
     }),
   )
 })

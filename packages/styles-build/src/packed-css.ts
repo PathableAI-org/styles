@@ -62,6 +62,7 @@ export function internalCssProblems(
   packedPaths: Iterable<string> = files.keys(),
 ): Array<string> {
   const problems: Array<string> = []
+  const packed = new Set(packedPaths)
   for (const slug of sources) {
     const path = `${INTERNAL_PREFIX}${slug}.css`
     const css = files.get(path)
@@ -69,7 +70,6 @@ export function internalCssProblems(
       problems.push(`the packed package lacks ${path}`)
       continue
     }
-    const packed = new Set(packedPaths)
     for (const url of relativeUrls(css)) {
       if (!packed.has(posix.join(INTERNAL_PREFIX, url))) {
         problems.push(
