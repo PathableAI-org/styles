@@ -347,7 +347,7 @@ sets; otherwise ask again.
 ### Plan approval
 
 The profile uses the plugin's
-[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/6b32784997644b3e24382a8438eb3bd702a9031c/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
+[plan-approved merging](https://github.com/PathableAI-org/agent-plugins/blob/653ea6342f29a6a8145c002e6fedd15f303a23c1/plugins/pathable-engineering/skills/orchestrate/plan-approval.md)
 with `plan-approval.mode` set to `on`. A routine (Standard or Light) pull
 request keeps the [routine approval](#approval) above, unchanged.
 
@@ -366,7 +366,7 @@ These classes are person-only: a pull request in any of them is never
 plan-approved.
 
 - The plugin's
-  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/6b32784997644b3e24382a8438eb3bd702a9031c/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
+  [person-only classes](https://github.com/PathableAI-org/agent-plugins/blob/653ea6342f29a6a8145c002e6fedd15f303a23c1/plugins/pathable-engineering/skills/orchestrate/plan-approval.md#person-only-classes),
   among them any change to a [guardrail path](#guardrail-paths), CI, hook or
   permission file, a new runtime dependency, a contract change the issue did
   not accept and a release pull request.
