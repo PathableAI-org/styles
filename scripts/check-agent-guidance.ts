@@ -92,7 +92,7 @@ class FileUnavailable extends Schema.TaggedError<FileUnavailable>()(
 }
 
 /** The shared sources cannot be read, or the generator fails on them. */
-class SourcesFailed extends Schema.TaggedError<SourcesFailed>()(
+export class SourcesFailed extends Schema.TaggedError<SourcesFailed>()(
   'SourcesFailed',
   { cause: Schema.Defect() },
 ) {

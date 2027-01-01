@@ -314,6 +314,27 @@ liveLayer(services)('react inventory', (it) => {
     }),
   )
 
+  it.effect('fails when Prettier cannot format the README', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* makeRoot
+      const readme = join(root, 'packages/react/README.md')
+      const before = yield* fs.readFileString(readme)
+      yield* write(root, '.prettierrc', '{')
+      const error = yield* main([], root).pipe(Effect.flip)
+      assert.strictEqual(error._tag, 'ReadmeFormatFailed')
+      assert.strictEqual(Runtime.getErrorExitCode(error), 1)
+      assert.deepStrictEqual(yield* TestConsole.logLines, [])
+      const stderr = yield* TestConsole.errorLines
+      assert.lengthOf(stderr, 1)
+      assert.match(
+        String(stderr[0]),
+        /^cannot format packages\/react\/README\.md: /u,
+      )
+      assert.strictEqual(yield* fs.readFileString(readme), before)
+    }),
+  )
+
   // It reads every component page and React module, so it may take longer than
   // the default limit when other checks run beside it.
   it.effect(
@@ -359,6 +380,8 @@ const inMemory = (
     modules = sources,
     pages = [boxPage],
     syntax = TypeScriptSyntax.layerTest(modules),
+    componentPages = ComponentPages.layerTest(pages),
+    fileSystem = {},
   }: {
     readonly modules?: Readonly<Record<string, string>>
     readonly pages?: ReadonlyArray<Page>
@@ -367,9 +390,11 @@ const inMemory = (
       never,
       FileSystem.FileSystem
     >
+    readonly componentPages?: Layer.Layer<ComponentPages>
+    readonly fileSystem?: Partial<FileSystem.FileSystem>
   } = {},
 ) =>
-  Layer.mergeAll(syntax, ComponentPages.layerTest(pages)).pipe(
+  Layer.mergeAll(syntax, componentPages).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         NodeServices.layer,
@@ -392,6 +417,7 @@ const inMemory = (
             path === readmeFile
               ? Ref.set(readme, text)
               : Effect.die(`unexpected write to ${path}`),
+          ...fileSystem,
         }),
       ),
     ),
@@ -423,6 +449,32 @@ const observe = Effect.fnUntraced(function* (
     stderr: yield* TestConsole.errorLines,
   }
 })
+
+/** Runs the program, which must fail, and gives its failure and what it printed. */
+const failureOf = Effect.fnUntraced(function* (
+  argv: ReadonlyArray<string>,
+  readme: Ref.Ref<string>,
+  repository?: Parameters<typeof inMemory>[1],
+) {
+  const error = yield* main(argv, root).pipe(
+    Effect.provide(inMemory(readme, repository)),
+    Effect.flip,
+  )
+  return {
+    tag: error._tag,
+    code: Runtime.getErrorExitCode(error),
+    stdout: yield* TestConsole.logLines,
+    stderr: yield* TestConsole.errorLines,
+  }
+})
+
+const denied = (method: string) =>
+  PlatformError.systemError({
+    _tag: 'PermissionDenied',
+    module: 'FileSystem',
+    method,
+    pathOrDescriptor: readmeFile,
+  })
 
 const writtenLine = 'packages/react/README.md: inventory written.'
 const currentLine = 'The React component inventory is current.'
@@ -508,6 +560,56 @@ describe('react inventory outcomes', () => {
         assert.deepStrictEqual(stdout, [])
         assert.lengthOf(stderr, 1)
         assert.include(String(stderr[0]), `cannot read ${indexFile}`)
+        assert.strictEqual(yield* Ref.get(readme), unwritten)
+      }),
+  )
+
+  it.effect('exits 1 when the component pages cannot be read', () =>
+    Effect.gen(function* () {
+      const readme = yield* Ref.make(unwritten)
+      // The folder is said to exist, and there is none on disk to read.
+      const componentPages = ComponentPages.layerNoDeps.pipe(
+        Layer.provide(
+          FileSystem.layerNoop({ exists: () => Effect.succeed(true) }),
+        ),
+      )
+      const { tag, code, stdout, stderr } = yield* failureOf([], readme, {
+        componentPages,
+      })
+      assert.strictEqual(tag, 'PagesUnreadable')
+      assert.strictEqual(code, 1)
+      assert.deepStrictEqual(stdout, [])
+      assert.lengthOf(stderr, 1)
+      assert.match(
+        String(stderr[0]),
+        /^cannot read the component pages of \/in-memory-repository: .*ENOENT/u,
+      )
+      assert.strictEqual(yield* Ref.get(readme), unwritten)
+    }),
+  )
+
+  it.effect.each([
+    { operation: 'read', method: 'readFile' },
+    { operation: 'write', method: 'writeFileString' },
+  ] as const)(
+    'exits 1 when it cannot $operation the README',
+    ({ operation, method }) =>
+      Effect.gen(function* () {
+        const readme = yield* Ref.make(unwritten)
+        const failure = denied(method)
+        assert.deepStrictEqual(
+          yield* failureOf([], readme, {
+            fileSystem: { [method]: () => Effect.fail(failure) },
+          }),
+          {
+            tag: 'ReadmeUnavailable',
+            code: 1,
+            stdout: [],
+            stderr: [
+              `cannot ${operation} packages/react/README.md: ${failure.message}`,
+            ],
+          },
+        )
         assert.strictEqual(yield* Ref.get(readme), unwritten)
       }),
   )

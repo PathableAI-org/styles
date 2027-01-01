@@ -188,6 +188,23 @@ describe('component pages check', () => {
     }),
   )
 
+  it.effect('reports a link check that cannot finish, with no summary', () =>
+    Effect.gen(function* () {
+      // The link's URL starts with two backslashes and "[", which `new URL`
+      // rejects as a host.
+      const link = String.raw`[x](\\\\\[)`
+      const error = yield* run({
+        'settings.md': settingsPage('settings', `\n${link}\n`),
+      }).pipe(Effect.flip)
+      assert.strictEqual(error._tag, 'LinkCheckFailed')
+      assert.strictEqual(Runtime.getErrorExitCode(error), 1)
+      assert.deepStrictEqual(yield* output, {
+        out: [],
+        err: ['the link check failed: Invalid URL'],
+      })
+    }),
+  )
+
   it.effect('fails on an argument without checking a page', () =>
     Effect.gen(function* () {
       const error = yield* run({}, ['extra']).pipe(Effect.flip)
