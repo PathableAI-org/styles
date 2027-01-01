@@ -1,6 +1,6 @@
 // The `styles-build` bin on the live source of `@pathableai/styles`. These
-// tests are the root's because only the root can declare both packages: the
-// styles package depends on the one with the bin.
+// tests are not in the bin's own workspace because it cannot declare the
+// styles package, which depends on it: that would be a dependency cycle.
 
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -72,16 +72,25 @@ const TOKEN_SOURCES = [
 ]
 
 describe('styles-build lint-tokens on the live source', () => {
-  // The count and the names together fix the set, so it also holds no token of
-  // a removed family and no `--usa-*` alias.
+  // The sources declare no other custom property, so a count of all of them
+  // means the lint takes each as defined. The set then holds no token of a
+  // removed family and no `--usa-*` alias.
   it.effect('defines exactly the declared design tokens', () =>
     Effect.gen(function* () {
-      const { folder, write } = yield* copyOf(TOKEN_SOURCES)
-      yield* write(
-        'probe.scss',
-        TOKENS.map((token) => `a { b: var(${token}); }\n`).join(''),
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const sources = yield* Effect.forEach(TOKEN_SOURCES, (name) =>
+        fs.readFileString(path.join(styles, 'src', name)),
       )
-      const { status, stdout, stderr } = run('lint-tokens', folder)
+      const declared = Array.from(
+        sources.join('\n').matchAll(/(--[\w-]+)\s*:/gu),
+        (match) => match[1] ?? '',
+      )
+      assert.deepStrictEqual(
+        Array.from(new Set(declared)).sort(),
+        TOKENS.toSorted(),
+      )
+      const { status, stdout, stderr } = run('lint-tokens', styles)
       assert.strictEqual(status, 0, stdout + stderr)
       assert.match(
         stdout,
@@ -104,22 +113,6 @@ describe('styles-build lint-tokens on the live source', () => {
       assert.include(stdout, 'src/_spacing.scss:1: undefined token "--planted"')
     }).pipe(Effect.provide(NodeServices.layer)),
   )
-
-  // The hand-written styles stories were removed, so the lint scans no story
-  // file today; the scan stays for any added back.
-  it.effect('finds no story file to scan', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
-      assert.isFalse(yield* fs.exists(path.join(styles, 'src', 'stories')))
-    }).pipe(Effect.provide(NodeServices.layer)),
-  )
-
-  it('passes', () => {
-    const { status, stdout, stderr } = run('lint-tokens', styles)
-    assert.strictEqual(status, 0, stdout + stderr)
-    assert.match(stdout, /Defined tokens: \d+/u)
-  })
 })
 
 describe('styles-build check-deviations on the live source', () => {
