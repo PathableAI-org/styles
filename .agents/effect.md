@@ -6,7 +6,7 @@ from the `pathable` marketplace, which this repository enables in
 [`.claude/settings.json`](../.claude/settings.json). Read those skills for
 everything else. Agents other than Claude Code can read the skills as files in
 the plugin's source,
-[`plugins/effect/skills/`](https://github.com/PathableAI-org/agent-plugins/tree/6b32784997644b3e24382a8438eb3bd702a9031c/plugins/effect/skills)
+[`plugins/effect/skills/`](https://github.com/PathableAI-org/agent-plugins/tree/653ea6342f29a6a8145c002e6fedd15f303a23c1/plugins/effect/skills)
 in the agent-plugins marketplace, at the commit the settings pin.
 
 ## Scope
