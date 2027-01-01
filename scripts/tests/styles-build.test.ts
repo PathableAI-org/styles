@@ -115,6 +115,18 @@ describe('styles-build lint-tokens on the live source', () => {
   )
 })
 
+describe('the live styles source', () => {
+  // The hand-written styles stories were removed. The lint still scans
+  // `src/stories`, for any added back.
+  it.effect('has no story file for lint-tokens to scan', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      assert.isFalse(yield* fs.exists(path.join(styles, 'src', 'stories')))
+    }).pipe(Effect.provide(NodeServices.layer)),
+  )
+})
+
 describe('styles-build check-deviations on the live source', () => {
   it('passes', () => {
     const { status, stdout, stderr } = run('check-deviations', styles)

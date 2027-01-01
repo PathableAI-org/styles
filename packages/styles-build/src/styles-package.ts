@@ -16,12 +16,20 @@ export class FileUnreadable extends Schema.TaggedError<FileUnreadable>()(
   }
 }
 
-/** The text of the file at `path`. */
+// `readFileString` drops a byte order mark, which `readText` must keep.
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true })
+
+/**
+ * The text of the file at `path`. A leading byte order mark is kept, so a
+ * manifest that starts with one is not JSON and a register's first line that
+ * starts with one is not a heading.
+ */
 export const readText = Effect.fnUntraced(function* (path: string) {
   const fs = yield* FileSystem.FileSystem
-  return yield* fs
-    .readFileString(path)
+  const bytes = yield* fs
+    .readFile(path)
     .pipe(Effect.mapError((cause) => new FileUnreadable({ path, cause })))
+  return decoder.decode(bytes)
 })
 
 /** Where the styles package is. */
