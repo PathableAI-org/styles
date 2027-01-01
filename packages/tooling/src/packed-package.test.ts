@@ -262,6 +262,34 @@ describe('PackedPackage.readManifest', () => {
     }).pipe(manifest(text)),
   )
 
+  // EF BB BF is the UTF-8 byte order mark, which JSON does not allow.
+  const marked = Uint8Array.from([
+    0xef,
+    0xbb,
+    0xbf,
+    ...new TextEncoder().encode('{"name":"a"}'),
+  ])
+
+  it.effect('fails on a package.json that starts with a byte order mark', () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(readManifest)
+      assert.strictEqual(error._tag, 'ManifestInvalidJson')
+    }).pipe(withTest({ files: { '/dest/package/package.json': marked } })),
+  )
+
+  it.effect('fails on a byte order mark in a package.json on disk', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const directory = yield* fs.makeTempDirectoryScoped()
+      yield* fs.writeFile(`${directory}/package.json`, marked)
+      const service = yield* PackedPackage
+      const error = yield* Effect.flip(
+        service.readManifest(directory, Manifest),
+      )
+      assert.strictEqual(error._tag, 'ManifestInvalidJson')
+    }).pipe(Effect.provide([PackedPackage.layer, NodeServices.layer])),
+  )
+
   it.effect('fails with a tagged error without a package.json', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(readManifest)
