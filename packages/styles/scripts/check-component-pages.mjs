@@ -135,9 +135,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import postcss from 'postcss'
 import { parse } from 'yaml'
-import selectorParser from 'postcss-selector-parser'
 
 import {
   internalClassesBySlug,
@@ -161,6 +159,7 @@ import {
   undeclaredUtilityMessage,
   utilityPatterns,
 } from '@pathableai/component-docs/utilities'
+import { readCss } from '@pathableai/styles-build/css'
 
 import {
   ComponentDocsError,
@@ -211,29 +210,6 @@ const list = (value) => (Array.isArray(value) ? value : [])
 // ---------------------------------------------------------------------------
 // Compiled CSS
 // ---------------------------------------------------------------------------
-
-/** The class names a selector list names, anywhere in it (`:is()` and `:not()` included). */
-export function classesInSelector(selector) {
-  const classes = new Set()
-  selectorParser((selectors) => {
-    selectors.walkClasses((node) => classes.add(node.value))
-  }).processSync(selector)
-  return classes
-}
-
-/**
- * Parses compiled CSS into the facts the checks use: every class that appears
- * in a rule's selector. Comments are not rules, so a class named only in a
- * comment is not found.
- */
-export function readCss(css) {
-  const classes = new Set()
-
-  postcss.parse(css).walkRules((rule) => {
-    for (const name of classesInSelector(rule.selector)) classes.add(name)
-  })
-  return { classes }
-}
 
 /** The `.css` files under `dir`, skipping the folder `skip`; none when `dir` is missing. */
 function cssFilesUnder(dir, skip) {

@@ -266,7 +266,7 @@ Internal typography custom properties are emitted in the `--pathable-font-*` nam
 
 ### Font File Distribution
 
-Font files (`.woff2`) are bundled with the `@pathableai/styles` npm package. They are automatically copied from [Fontsource](https://fontsource.org/) npm packages at build time via the `scripts/copy-fonts.mjs` script. The fonts are published in the `fonts/` directory and referenced by the compiled CSS at `../fonts/...` relative to `dist/styles.css`.
+Font files (`.woff2`) are bundled with the `@pathableai/styles` npm package. They are automatically copied from [Fontsource](https://fontsource.org/) npm packages at build time by `styles-build build`; the list of files is in `packages/styles-build/src/assets.ts`. The fonts are published in the `fonts/` directory and referenced by the compiled CSS at `../fonts/...` relative to `dist/styles.css`.
 
 Consuming projects do not need to manually place font files — they are distributed automatically with the package.
 
@@ -282,7 +282,7 @@ The utility contract is the USWDS utility classes under their USWDS names (for e
 
 ## Component Classes Usage
 
-This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/` and canonical markup in `fixtures/`. Each `.pathable-{component}` class takes the USWDS styles of the corresponding `.usa-{component}` class through SCSS `@extend`, so consumer markup needs no `.usa-*` class. After Sass, the build (`scripts/strip-usa-selectors.mjs`) removes every selector that needs a `usa-` class, so `usa-` markup gets no styles from this package, and a wrapper rule that matches only through a `usa-` class is removed with it: give such a rule a `pathable-` selector. A `:not(.usa-…)` argument becomes `:not([class~=""])`, which keeps the selector's specificity; the build fails if a kept selector's specificity would change, and `scripts/check-packed-css.mjs` fails on any `usa-` selector in the packed CSS. The component pages list the components and their elements and modifiers.
+This package provides `.pathable-{component}` component classes for the static USWDS components that have a page in `components/` and canonical markup in `fixtures/`. Each `.pathable-{component}` class takes the USWDS styles of the corresponding `.usa-{component}` class through SCSS `@extend`, so consumer markup needs no `.usa-*` class. After Sass, the build (`packages/styles-build/src/usa-selectors.ts`) removes every selector that needs a `usa-` class, so `usa-` markup gets no styles from this package, and a wrapper rule that matches only through a `usa-` class is removed with it: give such a rule a `pathable-` selector. A `:not(.usa-…)` argument becomes `:not([class~=""])`, which keeps the selector's specificity; the build fails if a kept selector's specificity would change, and `scripts/check-packed-css.mjs` fails on any `usa-` selector in the packed CSS. The component pages list the components and their elements and modifiers.
 
 ### Component Class Rules
 

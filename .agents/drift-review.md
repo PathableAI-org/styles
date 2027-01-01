@@ -42,7 +42,7 @@ the semantic layer and the default theme.
   - `packages/styles/src/index.scss`
   - `packages/styles-build/src/lint-tokens.ts`
   - `packages/styles-build/src/tokens.ts`
-  - `packages/styles/scripts/copy-fonts.mjs`
+  - `packages/styles-build/src/assets.ts`
   - `packages/styles/src/stories/brand`
 
 ### `utilities`

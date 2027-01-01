@@ -33,7 +33,6 @@ import {
   internalSlugOf,
   modifiersOf,
   packageSpecifiers,
-  readCss,
   reactOnlyBindingProblems,
   readInternalClasses,
   readInternalClassesBySlug,
@@ -44,6 +43,7 @@ import {
   resolveExport,
   wrapperComponents,
 } from './check-component-pages.mjs'
+import { readCss } from '@pathableai/styles-build/css'
 import {
   readUtilityClasses,
   undeclaredUtilityClasses,

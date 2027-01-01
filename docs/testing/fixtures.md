@@ -133,10 +133,7 @@ skip as passing. The jobs run on a pull request that changes `fixtures/**`,
 `harness/**`, `components/*.md`, `components/pages/*.md`,
 `packages/styles/scripts/check-component-pages.mjs`, `components/**/*.ts`,
 `components/package.json`, `packages/tooling/src/markdown.ts`,
-`packages/tooling/package.json`,
-`build-css-modules.mjs`, `build-css-modules.test.mjs`,
-`strip-usa-selectors.mjs`, `strip-usa-selectors.test.mjs` or
-`check-packed-css.mjs`,
+`packages/tooling/package.json`, `packages/styles-build/**`,
 `packages/styles/src/**`, `packages/styles/package.json`, `pnpm-lock.yaml`,
 `pnpm-workspace.yaml`, `patches/**`, `.github/actions/setup/**`,
 `.node-version` or the workflow itself, and on every manual run and merge-queue merge group.

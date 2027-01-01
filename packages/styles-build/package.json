@@ -3,19 +3,26 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The programs that check the source of @pathableai/styles, written on Effect v4 and run from their TypeScript source.",
+  "description": "The programs that build the CSS of @pathableai/styles and check its source, written on Effect v4 and run from their TypeScript source.",
   "bin": {
     "styles-build": "./src/cli.ts"
   },
-  "exports": {},
+  "exports": {
+    "./css": "./src/css.ts"
+  },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && effect-language-service diagnostics --project tsconfig.json --severity error,warning --strict"
+    "typecheck": "tsc -p tsconfig.json && effect-language-service diagnostics --project tsconfig.json --severity error,warning --strict",
+    "test:css-modules": "vitest run src/css-modules.test.ts src/usa-selectors.test.ts src/packed-css.test.ts src/internal-icons.test.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
+    "@pathableai/component-docs": "workspace:*",
     "@pathableai/component-pages": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "postcss": "^8.5.33",
+    "postcss-selector-parser": "^7.2.1",
+    "sass": "^2.0.0"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",
