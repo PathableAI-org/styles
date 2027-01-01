@@ -692,6 +692,20 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
         }),
     )
 
+    it.effect('reports a styles range when the packed version is null', () =>
+      Effect.gen(function* () {
+        const problems = yield* run((input) => {
+          input.styles['package.json'] = JSON.stringify({
+            version: null,
+            exports: { './components/*': './components/*' },
+          })
+        })
+        assert.deepStrictEqual(problems, [
+          'The packed React manifest names @pathableai/styles 1.2.3 in dependencies; it must name exactly the packed version null',
+        ])
+      }),
+    )
+
     it.effect('reports a packed React manifest with no styles dependency', () =>
       Effect.gen(function* () {
         const problems = yield* run((input) => {
@@ -817,7 +831,6 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
           input.styles['package.json'] = exportsOf({
             './theme': '../theme.css',
           })
-          input.react['theme.css'] = '.a{}\n'
           input.styles['../theme.css'] = '.a{}\n'
           input.react[entry] += reference('theme')
         },
@@ -897,8 +910,8 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
               SharedSources.layerTest(roots.react, {
                 coverage: input.coverage,
                 generated: generatedGuidance(),
-                pages: [],
-                fixtures: [],
+                pages: input.sources?.pages ?? [],
+                fixtures: input.sources?.fixtures ?? [],
               }),
             ),
           ),
@@ -941,6 +954,29 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
             '[agent-guidance] The packed React component pages are missing card',
           ],
         })
+      }),
+    )
+
+    it.effect('exits 1 with a problem in the source fixtures', () =>
+      Effect.gen(function* () {
+        const input = baseline()
+        input.styles['dist/internal/accordion.css'] = internalCss
+        input.sources = {
+          pages: [accordionPage, buttonPage],
+          fixtures: [
+            fixtureOf(
+              'button',
+              '<button class="pathable-accordion-internal__panel"></button>',
+            ),
+          ],
+        }
+        const { code, stdout, stderr } = yield* observe(input)
+        assert.strictEqual(code, 1)
+        assert.deepStrictEqual(stdout, [])
+        assertReports(
+          stderr.map(String),
+          /fixtures\/button\/default\.html names the internal class pathable-accordion-internal__panel/u,
+        )
       }),
     )
 

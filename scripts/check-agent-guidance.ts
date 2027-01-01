@@ -424,7 +424,7 @@ const distDirectiveProblems = Effect.fnUntraced(function* (reactRoot: string) {
 })
 
 // Lenient: a missing or null field is for the rules below to report, and
-// `exports` may hold any shape.
+// `exports` may hold any shape. Any other wrong type fails to decode.
 const Ranges = Schema.optional(
   Schema.NullOr(Schema.Record(Schema.String, Schema.String)),
 )
@@ -438,14 +438,14 @@ const ReactManifest = Schema.Struct({
 })
 
 const StylesManifest = Schema.Struct({
-  version: Schema.optional(Schema.String),
+  version: Schema.optional(Schema.NullOr(Schema.String)),
   exports: Schema.optional(Schema.Unknown),
 })
 
 /** The `@pathableai/styles` ranges the packed React manifest names, other than the exact packed version. */
 function stylesRangeProblems(
   manifest: typeof ReactManifest.Type,
-  stylesVersion: string | undefined,
+  stylesVersion: string | null | undefined,
 ) {
   const problems: Array<string> = []
   if (manifest.dependencies?.['@pathableai/styles'] === undefined) {
@@ -472,7 +472,7 @@ function stylesRangeProblems(
 const manifestProblems = Effect.fnUntraced(function* (
   reactRoot: string,
   manifest: typeof ReactManifest.Type,
-  stylesVersion: string | undefined,
+  stylesVersion: string | null | undefined,
 ) {
   const problems = stylesRangeProblems(manifest, stylesVersion)
   problems.push(...(yield* distDirectiveProblems(reactRoot)))
