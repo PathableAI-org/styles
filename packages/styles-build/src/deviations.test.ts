@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Markdown } from '@pathableai/tooling/markdown'
 import { Effect } from 'effect'
 
 import { findProblems, parseRegister } from './deviations.ts'
@@ -28,9 +27,6 @@ const entry = (
   return `## ${id}: Title\n\n${lines.join('\n')}\n`
 }
 
-const parse = (text: string) =>
-  parseRegister(text).pipe(Effect.provide(Markdown.layer))
-
 interface Options {
   readonly register?: string
   readonly scss?: Record<string, string>
@@ -40,7 +36,7 @@ const run = ({
   register = `# Intro\n\n${entry()}`,
   scss = { [PATH]: '// USWDS deviation DEV-001\n' },
 }: Options = {}) =>
-  Effect.map(parse(register), (entries) =>
+  Effect.map(parseRegister(register), (entries) =>
     findProblems({
       registers: { [registerPath('checkbox')]: entries },
       scss,
@@ -60,7 +56,7 @@ const expectProblem = (options: Options, pattern: RegExp) =>
 describe('check-deviations', () => {
   it.effect('parses entries and their fields', () =>
     Effect.gen(function* () {
-      const [parsed] = yield* parse(`# Intro\n\n${entry()}`)
+      const [parsed] = yield* parseRegister(`# Intro\n\n${entry()}`)
       assert.strictEqual(parsed?.id, 'DEV-001')
       assert.strictEqual(parsed?.fields['Claim family'], 'focus-visible')
     }),
@@ -167,7 +163,7 @@ describe('check-deviations', () => {
 
     it.effect(`reads an entry's fields inside ${name}`, () =>
       Effect.gen(function* () {
-        const [parsed] = yield* parse(
+        const [parsed] = yield* parseRegister(
           `## DEV-001: Title\n${open}\n- **Reason:** one\n  two\n${close}\n`,
         )
         assert.deepStrictEqual(parsed?.fields, { Reason: 'one two' })
@@ -177,7 +173,7 @@ describe('check-deviations', () => {
 
   it.effect('joins the indented lines that directly follow a bullet', () =>
     Effect.gen(function* () {
-      const [parsed] = yield* parse(
+      const [parsed] = yield* parseRegister(
         '## DEV-001: Title\n\n- **Reason:** one\n  two\n  - three\n\n  four\n- **Upstream:**\n  five\n',
       )
       assert.deepStrictEqual(parsed?.fields, {

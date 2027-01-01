@@ -708,9 +708,6 @@ importers:
       '@pathableai/component-pages':
         specifier: workspace:*
         version: link:../../components
-      '@pathableai/tooling':
-        specifier: workspace:*
-        version: link:../tooling
       effect:
         specifier: 'catalog:'
         version: 4.2.2

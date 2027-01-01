@@ -1,7 +1,6 @@
 // The bin: which arguments it runs, on test layers and as a process.
 
 import { assert, describe, it } from '@effect/vitest'
-import { Markdown } from '@pathableai/tooling/markdown'
 import {
   Cause,
   Effect,
@@ -58,7 +57,6 @@ const run = (argv: ReadonlyArray<string>) =>
       Layer.mergeAll(
         terminal,
         memoryFiles({}),
-        Markdown.layer,
         StylesPackage.layerTest('/styles'),
       ),
     ),

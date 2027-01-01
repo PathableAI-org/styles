@@ -1,7 +1,6 @@
 // The deviations check on test layers: what it prints and fails with.
 
 import { assert, describe, it } from '@effect/vitest'
-import { Markdown } from '@pathableai/tooling/markdown'
 import { Cause, Effect, Layer, Path, Runtime } from 'effect'
 import { TestConsole } from 'effect/testing'
 
@@ -51,7 +50,6 @@ const run = (files: Record<string, string>, unreadable: Array<string> = []) =>
     Effect.provide(
       Layer.mergeAll(
         StylesPackage.layerTest('/styles'),
-        Markdown.layer,
         memoryFiles(files, unreadable),
         Path.layer,
       ),

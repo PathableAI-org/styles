@@ -60,8 +60,8 @@ depends only on the component pages, the fixture data and the behaviour
 specification reader, a leaf that depends on no workspace. The component pages
 workspace, `@pathableai/component-pages`, depends on `@pathableai/tooling`,
 also a leaf. Both the generator and that workspace are TypeScript source.
-`@pathableai/styles-build` depends only on the component pages and the tooling,
-and `@pathableai/styles` depends on it.
+`@pathableai/styles-build` depends only on the component pages, and
+`@pathableai/styles` depends on it.
 `@pathableai/behaviour-harness` depends on `@pathableai/component-docs`
 (`markup-contract.mjs` imports `@pathableai/component-docs/css-modules`),
 which keeps the graph acyclic because the docs generator depends on no

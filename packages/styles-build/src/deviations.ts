@@ -6,7 +6,6 @@
 
 import { basename } from 'node:path'
 
-import { Markdown, type MarkdownTree } from '@pathableai/tooling/markdown'
 import { Effect, Schema } from 'effect'
 
 /** The fields every entry has, in the order their problems are reported. */
@@ -53,63 +52,47 @@ const CITATION = /USWDS deviation (DEV-[a-z0-9]+(?:-[a-z0-9]+)*)/gu
 const SRC_PREFIX = 'packages/styles/src/'
 
 /**
- * The entries as written. A `## ` line starts an entry and a `- **Name:**`
- * line starts a field in any block, a code block or comment included: skipping
- * one there would hide an entry from the check.
+ * The entries as written. The register is a line format, not parsed as
+ * Markdown: a `## ` line starts an entry and a `- **Name:**` line starts a
+ * field even in a code block or comment, so none is hidden from the check.
  */
-const writtenEntries = (text: string, tree: MarkdownTree) => {
-  const lines = text.split('\n')
-  // By offset: the parser also ends a line at a lone "\r", which `split` does not.
-  const indexOf = (offset = 0) => text.slice(0, offset).split('\n').length - 1
+const writtenEntries = (text: string) => {
   const entries: Array<{
     id: string
     title: string
     fields: Record<string, string>
   }> = []
-  let index = 0
-  for (const { position } of tree.children) {
-    const end = indexOf(position?.end.offset)
-    for (
-      index = Math.max(index, indexOf(position?.start.offset));
-      index <= end;
-      index++
-    ) {
-      const line = lines[index] ?? ''
-      const heading = /^## (.*)$/u.exec(line)
-      if (heading) {
-        const [, id = '', title = ''] =
-          /^([^:]*):?\s*(.*)$/u.exec(heading[1] ?? '') ?? []
-        entries.push({ id: id.trim(), title, fields: {} })
-        continue
-      }
-      const entry = entries.at(-1)
-      const bullet = /^- \*\*(.+?):\*\*\s*(.*)$/u.exec(line)
-      if (!entry || !bullet) continue
-      const [, name = '', first = ''] = bullet
-      // The indented lines directly after the bullet continue its value.
-      const rest = lines.slice(index + 1)
-      const stop = rest.findIndex((next) => !/^\s+\S/u.test(next))
-      entry.fields[name] = [
-        first,
-        ...rest.slice(0, stop < 0 ? undefined : stop),
-      ]
-        .map((part) => part.trim())
-        .join(' ')
-        .trim()
+  let field: string | undefined
+  for (const line of text.split('\n')) {
+    const heading = /^## (.*)$/u.exec(line)
+    if (heading) {
+      const [, id = '', title = ''] =
+        /^([^:]*):?\s*(.*)$/u.exec(heading[1] ?? '') ?? []
+      entries.push({ id: id.trim(), title, fields: {} })
+      field = undefined
+      continue
+    }
+    const entry = entries.at(-1)
+    if (!entry) continue
+    const bullet = /^- \*\*(.+?):\*\*\s*(.*)$/u.exec(line)
+    if (bullet) {
+      const [, name = '', value = ''] = bullet
+      field = name
+      entry.fields[name] = value.trim()
+    } else if (field !== undefined && /^\s+\S/u.test(line)) {
+      // An indented line directly after a field continues its value.
+      entry.fields[field] = `${entry.fields[field] ?? ''} ${line.trim()}`.trim()
+    } else {
+      field = undefined
     }
   }
   return entries
 }
 
 /** The entries of the register `text`: id, title and the fields by name. */
-export const parseRegister = Effect.fn('parseRegister')(function* (
-  text: string,
-) {
-  const markdown = yield* Markdown
-  const tree = yield* markdown.parseTree(text, { frontMatter: false })
+export const parseRegister = (text: string) =>
   // The entries are built here from strings, so a decoding failure is a bug.
-  return yield* Effect.orDie(decodeEntries(writtenEntries(text, tree)))
-})
+  Effect.orDie(decodeEntries(writtenEntries(text)))
 
 /** The ids cited in one file's text. */
 function citedIds(text: string): Array<string> {

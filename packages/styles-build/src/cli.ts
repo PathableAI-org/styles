@@ -13,7 +13,6 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { NodeRuntime, NodeServices } from '@effect/platform-node'
-import { Markdown } from '@pathableai/tooling/markdown'
 import { Cause, Console, Effect, Layer, Logger, Runtime, Schema } from 'effect'
 import { CliConfig, CliError, CliOutput, Command } from 'effect/cli'
 
@@ -73,11 +72,7 @@ export const main = (argv: ReadonlyArray<string>) => {
 }
 
 /** The services of `main` as run from the command line. */
-export const layer = Layer.mergeAll(
-  StylesPackage.layer,
-  Markdown.layer,
-  NodeServices.layer,
-)
+export const layer = Layer.mergeAll(StylesPackage.layer, NodeServices.layer)
 
 const isExpected = Schema.is(
   Schema.Union([UsageError, FileUnreadable, ManifestInvalid, NoRegisterFile]),

@@ -15,7 +15,6 @@
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@pathableai/component-pages": "workspace:*",
-    "@pathableai/tooling": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
