@@ -8,7 +8,15 @@ import {
   PackCommandError,
   PackedPackage,
 } from '@pathableai/tooling/packed-package'
-import { Cause, Effect, Exit, FileSystem, Layer, Runtime } from 'effect'
+import {
+  Cause,
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  PlatformError,
+  Runtime,
+} from 'effect'
 import { TestConsole } from 'effect/testing'
 
 import {
@@ -17,6 +25,7 @@ import {
   main,
   type PackedGuidance,
   SharedSources,
+  SourcesFailed,
 } from './check-agent-guidance.ts'
 
 const skill = [
@@ -885,15 +894,23 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
       }),
     )
 
+    /** What makes a dependency of the program fail. */
+    interface Failures {
+      readonly packFailure?: PackCommandError
+      readonly readFailure?: SourcesFailed
+      readonly fileSystem?: Partial<FileSystem.FileSystem>
+    }
+
     /**
      * Runs the program over the two packages of `input`, standing them in for what
-     * `pnpm pack` and extraction would give, and returns its exit code and what it
+     * `pnpm pack` and extraction would give, and returns its exit and what it
      * printed to each stream.
      */
-    const observe = Effect.fnUntraced(function* (
+    const runProgram = Effect.fnUntraced(function* (
       input: Input,
-      { packFailure }: { readonly packFailure?: PackCommandError } = {},
+      { packFailure, readFailure, fileSystem }: Failures = {},
     ) {
+      const fs = yield* FileSystem.FileSystem
       const roots = yield* writePackages(input)
       const packedPackage = Layer.effect(
         PackedPackage,
@@ -921,26 +938,51 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
                 'ls-files -- packages/react/agent-guidance/ packages/styles/components/':
                   input.tracked.map((path) => `${path}\n`).join(''),
               }),
-              SharedSources.layerTest(roots.react, {
-                coverage: input.coverage,
-                generated: generatedGuidance(),
-                pages: input.sources?.pages ?? [],
-                fixtures: input.sources?.fixtures ?? [],
-              }),
+              readFailure
+                ? Layer.succeed(
+                    SharedSources,
+                    SharedSources.of({
+                      reactPackageRoot: Effect.succeed(roots.react),
+                      read: Effect.fail(readFailure),
+                    }),
+                  )
+                : SharedSources.layerTest(roots.react, {
+                    coverage: input.coverage,
+                    generated: generatedGuidance(),
+                    pages: input.sources?.pages ?? [],
+                    fixtures: input.sources?.fixtures ?? [],
+                  }),
             ),
           ),
+          Effect.provideService(FileSystem.FileSystem, {
+            ...fs,
+            ...fileSystem,
+          }),
           Effect.exit,
         )
         return {
-          code: Exit.match(exit, {
-            onSuccess: () => 0,
-            onFailure: (cause) =>
-              Runtime.getErrorExitCode(Cause.squash(cause)) ?? 1,
-          }),
+          exit,
           stdout: yield* TestConsole.logLines,
           stderr: yield* TestConsole.errorLines,
         }
       }).pipe(Effect.provide(Layer.fresh(TestConsole.layer)))
+    })
+
+    /** `runProgram`, with the exit as the code the process would end with. */
+    const observe = Effect.fnUntraced(function* (
+      input: Input,
+      failures?: Failures,
+    ) {
+      const { exit, stdout, stderr } = yield* runProgram(input, failures)
+      return {
+        code: Exit.match(exit, {
+          onSuccess: () => 0,
+          onFailure: (cause) =>
+            Runtime.getErrorExitCode(Cause.squash(cause)) ?? 1,
+        }),
+        stdout,
+        stderr,
+      }
     })
 
     it.effect('exits 0 with the success line on standard output', () =>
@@ -1005,6 +1047,44 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
             `[agent-guidance] ${base}/SKILL.md is generated at build time and is missing: run \`pnpm --filter @pathableai/styles build\` then \`pnpm --filter @pathableai/react build\` first`,
           ],
         })
+      }),
+    )
+
+    it.effect('exits 1 when the shared sources cannot be read', () =>
+      Effect.gen(function* () {
+        const readFailure = new SourcesFailed({
+          cause: new Error('no component pages'),
+        })
+        const { exit, stdout, stderr } = yield* runProgram(baseline(), {
+          readFailure,
+        })
+        const error = yield* Effect.flip(exit)
+        assert.strictEqual(error._tag, 'SourcesFailed')
+        assert.strictEqual(Runtime.getErrorExitCode(error), 1)
+        assert.deepStrictEqual(stdout, [])
+        assert.deepStrictEqual(stderr, ['[agent-guidance] no component pages'])
+      }),
+    )
+
+    it.effect('exits 1 when it cannot create a temporary folder', () =>
+      Effect.gen(function* () {
+        const failure = PlatformError.systemError({
+          _tag: 'PermissionDenied',
+          module: 'FileSystem',
+          method: 'makeTempDirectoryScoped',
+        })
+        const { exit, stdout, stderr } = yield* runProgram(baseline(), {
+          fileSystem: {
+            makeTempDirectoryScoped: () => Effect.fail(failure),
+          },
+        })
+        const error = yield* Effect.flip(exit)
+        assert.strictEqual(error._tag, 'FileUnavailable')
+        assert.strictEqual(Runtime.getErrorExitCode(error), 1)
+        assert.deepStrictEqual(stdout, [])
+        assert.deepStrictEqual(stderr, [
+          `[agent-guidance] cannot use a temporary folder: ${failure.message}`,
+        ])
       }),
     )
 
