@@ -22,10 +22,12 @@ verifier reads it to observe them. Paths are from the repository root.
 
 ### No spec
 
-This repository keeps no spec, no requirements and no operations expectations.
-The shared skills' rules for them never apply here: durable protection for
-every spec claim, accepted gaps in that protection, and the `claim-problem` and
-`requirement-problem` stops. None of these is a spec claim:
+This repository keeps no spec and no requirements, so it has no accepted claims
+(the `pathable-engineering` `plan-verification` skill's "Accepted claims"). The
+shared skills' rules for them never apply here: durable protection for every
+accepted claim, accepted gaps in that protection, missing claims, and the
+`claim-problem` and `requirement-problem` stops. None of these is an accepted
+claim:
 
 - a numbered claim of a delivery;
 - a guarantee or an accessibility claim on a component page;
