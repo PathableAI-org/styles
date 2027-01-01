@@ -126,6 +126,9 @@ export type ManifestError =
 
 const BLOCK = 512
 
+// `readFileString` drops a byte order mark, which `readManifest` must keep.
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true })
+
 /** The files and folders a test layer holds in memory. */
 export class PackedPackageFiles extends Context.Service<
   PackedPackageFiles,
@@ -231,7 +234,11 @@ export class PackedPackage extends Context.Service<
       tarball: string,
       destination: string,
     ) => Effect.Effect<string, UnsafeArchivePath | ExtractError>
-    /** Reads `<packageDir>/package.json` and decodes it with `schema`. */
+    /**
+     * Reads `<packageDir>/package.json` and decodes it with `schema`. A leading
+     * byte order mark is kept, so a manifest that starts with one fails as not
+     * JSON.
+     */
     readonly readManifest: <A>(
       packageDir: string,
       schema: Schema.Decoder<A>,
@@ -355,11 +362,12 @@ export class PackedPackage extends Context.Service<
         A,
       >(packageDir: string, schema: Schema.Decoder<A>) {
         const path = join(packageDir, 'package.json')
-        const text = yield* fs
-          .readFileString(path)
+        const bytes = yield* fs
+          .readFile(path)
           .pipe(
             Effect.mapError((cause) => new ManifestReadError({ path, cause })),
           )
+        const text = decoder.decode(bytes)
         const json = yield* Effect.try({
           try: (): unknown => JSON.parse(text),
           catch: (cause) => new ManifestInvalidJson({ path, cause }),

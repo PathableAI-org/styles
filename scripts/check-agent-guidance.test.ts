@@ -860,6 +860,20 @@ liveLayer(Layer.provideMerge(PackedPackage.layer, NodeServices.layer))(
       }),
     )
 
+    it.effect.each(['react', 'styles'] as const)(
+      'fails on a packed %s manifest that starts with a byte order mark',
+      (name) =>
+        Effect.gen(function* () {
+          const error = yield* Effect.flip(
+            run((input) => {
+              input[name]['package.json'] =
+                `\uFEFF${input[name]['package.json']}`
+            }),
+          )
+          assert.strictEqual(error._tag, 'ManifestInvalidJson')
+        }),
+    )
+
     it.effect('fails on a packed manifest that does not match the schema', () =>
       Effect.gen(function* () {
         const error = yield* Effect.flip(
