@@ -56,14 +56,14 @@ export const memoryFiles = (
           } as FileSystem.File.Info)
         : failure('NotFound', 'stat', path)
     },
-    readFileString: (path) => {
+    readFile: (path) => {
       if (unreadable.includes(path)) {
-        return failure('PermissionDenied', 'readFileString', path)
+        return failure('PermissionDenied', 'readFile', path)
       }
       const text = files[path]
       return text === undefined
-        ? failure('NotFound', 'readFileString', path)
-        : Effect.succeed(text)
+        ? failure('NotFound', 'readFile', path)
+        : Effect.succeed(new TextEncoder().encode(text))
     },
   })
 }

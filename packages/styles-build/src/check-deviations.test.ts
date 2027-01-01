@@ -88,6 +88,10 @@ describe('check-deviations program', () => {
     ['lacks the dependency', '{"dependencies":{}}'],
     ['gives a number', '{"dependencies":{"@uswds/uswds":3}}'],
     ['is not JSON', '{'],
+    [
+      'starts with a byte order mark',
+      '\uFEFF{"dependencies":{"@uswds/uswds":"3.14.0"}}',
+    ],
   ] as const) {
     it.effect(`fails when package.json ${name}`, () =>
       Effect.gen(function* () {
@@ -114,6 +118,19 @@ describe('check-deviations program', () => {
       }),
     )
   }
+
+  it.effect('reads no heading after a byte order mark', () =>
+    Effect.gen(function* () {
+      const { err } = yield* run(
+        styles({
+          '/styles/deviations/checkbox.md': '\uFEFF## DEV-001: Title\n',
+        }),
+      )
+      assert.deepStrictEqual(err, [
+        'packages/styles/src/a/b.scss cites DEV-001, which the register lacks',
+      ])
+    }),
+  )
 
   it.effect('fails with the file it cannot read', () =>
     Effect.gen(function* () {
