@@ -121,6 +121,7 @@ jobs:
             js_root_scripts:
               - 'scripts/**'
               - 'components/**/*.ts'
+              - 'packages/styles-build/**/*.ts'
               - '.github/**'
               - '*.js'
               - '*.mjs'
@@ -139,7 +140,7 @@ jobs:
               - 'packages/**/*.sass'
               - 'packages/**/*.css'
               - 'packages/styles/src/**'
-              - 'packages/styles/scripts/lint-tokens.mjs'
+              - 'packages/styles-build/**'
               - 'packages/**/.stylelintrc*'
               - '.stylelintrc.json'
               - 'package.json'
@@ -173,6 +174,7 @@ jobs:
             agent_guidance:
               - 'packages/react/**'
               - 'packages/styles/**'
+              - 'packages/styles-build/**'
               - 'components/**'
               - 'fixtures/**'
               - 'harness/**'
@@ -199,6 +201,7 @@ jobs:
             bundler_smoke:
               - 'packages/react/**'
               - 'packages/styles/**'
+              - 'packages/styles-build/**'
               - 'apps/bundler-smoke/**'
               - 'scripts/packed-packages.ts'
               - 'packages/tooling/src/packed-package.ts'
@@ -231,6 +234,7 @@ jobs:
             react_unit:
               - 'packages/react/**'
               - 'packages/styles/**'
+              - 'packages/styles-build/**'
               - 'fixtures/**'
               - 'harness/**'
               - 'scripts/component-docs/**'
@@ -264,6 +268,7 @@ jobs:
               - 'packages/styles/src/**'
               - 'packages/styles/package.json'
               - 'packages/styles/scripts/**'
+              - 'packages/styles-build/**'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'patches/**'
@@ -286,6 +291,7 @@ jobs:
               - 'packages/behaviour-specification/**'
               - 'packages/react/**'
               - 'packages/styles/**'
+              - 'packages/styles-build/**'
               - 'apps/storybook/**'
               - 'packages/storybook-contracts/**'
               - 'scripts/component-docs/**'

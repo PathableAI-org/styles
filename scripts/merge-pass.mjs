@@ -75,6 +75,7 @@ export const PATH_TABLE = {
         'packages/behaviour-specification/',
         'packages/react/',
         'packages/styles/',
+        'packages/styles-build/',
         'packages/storybook-contracts/',
         'apps/storybook/',
         'scripts/component-docs/',

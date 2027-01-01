@@ -54,8 +54,10 @@ jobs:
               - '.github/workflows/storybook-quality.yml'
               - '**/*.mdx'
             # Everything the HTML Storybook consumes from packages/styles:
-            # all but its Markdown, component pages and stories.
+            # all but its Markdown, component pages and stories. The styles
+            # build runs packages/styles-build.
             styles_source: &styles_source
+              - 'packages/styles-build/**/!(*.md)'
               - 'packages/styles/!(*.md)'
               - 'packages/styles/!(src|components|*.md)/**/!(*.md)'
               - 'packages/styles/src/!(*.md)'

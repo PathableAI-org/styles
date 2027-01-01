@@ -40,7 +40,8 @@ the semantic layer and the default theme.
   - `packages/styles/src/_uswds-theme.scss`
   - `packages/styles/src/theme-default.scss`
   - `packages/styles/src/index.scss`
-  - `packages/styles/scripts/lint-tokens.mjs`
+  - `packages/styles-build/src/lint-tokens.ts`
+  - `packages/styles-build/src/tokens.ts`
   - `packages/styles/scripts/copy-fonts.mjs`
   - `packages/styles/src/stories/brand`
 
