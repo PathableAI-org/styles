@@ -32,6 +32,7 @@ Each folder in `pnpm-workspace.yaml` is a workspace with its own
 | `@pathableai/behaviour-specification` | `packages/behaviour-specification` | The package root: the feature parser and `behaviourOf` ([README](packages/behaviour-specification/README.md))                                                     |
 | `@pathableai/behaviour-harness`       | `packages/behaviour-harness`       | `./axe-rules`, for the fixture check, and `./oracle`, for the root's guardrail paths; root scripts call the rest ([README](packages/behaviour-harness/README.md)) |
 | `@pathableai/tooling`                 | `packages/tooling`                 | `./claude-code-hook`, `./git`, `./github-cli`, `./markdown`, `./packed-package`, as TypeScript source ([README](packages/tooling/README.md))                      |
+| `@pathableai/styles-build`            | `packages/styles-build`            | Its `styles-build` bin ([README](packages/styles-build/README.md))                                                                                                |
 | `@pathable/root`                      | the repository root                | `./packed-packages`                                                                                                                                               |
 | `@pathable/storybook`                 | `apps/storybook`                   | Its package scripts                                                                                                                                               |
 | `@pathable/bundler-smoke`             | `apps/bundler-smoke`               | Its package scripts                                                                                                                                               |
@@ -59,6 +60,8 @@ depends only on the component pages, the fixture data and the behaviour
 specification reader, a leaf that depends on no workspace. The component pages
 workspace, `@pathableai/component-pages`, depends on `@pathableai/tooling`,
 also a leaf. Both the generator and that workspace are TypeScript source.
+`@pathableai/styles-build` depends only on the component pages and the tooling,
+and `@pathableai/styles` depends on it.
 `@pathableai/behaviour-harness` depends on `@pathableai/component-docs`
 (`markup-contract.mjs` imports `@pathableai/component-docs/css-modules`),
 which keeps the graph acyclic because the docs generator depends on no

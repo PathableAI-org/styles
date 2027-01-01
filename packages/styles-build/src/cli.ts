@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * The `styles-build` bin: the programs that check the source of
+ * `@pathableai/styles`, as subcommands. It works on the folder it runs in.
+ *
+ *   styles-build <lint-tokens|check-deviations>
+ *
+ * Arguments after the subcommand are ignored. README.md says what each prints.
+ */
+
+import { realpathSync } from 'node:fs'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+import { NodeRuntime, NodeServices } from '@effect/platform-node'
+import { Markdown } from '@pathableai/tooling/markdown'
+import { Cause, Console, Effect, Layer, Logger, Runtime, Schema } from 'effect'
+import { CliConfig, CliError, CliOutput, Command } from 'effect/cli'
+
+import {
+  checkDeviations,
+  ManifestInvalid,
+  NoRegisterFile,
+} from './check-deviations.ts'
+import { lintTokens } from './lint-tokens.ts'
+import { FileUnreadable, StylesPackage } from './styles-package.ts'
+
+const SUBCOMMANDS = ['lint-tokens', 'check-deviations']
+
+/** The arguments name no subcommand. */
+export class UsageError extends Schema.TaggedError<UsageError>()('UsageError', {
+  argv: Schema.Array(Schema.String),
+}) {
+  override get message(): string {
+    return `usage: styles-build <${SUBCOMMANDS.join('|')}>; received "${this.argv.join(' ')}"`
+  }
+}
+
+const command = Command.make('styles-build').pipe(
+  Command.withSubcommands([
+    Command.make('lint-tokens', {}, () => lintTokens),
+    Command.make('check-deviations', {}, () => checkDeviations),
+  ]),
+)
+
+// No built-in flags: `--help` would exit 0 without checking anything. The
+// parser prints nothing, since `main` turns its errors into `UsageError`.
+const parsing = Layer.mergeAll(
+  CliConfig.layer({ builtIns: [] }),
+  CliOutput.layerPresenter({ present: () => Effect.void }),
+)
+
+/**
+ * The program on the arguments `argv`, before its services. Fails with
+ * `UsageError`, having run nothing, unless the first one is a subcommand.
+ */
+export const main = (argv: ReadonlyArray<string>) => {
+  const usage = new UsageError({ argv })
+  const [name] = argv
+  if (name === undefined || !SUBCOMMANDS.includes(name)) {
+    return Effect.fail(usage)
+  }
+  // The parser sees the subcommand alone: the programs ignore any other
+  // argument, so that a script's extra one never stops the check.
+  return Command.runWith(command, { version: '0.0.0', renderErrors: false })([
+    name,
+  ]).pipe(
+    Effect.catchIf(CliError.isCliError, () => Effect.fail(usage)),
+    Effect.provide(parsing),
+  )
+}
+
+/** The services of `main` as run from the command line. */
+export const layer = Layer.mergeAll(
+  StylesPackage.layer,
+  Markdown.layer,
+  NodeServices.layer,
+)
+
+const isExpected = Schema.is(
+  Schema.Union([UsageError, FileUnreadable, ManifestInvalid, NoRegisterFile]),
+)
+
+/**
+ * Writes a failure that nothing has printed to standard error: an expected one
+ * as its message alone, any other as its cause.
+ */
+export const report = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.squash(cause)
+  if (!Runtime.getErrorReported(error) || Cause.hasInterruptsOnly(cause)) {
+    return Effect.void
+  }
+  return isExpected(error)
+    ? Console.error(error.message)
+    : Effect.logError(cause)
+}
+
+// Not `import.meta.main`: the root's engines allow Node 24.0 and 24.1, which
+// lack it, and there the program would check nothing and exit 0.
+// `argv[1]` keeps a symlink that `import.meta.url` resolves.
+if (
+  process.argv[1] !== undefined &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main(process.argv.slice(2)).pipe(
+    Effect.tapCause(report),
+    Effect.provideService(Logger.LogToStderr, true),
+    Effect.provide(layer),
+    NodeRuntime.runMain({ disableErrorReporting: true }),
+  )
+}

@@ -48,18 +48,15 @@ describe('classifyPath', () => {
     }
   })
 
-  it('leaves tests and lint scripts of the styles scripts alone', () => {
-    for (const path of [
+  it('leaves tests of the styles scripts alone', () => {
+    const result = classifyPath(
       'packages/styles/scripts/build-css-modules.test.mjs',
-      'packages/styles/scripts/lint-tokens.mjs',
-    ]) {
-      const result = classifyPath(path)
-      assert.strictEqual(result.kind, 'none', path)
-      assert.strictEqual(
-        result.reason,
-        'A test or lint script, not part of the build.',
-      )
-    }
+    )
+    assert.strictEqual(result.kind, 'none')
+    assert.strictEqual(
+      result.reason,
+      'A test of a styles script, not part of the build.',
+    )
   })
 
   it('leaves everything else out of the capture', () => {
@@ -72,6 +69,7 @@ describe('classifyPath', () => {
       'packages/styles/components/button.md',
       'packages/styles/test/a.mjs',
       'packages/styles/README.md',
+      'packages/styles-build/src/lint-tokens.ts',
       'README.md',
       'docs/engineering/visual-review.md',
       'package.json',

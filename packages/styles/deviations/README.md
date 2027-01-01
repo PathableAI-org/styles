@@ -8,10 +8,10 @@ The registers in this directory are for the repository only. They are not listed
 in `package.json` `files` and do not ship. Each component has one register file,
 and each deviation has one entry in its component's register. Its SCSS override
 cites the entry's id in a comment of the form `USWDS deviation DEV-footer-10`.
-`node scripts/check-deviations.mjs`, which the styles build runs, reads every
-register and fails when either side lacks the other. Each entry records the
-installed USWDS version, so a USWDS version bump must review every entry in
-every register.
+`pnpm --filter @pathableai/styles check:deviations`, which the styles build
+also runs, reads every register and fails when either side lacks the other. Each
+entry records the installed USWDS version, so a USWDS version bump must review
+every entry in every register.
 
 ## Register files
 

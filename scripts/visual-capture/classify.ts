@@ -58,8 +58,8 @@ export const EXCLUSIONS: ReadonlyArray<{
   },
   { reason: 'Prose, not part of the build.', match: /\.md$/ },
   {
-    reason: 'A test or lint script, not part of the build.',
-    match: /^packages\/styles\/scripts\/(?:[^/]*\.test\.mjs|lint-tokens\.mjs)$/,
+    reason: 'A test of a styles script, not part of the build.',
+    match: /^packages\/styles\/scripts\/[^/]*\.test\.mjs$/,
   },
   {
     reason: 'A generated component page, not an input of the compiled styles.',

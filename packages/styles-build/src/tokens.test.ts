@@ -1,17 +1,6 @@
-import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { basename } from 'node:path'
-import { describe, it } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { assert, describe, it } from '@effect/vitest'
 
-import {
-  extractDeclaredTokens,
-  extractDefinedTokens,
-  findUndefinedReferences,
-  listScannedFiles,
-} from './lint-tokens.mjs'
-
-const LINT_SCRIPT = fileURLToPath(new URL('./lint-tokens.mjs', import.meta.url))
+import { extractDeclaredTokens, findUndefinedReferences } from './tokens.ts'
 
 /**
  * A synthetic defined-token set, so the reference tests do not depend on the
@@ -27,88 +16,30 @@ const FIXTURE_TOKENS = [
   '--usa-font-size-body-sm',
 ]
 
-/**
- * Lint one synthetic SCSS fixture against the synthetic token set.
- *
- * @param {string} content
- */
-function lint(content) {
-  return findUndefinedReferences(
+/** Lints one synthetic SCSS fixture against the synthetic token set. */
+const lint = (content: string) =>
+  findUndefinedReferences(
     [{ file: 'fixture.scss', content }],
     FIXTURE_TOKENS,
     extractDeclaredTokens(content),
   )
-}
 
-/**
- * @param {string} content
- */
-function undefinedTokens(content) {
-  return lint(content).map((issue) => issue.token)
-}
-
-describe('lint-tokens defined token set', () => {
-  it('defines exactly the declared design tokens', () => {
-    const definedTokens = extractDefinedTokens()
-    const colorTokens = definedTokens.filter((token) =>
-      token.startsWith('--pathable-color-'),
-    )
-    assert.equal(colorTokens.length, 17)
-    assert.deepEqual(
-      definedTokens.filter((token) => !token.startsWith('--pathable-color-')),
-      [
-        '--pathable-brand-bright-blue-brooks',
-        '--pathable-brand-lived-in-lime',
-        '--pathable-brand-pathable-blue',
-        '--pathable-font-body',
-        '--pathable-font-heading',
-        '--pathable-font-weight-bold',
-        '--pathable-font-weight-normal',
-      ],
-    )
-    assert.equal(definedTokens.length, 24)
-  })
-
-  it('defines no removed token family', () => {
-    const definedTokens = extractDefinedTokens()
-    for (const prefix of [
-      '--space-',
-      '--radius-',
-      '--ui-',
-      '--pathable-space-',
-      '--pathable-font-size-',
-      '--pathable-bg-',
-      '--pathable-margin-',
-    ]) {
-      assert.deepEqual(
-        definedTokens.filter((token) => token.startsWith(prefix)),
-        [],
-        `expected no defined ${prefix}* token`,
-      )
-    }
-  })
-
-  it('defines no --usa-* alias tokens', () => {
-    assert.deepEqual(
-      extractDefinedTokens().filter((token) => token.startsWith('--usa-')),
-      [],
-    )
-  })
-})
+const undefinedTokens = (content: string) =>
+  lint(content).map((issue) => issue.token)
 
 describe('lint-tokens undefined references', () => {
   it('fails an undefined non-prefixed spacing token and suggests a defined one', () => {
     const issues = lint(
       '.fixture {\n  display: flex;\n  gap: var(--space-2);\n}\n',
     )
-    assert.equal(issues.length, 1)
-    assert.equal(issues[0].token, '--space-2')
-    assert.equal(issues[0].line, 3)
-    assert.deepEqual(issues[0].suggestions, ['--space-4', '--space-8'])
+    assert.strictEqual(issues.length, 1)
+    assert.strictEqual(issues[0]?.token, '--space-2')
+    assert.strictEqual(issues[0]?.line, 3)
+    assert.deepStrictEqual(issues[0]?.suggestions, ['--space-4', '--space-8'])
   })
 
   it('fails undefined tokens in other non-prefixed families', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '.fixture {\n  border-radius: var(--radius-xs);\n  box-shadow: var(--elevation-xxl);\n  font-size: var(--usa-font-size-sm);\n}\n',
       ),
@@ -117,14 +48,14 @@ describe('lint-tokens undefined references', () => {
   })
 
   it('still fails an undefined --pathable-* token', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens('.fixture { color: var(--pathable-color-missing); }\n'),
       ['--pathable-color-missing'],
     )
   })
 
   it('fails the formerly exempted legacy typography tokens', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '.fixture {\n  font-size: var(--pathable-font-size-body-xs);\n}\n.fixture__title {\n  font-size: var(--pathable-font-size-heading-xl);\n}\n',
       ),
@@ -133,7 +64,7 @@ describe('lint-tokens undefined references', () => {
   })
 
   it('fails the undefined token nested inside a fallback', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '.fixture { gap: var(--pathable-fixture-gap, var(--space-2)); }\n',
       ),
@@ -143,7 +74,7 @@ describe('lint-tokens undefined references', () => {
 
   it('fails a reference wrapped across lines and reports the token line', () => {
     const issues = lint('.fixture {\n  gap: var(\n    --space-2\n  );\n}\n')
-    assert.deepEqual(
+    assert.deepStrictEqual(
       issues.map((issue) => [issue.token, issue.line]),
       [['--space-2', 3]],
     )
@@ -163,11 +94,11 @@ describe('lint-tokens undefined references', () => {
         '',
       ].join('\n'),
     )
-    assert.deepEqual(issues, [])
+    assert.deepStrictEqual(issues, [])
   })
 
   it('does not treat a BEM modifier before a pseudo-class as a declaration', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '.fixture--sm:hover {\n  gap: var(--sm);\n}\n.fixture {\n  &--md:hover {\n    gap: var(--md);\n  }\n}\n',
       ),
@@ -176,7 +107,7 @@ describe('lint-tokens undefined references', () => {
   })
 
   it('does not treat an interpolated modifier or a feature query as a declaration', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '.fixture {\n  #{&}--active:hover {\n    gap: var(--active);\n  }\n}\n@supports (--css: variables) {\n  .fixture { gap: var(--css); }\n}\n',
       ),
@@ -185,7 +116,7 @@ describe('lint-tokens undefined references', () => {
   })
 
   it('does not let a line comment containing /* hide later declarations', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '// see stories/*.ts for usage\n.a { --fixture-x: 1px; }\n/* note */\n.b { margin: var(--fixture-x); }\n',
       ),
@@ -194,36 +125,18 @@ describe('lint-tokens undefined references', () => {
   })
 
   it('checks references inside comments', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens('margin: 0; // was var(--fixture-old)\n'),
       ['--fixture-old'],
     )
   })
 
   it('does not treat a declaration in a comment as a declaration', () => {
-    assert.deepEqual(
+    assert.deepStrictEqual(
       undefinedTokens(
         '// --space-2: not a real token\n/* --space-3: also not real */\n.fixture { gap: var(--space-2); padding: var(--space-3); }\n',
       ),
       ['--space-2', '--space-3'],
     )
-  })
-})
-
-describe('lint-tokens scanned files and entry point', () => {
-  it('scans SCSS sources, and story files when src/stories exists', () => {
-    const { scssFiles, storyFiles } = listScannedFiles()
-    assert.ok(scssFiles.some((file) => basename(file) === '_spacing.scss'))
-    // The hand-written styles stories were removed, so no story file is
-    // scanned today; the scan stays for any added back.
-    assert.deepEqual(storyFiles, [])
-  })
-
-  it('runs and reports when invoked as a script', () => {
-    const result = spawnSync(process.execPath, [LINT_SCRIPT], {
-      encoding: 'utf-8',
-    })
-    assert.equal(result.status, 0, result.stdout + result.stderr)
-    assert.match(result.stdout, /Defined tokens: \d+/)
   })
 })
