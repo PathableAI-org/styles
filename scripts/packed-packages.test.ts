@@ -1,6 +1,6 @@
 /**
- * The functions the bundler smoke app and the agent guidance check call: their
- * names, resolved values and rejections.
+ * The functions the bundler smoke app calls: their names, resolved values and
+ * rejections.
  */
 import { gzipSync } from 'node:zlib'
 

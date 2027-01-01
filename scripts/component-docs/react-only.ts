@@ -2,7 +2,7 @@
  * The shared output rule of a React-only page (public in React, internal in
  * styles): its rendered output prints no Class column and names no internal
  * class in a code panel. Pure: it takes the rendered text. The guidance check
- * (scripts/check-agent-guidance.mjs) and the component page check
+ * (scripts/check-agent-guidance.ts) and the component page check
  * (packages/styles/scripts/check-component-pages.mjs) both apply it.
  */
 

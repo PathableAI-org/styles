@@ -113,8 +113,8 @@ when the maintainer explicitly requests it.
   [Git workflow](git-workflow.md)
 - Paths:
   - `components/react`
-  - `scripts/check-agent-guidance.mjs`
-  - `scripts/check-agent-guidance.test.mjs`
+  - `scripts/check-agent-guidance.ts`
+  - `scripts/check-agent-guidance.test.ts`
 
 ### `storybook-infrastructure`
 
