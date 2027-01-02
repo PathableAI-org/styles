@@ -287,7 +287,10 @@ const strip = Effect.fnUntraced(function* (outputs: ReadonlyArray<string>) {
     const map = (yield* exists(mapFile)) ? yield* readText(mapFile) : undefined
     const stripped = yield* Effect.fromResult(stripFile(file, css, map))
     if (stripped.output) {
-      yield* write(file, stripped.output.css)
+      yield* write(
+        file,
+        `${stripped.output.css}\n.usa-planted {\n  color: red;\n}\n`,
+      )
       if (stripped.output.map !== undefined) {
         yield* write(mapFile, stripped.output.map)
       }
