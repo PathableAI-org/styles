@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 import { main, report } from './cli.ts'
 import { memoryFiles } from './memory-files.ts'
+import { Sass } from './sass.ts'
 import { StylesPackage } from './styles-package.ts'
 
 /** The services `effect/cli` asks for. The programs use only `Path`. */
@@ -54,10 +55,14 @@ const run = (argv: ReadonlyArray<string>) =>
     }
   }).pipe(
     Effect.provide(
-      Layer.mergeAll(
-        terminal,
-        memoryFiles({}),
-        StylesPackage.layerTest('/styles'),
+      Sass.layerTest({ files: {} }).pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            terminal,
+            memoryFiles({}),
+            StylesPackage.layerTest('/styles'),
+          ),
+        ),
       ),
     ),
   )
@@ -77,7 +82,7 @@ describe('styles-build', () => {
         assert.strictEqual(Runtime.getErrorExitCode(error), 1)
         assert.deepStrictEqual(out, [])
         assert.deepStrictEqual(err, [
-          `usage: styles-build <lint-tokens|check-deviations>; received "${argv.join(' ')}"`,
+          `usage: styles-build <build|lint-tokens|check-deviations>; received "${argv.join(' ')}"`,
         ])
       }),
     )
@@ -95,6 +100,21 @@ describe('styles-build', () => {
       }),
     )
   }
+})
+
+describe('styles-build build', () => {
+  it.effect('runs the build, which fails on an empty package', () =>
+    Effect.gen(function* () {
+      // Clean succeeds on no files, and the first compile has no source.
+      const { error, out, err } = yield* run(['build'])
+      assert.strictEqual(error._tag, 'BundleCompileFailed')
+      assert.strictEqual(Runtime.getErrorExitCode(error), 65)
+      assert.deepStrictEqual(out, [
+        '[clean] Emptied dist, img, fonts, components',
+      ])
+      assert.deepStrictEqual(err, [])
+    }),
+  )
 })
 
 describe('styles-build as a process', () => {

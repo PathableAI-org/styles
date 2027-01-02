@@ -1,4 +1,4 @@
-/** The styles package the programs check. */
+/** The styles package the programs check and build. */
 
 import process from 'node:process'
 
@@ -13,6 +13,22 @@ export class FileUnreadable extends Schema.TaggedError<FileUnreadable>()(
     const reason =
       this.cause instanceof Error ? this.cause.message : String(this.cause)
     return `cannot read ${this.path}: ${reason}`
+  }
+}
+
+/** A file or folder the program changes or lists cannot be. */
+export class FileOperationFailed extends Schema.TaggedError<FileOperationFailed>()(
+  'FileOperationFailed',
+  {
+    operation: Schema.Literals(['write', 'copy', 'list', 'remove']),
+    path: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    const reason =
+      this.cause instanceof Error ? this.cause.message : String(this.cause)
+    return `cannot ${this.operation} ${this.path}: ${reason}`
   }
 }
 

@@ -48,6 +48,39 @@ describe('classifyPath', () => {
     }
   })
 
+  it('renders the sources of the styles build workspace', () => {
+    for (const name of [
+      'assets',
+      'build',
+      'cli',
+      'css-modules',
+      'css-reader',
+      'internal-icons',
+      'sass',
+      'styles-package',
+      'usa-selectors',
+    ]) {
+      const path = `packages/styles-build/src/${name}.ts`
+      assert.strictEqual(classifyPath(path).kind, 'render', path)
+    }
+  })
+
+  it('leaves the checks and tests of the styles build workspace alone', () => {
+    for (const name of [
+      'build.test',
+      'memory-files',
+      'lint-tokens',
+      'tokens',
+      'check-deviations',
+      'deviations',
+      'packed-css',
+      'css',
+    ]) {
+      const path = `packages/styles-build/src/${name}.ts`
+      assert.strictEqual(classifyPath(path).kind, 'none', path)
+    }
+  })
+
   it('leaves tests of the styles scripts alone', () => {
     const result = classifyPath(
       'packages/styles/scripts/build-css-modules.test.mjs',
@@ -313,6 +346,29 @@ describe('classifyLockfile', () => {
         lock.importers['packages/styles'].devDependencies.sass = dep('1.1.0')
         lock.snapshots['sass@1.1.0'] = {}
       }).kind,
+      'render',
+    )
+  })
+
+  it('counts only the render dependencies of the linked styles build', () => {
+    const linked = (sass: string, effect: string) => {
+      const lock = baseLock()
+      lock.importers['packages/styles'].devDependencies[
+        '@pathableai/styles-build'
+      ] = { specifier: 'workspace:*', version: 'link:../styles-build' }
+      lock.importers['packages/styles-build'] = {
+        dependencies: { sass: dep(sass), effect: dep(effect) },
+        devDependencies: {},
+      }
+      return lockfile(lock)
+    }
+    const before = linked('1.0.0', '4.0.0')
+    assert.strictEqual(
+      classifyLockfile(before, linked('1.0.0', '4.1.0')).kind,
+      'none',
+    )
+    assert.strictEqual(
+      classifyLockfile(before, linked('1.1.0', '4.0.0')).kind,
       'render',
     )
   })

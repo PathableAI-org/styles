@@ -41,6 +41,9 @@ const decodeManifest = Schema.decodeUnknownOption(
 
 const STYLES_MANIFEST = 'packages/styles/package.json'
 const LOCKFILE = 'pnpm-lock.yaml'
+/** The workspace that runs the styles build, which the styles manifest links. */
+const STYLES_BUILD = '@pathableai/styles-build'
+const STYLES_BUILD_IMPORTER = 'packages/styles-build'
 const NOT_FIXTURE_FOLDERS = new Set(['checks', 'scripts', 'node_modules'])
 const OUTSIDE = 'Cannot change compiled styles or fixture markup.'
 
@@ -60,6 +63,15 @@ export const EXCLUSIONS: ReadonlyArray<{
   {
     reason: 'A test of a styles script, not part of the build.',
     match: /^packages\/styles\/scripts\/[^/]*\.test\.mjs$/,
+  },
+  {
+    reason: 'A test of the styles build, not part of the build.',
+    match: /^packages\/styles-build\/src\/(?:.*\.test|memory-files)\.ts$/,
+  },
+  {
+    reason: 'A check of the styles source, not part of the build.',
+    match:
+      /^packages\/styles-build\/src\/(?:lint-tokens|tokens|check-deviations|deviations|packed-css|css)\.ts$/,
   },
   {
     reason: 'A generated component page, not an input of the compiled styles.',
@@ -94,6 +106,7 @@ const RENDER_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^packages\/styles\/src\//, 'Styles source.'],
   [/^packages\/styles\/(?:fonts|img)\//, 'A font or image the styles ship.'],
   [/^packages\/styles\/scripts\//, 'A script of the styles build.'],
+  [/^packages\/styles-build\/src\//, 'The styles build.'],
 ]
 
 /**
@@ -249,6 +262,8 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>) {
  * nodes and the edges between them, one string per importer binding
  * (`<importerPath>><name>@<version>`) and per snapshot dependency
  * (`<parentKey>><childName>@<childVersion>`). `link:` entries are followed.
+ * Of the styles build workspace, which also holds the styles checks, only the
+ * render dependencies count.
  */
 function closure(
   importers: unknown,
@@ -297,11 +312,16 @@ function closure(
           new LockfileError({ message: `missing importer ${importerPath}` }),
         )
       }
-      const deps = [
+      const all = [
         ...entriesOf(property(importer, 'dependencies')),
         ...entriesOf(property(importer, 'optionalDependencies')),
-        ...entriesOf(property(importer, 'devDependencies')).filter(([name]) =>
-          isRenderDevDep(name),
+      ]
+      const deps = [
+        ...(importerPath === STYLES_BUILD_IMPORTER
+          ? all.filter(([name]) => isRenderDevDep(name))
+          : all),
+        ...entriesOf(property(importer, 'devDependencies')).filter(
+          ([name]) => isRenderDevDep(name) || name === STYLES_BUILD,
         ),
       ]
       for (const [name, dependency] of deps) {
